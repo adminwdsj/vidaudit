@@ -1,0 +1,126 @@
+{
+  "vid": "9rsHNLkeFic",
+  "generated_at": "2026-03-10T02:21:35.071824",
+  "source_signature": {
+    "en_len": 3473,
+    "zh_len": 2351
+  },
+  "term_consistency": 0.7,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 6.34,
+  "fragment_ratio": 0.0,
+  "line_count": 138,
+  "timestamp_line_count": 138,
+  "short_line_count": 8,
+  "long_line_count": 2,
+  "fragment_line_count": 0,
+  "term_expected_count": 20,
+  "term_matched_count": 14,
+  "term_count": 5,
+  "term_details": [
+    {
+      "en": "Mini World",
+      "zh": "Mini世界",
+      "expected": 4,
+      "matched": 5,
+      "coverage": 1.0
+    },
+    {
+      "en": "dice",
+      "zh": "骰子",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "lightning",
+      "zh": "闪电",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "weapon",
+      "zh": "武器",
+      "expected": 12,
+      "matched": 6,
+      "coverage": 0.5
+    },
+    {
+      "en": "mission",
+      "zh": "任务",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    }
+  ],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15,
+    "term_consistency_min": 0.85
+  },
+  "rework_triggered": true,
+  "rework_reasons": [
+    "term_consistency<0.85"
+  ],
+  "rework_rounds": [
+    {
+      "round": 1,
+      "trigger_reasons": [
+        "term_consistency<0.85"
+      ],
+      "failed_segment_count": 1,
+      "failed_segments": [
+        {
+          "start": 8,
+          "end": 28,
+          "issue_count": 5,
+          "reasons": [
+            "术语 Mini World->Mini世界 未统一",
+            "术语 dice->骰子 未统一",
+            "术语 weapon->武器 未统一"
+          ]
+        }
+      ],
+      "applied_segment_count": 1,
+      "skipped_segments": [],
+      "before": {
+        "term_consistency": 0.5,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 6.28
+      },
+      "after": {
+        "term_consistency": 0.7,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 6.34
+      },
+      "improved": true
+    }
+  ],
+  "before_after": {
+    "before": {
+      "term_consistency": 0.5,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0,
+      "avg_line_length": 6.28
+    },
+    "final": {
+      "term_consistency": 0.7,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0,
+      "avg_line_length": 6.34
+    },
+    "selected": "round_1",
+    "best_round": 1,
+    "stop_reason": "no_failed_segments",
+    "trigger_thresholds": {
+      "fragment_ratio_warn_gt": 0.15,
+      "timestamp_validity_min": 0.9,
+      "term_consistency_min": 0.85
+    }
+  }
+}

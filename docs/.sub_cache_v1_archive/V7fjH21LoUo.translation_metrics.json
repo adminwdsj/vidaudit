@@ -1,0 +1,241 @@
+{
+  "vid": "V7fjH21LoUo",
+  "generated_at": "2026-03-25T23:05:51.562152",
+  "source_signature": {
+    "en_len": 22281,
+    "zh_len": 8206
+  },
+  "used_model": "Gemini-3-Flash-F",
+  "used_endpoint": "mcfan",
+  "term_consistency": 0.8929,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 11.83,
+  "fragment_ratio": 0.0,
+  "line_count": 345,
+  "timestamp_line_count": 345,
+  "short_line_count": 4,
+  "long_line_count": 1,
+  "fragment_line_count": 0,
+  "term_expected_count": 56,
+  "term_matched_count": 50,
+  "term_count": 12,
+  "term_details": [
+    {
+      "en": "Shiloh",
+      "zh": "Shiloh",
+      "expected": 18,
+      "matched": 17,
+      "coverage": 0.9444
+    },
+    {
+      "en": "Lindsay",
+      "zh": "Lindsay",
+      "expected": 5,
+      "matched": 4,
+      "coverage": 0.8
+    },
+    {
+      "en": "Micah",
+      "zh": "Micah",
+      "expected": 4,
+      "matched": 4,
+      "coverage": 1.0
+    },
+    {
+      "en": "Talia",
+      "zh": "Talia",
+      "expected": 3,
+      "matched": 3,
+      "coverage": 1.0
+    },
+    {
+      "en": "Judah",
+      "zh": "Judah",
+      "expected": 6,
+      "matched": 3,
+      "coverage": 0.5
+    },
+    {
+      "en": "Alex",
+      "zh": "Alex",
+      "expected": 5,
+      "matched": 5,
+      "coverage": 1.0
+    },
+    {
+      "en": "Roscoe",
+      "zh": "Roscoe",
+      "expected": 2,
+      "matched": 1,
+      "coverage": 0.5
+    },
+    {
+      "en": "Magic Forest",
+      "zh": "魔法森林",
+      "expected": 1,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "99 Nights",
+      "zh": "99天",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Monster Factory",
+      "zh": "怪物工厂",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Campfire",
+      "zh": "营火",
+      "expected": 9,
+      "matched": 9,
+      "coverage": 1.0
+    },
+    {
+      "en": "HQ",
+      "zh": "总部",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    }
+  ],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15,
+    "term_consistency_min": 0.85
+  },
+  "rework_triggered": true,
+  "rework_reasons": [
+    "term_consistency<0.85"
+  ],
+  "rework_rounds": [
+    {
+      "round": 1,
+      "trigger_reasons": [
+        "term_consistency<0.85"
+      ],
+      "failed_segment_count": 9,
+      "failed_segments": [
+        {
+          "start": 5,
+          "end": 9,
+          "issue_count": 1,
+          "reasons": [
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 52,
+          "end": 57,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Shiloh->Shiloh 未统一",
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 72,
+          "end": 80,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Campfire->营火 未统一"
+          ]
+        },
+        {
+          "start": 90,
+          "end": 94,
+          "issue_count": 1,
+          "reasons": [
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 156,
+          "end": 160,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Shiloh->Shiloh 未统一"
+          ]
+        },
+        {
+          "start": 196,
+          "end": 200,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Campfire->营火 未统一"
+          ]
+        },
+        {
+          "start": 241,
+          "end": 245,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Shiloh->Shiloh 未统一"
+          ]
+        },
+        {
+          "start": 255,
+          "end": 260,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Shiloh->Shiloh 未统一",
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 268,
+          "end": 272,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Alex->Alex 未统一"
+          ]
+        }
+      ],
+      "applied_segment_count": 9,
+      "skipped_segments": [],
+      "before": {
+        "term_consistency": 0.7679,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0116,
+        "avg_line_length": 11.86
+      },
+      "after": {
+        "term_consistency": 0.8929,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 11.83
+      },
+      "improved": true
+    }
+  ],
+  "before_after": {
+    "before": {
+      "term_consistency": 0.7679,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0116,
+      "avg_line_length": 11.86
+    },
+    "final": {
+      "term_consistency": 0.8929,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0,
+      "avg_line_length": 11.83
+    },
+    "selected": "round_1",
+    "best_round": 1,
+    "stop_reason": "thresholds_met",
+    "trigger_thresholds": {
+      "fragment_ratio_warn_gt": 0.15,
+      "timestamp_validity_min": 0.9,
+      "term_consistency_min": 0.85
+    }
+  }
+}

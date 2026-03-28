@@ -1,0 +1,11 @@
+[S01]
+[00:00] hello
+
+[S02]
+[00:05] this is a v5 sync retry test
+
+[S03]
+[00:10] adding enough characters to pass the minimum length check
+
+[S04]
+[00:15] done

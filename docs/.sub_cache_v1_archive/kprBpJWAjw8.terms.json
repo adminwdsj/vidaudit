@@ -1,0 +1,94 @@
+{
+  "vid": "kprBpJWAjw8",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-25T23:44:47.956080",
+  "source_signature": {
+    "en_len": 17902,
+    "en_hash": "9e1977a5b972",
+    "zh_len": 4853
+  },
+  "dynamic_terms": [
+    {
+      "en": "Privacy",
+      "zh": "隐私",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Notifications",
+      "zh": "通知",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Language",
+      "zh": "语言",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "About",
+      "zh": "关于",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Feedback",
+      "zh": "反馈",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Version",
+      "zh": "版本号",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Check for Updates",
+      "zh": "检查更新",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Terms of Service",
+      "zh": "服务协议",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Privacy Policy",
+      "zh": "隐私政策",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Logout",
+      "zh": "退出登录",
+      "domain": "generic",
+      "confidence": 1.0
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

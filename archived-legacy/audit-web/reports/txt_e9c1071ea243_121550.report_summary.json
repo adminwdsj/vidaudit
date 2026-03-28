@@ -1,0 +1,55 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "txt_e9c1071ea243_121550",
+  "generated_at": "2026-03-10T04:26:29.473673",
+  "score": "B",
+  "audience": "6-12岁儿童（亲子陪看/课堂安全科普）",
+  "title_zh": "这朵“喇叭花”别碰：曼陀罗辨认安全科普",
+  "confidence": "0.55",
+  "improvement_count": "3",
+  "oneliner": "- **B 级（weighted≈6.5，对应 B 档）**：故事化安全科普稳、记忆点强，但中段有几段“解释性等待”。（纯文本无heatmap校准，分数为基于材料A/B/C的主观评估）",
+  "cover_grade": "",
+  "cover_model": "free-gpt-5.4@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "数据-结论一致性",
+        "severity": "中等",
+        "detail": "数据分析师标注C2=S18-S22为冷区且S18-S20为冷场，但报告将S19-S23整体写成回报段"
+      },
+      {
+        "field": "数据-结论一致性",
+        "severity": "中等",
+        "detail": "数据分析师标注C4=S38-S40为冷区，但报告把S34-S39整体作为高回报高潮，覆盖了冷区范围"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "free-grok-4.1-thinking@mcfan",
+    "step1_a": "free-grok-4.1-thinking@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "step3": "free-grok-4.1-thinking@mcfan",
+    "cover": "free-gpt-5.4@mcfan",
+    "audit": "free-gpt-5.4@mcfan",
+    "ops": "Gemini-31-Flash-Lite@mcfan",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 4.7,
+    "d1a": 4.0,
+    "d1b": 5.5,
+    "d2": 7.2,
+    "d3": 6.8,
+    "d4": 7.0,
+    "d5": 6.0,
+    "d6": 6.8,
+    "weighted": 6.5
+  },
+  "weighted": 6.5,
+  "d2": 7.2,
+  "d3": 6.8,
+  "d6": 6.8,
+  "architecture": "triangle_v1",
+  "total_sec": 1063.964
+}

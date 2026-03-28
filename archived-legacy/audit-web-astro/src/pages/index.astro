@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import ReportRow from '../components/ReportRow.astro';
+import ReportList from '../islands/ReportList.svelte';
+import { loadManifest, loadReportList } from '../lib/manifest';
+import { buildReportCollectionMetrics, sortReportList } from '../lib/report-list';
+
+export const prerender = true;
+
+const manifest = loadManifest();
+const items = loadReportList();
+const metrics = buildReportCollectionMetrics(items);
+const staticRows = sortReportList(items, 'score').slice(0, 8);
+---
+
+<Base title="AI 剧本审计｜报告首页" description="面向视频复盘与结构诊断的高质量审计报告阅读工作台。">
+  <div class="page-container py-6">
+    <ReportList client:load items={items} />
+
+    <noscript>
+      <section class="mt-8 space-y-2">
+        {staticRows.map((item, index) => (
+          <ReportRow item={item} index={index} />
+        ))}
+      </section>
+    </noscript>
+  </div>
+</Base>

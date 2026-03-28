@@ -1,0 +1,124 @@
+{
+  "vid": "ybNjhqptyvg",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-25T23:52:31.071669",
+  "source_signature": {
+    "en_len": 36975,
+    "en_hash": "2ef0979ea007",
+    "zh_len": 11521
+  },
+  "dynamic_terms": [
+    {
+      "en": "Blockdonald's",
+      "zh": "方块麦当劳",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Happy Meal",
+      "zh": "开心乐园餐",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "McFlurry",
+      "zh": "麦旋风",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Flurry monster",
+      "zh": "旋风怪兽",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Grimace",
+      "zh": "Grimace",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Ronald",
+      "zh": "Ronald",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Birdie",
+      "zh": "Birdie",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Nugget launcher",
+      "zh": "麦乐鸡发射器",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "McPie pickaxe",
+      "zh": "麦派镐",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Square City",
+      "zh": "Square City",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Diamond armor",
+      "zh": "钻石甲",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Nico",
+      "zh": "Nico",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Cashy",
+      "zh": "Cashy",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Shady",
+      "zh": "Shady",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Zoe",
+      "zh": "Zoe",
+      "domain": "generic",
+      "confidence": 1.0
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

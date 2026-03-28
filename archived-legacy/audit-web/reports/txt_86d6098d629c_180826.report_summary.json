@@ -1,0 +1,44 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "txt_86d6098d629c_180826",
+  "generated_at": "2026-03-10T03:55:01.750809",
+  "score": "C+",
+  "audience": "研发/测试工程师（联调与前后端协作）",
+  "title_zh": "任务面板联调样例",
+  "confidence": "0.45",
+  "improvement_count": "0",
+  "oneliner": "- **C+｜信息清楚但“只讲验收不演示结果”，观众缺少看下去的回报。**（按当前加权总分 weighted=4.9，对应 **C+** 级）*注：纯文本无 heatmap，以下分数为基于现有材料的主观评估，非 heatmap 校准结果。*",
+  "cover_grade": "",
+  "cover_model": "free-gpt-5.4@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": []
+  },
+  "pipeline_models": {
+    "translate": "free-grok-4.1-thinking@mcfan",
+    "step1_a": "free-grok-4.1-thinking@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "step3": "free-grok-4.1-thinking@mcfan",
+    "cover": "free-gpt-5.4@mcfan",
+    "audit": "free-gpt-5.4@mcfan",
+    "ops": "Gemini-31-Flash-Lite@mcfan",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 5.3,
+    "d1a": 5.5,
+    "d1b": 5.0,
+    "d2": 5.6,
+    "d3": 7.8,
+    "d4": 4.6,
+    "d5": 4.8,
+    "d6": 3.0,
+    "weighted": 4.9
+  },
+  "weighted": 4.9,
+  "d2": 5.6,
+  "d3": 7.8,
+  "d6": 3.0,
+  "architecture": "triangle_v1",
+  "total_sec": 220.265
+}

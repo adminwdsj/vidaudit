@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>好桥段知识库（会议复盘版）</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="shared.css">
+<style>
+  .head{display:flex;align-items:flex-end;gap:12px;margin: 10px 0 12px;}
+  .head h1{font-size: var(--title-font); font-weight: 950; letter-spacing:-0.02em;}
+  .head .sub{font-size: 13px; color: var(--muted); font-weight: 750;}
+
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .toolbar .search{flex:1;min-width:220px;display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--surface);border-radius: 12px;padding:0 10px}
+  .toolbar .search input{border:none;background:transparent;outline:none;padding:10px 0}
+  .toolbar .search:focus-within{border-color: var(--border-strong); box-shadow: var(--ring);}
+
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top: 10px}
+  .chip{height: 32px;padding: 0 10px;border-radius:999px;border:1px solid var(--border);background: var(--surface-2);color: var(--muted);font-size: 12px;font-weight: 900;cursor:pointer}
+  .chip.active{background: var(--surface); color: var(--text); border-color: var(--border-strong)}
+
+  .view{display:flex;gap:8px;align-items:center}
+
+  .grid{display:flex;flex-direction:column;gap:10px;margin-top: 12px}
+  .group{margin-top: 8px}
+  .group-title{display:flex;align-items:center;gap:10px;margin: 14px 0 10px}
+  .group-title .t{font-weight: 950; letter-spacing:-0.01em}
+  .group-title .c{color: var(--muted); font-weight: 850; font-size: 12px}
+
+  .p-card{border:1px solid var(--border);border-radius:16px;background: color-mix(in srgb, var(--surface) 92%, transparent);box-shadow: 0 10px 22px rgba(2,6,23,.06);padding: 12px}
+  .p-head{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .p-name{font-size: 15px;font-weight: 950; letter-spacing:-0.01em;line-height:1.25}
+  .p-emo{font-size: 12px;font-weight: 900}
+  .p-ts{font-size: 12px;font-weight: 900;color: var(--primary);font-variant-numeric: tabular-nums}
+
+  .p-body{margin-top: 8px;color: var(--muted);font-weight: 650;line-height:1.65}
+  .p-tags{margin-top: 8px;display:flex;gap:8px;flex-wrap:wrap}
+  .p-tags .tag{font-size: 12px}
+
+  .p-foot{margin-top: 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .p-foot .btn{height: 32px}
+
+  .empty{padding: 28px 18px;text-align:center;color: var(--muted);border:1px dashed var(--border);border-radius:14px;background: color-mix(in srgb, var(--surface) 60%, transparent)}
+
+  .grid.gridview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  @media(max-width: 980px){ .grid.gridview{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">
+    <img src="assets/icons/logo.svg" alt="" class="logo-icon" />
+    <span>AI剧本审计</span>
+  </div>
+  <div class="nav">
+    <a href="index.html">首页</a>
+    <a href="report-list.html">报告</a>
+    <a href="patterns.html" class="active" aria-current="page">桥段</a>
+    <a href="pipeline-workflow.html">Pipeline</a>
+    <a href="settings.html">设置</a>
+  </div>
+  <div class="spacer"></div>
+  <div class="seg" role="group" aria-label="显示">
+    <button id="presentBtn" type="button" onclick="togglePresent()">演示</button>
+    <button id="themeBtn" type="button" onclick="toggleTheme()">主题</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="head">
+    <div>
+      <h1>好桥段知识库</h1>
+      <div class="sub" id="subLine">加载中…</div>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn" href="report-list.html"><img class="i" src="assets/icons/list.svg" alt="" />回到报告</a>
+  </div>
+
+  <div class="card pad">
+    <div class="toolbar">
+      <div class="search" title="搜索">
+        <img class="i" src="assets/icons/search.svg" alt="" />
+        <input id="searchInput" type="text" placeholder="搜索：桥段名 / 场景 / 复用法 / 来源视频…">
+      </div>
+      <div class="view">
+        <div class="seg" role="group" aria-label="视图">
+          <button class="active" id="viewListBtn" type="button" onclick="setView('list')">列表</button>
+          <button id="viewGridBtn" type="button" onclick="setView('grid')">网格</button>
+        </div>
+        <div class="seg" role="group" aria-label="分组">
+          <button class="active" id="groupModePattern" type="button" onclick="setGroup('pattern')">按模式</button>
+          <button id="groupModeEmotion" type="button" onclick="setGroup('emotion')">按情绪</button>
+          <button id="groupModeNone" type="button" onclick="setGroup('none')">平铺</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="chips" id="emoChips"></div>
+  </div>
+
+  <div id="grid" class="grid"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function toast(msg,type){const t=$('toast');t.textContent=msg;t.className='toast show '+(type||'');clearTimeout(t._tid);t._tid=setTimeout(()=>t.className='toast',2600)}
+
+function applyThemeFromStorage(){
+  let t = localStorage.getItem('theme');
+  if(!t){
+    try{t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'}catch(_){t='light'}
+  }
+  document.documentElement.setAttribute('data-theme', t);
+}
+function applyPresentFromStorage(){
+  const p = localStorage.getItem('present');
+  document.documentElement.setAttribute('data-mode', p==='1' ? 'present' : '');
+  $('presentBtn')?.classList.toggle('active', p==='1');
+}
+function toggleTheme(){
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
+  const next = cur==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+  toast(next==='dark'?'已切换到暗色主题':'已切换到浅色主题');
+}
+function togglePresent(){
+  const cur = localStorage.getItem('present')==='1';
+  const next = !cur;
+  localStorage.setItem('present', next?'1':'0');
+  document.documentElement.setAttribute('data-mode', next?'present':'');
+  $('presentBtn')?.classList.toggle('active', next);
+  toast(next?'已开启演示模式':'已关闭演示模式');
+}
+
+let patterns = [];
+let viewMode = 'list';
+let groupMode = 'pattern';
+let currentEmo = null;
+let q = '';
+
+function normalize(s){return String(s||'').toLowerCase()}
+
+function setView(v){
+  viewMode = v;
+  $('viewListBtn').classList.toggle('active', v==='list');
+  $('viewGridBtn').classList.toggle('active', v==='grid');
+  render();
+}
+function setGroup(g){
+  groupMode = g;
+  $('groupModePattern').classList.toggle('active', g==='pattern');
+  $('groupModeEmotion').classList.toggle('active', g==='emotion');
+  $('groupModeNone').classList.toggle('active', g==='none');
+  render();
+}
+function setEmo(e){
+  currentEmo = e;
+  renderEmoChips();
+  render();
+}
+
+function renderEmoChips(){
+  const el = $('emoChips');
+  const emos = [...new Set(patterns.map(p=>p.emotion).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const chips = ['<button class="chip '+(!currentEmo?'active':'')+'" onclick="setEmo(null)">全部情绪</button>']
+    .concat(emos.map(e=>'<button class="chip '+(currentEmo===e?'active':'')+'" onclick="setEmo(\''+esc(e)+'\')">'+esc(e)+'</button>'));
+  el.innerHTML = chips.join('');
+}
+
+function filterList(){
+  return patterns.filter(p=>{
+    if(currentEmo && p.emotion!==currentEmo) return false;
+    if(q){
+      const hay = normalize([p.pattern,p.scene,p.reuse,p.title,p.title_zh,p.channel,p.vid,p.timestamp].join(' '));
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function groupBy(list, keyFn){
+  const m = new Map();
+  list.forEach(it=>{
+    const k = keyFn(it) || '未分类';
+    if(!m.has(k)) m.set(k, []);
+    m.get(k).push(it);
+  });
+  return [...m.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+}
+
+function renderCard(p){
+  const tags = (p.pattern ? String(p.pattern).split(/\s*(?:→|->|➜|—>)\s*/).filter(Boolean) : []).slice(0,6);
+  const vid = p.vid;
+  const open = 'report-list.html?vid=' + encodeURIComponent(vid);
+  return `
+    <div class="p-card">
+      <div class="p-head">
+        <div style="flex:1;min-width:0">
+          <div class="p-name">${esc(p.pattern || '未命名桥段')}</div>
+          <div class="row wrap" style="gap:10px;margin-top:6px">
+            ${p.emotion?`<span class="pill">情绪：${esc(p.emotion)}</span>`:''}
+            ${p.timestamp?`<span class="pill">时间：<span class="p-ts">${esc(p.timestamp)}</span></span>`:''}
+          </div>
+        </div>
+        <button class="btn sm" onclick="location.href='${open}'" type="button">打开报告</button>
+      </div>
+      ${p.scene?`<div class="p-body">${esc(p.scene)}</div>`:''}
+      ${p.reuse?`<div class="p-body" style="margin-top:8px"><b>复用法：</b>${esc(p.reuse)}</div>`:''}
+      ${tags.length?`<div class="p-tags">${tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
+      <div class="p-foot">
+        <span class="pill">📺 ${esc(p.title_zh || p.title || vid)}</span>
+        ${p.channel?`<span class="pill">${esc(p.channel)}</span>`:''}
+      </div>
+    </div>
+  `;
+}
+
+function render(){
+  const el = $('grid');
+  const list = filterList();
+
+  el.classList.toggle('gridview', viewMode==='grid');
+
+  if(!list.length){ el.innerHTML = '<div class="empty">暂无结果</div>'; return; }
+
+  if(groupMode==='none'){
+    el.innerHTML = list.map(renderCard).join('');
+    return;
+  }
+
+  const groups = groupMode==='emotion'
+    ? groupBy(list, it=>it.emotion)
+    : groupBy(list, it=>it.pattern);
+
+  el.innerHTML = groups.map(([k, items])=>{
+    return `
+      <div class="group">
+        <div class="group-title"><span class="t">${esc(k)}</span><span class="c">${items.length} 条</span></div>
+        <div class="${viewMode==='grid'?'grid gridview':'grid'}">${items.map(renderCard).join('')}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+$('searchInput').addEventListener('input', e=>{ q = normalize(e.target.value.trim()); render(); });
+
+async function load(){
+  applyThemeFromStorage();
+  applyPresentFromStorage();
+
+  try{
+    const r = await fetch('reports/patterns.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const data = await r.json();
+    patterns = (data||[]).map(p=>({
+      vid: p.vid,
+      timestamp: p.timestamp || '',
+      emotion: p.emotion || '',
+      pattern: p.pattern || p.name || '',
+      scene: p.scene || '',
+      reuse: p.reuse || '',
+      title: p.title || '',
+      title_zh: p.title_zh || '',
+      channel: p.channel || ''
+    }));
+    $('subLine').textContent = `共 ${patterns.length} 条桥段 · 数据源 reports/patterns.json`;
+  }catch(e){
+    patterns = [];
+    $('subLine').textContent = '加载失败';
+    toast('加载失败：'+(e.message||e),'error');
+  }
+
+  renderEmoChips();
+  render();
+}
+
+load();
+
+window.addEventListener('keydown', e=>{
+  if(e.key==='p' || e.key==='P') togglePresent();
+  if(e.key==='t' || e.key==='T') toggleTheme();
+});
+</script>
+</body>
+</html>

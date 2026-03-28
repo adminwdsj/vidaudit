@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>审计报告</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="report-list.css">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">AI 剧本审计</div>
+  <div class="spacer"></div>
+  <a href="index.html">首页</a>
+  <a href="report-list.html" class="active" aria-current="page">报告</a>
+  <a href="patterns.html">桥段</a>
+  <a href="pipeline-workflow.html">Pipeline</a>
+  <a href="settings.html">设置</a>
+</div>
+
+<div class="page-list" id="pageList">
+  <div class="page-head">
+    <div>
+      <h1>审计报告</h1>
+      <span class="count" id="countLabel">0 个视频</span>
+    </div>
+    <div class="page-head-actions">
+      <button class="action-btn" id="trashBtn" type="button">回收站（0）</button>
+      <button class="action-btn" id="retryBtn" type="button">重新加载</button>
+    </div>
+  </div>
+
+  <div class="filters" id="filtersBar">
+    <label class="field search">
+      <span>搜索</span>
+      <input id="searchInput" type="text" placeholder="标题 / 频道 / 一句话结论 / 受众">
+    </label>
+
+    <label class="field">
+      <span>排序</span>
+      <select id="sortSelect">
+        <option value="views_desc">播放量高→低</option>
+        <option value="score_desc">评分高→低</option>
+        <option value="audit_issues_desc">审计问题多→少</option>
+        <option value="upload_desc">发布时间新→旧</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>受众</span>
+      <select id="audienceSelect">
+        <option value="all">全部</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>改进点</span>
+      <select id="issueSelect">
+        <option value="all">全部</option>
+        <option value="0">0 个</option>
+        <option value="1-2">1~2 个</option>
+        <option value="3+">3 个及以上</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="list-meta">
+    <span id="loadingLabel">准备加载...</span>
+  </div>
+
+  <div class="vid-list" id="vidList"><div class="loading">加载中...</div></div>
+
+  <div class="list-actions">
+    <button class="action-btn" id="loadMoreBtn" type="button" style="display:none;">加载更多</button>
+  </div>
+</div>
+
+<div class="page-detail" id="pageDetail">
+  <button class="back-btn" id="backBtn" type="button">← 返回列表</button>
+  <div class="detail-split">
+    <div class="left-panel">
+      <div class="video-panel" id="videoPanel"></div>
+    </div>
+    <div class="report-panel" id="reportPanel"></div>
+  </div>
+</div>
+
+<div class="trash-drawer" id="trashDrawer" hidden>
+  <button class="trash-mask" id="trashMask" type="button" aria-label="关闭回收站"></button>
+  <div class="trash-panel" role="dialog" aria-modal="true" aria-label="回收站">
+    <div class="trash-head">
+      <h3>回收站</h3>
+      <button class="action-btn sm" id="trashCloseBtn" type="button">关闭</button>
+    </div>
+    <div class="trash-sub" id="trashSub">删除后可在这里恢复</div>
+    <div class="trash-list" id="trashList"></div>
+    <div class="trash-foot">
+      <button class="action-btn sm" id="restorePurgedBtn" type="button">恢复永久删除</button>
+      <button class="action-btn sm danger" id="emptyTrashBtn" type="button">清空回收站</button>
+    </div>
+  </div>
+</div>
+
+<div class="drawer" id="taskDrawer" hidden>
+  <button class="drawer-mask" id="taskMask" type="button" aria-label="关闭任务详情"></button>
+  <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="任务详情">
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-title">任务详情</div>
+        <div class="drawer-sub" id="taskDrawerSub">查看失败原因、同步状态与运行日志</div>
+      </div>
+      <button class="action-btn sm" id="taskCloseBtn" type="button">关闭</button>
+    </div>
+    <div class="drawer-body" id="taskDrawerBody"></div>
+    <div class="drawer-foot" id="taskDrawerFoot">
+      <button class="action-btn sm" id="taskRefreshBtn" type="button">刷新任务</button>
+      <button class="action-btn sm danger" id="taskRetrySyncBtn" type="button" hidden>重试同步</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="report-list.js"></script>
+</body>
+</html>

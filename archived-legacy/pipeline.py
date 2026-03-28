@@ -1,0 +1,1906 @@
+#!/usr/bin/env python3
+"""
+统一审计流水线：翻译 → Step1 双模型并行 → Step2 双模型 → Step3 主编顾问
+输出：每个视频一份 Markdown 报告 + <!--meta:{...}-->，落盘到 docs/.sub_cache/<vid>.report.md
+
+用法：
+  python3 pipeline.py ZyVjEdcFSO0                          # 单个 vid
+  python3 pipeline.py https://www.youtube.com/watch?v=xxx   # URL（自动入库）
+  python3 pipeline.py --file urls.txt                       # 批量（每行一个 URL 或 vid）
+  python3 pipeline.py --all                                 # 跑默认列表
+"""
+from __future__ import annotations
+
+import argparse, json, subprocess, sys, time, re
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime
+from pathlib import Path
+from threading import Lock
+
+from lib.pipeline_guard import (
+    load_analysis_text, resolve_lang_mode, resolve_analysis_settings,
+    ensure_zh_optional, CACHE_DIR,
+)
+from lib.llm_client import (
+    llm_chat, load_prompt, load_metadata, load_title,
+    format_count, format_duration, get_models,
+    estimate_duration, get_hook_deadline, get_rhythm_tolerance,
+    get_stage_config, get_stage_candidates, load_model_settings,
+)
+from lib.heatmap import build_heatmap_summary
+from lib.anchor_scores import compute_anchor_scores, format_anchor_scores
+from lib.cover_analysis import step_cover
+from lib.score_grading import auto_fix_score_grade, check_score_deviation
+from lib.common_utils import atomic_write_json, extract_comment_json
+from lib.few_shot_highlights import build_few_shot_block
+from scripts.heatmap_calibrate import calibrate_video, extract_highlights
+
+sys.stdout.reconfigure(line_buffering=True)
+
+VISUAL_PRE_PROMPT = Path(__file__).resolve().parent / "prompts" / "step1_ops" / "visual_pre.md"
+
+BASE_DIR = Path(__file__).resolve().parent
+REPORT_DIR = CACHE_DIR  # 报告落盘到 docs/.sub_cache/
+
+
+# 默认视频列表
+DEFAULT_VIDEOS = [
+    "-7AhPzV6yi8",   # WARDENS vs. The Most Secure House
+    "Dh5VQs0G37o",   # I'm PREGNANT with ULTIMA TWINS
+    "2C6omXxIcyE",   # $1 vs $25,000 Build Challenge
+    "81HYjxroLSM",   # Darkmart vs. Security
+    "KlLMiN9nuyA",   # Mikey and JJ Found Longest Scary GIANT STAIRS
+    "as_aJ40JyWQ",   # I Turned my Smallest Army Into the Biggest
+    "dEQRn7XrT-0",   # Having a FAMILY with the DEMON KING!
+    "eMekNbFFTdI",   # NOOB vs PRO: SAFEST SECURITY
+    "pGndNqqQbaI",   # They BULLIED Him For Being POOR...
+    "sEXJWhEIPk4",   # Minecraft but I can BE ANYONE...
+    "kJa2kwoZ2a4",   # Vennu Mallesh - It's My Life
+    "J9MfwPrTi7w",   # Minecraft NOOB vs PRO: SAFEST VAULT BUILD CHALLENGE
+    "Rwg2_4aO5nI",   # 7 Security Build Hacks vs Zombies - Minecraft
+]
+
+# ── 轻量阶段注册表 ──
+REPORT_SCHEMA_VERSION = "1.1.0"
+
+_INVALID_LLM_PATTERNS = (
+    "i am claude, an advanced ai programming assistant",
+    "i need to read through all the materials carefully",
+    "all materials have been provided directly in the prompt",
+    "now composing the report",
+    "please let me know what we should work on",
+)
+
+
+def _validate_ops_output(text: str) -> str:
+    src = str(text or "").strip()
+    if not src:
+        return "运营结果为空"
+    lowered = src.lower()
+    for bad in _INVALID_LLM_PATTERNS:
+        if bad in lowered:
+            return "运营结果疑似返回了助手自述/草稿"
+    if "| 维度 |" not in src and "|维度|" not in src:
+        return "运营结果缺少评分表"
+    if "3）问题认知归因" not in src:
+        return "运营结果缺少问题认知归因"
+    if "4）可复用的认知提炼" not in src and "### 📌" not in src and "### 📌 原则" not in src:
+        return "运营结果缺少可复用认知"
+    if "5）标题优化 + 选题标签 + 好桥段" not in src:
+        return "运营结果缺少标题优化与桥段板块"
+    if "## 总编交接卡" not in src:
+        return "运营结果缺少总编交接卡"
+    return ""
+
+
+def _validate_step3_output(text: str) -> str:
+    src = str(text or "").strip()
+    if not src:
+        return "报告输出为空"
+    lowered = src.lower()
+    for bad in _INVALID_LLM_PATTERNS:
+        if bad in lowered:
+            return "报告输出疑似返回了助手自述/思考草稿"
+    required_sections = [
+        "## 总评总览",
+        "## 快速定位",
+        "## 故事速览",
+        "## 故事线×观众体验",
+        "## 亮点深拆",
+        "## 问题诊断",
+        "## 可复用的认知",
+        "## 延伸参考",
+    ]
+    for marker in required_sections:
+        if marker not in src:
+            return f"报告输出缺少关键结构: {marker}"
+    if "| 维度 | 分数 | 证据/内容 | 点评 |" not in src and "|维度|分数|证据/内容|点评|" not in src:
+        return "报告输出缺少总评表格"
+    return ""
+
+STAGE_REGISTRY = [
+    {"key": "step0_translate",  "label": "翻译",           "depends_on": [],                          "parallel_group": None},
+    {"key": "step0_5",          "label": "分镜标注",       "depends_on": ["step0_translate"],          "parallel_group": None},
+    {"key": "step0_8",          "label": "锚点计算",       "depends_on": ["step0_translate"],          "parallel_group": None},
+    {"key": "step1_story",      "label": "编剧分析",       "depends_on": ["step0_translate", "step0_8"], "parallel_group": "triangle"},
+    {"key": "step1_data",       "label": "数据分析",       "depends_on": ["step0_translate", "step0_8"], "parallel_group": "triangle"},
+    {"key": "step1_cover",      "label": "封面分析",       "depends_on": ["step0_translate"],          "parallel_group": "triangle"},
+    {"key": "step1_ops_pre",    "label": "画面预评估",     "depends_on": ["step1_story", "step1_data"],                "parallel_group": None},
+    {"key": "step1_ops",        "label": "运营汇总",       "depends_on": ["step1_ops_pre", "step1_cover"],              "parallel_group": None},
+    {"key": "step3",            "label": "主编顾问",       "depends_on": ["step1_ops"],                "parallel_group": None},
+    {"key": "step3_5",          "label": "评级格式修正",   "depends_on": ["step3"],                   "parallel_group": None},
+    {"key": "step3_7",          "label": "重播热点校准补充", "depends_on": ["step3_5"],                 "parallel_group": None},
+    {"key": "write_report",     "label": "写入报告",       "depends_on": ["step3_7"],                 "parallel_group": None},
+]
+
+# 模型分工 — 从 model-settings.json 动态加载，支持热切换
+_stage_cache: dict[str, list[dict]] | None = None
+_run_manifest_lock = Lock()
+
+
+def reload_model_config():
+    """清除模型缓存，下次 _resolve_models() 会重新读取 model-settings.json。"""
+    global _stage_cache
+    _stage_cache = None
+    load_model_settings(force=True)
+
+
+def _resolve_models() -> dict[str, list[dict]]:
+    """返回 {stage_key: [candidate,...]}，每个 candidate 含 model/endpoint/base_url/api_key。"""
+    global _stage_cache
+    if _stage_cache is not None:
+        return _stage_cache
+    keys = ["translate", "step1_a", "step1_b", "step3", "cover", "audit", "ops"]
+    _stage_cache = {k: get_stage_candidates(k) for k in keys}
+
+    # audit 兼容回退：如果 model-settings 没配 audit，复用 step1_b 候选链
+    if (_stage_cache.get("audit") or [{}])[0].get("model") == "coder-model" and (_stage_cache.get("step1_b") or [{}])[0].get("model") != "coder-model":
+        _stage_cache["audit"] = list(_stage_cache["step1_b"])
+
+    # ops 兼容回退：如果 model-settings 没配 ops，复用 step1_a 候选链
+    if (_stage_cache.get("ops") or [{}])[0].get("model") == "coder-model" and (_stage_cache.get("step1_a") or [{}])[0].get("model") != "coder-model":
+        _stage_cache["ops"] = list(_stage_cache["step1_a"])
+    return _stage_cache
+
+
+
+def _primary_candidate(stage_key: str) -> dict:
+    candidates = _resolve_models().get(stage_key) or []
+    if candidates:
+        return candidates[0]
+    model, base_url, api_key = get_stage_config(stage_key)
+    return {"model": model, "base_url": base_url, "api_key": api_key, "endpoint": "", "candidate_index": 0}
+
+
+
+def _model_a_name() -> str:
+    return str(_primary_candidate("step1_a").get("model") or "")
+
+
+
+def _model_b_name() -> str:
+    return str(_primary_candidate("step1_b").get("model") or "")
+
+
+
+def _usage_model_ref(usage: dict | None, default_candidate: dict) -> str:
+    usage = usage or {}
+    model = str(
+        usage.get("used_model")
+        or usage.get("_used_model")
+        or default_candidate.get("model")
+        or ""
+    )
+    endpoint = str(
+        usage.get("used_endpoint")
+        or usage.get("_used_endpoint")
+        or default_candidate.get("endpoint")
+        or ""
+    )
+    return f"{model}@{endpoint}" if endpoint else model
+
+
+def _load_translation_model_ref(vid: str) -> str:
+    path = REPORT_DIR / f"{vid}.translation_metrics.json"
+    if not path.exists():
+        return ""
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return ""
+    if not isinstance(payload, dict):
+        return ""
+    return _usage_model_ref(payload, {})
+
+
+def _read_run_manifest() -> tuple[Path, dict]:
+    manifest_path = CACHE_DIR / "run_manifest.json"
+    data = {"generated_at": datetime.now().isoformat(), "runs": []}
+    if manifest_path.exists():
+        try:
+            loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                data.update(loaded)
+        except (json.JSONDecodeError, OSError):
+            pass
+    runs = data.get("runs")
+    if not isinstance(runs, list):
+        data["runs"] = []
+    return manifest_path, data
+
+
+
+def _update_run_manifest_state(**fields) -> None:
+    """更新当前批次运行态，保留历史 runs。"""
+    with _run_manifest_lock:
+        manifest_path, data = _read_run_manifest()
+        data.update(fields)
+        data["generated_at"] = datetime.now().isoformat()
+        atomic_write_json(manifest_path, data)
+
+
+
+def _append_run_manifest(record: dict) -> None:
+    """追加写入批跑清单（run_manifest.json），用于失败隔离与重入。"""
+    with _run_manifest_lock:
+        manifest_path, data = _read_run_manifest()
+        runs = data.get("runs")
+        if not isinstance(runs, list):
+            runs = []
+        runs.append(record)
+        data["runs"] = runs
+        data["generated_at"] = datetime.now().isoformat()
+        atomic_write_json(manifest_path, data)
+
+
+def _load_retry_failed_vids() -> list[str]:
+    """从 run_manifest.json 读取可重试失败视频列表（latest-only：只看每个 vid 最新一条记录）。"""
+    manifest_path = CACHE_DIR / "run_manifest.json"
+    if not manifest_path.exists():
+        return []
+    try:
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return []
+
+    runs = data.get("runs", [])
+    if not isinstance(runs, list):
+        return []
+
+    # latest-only：后出现的记录覆盖前面的，只保留每个 vid 的最终状态
+    latest: dict[str, dict] = {}
+    for item in runs:
+        if isinstance(item, dict) and item.get("vid"):
+            latest[str(item["vid"]).strip()] = item
+
+    failed = [
+        vid for vid, item in latest.items()
+        if item.get("status") == "failed"
+        and item.get("retryable", True)
+    ]
+
+    return failed
+
+
+# ═══════════════════════════════════════════
+# Step 0: 翻译（确保中文字幕存在）
+# ═══════════════════════════════════════════
+
+def step0_translate(vid: str) -> tuple[str, str, Path]:
+    """确保中文字幕存在，返回 (text, kind, path)。"""
+    mode = resolve_lang_mode()
+    effective, allow_fb, auto_tr = resolve_analysis_settings(mode)
+    translate_candidate = _primary_candidate("translate")
+    text, kind, path = load_analysis_text(
+        vid,
+        model=str(translate_candidate.get("model") or "gpt-5.2"),
+        allow_source_fallback=allow_fb,
+        auto_translate_if_missing=auto_tr,
+        lang_mode=effective,
+    )
+    return text, kind, path
+
+
+def _load_scene_tagger_prompt() -> str:
+    path = BASE_DIR / "prompts" / "step0_5" / "scene_tagger.md"
+    if path.exists():
+        return path.read_text(encoding="utf-8").strip()
+    raise FileNotFoundError(f"缺少分镜标注提示词: {path}")
+
+
+def _build_scene_tagger_user_msg(vid: str, text: str, meta: dict) -> str:
+    title = load_title(vid)
+    channel = meta.get("channel", meta.get("uploader", "文本输入"))
+    source_type = meta.get("source_type", "paste")
+    text_length = meta.get("text_length", len(text or ""))
+    return (
+        f"## 文案信息\n"
+        f"- 标题: {title}\n"
+        f"- 来源: {channel}\n"
+        f"- 输入方式: {source_type}\n"
+        f"- 字数: {text_length}\n"
+        f"\n## 原始文案\n\n{text}\n"
+    )
+
+
+def _record_stage_metric(
+    metrics: dict[str, dict] | None,
+    stage: str,
+    *,
+    sec: float,
+    tokens: int | str | None = None,
+    usage: dict | None = None,
+) -> None:
+    """统一记录阶段耗时、tokens 与实际使用模型。"""
+    if metrics is None:
+        return
+    item = {"sec": round(float(sec), 3)}
+    if tokens not in (None, ""):
+        item["tokens"] = tokens
+    if isinstance(usage, dict):
+        used_model = str(usage.get("_used_model") or "").strip()
+        used_endpoint = str(usage.get("_used_endpoint") or "").strip()
+        used_base_url = str(usage.get("_used_base_url") or "").strip()
+        if used_model:
+            item["used_model"] = used_model
+        if used_endpoint:
+            item["used_endpoint"] = used_endpoint
+        if used_base_url:
+            item["used_base_url"] = used_base_url
+        if "_candidate_index" in usage:
+            item["candidate_index"] = usage.get("_candidate_index")
+    metrics[stage] = item
+
+
+STAGE_RESULT_KEYS = (
+    "step1_story",
+    "step1_data",
+    "step1_cover",
+    "step1_ops_pre",
+    "step1_ops",
+    "step3",
+    "step3_5",
+    "step3_7",
+)
+
+
+def _stage_result_path(vid: str, stage_key: str) -> Path:
+    return REPORT_DIR / f"{vid}.{stage_key}.md"
+
+
+def _write_stage_result_files(vid: str, stage_outputs: dict[str, str]) -> None:
+    """把关键阶段原始输出单独落盘，供前端浮窗直接读取。"""
+    written = 0
+    for stage_key in STAGE_RESULT_KEYS:
+        path = _stage_result_path(vid, stage_key)
+        content = str((stage_outputs or {}).get(stage_key) or "").strip()
+        if content:
+            path.write_text(content + "\n", encoding="utf-8")
+            written += 1
+            continue
+        if path.exists():
+            try:
+                path.unlink()
+            except OSError as e:
+                print(f"  ⚠ 阶段结果旧文件清理失败 {path.name}: {e}", flush=True)
+    print(f"  🧩 stage_results 已写入: {written} 个", flush=True)
+
+
+def _safe_float(value) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _extract_first_score(text: str) -> float | None:
+    m = re.search(r'(?<![A-Za-z])(10(?:\.0+)?|[1-9](?:\.\d+)?)\b', str(text or ""))
+    if not m:
+        return None
+    value = float(m.group(1))
+    return value if 1 <= value <= 10 else None
+
+
+_OPS_V7_DIM_LABELS = [
+    ("G1", ["前奏吸附力", "吸附力", "G1", "开头钩子", "钩子"]),
+    ("G2", ["认知门槛", "G2", "秒懂"]),
+    ("B1", ["内容回报力", "B1", "回报力", "回报密度"]),
+    ("R1", ["节奏控制力", "R1", "节奏"]),
+    ("M1", ["沉浸拉力", "M1", "沉浸"]),
+    ("M2", ["社交弹药", "M2", "弹药", "社交"]),
+]
+
+
+def _match_ops_v7_dim(dim_text: str) -> str | None:
+    normalized = str(dim_text or "").strip()
+    marker = re.search(r'\((G[12]|B1|R1|M[12])\)', normalized, re.I)
+    if marker:
+        return marker.group(1).upper()
+    for dim_key, keywords in _OPS_V7_DIM_LABELS:
+        if any(kw in normalized for kw in keywords):
+            return dim_key
+    return None
+
+
+def _parse_ops_v7_scores(text: str) -> dict[str, float]:
+    scores: dict[str, float] = {}
+    for line in str(text or "").splitlines():
+        if not line.strip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.split("|")]
+        if len(cells) < 4:
+            continue
+        dim_key = _match_ops_v7_dim(cells[1] if len(cells) > 1 else "")
+        if not dim_key:
+            continue
+        for cell in cells[2:]:
+            value = _extract_first_score(cell)
+            if value is not None:
+                scores[dim_key] = value
+                break
+    return scores
+
+
+def _compute_v7_grade(final_score: float, g1: float | None, g2: float | None) -> str:
+    grade = "D"
+    for threshold, token in [(9.0, "SSS"), (7.5, "S"), (6.0, "A"), (4.5, "B"), (3.0, "C")]:
+        if final_score >= threshold:
+            grade = token
+            break
+    gate_vals = [v for v in [g1, g2] if v is not None]
+    if any(v < 3 for v in gate_vals):
+        grade_order = ["D", "C", "B", "A", "S", "SSS"]
+        return "B" if grade_order.index(grade) > grade_order.index("B") else grade
+    if any(v < 5 for v in gate_vals):
+        grade_order = ["D", "C", "B", "A", "S", "SSS"]
+        return "A" if grade_order.index(grade) > grade_order.index("A") else grade
+    return grade
+
+
+def _extract_ops_v7_context(text: str) -> dict[str, object]:
+    """从 ops 原文里提取 v7 结论，并优先在 Python 侧重算最终分与评级。"""
+    scores = _parse_ops_v7_scores(text)
+    text_str = str(text or "")
+
+    b1 = _safe_float(scores.get("B1"))
+    r1 = _safe_float(scores.get("R1"))
+    m1 = _safe_float(scores.get("M1"))
+    m2 = _safe_float(scores.get("M2"))
+    g1 = _safe_float(scores.get("G1"))
+    g2 = _safe_float(scores.get("G2"))
+
+    rhythm_factor = None
+    burst_factor = None
+    final_score = None
+
+    if None not in (b1, r1, m1, m2):
+        rhythm_factor = round(0.82 + r1 * 0.025, 3)
+        burst_factor = round(1.0 + max(0.0, m1 - 5) * 0.025 + max(0.0, m2 - 5) * 0.025, 3)
+        final_score = round(min(b1 * rhythm_factor * burst_factor, 10.0), 2)
+    else:
+        for pattern in [
+            r'最终分[：:]\s*(\d+(?:\.\d+)?)',
+            r'=\s*最终分[：:]\s*(\d+(?:\.\d+)?)',
+            r'最终分\s*=\s*.*?=\s*(\d+(?:\.\d+)?)\s*(?:→|\n|$)',
+            r'基础分[：:]\s*\d+(?:\.\d+)?\s*×\s*节奏[：:]\s*\d+(?:\.\d+)?\s*×\s*爆发[：:]\s*\d+(?:\.\d+)?\s*=\s*最终分[：:]\s*(\d+(?:\.\d+)?)',
+        ]:
+            matches = re.findall(pattern, text_str, re.DOTALL)
+            if matches:
+                final_score = float(matches[-1])
+                break
+        if final_score is None and scores:
+            print("    ⚠ ops 输出缺少关键维度，且未找到可解析的最终分，跳过分数直通", flush=True)
+
+    grade = _compute_v7_grade(final_score, g1, g2) if final_score is not None else ""
+    if not grade and scores:
+        print("    ⚠ ops 输出中未找到可解析的评级，跳过评级直通", flush=True)
+
+    return {
+        "scores": scores,
+        "final_score": final_score,
+        "grade": grade,
+        "weighted": final_score,
+        "rhythm_factor": rhythm_factor,
+        "burst_factor": burst_factor,
+        "d2": scores.get("G1"),
+        "d3": scores.get("G2"),
+        "d6": scores.get("M2"),
+    }
+
+
+def _extract_report_comment_json(report: str, tag: str) -> tuple[dict, str | None]:
+    return extract_comment_json(report, tag)
+
+
+def _upsert_report_comment(report: str, tag: str, payload: dict) -> str:
+    comment = f"<!--{tag}:{json.dumps(payload, ensure_ascii=False)}-->"
+    _, old = _extract_report_comment_json(report, tag)
+    if old:
+        return report.replace(old, comment, 1)
+    return comment + "\n" + report.lstrip()
+
+
+def _infer_improvement_count(report: str) -> int:
+    count = len(re.findall(r'^###\s*⚠', str(report or ""), re.M))
+    return min(max(count, 0), 3)
+
+
+def _coerce_improvement_count(value, fallback: int) -> int:
+    try:
+        return min(max(int(value), 0), 3)
+    except (TypeError, ValueError):
+        return min(max(int(fallback), 0), 3)
+
+
+def _normalize_step3_report(
+    report: str,
+    *,
+    ops_context: dict[str, object] | None = None,
+    include_ops: bool = True,
+    vid: str = "",
+    meta: dict | None = None,
+) -> str:
+    llm_meta, _ = _extract_report_comment_json(report, "meta")
+    scores_obj, _ = _extract_report_comment_json(report, "scores")
+    llm_meta = dict(llm_meta or {})
+    scores_obj = dict(scores_obj or {})
+
+    src_meta = dict(meta or {})
+    title_zh = src_meta.get("title_zh") or ""
+    if not title_zh and vid:
+        title_zh = load_title(vid) or ""
+
+    improvement_count = _coerce_improvement_count(
+        llm_meta.get("improvement_count"),
+        _infer_improvement_count(report),
+    )
+
+    if include_ops and ops_context:
+        score_token = str(ops_context.get("grade") or llm_meta.get("score") or "—")
+        final_score = ops_context.get("final_score")
+        scores = dict(ops_context.get("scores") or {})
+        scores_payload = {
+            "G1": scores.get("G1"),
+            "G2": scores.get("G2"),
+            "B1": scores.get("B1"),
+            "R1": scores.get("R1"),
+            "M1": scores.get("M1"),
+            "M2": scores.get("M2"),
+            "final_score": final_score,
+            "grade": score_token if score_token != "—" else "",
+            "weighted": ops_context.get("weighted"),
+            "d2": ops_context.get("d2"),
+            "d3": ops_context.get("d3"),
+            "d6": ops_context.get("d6"),
+        }
+        scores_obj.update(scores_payload)
+    else:
+        score_token = "—"
+        scores_obj.update({
+            "G1": None, "G2": None, "B1": None,
+            "R1": None, "M1": None, "M2": None,
+            "final_score": None, "grade": "",
+            "weighted": None, "d2": None, "d3": None, "d6": None,
+        })
+
+    meta_obj = {
+        "score": score_token,
+        "audience": llm_meta.get("audience", ""),
+        "improvement_count": improvement_count,
+        "confidence": llm_meta.get("confidence", ""),
+        "title_zh": title_zh,
+    }
+
+    report = _upsert_report_comment(report, "meta", meta_obj)
+    report = _upsert_report_comment(report, "scores", scores_obj)
+    return report
+
+
+def _step3_compare_path(vid: str, variant: str) -> Path:
+    return REPORT_DIR / f"{vid}.step3.{variant}.md"
+
+
+def _write_step3_compare_output(vid: str, variant: str, content: str, *, include_ops: bool) -> Path:
+    path = _step3_compare_path(vid, variant)
+    payload = {
+        "variant": variant,
+        "include_ops": include_ops,
+        "kind": "step3_distill_only",
+        "generated_at": datetime.now().isoformat(),
+    }
+    text = str(content or "").strip()
+    path.write_text(
+        f"<!--step3-compare:{json.dumps(payload, ensure_ascii=False)}-->\n{text}\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def step0_5_scene_tag(
+    vid: str,
+    text: str,
+    meta: dict,
+    metrics_sink: dict[str, dict] | None = None,
+) -> tuple[str, Path]:
+    """纯文本模式下，为文案补充分镜编号，返回 (scene_text, scene_path)。"""
+    scene_path = CACHE_DIR / f"{vid}.scene.txt"
+    if scene_path.exists():
+        t0 = time.time()
+        cached = scene_path.read_text(encoding="utf-8").strip()
+        if cached:
+            _record_stage_metric(metrics_sink, "step0_5", sec=time.time() - t0)
+            return cached, scene_path
+
+    stages = _resolve_models()
+    stage_candidates = stages["step1_a"]
+    primary = stage_candidates[0]
+    model = str(primary.get("model") or "")
+    prompt = _load_scene_tagger_prompt()
+    user_msg = _build_scene_tagger_user_msg(vid, text, meta)
+    out, elapsed, usage = llm_chat(
+        model, prompt, user_msg,
+        max_tokens=4000, temperature=0.2, timeout=180,
+        base_url=primary.get("base_url"), api_key=primary.get("api_key"),
+        candidates=stage_candidates,
+    )
+    scene_text = (out or "").strip()
+    if not scene_text:
+        raise RuntimeError("Step0.5 分镜标注返回空内容")
+    scene_path.write_text(scene_text + "\n", encoding="utf-8")
+    tokens = usage.get("total_tokens", "?")
+    _record_stage_metric(metrics_sink, "step0_5", sec=elapsed, tokens=tokens, usage=usage)
+    print(f"    Step0.5 分镜标注 ✓ {len(scene_text)}字 | {elapsed:.1f}s | tokens: {tokens}", flush=True)
+    return scene_text, scene_path
+
+
+
+# ═══════════════════════════════════════════
+# Step 1: 三角架构（编剧 + 数据 + 运营，并行→汇总）
+# ═══════════════════════════════════════════
+
+def _build_story_user_msg(vid: str, sub_text: str, meta: dict) -> str:
+    """编剧视角：只看字幕/剧本，不看数据。"""
+    title = load_title(vid)
+    is_text_vid = vid.startswith("txt_")
+    channel = meta.get("channel", meta.get("uploader", "未知"))
+    dur = meta.get("duration", 0) or estimate_duration(sub_text)
+
+    if is_text_vid:
+        return (
+            f"## 纯文本/剧本模式\n"
+            f"- 标题: {title}\n"
+            f"- 来源: {channel}\n"
+            f"- 文本已经过分镜整理，段首 `[Sxx]` 可引用。\n"
+            f"\n## 完整文案\n\n{sub_text}\n"
+        )
+    return (
+        f"## 视频信息\n"
+        f"- 标题: {title}\n"
+        f"- 频道: {channel}\n"
+        f"- 时长: {format_duration(dur)}\n"
+        f"\n## 完整字幕\n\n{sub_text}\n"
+    )
+
+
+def _build_data_user_msg(vid: str, meta: dict, anchors: dict, sub_text: str = "") -> str:
+    """数据视角：视频模式看 heatmap，纯文本模式看分镜稿结构。"""
+    title = load_title(vid)
+
+    if vid.startswith("txt_"):
+        import re as _re
+        scene_count = len(_re.findall(r'\[S\d+\]', sub_text))
+        return (
+            f"## 台本结构分析模式\n"
+            f"- 标题: {title}\n"
+            f"- 分镜数: {scene_count}\n"
+            f"- 总字数: {len(sub_text)}\n"
+            f"\n## 完整分镜稿\n\n{sub_text}\n"
+        )
+
+    views = format_count(meta.get("view_count"))
+    likes = format_count(meta.get("like_count"))
+    comments = format_count(meta.get("comment_count"))
+    dur = meta.get("duration", 0)
+    view_count = meta.get("view_count") or 0
+    heatmap_summary = build_heatmap_summary(vid, view_count)
+    anchor_text = format_anchor_scores(anchors)
+
+    return (
+        f"## 视频元数据\n"
+        f"- 标题: {title}\n"
+        f"- 时长: {format_duration(dur)}\n"
+        f"- 播放量: {views}\n"
+        f"- 点赞: {likes}\n"
+        f"- 评论: {comments}\n"
+        f"\n## 热力图数据（YouTube观众互动）\n\n{heatmap_summary}\n"
+        f"\n{anchor_text}\n"
+    )
+
+
+def _build_visual_pre_user_msg(vid: str, meta: dict, story_out: str, data_out: str) -> str:
+    """构建画面依赖度预评估的 user message。不含市场数据。"""
+    title = load_title(vid)
+    dur = meta.get("duration", 0)
+    channel = meta.get("channel", "")
+    return (
+        f"## 视频基本信息\n"
+        f"- 标题: {title}\n"
+        f"- 频道: {channel}\n"
+        f"- 时长: {format_duration(dur)}\n"
+        f"\n## 编剧分析\n\n{story_out}\n"
+        f"\n## 数据分析\n\n{data_out}\n"
+    )
+
+
+def _build_ops_user_msg(vid: str, meta: dict, story_out: str, data_out: str, cover_out: str, anchors: dict, visual_pre: str = "") -> str:
+    """运营/改稿视角：视频模式基于编剧+数据+封面，纯文本模式基于编剧+结构分析。"""
+    title = load_title(vid)
+
+    if vid.startswith("txt_"):
+        return (
+            f"## 台本信息\n- 标题: {title}\n\n"
+            f"## 编剧分析（爽感地图+记忆锚点+冷场预警+回报节奏诊断）\n\n{story_out}\n\n"
+            f"## 结构分析（节奏密度+钩子检查+结构均衡度+预测冷区+转折点分布）\n\n{data_out}\n"
+        )
+
+    views = format_count(meta.get("view_count"))
+    dur = meta.get("duration", 0)
+    anchor_text = format_anchor_scores(anchors)
+
+    if dur < 300:
+        hook_win = 15
+    elif dur <= 900:
+        hook_win = 30
+    else:
+        hook_win = 45
+
+    parts = [
+        f"## 视频信息\n- 标题: {title}\n- 时长: {format_duration(dur)}\n- 播放量: {views}\n- 钩子窗口: 前{hook_win}秒\n",
+        f"\n{anchor_text}\n",
+        f"\n## 编剧分析（故事结构+情绪曲线+叙事关键点+重播热点预测+问题段落）\n\n{story_out}\n",
+        f"\n## 数据分析（留存诊断+冷区+热门片段+锚点校验）\n\n{data_out}\n",
+    ]
+    if cover_out:
+        parts.append(f"\n## 封面分析\n\n{cover_out}\n")
+    if visual_pre:
+        parts.append(f"\n## 内容特征预评估（画面依赖度预判，供 B1 校准参考）\n\n{visual_pre}\n")
+    return "".join(parts)
+
+
+def step1_triangle(
+    vid: str,
+    sub_text: str,
+    meta: dict,
+    anchors: dict,
+    stage_metrics: dict[str, dict] | None = None,
+) -> dict[str, str]:
+    """三角架构：编剧+数据+封面并行 → 运营综合。"""
+    stages = _resolve_models()
+    results = {}
+
+    story_candidates = stages["step1_a"]
+    data_candidates = stages["step1_b"]
+    story_primary = story_candidates[0]
+    data_primary = data_candidates[0]
+    story_model = str(story_primary.get("model") or "")
+    data_model = str(data_primary.get("model") or "")
+
+    is_text_vid = vid.startswith("txt_")
+
+    story_prompt = load_prompt("step1_story", story_model) or load_prompt("step1_story")
+    if is_text_vid:
+        _text_data_prompt_path = BASE_DIR / "prompts" / "step1_data" / "common_v3_text.md"
+        data_prompt = _text_data_prompt_path.read_text(encoding="utf-8") if _text_data_prompt_path.exists() else load_prompt("step1_data")
+    else:
+        data_prompt = load_prompt("step1_data", data_model) or load_prompt("step1_data")
+
+    story_user = _build_story_user_msg(vid, sub_text, meta)
+    data_user = _build_data_user_msg(vid, meta, anchors, sub_text=sub_text)
+
+    # Phase 1: 编剧 + 数据 + 封面 并行（数据延迟 1s 启动，避免同时打满 API）
+    def _delayed_data_call():
+        time.sleep(1.0)
+        return llm_chat(
+            data_model, data_prompt, data_user,
+            max_tokens=3000, temperature=0.3, timeout=180,
+            base_url=data_primary.get("base_url"), api_key=data_primary.get("api_key"),
+            candidates=data_candidates,
+        )
+
+    # 开头约30秒字幕用于 v6 点击契约评估（取前 400 字作为近似）
+    _cover_opening = (sub_text or "").strip()[:400] if sub_text else ""
+
+    def _delayed_cover_call():
+        time.sleep(0.5)
+        return step_cover(
+            vid,
+            meta,
+            cover_candidates=stages["cover"],
+            metrics_sink=stage_metrics,
+            subtitle_first_30s=_cover_opening or None,
+        )
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        fut_story = pool.submit(
+            llm_chat, story_model, story_prompt, story_user,
+            max_tokens=4000, temperature=0.5, timeout=180,
+            base_url=story_primary.get("base_url"), api_key=story_primary.get("api_key"),
+            candidates=story_candidates,
+        )
+        fut_data = pool.submit(_delayed_data_call)
+        fut_cover = pool.submit(_delayed_cover_call) if not is_text_vid else None
+
+        story_out, story_elapsed, story_usage = fut_story.result()
+        story_tokens = story_usage.get('total_tokens', '?')
+        _record_stage_metric(stage_metrics, "step1_story", sec=story_elapsed, tokens=story_tokens, usage=story_usage)
+        print(f"    📖 编剧 [{story_model}] ✓ {len(story_out)}字 | {story_elapsed:.1f}s | tokens: {story_tokens}", flush=True)
+        results["story"] = story_out
+
+        data_out, data_elapsed, data_usage = fut_data.result()
+        data_tokens = data_usage.get('total_tokens', '?')
+        _record_stage_metric(stage_metrics, "step1_data", sec=data_elapsed, tokens=data_tokens, usage=data_usage)
+        print(f"    📊 数据 [{data_model}] ✓ {len(data_out)}字 | {data_elapsed:.1f}s | tokens: {data_tokens}", flush=True)
+        results["data"] = data_out
+
+        cover_out = fut_cover.result() if fut_cover else ""
+        if cover_out:
+            print(f"    🖼️ 封面 ✓ {len(cover_out)}字", flush=True)
+        results["cover"] = cover_out
+
+    # Phase 1.5: 画面依赖度预评估（仅视频模式，失败不阻断主流程）
+    visual_pre_out = ""
+    if not is_text_vid and VISUAL_PRE_PROMPT.exists():
+        try:
+            vp_prompt = VISUAL_PRE_PROMPT.read_text(encoding="utf-8")
+            vp_user = _build_visual_pre_user_msg(vid, meta, story_out, data_out)
+            vp_candidates = stages["ops"]
+            vp_primary = vp_candidates[0]
+            vp_model = str(vp_primary.get("model") or "")
+            vp_out, vp_elapsed, vp_usage = llm_chat(
+                vp_model, vp_prompt, vp_user,
+                max_tokens=800, temperature=0.3, timeout=60,
+                base_url=vp_primary.get("base_url"), api_key=vp_primary.get("api_key"),
+                candidates=vp_candidates,
+            )
+            vp_tokens = vp_usage.get('total_tokens', '?')
+            _record_stage_metric(stage_metrics, "step1_ops_pre", sec=vp_elapsed, tokens=vp_tokens, usage=vp_usage)
+            print(f"    👁️ 画面预评估 [{vp_model}] ✓ {len(vp_out)}字 | {vp_elapsed:.1f}s | tokens: {vp_tokens}", flush=True)
+            visual_pre_out = vp_out
+        except Exception as e:
+            print(f"    ⚠️ 画面预评估跳过: {e}", flush=True)
+    results["ops_pre"] = visual_pre_out
+
+    # Phase 2: 运营综合
+    ops_candidates = stages["ops"]
+    ops_primary = ops_candidates[0]
+    ops_model = str(ops_primary.get("model") or "")
+    if is_text_vid:
+        _text_ops_prompt_path = BASE_DIR / "prompts" / "step1_ops" / "common_v2_text.md"
+        ops_prompt = _text_ops_prompt_path.read_text(encoding="utf-8") if _text_ops_prompt_path.exists() else load_prompt("step1_ops")
+    else:
+        ops_prompt = load_prompt("step1_ops", ops_model) or load_prompt("step1_ops")
+    ops_user = _build_ops_user_msg(vid, meta, story_out, data_out, cover_out, anchors, visual_pre=visual_pre_out)
+
+    ops_out, ops_elapsed, ops_usage = llm_chat(
+        ops_model, ops_prompt, ops_user,
+        max_tokens=8000, temperature=0.4, timeout=300,
+        base_url=ops_primary.get("base_url"), api_key=ops_primary.get("api_key"),
+        candidates=ops_candidates,
+        min_result_len=1500,
+        result_validator=_validate_ops_output,
+    )
+    ops_tokens = ops_usage.get('total_tokens', '?')
+    _record_stage_metric(stage_metrics, "step1_ops", sec=ops_elapsed, tokens=ops_tokens, usage=ops_usage)
+    print(f"    🎯 运营 [{ops_model}] ✓ {len(ops_out)}字 | {ops_elapsed:.1f}s | tokens: {ops_tokens}", flush=True)
+    results["ops"] = ops_out
+
+    return results
+
+
+# ═══════════════════════════════════════════
+# Step 3: 主编顾问（基于三角架构的三份材料）
+# ═══════════════════════════════════════════
+
+def step3_distill(
+    vid: str,
+    triangle_outputs: dict[str, str],
+    anchors: dict,
+    meta: dict | None = None,
+    corrections: str | None = None,
+    metrics_sink: dict[str, dict] | None = None,
+    metrics_stage_name: str = "step3",
+    include_ops: bool = True,
+) -> str:
+    """主编顾问生成最终报告。材料来源：编剧+数据+运营三角 + 锚点分。"""
+    stages = _resolve_models()
+    s3_candidates = stages["step3"]
+    s3_primary = s3_candidates[0]
+    s3_model = str(s3_primary.get("model") or "")
+
+    title = load_title(vid)
+    story_out = triangle_outputs.get("story", "")
+    data_out = triangle_outputs.get("data", "")
+    ops_out = triangle_outputs.get("ops", "")
+    ops_pre_out = triangle_outputs.get("ops_pre", "")
+    cover_out = triangle_outputs.get("cover", "")
+    ops_context = _extract_ops_v7_context(ops_out) if include_ops and ops_out else {}
+
+    is_text_vid = vid.startswith("txt_")
+    heatmap_summary = build_heatmap_summary(vid, (meta or {}).get("view_count", 0) or 0)
+    anchor_text = format_anchor_scores(anchors)
+
+    if is_text_vid:
+        user_parts = [
+            f"## 模式：纯台本审稿（无 heatmap / 无封面 / 无播放数据）\n",
+            f"## 台本: {title}\n",
+            f"\n{anchor_text}\n",
+            f"\n---\n\n## 材料A: 编剧分析（爽感地图+记忆锚点+冷场预警+回报节奏诊断）\n\n{story_out}\n",
+            f"\n## 材料B: 结构分析（节奏密度+钩子检查+结构均衡度+预测冷区+转折点分布）\n\n{data_out}\n",
+        ]
+        if include_ops:
+            user_parts.append(
+                f"\n## 材料C: 改稿顾问（评分+亮点确认+薄弱段加固建议+整体节奏优化）\n\n{ops_out}\n"
+            )
+    else:
+        user_parts = [
+            f"## 视频: {title}\n",
+            f"\n{anchor_text}\n",
+            f"\n## 热力图数据（YouTube观众互动）\n\n{heatmap_summary}\n",
+            f"\n---\n\n## 材料A: 编剧分析（故事骨架+情绪曲线+叙事关键点+重播热点预测+问题段落+承诺兑现）\n\n{story_out}\n",
+            f"\n## 材料B: 数据分析（留存诊断+冷区+热门片段+锚点校验+高基数效应）\n\n{data_out}\n",
+        ]
+        if include_ops:
+            if ops_context:
+                score_lines = [
+                    "## Step 1C 最终结论（直接沿用，不要重判）",
+                    f"- 最终评级: {ops_context.get('grade') or '—'}",
+                    f"- 最终分: {ops_context.get('final_score') if ops_context.get('final_score') is not None else '—'}",
+                ]
+                score_map = ops_context.get("scores") or {}
+                dims = []
+                for key in ["G1", "G2", "B1", "R1", "M1", "M2"]:
+                    if key in score_map:
+                        dims.append(f"{key}={score_map.get(key)}")
+                if dims:
+                    score_lines.append("- 维度分: " + " | ".join(dims))
+                user_parts.append("\n" + "\n".join(score_lines) + "\n")
+            if ops_pre_out:
+                user_parts.append(
+                    f"\n## Step 1C 画面条件备注（直接沿用，不要重判）\n\n{ops_pre_out}\n"
+                )
+            user_parts.append(
+                f"\n## 材料C: 运营综合（6维度评分+改法+标题+选题标签+好桥段+分享驱动力）\n\n{ops_out}\n"
+            )
+    if cover_out:
+        user_parts.append(f"\n## 材料D: 封面分析\n\n{cover_out}\n")
+    if corrections:
+        user_parts.append(
+            "\n## ⚠ 上轮自审发现以下问题，本轮报告必须逐项修正\n\n"
+            "以下问题来自上一轮自审，请在保留原有报告结构与有效内容的前提下逐项修正：\n"
+            f"{corrections}\n"
+        )
+
+    user_msg = "\n".join(user_parts)
+
+    prompt = load_prompt("step3")
+    out, elapsed, usage = llm_chat(
+        s3_model, prompt, user_msg,
+        temperature=0.3, timeout=300,
+        base_url=s3_primary.get("base_url"), api_key=s3_primary.get("api_key"),
+        candidates=s3_candidates,
+        min_result_len=1600,
+        result_validator=_validate_step3_output,
+    )
+    tokens = usage.get("total_tokens", "?")
+    _record_stage_metric(metrics_sink, metrics_stage_name, sec=elapsed, tokens=tokens, usage=usage)
+    print(f"    📋 Step3 主编顾问 ✓ {len(out)}字 | {elapsed:.1f}s | tokens: {tokens}", flush=True)
+    return out
+
+
+# ═══════════════════════════════════════════
+# Step 3.5: 报告自审（另一个 LLM 复核）
+# ═══════════════════════════════════════════
+
+def step3_5_audit(
+    vid: str,
+    report: str,
+    triangle_outputs: dict[str, str],
+    anchors: dict,
+    meta: dict | None = None,
+    metrics_sink: dict[str, dict] | None = None,
+    metrics_stage_name: str = "step3_5",
+) -> str:
+    """主编审校：审报告能不能直接发给用户，不审分数标签。"""
+    stages = _resolve_models()
+    audit_candidates = stages["audit"]
+    audit_primary = audit_candidates[0]
+    audit_model = str(audit_primary.get("model") or "")
+
+    title = load_title(vid)
+    data_out = triangle_outputs.get("data", "")
+
+    audit_prompt = load_prompt("step3_5") or load_prompt("step3_5", audit_model)
+    if not audit_prompt:
+        audit_prompt = _default_audit_prompt()
+
+    user_msg = (
+        f"## 待审校报告\n\n{report}\n\n"
+        f"---\n\n"
+        f"## 数据分析师原始报告（用于核实报告是否失实）\n\n{data_out}\n\n"
+        f"## 视频: {title}\n"
+        f"## 播放量: {format_count((meta or {}).get('view_count'))}\n"
+    )
+
+    out, elapsed, usage = llm_chat(
+        audit_model, audit_prompt, user_msg,
+        max_tokens=2000, temperature=0.2, timeout=180,
+        base_url=audit_primary.get("base_url"), api_key=audit_primary.get("api_key"),
+        candidates=audit_candidates,
+    )
+    tokens = usage.get("total_tokens", "?")
+    _record_stage_metric(metrics_sink, metrics_stage_name, sec=elapsed, tokens=tokens, usage=usage)
+    print(f"    🔍 Step3.5 自审 [{audit_model}] ✓ {len(out)}字 | {elapsed:.1f}s | tokens: {tokens}", flush=True)
+    return out
+
+
+def _default_audit_prompt() -> str:
+    return (
+        "你是报告主编。审校这份报告能不能直接发给用户。不重写报告，不重新打分，不审分数标签。\n"
+        "只审 5 件事：\n"
+        "1. **一针见血**：总评是否立刻让人知道值不值得学、最强点和最大短板？点评列有没有空话？\n"
+        "2. **建议具体**：每条核心建议是否都有 改哪里/怎么改/为什么/预期效果？\n"
+        "3. **数量克制**：核心建议≤3、问题诊断≤3、可复用认知≤3？\n"
+        "4. **结构清晰**：先结论后解释？故事速览≤8句？时间线没变流水账？\n"
+        "5. **没有越界**：没假装看到画面？没把'跳结局'说成'回看'？亮点有讲原因不只是复述？没用旧术语 d1-d6/A+/A-/B+/B-/C+/C-（当前有效评级只有 SSS/S/A/B/C/D）？\n\n"
+        "输出格式：\n"
+        "### 审计结论\n"
+        "- **PASS / WARN / FAIL** — 一句话说明原因\n"
+        "### 三行摘要\n"
+        "- 1. 问题是什么\n"
+        "- 2. 为什么这么判\n"
+        "- 3. 怎么改\n"
+        "### 问题清单\n"
+        "- 每个问题一行，建议包含 field / severity / detail 对应信息\n\n"
+        "结构化输出（强制）：\n"
+        "- 在回答最后一行追加且只追加一个标签：<!--audit-verdict:{...}-->\n"
+        "- 标签 JSON 必须包含 verdict 和 issues\n"
+        "- verdict 只能是 PASS / WARN / FAIL\n"
+        "- issues 必须是数组；无问题时必须输出 []\n"
+        "- 除这一个标签外，正文不得出现其他 JSON\n"
+    )
+
+
+def step3_7_highlight_calibration(
+    vid: str,
+    report: str,
+    meta: dict,
+    metrics_sink: dict[str, dict] | None = None,
+) -> tuple[str, str]:
+    """基于 heatmap 对重播热点做一次保守校准，仅在低命中率时触发。"""
+    if vid.startswith("txt_"):
+        return report, ""
+
+    cal = calibrate_video(vid, report_text=report, meta_dict=meta)
+    if not cal:
+        return report, ""
+
+    hit_rate = float(cal.get("hit_rate") or 0)
+    if hit_rate >= 0.7:
+        print(f"    ✅ 重播热点命中率 {hit_rate:.0%}，无需校准", flush=True)
+        return report, ""
+
+    misses = [h for h in cal.get("hits", []) if isinstance(h, dict) and not h.get("hit")]
+    highlights = extract_highlights(report)
+    if len(highlights) < 2:
+        print(f"    ⏭️ 亮点深拆不足 2 个（当前 {len(highlights)} 个），跳过 Step3.7", flush=True)
+        return report
+    peaks = [
+        p for p in cal.get("heatmap", [])
+        if isinstance(p, dict)
+        and float(p.get("value") or 0) > 0.35
+        and float(p.get("start_time") or 0) > 30
+    ]
+
+    uncovered = []
+    for peak in peaks:
+        covered = False
+        for hl in highlights:
+            if not isinstance(hl, dict):
+                continue
+            if (
+                abs(float(peak.get("start_time") or 0) - float(hl.get("start") or 0)) < 30
+                or abs(float(peak.get("end_time") or 0) - float(hl.get("end") or 0)) < 30
+            ):
+                covered = True
+                break
+        if not covered:
+            uncovered.append(peak)
+    uncovered = sorted(uncovered, key=lambda x: float(x.get("value") or 0), reverse=True)[:5]
+
+    if not misses and not uncovered:
+        print("    ℹ️ 无明确误报/漏报，跳过 Step3.7", flush=True)
+        return report
+
+    correction_parts = [f"当前重播热点命中率仅 {hit_rate:.0%}，请只修正《亮点深拆》章节中的片段选择。"]
+
+    if misses:
+        correction_parts.append("\n这些片段更像误报，建议移除、降级或替换：")
+        for item in misses[:5]:
+            m1, s1 = divmod(int(float(item.get("start") or 0)), 60)
+            m2, s2 = divmod(int(float(item.get("end") or 0)), 60)
+            correction_parts.append(
+                f"- [{m1:02d}:{s1:02d}-{m2:02d}:{s2:02d}] heatmap={float(item.get('heatmap_value') or 0):.2f} | {str(item.get('title') or '')[:32]}"
+            )
+
+    if uncovered:
+        correction_parts.append("\n这些 heatmap 高峰尚未被亮点深拆覆盖，建议优先考虑补入：")
+        for item in uncovered:
+            start = int(float(item.get("start_time") or 0))
+            end = int(float(item.get("end_time") or start + 30))
+            m1, s1 = divmod(start, 60)
+            m2, s2 = divmod(end, 60)
+            correction_parts.append(
+                f"- [{m1:02d}:{s1:02d}-{m2:02d}:{s2:02d}] heatmap={float(item.get('value') or 0):.2f}"
+            )
+
+    correction_text = "\n".join(correction_parts)
+
+    highlight_section = ""
+    hl_match = re.search(r"(## 亮点深拆.*?)(?=\n## |\n<!--|\Z)", report, re.DOTALL)
+    if hl_match:
+        highlight_section = hl_match.group(1).strip()
+
+    stages = _resolve_models()
+    s3_candidates = stages["step3"]
+    s3_primary = s3_candidates[0]
+    s3_model = str(s3_primary.get("model") or "")
+    system_prompt = load_prompt("step3_7") or load_prompt("step3_7", s3_model) or (
+        "你是重播热点校准员。根据 heatmap 数据，为报告的《亮点深拆》章节写一段补充说明。\n"
+        "规则：\n"
+        "1. 只输出补充段落本身，不要输出完整报告，不要重复已有内容\n"
+        "2. 对误报片段：说明为什么 heatmap 不支持（简洁，1-2 句）\n"
+        "3. 对漏报片段：补充说明该峰值段可能对应什么内容亮点（基于报告上下文推断，不编造）\n"
+        "4. 用中文，说人话，像主编给同事写的批注\n"
+        "5. 不要输出 meta、scores、JSON 或任何标签\n"
+    )
+    user_msg = (
+        f"## 当前亮点深拆章节\n\n{highlight_section}\n\n"
+        f"---\n\n## 校准反馈\n\n{correction_text}"
+    )
+
+    out, elapsed, usage = llm_chat(
+        s3_model,
+        system_prompt,
+        user_msg,
+        max_tokens=2000,
+        temperature=0.1,
+        timeout=120,
+        base_url=s3_primary.get("base_url"),
+        api_key=s3_primary.get("api_key"),
+        candidates=s3_candidates,
+    )
+    tokens = usage.get("total_tokens", "?")
+    _record_stage_metric(metrics_sink, "step3_7", sec=elapsed, tokens=tokens, usage=usage)
+
+    supplement = (out or "").strip()
+    if not supplement or len(supplement) < 20:
+        print(f"    ⚠ Step3.7 补充内容过短（{len(supplement)}字），跳过插入", flush=True)
+        return report, ""
+
+    insert_block = (
+        "\n\n<!-- 来源：重播热点校准 -->\n"
+        f"### 重播热点校准补充\n\n"
+        f"（以下内容由管线基于 heatmap 数据自动补充，命中率 {hit_rate:.0%}，非主编原文）\n\n"
+        f"{supplement}\n"
+        "<!-- /来源：重播热点校准 -->"
+    )
+    stage_output = (
+        "## Step 3.7 重播热点校准补充\n\n"
+        f"- 命中率：{hit_rate:.0%}\n"
+        "- 说明：以下内容基于 heatmap 数据自动补充，非主编原文\n\n"
+        "### 补充正文\n\n"
+        f"{supplement}\n"
+    )
+
+    next_section = re.search(r"\n(## (?!亮点深拆))", report[hl_match.end():]) if hl_match else None
+    if next_section and hl_match:
+        insert_pos = hl_match.end() + next_section.start()
+        report = report[:insert_pos] + insert_block + "\n" + report[insert_pos:]
+    else:
+        tags_match = re.search(r"\n<!--(?:meta|scores|pipeline)", report)
+        if tags_match:
+            report = report[:tags_match.start()] + insert_block + "\n" + report[tags_match.start():]
+        else:
+            report += insert_block
+
+    print(f"    🎯 Step3.7 校准补充已插入 | {len(supplement)}字 | {elapsed:.1f}s | tokens: {tokens}", flush=True)
+    return report, stage_output
+
+
+_AUDIT_VERDICT_RE = re.compile(r"<!--audit-verdict:(\{.*?\})-->", re.DOTALL)
+
+
+def _parse_audit_verdict(audit_text: str) -> tuple[dict, str]:
+    """解析 Step3.5 自审 verdict，返回(结构化结果, 剥离标签后的正文)。"""
+    fallback = {"verdict": "UNKNOWN", "issues": []}
+    text = audit_text or ""
+    matches = list(_AUDIT_VERDICT_RE.finditer(text))
+    cleaned_text = _AUDIT_VERDICT_RE.sub("", text).strip()
+    if not matches:
+        return fallback, cleaned_text
+
+    raw_json = matches[-1].group(1)
+    try:
+        payload = json.loads(raw_json)
+    except (json.JSONDecodeError, TypeError):
+        return fallback, cleaned_text
+
+    if not isinstance(payload, dict):
+        return fallback, cleaned_text
+
+    verdict = str(payload.get("verdict", "")).strip().upper()
+    if verdict not in {"PASS", "WARN", "FAIL"}:
+        verdict = "UNKNOWN"
+
+    issues = payload.get("issues", [])
+    if not isinstance(issues, list):
+        issues = []
+
+    return {"verdict": verdict, "issues": issues}, cleaned_text
+
+
+
+
+# ═══════════════════════════════════════════
+# 主流程
+# ═══════════════════════════════════════════
+
+def run_pipeline(vid: str, *, on_progress: Callable | None = None, step3_ops_mode: str = "with_ops") -> dict:
+    """对单个视频跑完整流水线（三角架构），返回结果 dict。"""
+
+    step3_ops_mode = str(step3_ops_mode or "with_ops").strip().lower()
+    if step3_ops_mode not in {"with_ops", "no_ops", "compare"}:
+        raise ValueError(f"不支持的 step3_ops_mode: {step3_ops_mode}")
+
+    def _emit_progress(stage: str, percent: int, detail: str) -> None:
+        if on_progress is None:
+            return
+        try:
+            on_progress(stage=stage, percent=int(percent), detail=detail)
+        except Exception as e:
+            print(f"  ⚠ 进度回调异常({stage}): {e}", flush=True)
+
+    title = load_title(vid)
+    meta = load_metadata(vid)
+    start = time.time()
+    stage_metrics: dict[str, dict] = {}
+    is_text_vid = vid.startswith("txt_")
+    scene_path: Path | None = None
+
+    print(f"\n{'='*60}", flush=True)
+    print(f"🎬 {title} ({vid})", flush=True)
+    print(f"{'='*60}", flush=True)
+    _emit_progress("starting", 5, f"开始处理：{title}")
+
+    # Step 0: 翻译
+    _emit_progress("step0", 12, "Step 0: 确保中文字幕")
+    print("  📝 Step 0: 确保中文字幕...", flush=True)
+    step_started = time.time()
+    sub_text, sub_kind, sub_path = step0_translate(vid)
+    _record_stage_metric(stage_metrics, "step0_translate", sec=time.time() - step_started)
+    print(f"    ✓ {sub_kind} | {sub_path.name} | {len(sub_text)}字", flush=True)
+
+    if is_text_vid:
+        _emit_progress("step0.5", 20, "Step 0.5: 纯文本分镜标注")
+        print("  🎞️ Step 0.5: 纯文本分镜标注...", flush=True)
+        sub_text, scene_path = step0_5_scene_tag(vid, sub_text, meta, metrics_sink=stage_metrics)
+        print(f"    ✓ 使用分镜稿 | {scene_path.name} | {len(sub_text)}字", flush=True)
+
+    # Step 0.8: 预计算锚点分
+    _emit_progress("step0.8", 28, "Step 0.8: 预计算锚点分")
+    print("  📐 Step 0.8: 预计算锚点分...", flush=True)
+    step_started = time.time()
+    anchors = compute_anchor_scores(vid, meta)
+    _record_stage_metric(stage_metrics, "step0_8", sec=time.time() - step_started)
+    anchor_info = " | ".join(f"{k}={v['anchor']:.1f}" for k, v in anchors.items() if isinstance(v, dict) and "anchor" in v)
+    print(f"    ✓ mode={anchors.get('mode','?')} conf={anchors.get('confidence',0):.2f} | {anchor_info}", flush=True)
+
+    # Step 1: 三角架构（编剧+数据+封面并行 → 运营综合）
+    _emit_progress("step1", 40, "Step 1: 三角架构分析")
+    print("  🔺 Step 1: 三角架构分析...", flush=True)
+    step_started = time.time()
+    triangle = step1_triangle(vid, sub_text, meta, anchors, stage_metrics=stage_metrics)
+    _record_stage_metric(stage_metrics, "step1_total", sec=time.time() - step_started)
+    _emit_progress("step1_ops", 68, "Step 1 完成：进入主编顾问")
+
+    stage_outputs: dict[str, str] = {
+        "step1_story": triangle.get("story", ""),
+        "step1_data": triangle.get("data", ""),
+        "step1_cover": triangle.get("cover", ""),
+        "step1_ops_pre": triangle.get("ops_pre", ""),
+        "step1_ops": triangle.get("ops", ""),
+    }
+
+    # Step 3: 主编顾问
+    _emit_progress("step3", 82, "Step 3: 主编顾问生成报告")
+    print("  📋 Step 3: 主编顾问生成报告...", flush=True)
+    compare_reports: dict[str, str] = {}
+    include_ops = step3_ops_mode != "no_ops"
+    step3_ops_context = _extract_ops_v7_context(triangle.get("ops", "")) if include_ops else {}
+    report = step3_distill(
+        vid,
+        triangle,
+        anchors,
+        meta,
+        metrics_sink=stage_metrics,
+        metrics_stage_name="step3",
+        include_ops=include_ops,
+    )
+    report = _normalize_step3_report(report, ops_context=step3_ops_context, include_ops=include_ops, vid=vid, meta=meta)
+    stage_outputs["step3"] = report
+    if step3_ops_mode == "compare":
+        compare_reports["with_ops"] = report
+        print("  🧪 Step 3 对照：额外生成 no_ops 版本...", flush=True)
+        compare_reports["no_ops"] = step3_distill(
+            vid,
+            triangle,
+            anchors,
+            meta,
+            metrics_stage_name="step3_compare_no_ops",
+            include_ops=False,
+        )
+        compare_reports["no_ops"] = _normalize_step3_report(compare_reports["no_ops"], ops_context=None, include_ops=False, vid=vid, meta=meta)
+
+    # Step 3.5: 评级格式修正（纯代码，不调用 LLM）
+    _emit_progress("step3.5", 90, "Step 3.5: 评级格式修正")
+    print("  🔧 Step 3.5: 评级格式修正...", flush=True)
+    step35_started = time.time()
+    fixed_report = auto_fix_score_grade(report)
+    step35_changed = fixed_report != report
+    report = fixed_report
+    audit_verdict = {"verdict": "SKIP", "issues": []}
+    audit_result_clean = ""
+    audit_result = {
+        "mode": "programmatic_fix",
+        "label": "程序修正",
+        "changed": step35_changed,
+        "issues": [],
+    }
+    stage_outputs["step3_5"] = (
+        "## Step 3.5 评级格式修正\n\n"
+        "本阶段由程序直接校正评级格式，不调用 LLM。\n\n"
+        f"- 执行结果：{'已修正报告中的评级格式' if step35_changed else '无需改动'}\n"
+        "- 作用范围：仅修正评分术语与等级映射，不改写正文内容\n"
+    )
+    print(f"    ✓ 评级格式{'已校正' if step35_changed else '无需改动'}", flush=True)
+    _record_stage_metric(stage_metrics, "step3_5", sec=time.time() - step35_started)
+
+    # Step 3.7: 重播热点校准补充（仅视频模式，插入模式不改动 meta/scores）
+    step37_output = ""
+    if not is_text_vid:
+        _emit_progress("step3.7", 97, "Step 3.7: 重播热点校准")
+        print("  🎯 Step 3.7: 重播热点校准...", flush=True)
+        report, step37_output = step3_7_highlight_calibration(vid, report, meta, metrics_sink=stage_metrics)
+        if step37_output:
+            stage_outputs["step3_7"] = step37_output
+
+    total = time.time() - start
+    mode_suffix = ".no_ops" if step3_ops_mode == "no_ops" else ""
+
+    # 构建 pipeline-models 头部
+    stages = _resolve_models()
+    settings = load_model_settings()
+    active_preset = ""
+    for p in settings.get("presets", []):
+        if p.get("stages") == settings.get("current"):
+            active_preset = p.get("name", "")
+            break
+
+    translate_used_ref = _load_translation_model_ref(vid) or _usage_model_ref(stage_metrics.get("step0_translate"), {})
+    pm = {
+        "translate": translate_used_ref or _usage_model_ref(stage_metrics.get("step0_translate"), _primary_candidate("translate")),
+        "step1_a": _usage_model_ref(stage_metrics.get("step1_story"), _primary_candidate("step1_a")),
+        "step1_b": _usage_model_ref(stage_metrics.get("step1_data"), _primary_candidate("step1_b")),
+        "ops": _usage_model_ref(stage_metrics.get("step1_ops"), _primary_candidate("ops")),
+        "step3": _usage_model_ref(stage_metrics.get("step3"), _primary_candidate("step3")),
+        "step3_5": "程序修正",
+        "cover": _usage_model_ref(stage_metrics.get("step1_cover"), _primary_candidate("cover")),
+    }
+    pipeline_used_models = {
+        "translate": translate_used_ref,
+        "step1_a": _usage_model_ref(stage_metrics.get("step1_story"), {}),
+        "step1_b": _usage_model_ref(stage_metrics.get("step1_data"), {}),
+        "ops": _usage_model_ref(stage_metrics.get("step1_ops"), {}),
+        "step3": _usage_model_ref(stage_metrics.get("step3"), {}),
+        "cover": _usage_model_ref(stage_metrics.get("step1_cover"), {}),
+    }
+    if active_preset:
+        pm["preset"] = active_preset
+    pm["architecture"] = "triangle_v1"
+    pm["step3_include_ops"] = include_ops
+    pm_json = json.dumps(pm, ensure_ascii=False)
+    audit_verdict_json = json.dumps(audit_verdict, ensure_ascii=False)
+    models_header = f"<!--pipeline-models:{pm_json}-->\n"
+    models_header += f"<!--audit-verdict:{audit_verdict_json}-->\n"
+    models_header += f"<!--step3_5-status:{json.dumps(audit_result, ensure_ascii=False)}-->\n"
+    models_header += f"<!--step3-config:{json.dumps({'include_ops': include_ops, 'mode': step3_ops_mode}, ensure_ascii=False)}-->\n"
+    models_header += (
+        f"- 架构: 三角架构v1（编剧+数据+封面→运营→主编顾问→评级格式修正→重播热点校准）\n"
+        f"- 编剧: {pm.get('step1_a','?')}"
+        f" | 数据: {pm.get('step1_b','?')}"
+        f" | 运营: {pm.get('ops','?')}"
+        f" | 主编顾问: {pm.get('step3','?')}"
+        f" | Step3.5: {pm.get('step3_5','?')}"
+        f" | 封面: {pm.get('cover','?')}"
+        f" | Step3使用ops: {'yes' if include_ops else 'no'}\n\n"
+    )
+
+    # 落盘（报告 + 封面 + 偏离告警）
+    full_report = report
+    cover_result = triangle.get("cover", "")
+    if cover_result:
+        full_report += "\n\n" + cover_result
+
+    alerts, full_report = check_score_deviation(full_report, anchors)
+    alert_path = REPORT_DIR / f"{vid}.alert{mode_suffix}.json"
+    if alerts:
+        atomic_write_json(
+            alert_path,
+            {
+                "vid": vid,
+                "alerts": alerts,
+                "timestamp": datetime.now().isoformat(),
+            },
+        )
+        print(f"    ⚠ 评分偏离告警: {len(alerts)}项，已写入 {alert_path.name}", flush=True)
+    elif alert_path.exists():
+        try:
+            alert_path.unlink()
+            print(f"    🧹 已清理旧告警文件: {alert_path.name}", flush=True)
+        except OSError as e:
+            print(f"    ⚠ 旧告警文件清理失败: {e}", flush=True)
+
+    _emit_progress("write_report", 98, "写入报告文件")
+    report_filename = f"{vid}.report.md"
+    if step3_ops_mode == "no_ops":
+        report_filename = f"{vid}.report.no_ops.md"
+    report_path = REPORT_DIR / report_filename
+    step_started = time.time()
+    report_path.write_text(models_header + full_report, encoding="utf-8")
+    if step3_ops_mode == "compare":
+        _write_step3_compare_output(vid, "with_ops", compare_reports.get("with_ops", report), include_ops=True)
+        _write_step3_compare_output(vid, "no_ops", compare_reports.get("no_ops", ""), include_ops=False)
+    _record_stage_metric(stage_metrics, "write_report", sec=time.time() - step_started)
+    print(f"\n  ✅ 报告已写入: {report_path} ({total:.0f}s)", flush=True)
+    if step3_ops_mode == "compare":
+        print(f"    🧪 Step3 对照已写入: {_step3_compare_path(vid, 'with_ops').name} / {_step3_compare_path(vid, 'no_ops').name}", flush=True)
+
+    # 回写 title_zh 到 .sub_cache/meta.json（仅默认 with_ops 模式）
+    if step3_ops_mode == "with_ops":
+        try:
+            rm, _ = extract_comment_json(report, "meta")
+            if rm.get("title_zh"):
+                src_meta = CACHE_DIR / f"{vid}.meta.json"
+                if src_meta.exists():
+                    mj = json.loads(src_meta.read_text("utf-8"))
+                else:
+                    mj = {}
+                mj["title_zh"] = rm["title_zh"]
+                atomic_write_json(src_meta, mj)
+                print(f"  📝 title_zh 已回写: {rm['title_zh']}", flush=True)
+        except (json.JSONDecodeError, OSError) as e:
+            print(f"  ⚠ title_zh 回写失败: {e}", flush=True)
+
+    pipeline_metrics_path = REPORT_DIR / f"{vid}.pipeline_metrics{mode_suffix}.json"
+    pipeline_metrics = {
+        "vid": vid,
+        "generated_at": datetime.now().isoformat(),
+        "total_sec": round(total, 3),
+        "stages": stage_metrics,
+    }
+    try:
+        atomic_write_json(pipeline_metrics_path, pipeline_metrics)
+        print(f"  ⏱️ pipeline_metrics 已写入: {pipeline_metrics_path.name}", flush=True)
+    except OSError as e:
+        print(f"  ⚠ pipeline_metrics 写入失败: {e}", flush=True)
+
+    if step3_ops_mode == "with_ops":
+        try:
+            _write_stage_result_files(vid, stage_outputs)
+        except OSError as e:
+            print(f"  ⚠ stage_results 写入失败（不影响报告）: {e}", flush=True)
+
+    # ── 写出结构化报告摘要（供前端优先读取，免正则解析） ──
+    report_summary_path = REPORT_DIR / f"{vid}.report_summary{mode_suffix}.json"
+    try:
+        report_meta, _ = extract_comment_json(report, "meta")
+
+        pipeline_models_match = re.search(r'<!--pipeline-models:(.*?)-->', models_header + full_report)
+        pipeline_models_obj = {}
+        if pipeline_models_match:
+            pipeline_models_obj = json.loads(pipeline_models_match.group(1))
+
+        report_scores, _ = extract_comment_json(report, "scores")
+
+        oneliner = ""
+        ol_m = re.search(r'^##\s*快速定位\s*$\n+(.+)', full_report, re.M)
+        if not ol_m:
+            ol_m = re.search(r'^##\s*一句话结论\s*$\n+(.+)', full_report, re.M)
+        if ol_m:
+            oneliner = ol_m.group(1).strip()
+
+        cover_grade = ""
+        # v10 表格格式: | 最终评级 | **SSS 级** |
+        cg_m = re.search(r'最终评级\s*\|\s*\**\s*(SSS|S|[A-D][+\-]?)\s*级?\s*\**', full_report, re.I)
+        if not cg_m:
+            # 旧格式: **总评**：SSS级
+            cg_m = re.search(r'\*\*总评\*\*\s*[：:]\s*(SSS|S|[A-D][+\-]?)\s*级?', full_report, re.I)
+        if not cg_m:
+            cg_m = re.search(r'\*\*总评\s*[：:]\s*(SSS|S|[A-D][+\-]?)\s*级?', full_report, re.I)
+        if not cg_m:
+            # 兜底: 封面分析章节内任何 X级 模式
+            cover_section = re.search(r'## 封面分析(.*?)(?=\n## |\Z)', full_report, re.S)
+            if cover_section:
+                cg_m = re.search(r'(?:总评|评级)[：:]*\s*\**\s*(SSS|S|[A-D][+\-]?)\s*级', cover_section.group(1), re.I)
+        if cg_m:
+            cover_grade = cg_m.group(1).upper()
+
+        summary_data = {
+            "report_schema_version": REPORT_SCHEMA_VERSION,
+            "vid": vid,
+            "generated_at": datetime.now().isoformat(),
+            "score": report_meta.get("score", "—"),
+            "audience": report_meta.get("audience", ""),
+            "title_zh": report_meta.get("title_zh", ""),
+            "confidence": report_meta.get("confidence"),
+            "improvement_count": report_meta.get("improvement_count", report_meta.get("issues", 0)),
+            "oneliner": oneliner,
+            "cover_grade": cover_grade,
+            "cover_model": str(pipeline_models_obj.get("cover", "")),
+            "audit_verdict": audit_verdict,
+            "step3_5_mode": "programmatic_fix",
+            "step3_5_label": "程序修正",
+            "step3_5_changed": step35_changed,
+            "step3_7_supplemented": bool(step37_output),
+            "pipeline_models": pipeline_models_obj,
+            "pipeline_used_models": pipeline_used_models,
+            "scores": report_scores,
+            "weighted": report_scores.get("weighted"),
+            "d2": report_scores.get("d2"),
+            "d3": report_scores.get("d3"),
+            "d6": report_scores.get("d6"),
+            "architecture": "triangle_v1",
+            "step3_include_ops": include_ops,
+            "step3_ops_mode": step3_ops_mode,
+            "total_sec": round(total, 3),
+            "content_kind": meta.get("content_kind") or ("text" if str(vid).startswith("txt_") else "video"),
+            "task_kind": meta.get("task_kind") or "business",
+            "visibility": meta.get("visibility") or "default",
+            "created_by": meta.get("created_by") or "",
+            "submitted_at": meta.get("submitted_at") or meta.get("uploaded_at") or "",
+            "source_type": meta.get("source_type") or "",
+            "text_length": meta.get("text_length"),
+        }
+        atomic_write_json(report_summary_path, summary_data)
+        print(f"  📄 report_summary 已写入: {report_summary_path.name}", flush=True)
+    except Exception as e:
+        print(f"  ⚠ report_summary 写入失败（不影响报告）: {e}", flush=True)
+
+    # ── 同步到 SQLite 索引层（仅默认 with_ops 模式） ──
+    if step3_ops_mode == "with_ops":
+        try:
+            from lib.db import sync_video
+            trans_metrics_path = REPORT_DIR / f"{vid}.translation_metrics.json"
+            trans_metrics = None
+            if trans_metrics_path.exists():
+                try:
+                    trans_metrics = json.loads(trans_metrics_path.read_text(encoding="utf-8"))
+                except Exception:
+                    trans_metrics = None
+            sync_video(
+                vid=vid,
+                meta=meta,
+                report_text=models_header + full_report,
+                pipeline_metrics=pipeline_metrics,
+                translation_metrics=trans_metrics,
+            )
+            print(f"  📦 已同步到数据库", flush=True)
+        except Exception as e:
+            print(f"  ⚠ 数据库同步失败（不影响报告）: {e}", flush=True)
+
+    _emit_progress("completed", 100, "任务完成")
+    return {
+        "vid": vid, "title": title, "report": report,
+        "report_path": str(report_path),
+        "step3_ops_mode": step3_ops_mode,
+        "step3_compare_paths": {
+            "with_ops": str(_step3_compare_path(vid, "with_ops")) if step3_ops_mode == "compare" else "",
+            "no_ops": str(_step3_compare_path(vid, "no_ops")) if step3_ops_mode == "compare" else "",
+        },
+        "sub_kind": sub_kind, "sub_path": str(sub_path),
+        "scene_path": str(scene_path) if scene_path else "",
+        "elapsed": total,
+        "architecture": "triangle_v1",
+        "anchors": anchors,
+        "step3_5": audit_result,
+        "audit": audit_result,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description="审计流水线：翻译→Step1→Step3（三角架构）")
+    parser.add_argument("inputs", nargs="*", help="YouTube 视频 ID 或 URL")
+    parser.add_argument("--all", action="store_true", help="跑默认视频列表")
+    parser.add_argument("--file", type=str, help="从文件读取 URL/vid 列表（每行一个）")
+    parser.add_argument("--retry-failed", action="store_true", help="仅重跑 run_manifest.json 中标记失败的视频")
+    parser.add_argument("--parallel", "-j", type=int, default=2, help="同时并行的视频数（默认2）")
+    parser.add_argument(
+        "--step3-ops-mode",
+        choices=["with_ops", "no_ops", "compare"],
+        default="with_ops",
+        help="Step 3 是否使用 ops：with_ops=默认主流程，no_ops=仅产出无ops报告，compare=额外产出with/no两版Step3对照",
+    )
+    args = parser.parse_args()
+
+    # 收集所有输入
+    raw_inputs = list(args.inputs)
+    if args.file:
+        fp = Path(args.file)
+        if not fp.exists():
+            print(f"❌ 文件不存在: {args.file}"); sys.exit(1)
+        for line in fp.read_text("utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#"):
+                raw_inputs.append(line)
+    if args.all:
+        raw_inputs.extend(DEFAULT_VIDEOS)
+
+    if args.retry_failed:
+        retry_vids = _load_retry_failed_vids()
+        if retry_vids:
+            print(f"🔁 从 run_manifest.json 加载失败任务: {len(retry_vids)} 个", flush=True)
+            raw_inputs.extend(retry_vids)
+        else:
+            print("⚠ run_manifest.json 中没有可重试失败任务", flush=True)
+
+    if not raw_inputs:
+        parser.print_help()
+        print("\n示例:")
+        print("  python3 pipeline.py ZyVjEdcFSO0")
+        print("  python3 pipeline.py https://www.youtube.com/watch?v=xxx")
+        print("  python3 pipeline.py --file urls.txt")
+        print("  python3 pipeline.py --all")
+        print("  python3 pipeline.py --retry-failed")
+        sys.exit(1)
+
+    # URL → vid（自动入库）
+    from ingest import extract_vid, ingest_one
+    vids = []
+    for inp in raw_inputs:
+        if str(inp).startswith("txt_"):
+            vid = str(inp).strip()
+            sub_cache = BASE_DIR / "docs" / ".sub_cache"
+            has_sub = (sub_cache / f"{vid}.default-only.txt").exists()
+            has_meta = (sub_cache / f"{vid}.meta.json").exists()
+            if not has_sub or not has_meta:
+                print(f"  ⚠ 文本缓存不完整，跳过: {vid}", flush=True)
+                continue
+            vids.append(vid)
+            continue
+        try:
+            vid = extract_vid(inp)
+        except ValueError:
+            print(f"  ⚠ 跳过无效输入: {inp}", flush=True)
+            continue
+        # 检查是否需要入库（没有字幕文件）
+        sub_cache = BASE_DIR / "docs" / ".sub_cache"
+        has_sub = (sub_cache / f"{vid}.default-only.txt").exists()
+        has_meta = (sub_cache / f"{vid}.meta.json").exists()
+        if not has_sub or not has_meta:
+            print(f"\n📥 入库: {inp}", flush=True)
+            try:
+                r = ingest_one(inp)
+                if r["status"] in ("ok", "cached"):
+                    print(f"  ✅ 入库成功: {r['title'][:40]}", flush=True)
+                else:
+                    print(f"  ⚠ 入库无字幕: {vid}", flush=True)
+                    continue
+            except Exception as e:
+                print(f"  ❌ 入库失败: {e}", flush=True)
+                continue
+        vids.append(vid)
+
+    if not vids:
+        print("❌ 没有有效的视频可处理"); sys.exit(1)
+
+    now = datetime.now().strftime("%Y-%m-%d %H:%M")
+    stages = _resolve_models()
+    print(f"\n🚀 审计流水线启动 ({now})", flush=True)
+    print(
+        f"   视频: {len(vids)} 个 | 并行: {args.parallel} | Step3 ops模式: {args.step3_ops_mode}"
+        f" | 编剧: {_primary_candidate('step1_a').get('model','?')}"
+        f" | 数据: {_primary_candidate('step1_b').get('model','?')}"
+        f" | 运营: {_primary_candidate('ops').get('model','?')}"
+        f" | 主编顾问: {_primary_candidate('step3').get('model','?')}",
+        flush=True,
+    )
+
+    results = []
+    failed = []
+    batch_kind = "retry_failed" if args.retry_failed else ("bulk" if (args.all or args.file) else "single")
+    batch_started_at = datetime.now().isoformat()
+    batch_progress_lock = Lock()
+    batch_progress = {
+        "total": len(vids),
+        "completed": 0,
+        "failed": 0,
+        "current_index": 0,
+        "current_vid": "",
+        "current_title": "",
+    }
+
+    vid_titles: dict[str, str] = {}
+    for vid in vids:
+        title = vid
+        try:
+            meta_obj = load_metadata(vid) or {}
+            title = str(meta_obj.get("title") or "").strip() or title
+        except Exception:
+            pass
+        if title == vid:
+            try:
+                title = str(load_title(vid) or "").strip() or vid
+            except Exception:
+                title = vid
+        vid_titles[vid] = title
+
+    manifest_path = CACHE_DIR / "run_manifest.json"
+    if manifest_path.exists() and not args.retry_failed and (args.all or args.file):
+        # 仅批跑模式清空旧清单，单 vid 调用保持 append-only 语义
+        atomic_write_json(manifest_path, {"generated_at": datetime.now().isoformat(), "runs": []})
+
+    _update_run_manifest_state(
+        batch_kind=batch_kind,
+        total=len(vids),
+        completed=0,
+        failed=0,
+        current_index=0,
+        current_vid="",
+        current_title="",
+        parallel=args.parallel,
+        running=True,
+        started_at=batch_started_at,
+    )
+
+    def _sync_batch_state(*, current_index: int | None = None, current_vid: str | None = None, current_title: str | None = None, add_completed: int = 0, add_failed: int = 0, running: bool | None = None, ended_at: str | None = None) -> None:
+        with batch_progress_lock:
+            if current_index is not None:
+                batch_progress["current_index"] = current_index
+            if current_vid is not None:
+                batch_progress["current_vid"] = current_vid
+            if current_title is not None:
+                batch_progress["current_title"] = current_title
+            if add_completed:
+                batch_progress["completed"] += add_completed
+            if add_failed:
+                batch_progress["failed"] += add_failed
+            payload = {
+                "batch_kind": batch_kind,
+                "total": batch_progress["total"],
+                "completed": batch_progress["completed"],
+                "failed": batch_progress["failed"],
+                "current_index": batch_progress["current_index"],
+                "current_vid": batch_progress["current_vid"],
+                "current_title": batch_progress["current_title"],
+                "parallel": args.parallel,
+                "started_at": batch_started_at,
+            }
+            if running is not None:
+                payload["running"] = running
+            if ended_at is not None:
+                payload["ended_at"] = ended_at
+        _update_run_manifest_state(**payload)
+
+    def _run_one(vid: str, index: int, max_vid_retries: int = 2) -> dict | None:
+        """跑单个视频，瞬时错误自动重试（指数退避），返回结果 dict 或 None。"""
+        import random as _rnd
+        title = vid_titles.get(vid) or vid
+        print(f"\n📍 当前进度：第 {index} / {len(vids)} 个视频", flush=True)
+        print(f"   正在处理：{vid} / {title[:80]}", flush=True)
+        print(f"   已完成成功 {len(results)}，失败 {len(failed)}", flush=True)
+        _sync_batch_state(current_index=index, current_vid=vid, current_title=title, running=True)
+        for vid_attempt in range(1, max_vid_retries + 1):
+            vid_start = time.time()
+            try:
+                r = run_pipeline(vid, step3_ops_mode=args.step3_ops_mode)
+                _append_run_manifest({
+                    "vid": vid,
+                    "title": title,
+                    "index": index,
+                    "status": "success",
+                    "elapsed_sec": round(time.time() - vid_start, 2),
+                    "retryable": False,
+                    "batch_kind": batch_kind,
+                })
+                _sync_batch_state(add_completed=1, running=True)
+                return r
+            except Exception as e:
+                err = str(e)
+                is_transient = any(kw in err.lower() for kw in ["429", "timeout", "timed out", "connection", "urlopen", "temporary"])
+                _append_run_manifest({
+                    "vid": vid,
+                    "title": title,
+                    "index": index,
+                    "status": "failed",
+                    "error": err,
+                    "elapsed_sec": round(time.time() - vid_start, 2),
+                    "retryable": is_transient,
+                    "attempt": vid_attempt,
+                    "batch_kind": batch_kind,
+                })
+                if is_transient and vid_attempt < max_vid_retries:
+                    wait = min(30 * (2 ** (vid_attempt - 1)) + _rnd.uniform(0, 10), 180)
+                    print(f"\n  ⚠ {vid} 瞬时错误(attempt {vid_attempt}/{max_vid_retries}): {err}", flush=True)
+                    print(f"    退避 {wait:.0f}s 后重试整个视频...", flush=True)
+                    time.sleep(wait)
+                    continue
+                _sync_batch_state(add_failed=1, running=True)
+                print(f"\n  ❌ {vid} 失败: {err}", flush=True)
+                return None
+
+    if args.parallel > 1 and len(vids) > 1:
+        # 并行模式：同时跑多个视频，视频间延迟 2s 错开 API 请求
+        with ThreadPoolExecutor(max_workers=args.parallel) as pool:
+            futures = {}
+            for i, vid in enumerate(vids, start=1):
+                if i > 1:
+                    time.sleep(2.0)
+                futures[pool.submit(_run_one, vid, i)] = (vid, i)
+
+            for fut in as_completed(futures):
+                vid, _ = futures[fut]
+                try:
+                    r = fut.result()
+                    if r:
+                        results.append(r)
+                    else:
+                        failed.append({"vid": vid, "error": "see log above"})
+                except Exception as e:
+                    failed.append({"vid": vid, "error": str(e)})
+    else:
+        # 串行模式
+        for i, vid in enumerate(vids, start=1):
+            r = _run_one(vid, i)
+            if r:
+                results.append(r)
+            else:
+                failed.append({"vid": vid, "error": "see log above"})
+
+    _sync_batch_state(
+        current_index=len(vids),
+        current_vid="",
+        current_title="",
+        running=False,
+        ended_at=datetime.now().isoformat(),
+    )
+
+    # 汇总
+    print(f"\n{'='*60}", flush=True)
+    print(f"📊 汇总: 成功 {len(results)} / 失败 {len(failed)} / 总计 {len(vids)}", flush=True)
+    for r in results:
+        print(f"   ✅ {r['title'][:40]} → {r['report_path']} ({r['elapsed']:.0f}s)", flush=True)
+    for f in failed:
+        print(f"   ❌ {f['vid']} → {f['error']}", flush=True)
+
+    # 同步前端资源（唯一入口：build_frontend_assets.py，内部已包含 patterns 构建）
+    if results:
+        try:
+            subprocess.run(["python3", str(BASE_DIR / "scripts" / "build_frontend_assets.py")], check=True)
+            print("  ✅ 前端资源已同步", flush=True)
+        except Exception as e:
+            print(f"  ⚠ 前端同步失败: {e}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

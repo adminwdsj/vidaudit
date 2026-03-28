@@ -1,0 +1,70 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "txt_4bb17cf01d6a_141031",
+  "generated_at": "2026-03-10T03:50:08.928375",
+  "score": "A-",
+  "audience": "6-12岁小学生｜少儿趣味语文/校园情景剧｜亲子共看或课后放松",
+  "title_zh": "今天，我是小老师！",
+  "confidence": "0.55",
+  "improvement_count": "2",
+  "oneliner": "- **A-（weighted=7.82，对应A-级）**：设定秒懂、冲突清晰、知识兑现扎实；中段尴尬停顿和收尾“念清单”拉低爽感。",
+  "cover_grade": "",
+  "cover_model": "free-gpt-5.4@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "data_conclusion_consistency",
+        "severity": "中等",
+        "detail": "低置信度场景下使用了接近客观验证口吻的‘回弹/二次钩子/回报’表述"
+      },
+      {
+        "field": "segment_consistency",
+        "severity": "中等",
+        "detail": "原始分析将S42-S46判为冷区，报告却将S43-S47作为高强度兑现段，存在解释冲突"
+      },
+      {
+        "field": "d5_reward",
+        "severity": "中等",
+        "detail": "冷区占比32.7%且有两段结构性缺陷，每分钟回报密度7.7偏乐观"
+      },
+      {
+        "field": "anchor_deviation",
+        "severity": "轻微",
+        "detail": "多个维度较低置信锚点高出超过2分，但当前场景锚点仅供参考"
+      },
+      {
+        "field": "rating_expression",
+        "severity": "轻微",
+        "detail": "评级计算正确，但正文对A-表述较确定，弱化了主观评估属性"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "free-grok-4.1-thinking@mcfan",
+    "step1_a": "free-grok-4.1-thinking@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "step3": "free-grok-4.1-thinking@mcfan",
+    "cover": "free-gpt-5.4@mcfan",
+    "audit": "free-gpt-5.4@mcfan",
+    "ops": "Gemini-31-Flash-Lite@mcfan",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 7.0,
+    "d1a": 6.0,
+    "d1b": 8.5,
+    "d2": 8.2,
+    "d3": 9.0,
+    "d4": 8.3,
+    "d5": 7.7,
+    "d6": 7.0,
+    "weighted": 7.82
+  },
+  "weighted": 7.82,
+  "d2": 8.2,
+  "d3": 9.0,
+  "d6": 7.0,
+  "architecture": "triangle_v1",
+  "total_sec": 303.509
+}

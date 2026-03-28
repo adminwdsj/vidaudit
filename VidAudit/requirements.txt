@@ -1,0 +1,9 @@
+# 主流程依赖
+Pillow
+yt-dlp
+
+# 测试
+pytest
+playwright
+
+# 系统依赖说明：ffmpeg 需单独安装，不写入 requirements.txt

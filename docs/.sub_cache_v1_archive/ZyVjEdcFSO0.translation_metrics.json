@@ -1,0 +1,133 @@
+{
+  "vid": "ZyVjEdcFSO0",
+  "generated_at": "2026-03-05T20:07:39.454951",
+  "source_signature": {
+    "en_len": 16624,
+    "zh_len": 5066
+  },
+  "term_consistency": 0.9211,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 10.87,
+  "fragment_ratio": 0.0,
+  "line_count": 214,
+  "timestamp_line_count": 214,
+  "short_line_count": 1,
+  "long_line_count": 0,
+  "fragment_line_count": 0,
+  "term_expected_count": 38,
+  "term_matched_count": 35,
+  "term_count": 15,
+  "term_details": [
+    {
+      "en": "Valerie",
+      "zh": "Valerie",
+      "expected": 2,
+      "matched": 1,
+      "coverage": 0.5
+    },
+    {
+      "en": "Donovan",
+      "zh": "Donovan",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Cornelius",
+      "zh": "Cornelius",
+      "expected": 3,
+      "matched": 3,
+      "coverage": 1.0
+    },
+    {
+      "en": "Axel",
+      "zh": "Axel",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Benny",
+      "zh": "Benny",
+      "expected": 8,
+      "matched": 8,
+      "coverage": 1.0
+    },
+    {
+      "en": "Weird Cat Girl",
+      "zh": "怪猫女孩",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Frogger",
+      "zh": "青蛙过马路",
+      "expected": 3,
+      "matched": 3,
+      "coverage": 1.0
+    },
+    {
+      "en": "Tetris",
+      "zh": "俄罗斯方块",
+      "expected": 1,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Q*Bert",
+      "zh": "Q*Bert",
+      "expected": 3,
+      "matched": 2,
+      "coverage": 0.6667
+    },
+    {
+      "en": "Pac-Man",
+      "zh": "Pac-Man",
+      "expected": 6,
+      "matched": 5,
+      "coverage": 0.8333
+    },
+    {
+      "en": "Defender",
+      "zh": "Defender",
+      "expected": 1,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Donkey Kong",
+      "zh": "Donkey Kong",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Valorant",
+      "zh": "Valorant",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Valheim",
+      "zh": "Valheim",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "25-Ville",
+      "zh": "25-Ville",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    }
+  ],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15
+  }
+}

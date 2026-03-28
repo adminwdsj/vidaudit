@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pipeline 架构图</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="shared.v2.css" />
+  <style>
+    :root{
+      --card-w: 220px;
+      --panel-w: 344px;
+      --line: color-mix(in srgb, var(--text) 18%, transparent);
+      --line-strong: color-mix(in srgb, var(--primary) 45%, transparent);
+      --line-old: color-mix(in srgb, #f59e0b 55%, transparent);
+    }
+    html,body{height:100%}
+    body{margin:0; overflow:hidden; background:linear-gradient(180deg, color-mix(in srgb, var(--bg) 94%, #0f172a 6%), var(--bg-2));}
+    .topbar{position:fixed; left:0; right:0; top:0; z-index:50}
+    .layout{position:fixed; top:var(--topbar-h); left:0; right:0; bottom:0; display:grid; grid-template-columns: 1fr var(--panel-w);}
+    .canvas-wrap{position:relative; overflow:auto; background:
+      radial-gradient(circle, color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(180deg, color-mix(in srgb, var(--bg) 92%, #0f172a 8%), color-mix(in srgb, var(--bg-2) 95%, #020617 5%));}
+    .canvas{position:relative; min-width:1480px; min-height:1100px; padding:36px 42px 56px;}
+    .section-title{position:absolute; font-size:12px; font-weight:900; letter-spacing:.14em; text-transform:uppercase; color:var(--muted)}
+    .legend{position:absolute; top:18px; right:28px; display:flex; gap:10px; flex-wrap:wrap; max-width:560px; justify-content:flex-end}
+    .chip{padding:6px 10px; border-radius:999px; font-size:11px; font-weight:800; color:var(--muted); border:1px solid var(--border); background:color-mix(in srgb, var(--surface) 88%, transparent)}
+    .chip strong{color:var(--text)}
+    .summary{position:absolute; top:18px; left:42px; max-width:680px; padding:14px 16px; border-radius:18px; border:1px solid var(--border); background:color-mix(in srgb, var(--surface) 88%, transparent); box-shadow:var(--shadow)}
+    .summary h1{margin:0 0 6px; font-size:24px; line-height:1.1; letter-spacing:-.03em}
+    .summary p{margin:0; color:var(--muted); font-size:13px; line-height:1.6}
+
+    .seg{display:flex; gap:8px; padding:4px; border-radius:999px; background:color-mix(in srgb, var(--surface) 90%, transparent); border:1px solid var(--border)}
+    .seg button{border:none; background:transparent; color:var(--muted); padding:8px 12px; border-radius:999px; font-size:12px; font-weight:900; cursor:pointer}
+    .seg button.active{background:color-mix(in srgb, var(--primary) 18%, var(--surface)); color:var(--text); border:1px solid color-mix(in srgb, var(--primary) 20%, var(--border))}
+
+    .track{position:absolute; left:0; right:0; height:1px; background:linear-gradient(90deg, transparent, var(--line), transparent)}
+    .track.track1{top:285px}.track.track2{top:620px}.track.track3{top:920px}
+
+    .group-box{position:absolute; border:1px dashed color-mix(in srgb, var(--primary) 30%, var(--border)); border-radius:28px; background:color-mix(in srgb, var(--surface) 48%, transparent); backdrop-filter: blur(10px)}
+    .group-box.old{border-color:color-mix(in srgb, #f59e0b 35%, var(--border))}
+    .group-label{position:absolute; top:-14px; left:20px; padding:6px 10px; border-radius:999px; font-size:11px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--primary); background:color-mix(in srgb, var(--bg) 90%, transparent); border:1px solid color-mix(in srgb, var(--primary) 24%, var(--border))}
+    .group-label.old{color:#f59e0b; border-color:color-mix(in srgb, #f59e0b 25%, var(--border))}
+
+    .node{position:absolute; width:var(--card-w); padding:14px 14px 12px; border-radius:22px; border:1px solid var(--border); background:color-mix(in srgb, var(--surface) 92%, transparent); box-shadow:var(--shadow); cursor:pointer; transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease}
+    .node:hover{transform:translateY(-3px); border-color:var(--border-strong)}
+    .node.active{border-color:color-mix(in srgb, var(--primary) 42%, var(--border)); box-shadow:0 22px 60px rgba(15,23,42,.18), 0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent)}
+    .node.parallel{background:linear-gradient(180deg, color-mix(in srgb, var(--surface) 90%, transparent), color-mix(in srgb, var(--primary-weak) 18%, transparent))}
+    .node.final{background:linear-gradient(180deg, color-mix(in srgb, var(--surface) 90%, transparent), color-mix(in srgb, var(--success-weak) 18%, transparent))}
+    .node.old{background:linear-gradient(180deg, color-mix(in srgb, var(--surface) 90%, transparent), color-mix(in srgb, #f59e0b 10%, transparent))}
+    .node.orphan{opacity:.65}
+    .node .kicker{display:flex; align-items:center; gap:8px; margin-bottom:10px}
+    .node .icon{width:34px; height:34px; border-radius:12px; display:grid; place-items:center; font-size:16px; background:color-mix(in srgb, var(--primary) 14%, var(--surface)); border:1px solid color-mix(in srgb, var(--primary) 18%, var(--border))}
+    .node.old .icon{background:color-mix(in srgb, #f59e0b 14%, var(--surface)); border-color:color-mix(in srgb, #f59e0b 18%, var(--border))}
+    .node .step{font-size:11px; font-weight:900; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+    .node h3{margin:2px 0 0; font-size:18px; line-height:1.1; letter-spacing:-.03em}
+    .node .role{margin:0 0 10px; color:var(--muted); font-size:12px; line-height:1.45; min-height:34px}
+    .meta-list{display:grid; gap:7px; margin-top:8px}
+    .meta-item{padding:8px 10px; border-radius:14px; background:color-mix(in srgb, var(--surface-2) 76%, transparent); border:1px solid color-mix(in srgb, var(--border) 86%, transparent)}
+    .meta-item .label{display:block; font-size:10px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:3px}
+    .meta-item .value{display:block; font-size:12px; font-weight:800; color:var(--text); line-height:1.35; word-break:break-word}
+    .node .foot{margin-top:10px; display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:11px; font-weight:800}
+
+    svg.wires{position:absolute; inset:0; width:1600px; height:1100px; pointer-events:none}
+    .wire{fill:none; stroke:var(--line); stroke-width:2.5; stroke-linecap:round}
+    .wire.strong{stroke:var(--line-strong); stroke-width:3}
+    .wire.parallel{stroke-dasharray:7 6}
+    .wire.old{stroke:var(--line-old)}
+    .wire-label{font-size:10px; font-weight:900; fill:var(--muted)}
+
+    .side{border-left:1px solid var(--border); background:color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(16px); display:flex; flex-direction:column; min-height:0}
+    .side-head{padding:18px 18px 14px; border-bottom:1px solid var(--border)}
+    .side-head .eyebrow{font-size:11px; font-weight:900; letter-spacing:.14em; text-transform:uppercase; color:var(--muted)}
+    .side-head h2{margin:6px 0 0; font-size:24px; letter-spacing:-.04em}
+    .side-body{padding:16px 18px 28px; overflow:auto; display:grid; gap:16px}
+    .detail-card{padding:14px 14px 12px; border:1px solid var(--border); border-radius:18px; background:color-mix(in srgb, var(--surface-2) 74%, transparent)}
+    .detail-card h3{margin:0 0 10px; font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+    .detail-card p,.detail-card li{font-size:13px; line-height:1.65; color:var(--text); margin:0}
+    .detail-card ul{margin:0; padding-left:18px; display:grid; gap:6px}
+    .mono{font-family:var(--font-mono); font-size:12px; line-height:1.7; color:var(--text)}
+    .mini-grid{display:grid; gap:10px}
+    .metric{padding:10px 12px; border-radius:14px; background:color-mix(in srgb, var(--bg) 68%, var(--surface)); border:1px solid var(--border)}
+    .metric .label{display:block; font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); font-weight:900}
+    .metric .value{display:block; margin-top:4px; font-size:13px; font-weight:800; color:var(--text)}
+    .compare{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+
+    @media (max-width: 1280px){
+      .layout{grid-template-columns:1fr}
+      .side{position:fixed; top:calc(var(--topbar-h) + 10px); right:10px; bottom:10px; width:min(420px, calc(100vw - 20px)); border:1px solid var(--border); border-radius:20px; box-shadow:var(--shadow)}
+      .compare{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">AI 剧本审计</div>
+    <div class="nav">
+      <a href="index.v2.html">首页</a>
+      <a href="report-list.v2.html">报告</a>
+      <a href="patterns.v2.html">桥段</a>
+      <a href="pipeline-workflow.v2.html">Pipeline</a>
+      <a href="pipeline-architecture.html" class="active" aria-current="page">架构图</a>
+      <a href="settings.v2.html">设置</a>
+    </div>
+    <div class="spacer"></div>
+    <div class="seg" role="group" aria-label="架构视图切换">
+      <button type="button" id="btnNew" class="active">新架构</button>
+      <button type="button" id="btnOld">旧架构</button>
+    </div>
+    <button class="btn" type="button" id="themeBtn">主题</button>
+  </div>
+
+  <div class="layout">
+    <div class="canvas-wrap">
+      <div class="canvas" id="canvas"></div>
+    </div>
+
+    <aside class="side">
+      <div class="side-head">
+        <div class="eyebrow">节点详情</div>
+        <h2 id="detailTitle">点击任意节点</h2>
+      </div>
+      <div class="side-body" id="detailBody"></div>
+    </aside>
+  </div>
+
+  <script>
+    const VIEW_DATA = {
+      new: {
+        title: '三角架构 v1',
+        summary: '当前版本：先做字幕与锚点，再在 Step1 并行跑编剧 / 数据 / 封面，最后由运营综合、蒸馏、评级格式修正和热点校准收尾。目标是提升评分稳定性、解释力和团队学习价值。',
+        legend: [
+          ['实线', '主链路'],
+          ['虚线', '并行/辅助链路'],
+          ['紫底', 'Step1 三角并行'],
+          ['绿底', '最终报告/校验']
+        ],
+        sections: [
+          { text:'输入与预处理', x:60, y:132 },
+          { text:'Step1 三角架构', x:500, y:132 },
+          { text:'蒸馏与校验', x:1160, y:132 }
+        ],
+        tracks: [285,620,920],
+        groups: [
+          { x:470, y:170, w:670, h:520, label:'并行分析区', old:false }
+        ],
+        nodes: [
+          { key:'translate', x:42, y:180, cls:'', icon:'📝', step:'Step 0', name:'翻译', role:'保证存在中英字幕，为后续所有分析提供统一文本输入。', meta:[['模型','MiniMax-M2.5-highspeed @ mcfan'],['提示词','prompts/translate/*']], foot:['step0_translate()','字幕产出'] },
+          { key:'scene', x:42, y:390, cls:'', icon:'🎞️', step:'Step 0.5', name:'分镜标注', role:'仅纯文本模式启用，把长文本切成可分析的分镜块，补齐“伪留存结构”。', meta:[['提示词','prompts/step0_5/scene_tagger.md'],['产物','*.scene.txt']], foot:['step0_5_scene_tag()','文本专用'] },
+          { key:'anchors', x:42, y:600, cls:'', icon:'📐', step:'Step 0.8', name:'锚点分', role:'Python 直接读 heatmap / 分镜，预计算可量化维度，约束后续 LLM 打分。', meta:[['关键维度','d2 钩子 / d4 情绪 / d5 回报'],['规则','LLM 只能在锚点 ±1.5 微调']], foot:['compute_anchor_scores()','程序化'] },
+          { key:'story', x:420, y:180, cls:'parallel', icon:'📖', step:'Step 1A', name:'编剧', role:'只看字幕，分析故事骨架、情绪功能、精彩段、问题段、承诺兑现与金句。', meta:[['模型','MiniMax-M2.5-highspeed @ mcfan'],['提示词','prompts/step1_story/common.md']], foot:['step1_triangle()','故事材料'] },
+          { key:'data', x:420, y:390, cls:'parallel', icon:'📊', step:'Step 1B', name:'数据', role:'只看 heatmap 与 meta，判断曲线类型、冷区、峰值、锚点校验与高基数效应。', meta:[['模型','gpt-5.2 @ mcfan'],['提示词','prompts/step1_data/common.md']], foot:['step1_triangle()','数据材料'] },
+          { key:'cover', x:420, y:545, cls:'parallel', icon:'🖼️', step:'Step Cover', name:'封面', role:'视觉模型读缩略图，站在 YouTube 运营视角判断点击力与信息缺口。', meta:[['模型','gpt-5.3-codex @ mcfan'],['提示词','prompts/cover/analyst.md']], foot:['step_cover()','视觉材料'] },
+          { key:'ops', x:785, y:390, cls:'parallel', icon:'🎯', step:'Step 1C', name:'运营综合', role:'汇总编剧 + 数据 + 封面 + 锚点，产出 6 维评分、亮点原理、问题归因、标题与桥段。', meta:[['模型','MiniMax-M2.5-highspeed @ mcfan'],['提示词','prompts/step1_ops/common.md']], foot:['step1_triangle()','运营材料'] },
+          { key:'distill', x:1185, y:390, cls:'final', icon:'📋', step:'Step 3', name:'蒸馏成报告', role:'把三角材料和锚点分重组为最终教育型报告：快速定位、故事速览、亮点、问题、认知。', meta:[['模型','MiniMax-M2.5-highspeed @ mcfan'],['提示词','prompts/step3/distiller.md']], foot:['step3_distill()','report.md'] },
+          { key:'audit', x:1185, y:635, cls:'final', icon:'🔧', step:'Step 3.5', name:'评级格式修正', role:'程序层统一修正评级术语和等级映射，不调用 LLM，也不改写正文内容。', meta:[['执行方式','纯 Python 规则'],['作用范围','score / cover_grade / 等级映射']], foot:['auto_fix_score_grade()','程序修正'] },
+          { key:'autofix', x:1185, y:810, cls:'final', icon:'🎯', step:'Step 3.7', name:'热点校准补充', role:'当热力图命中率偏低时，在《亮点深拆》后追加一段补充说明，并标记为非主编原文。', meta:[['触发条件','heatmap 命中率不足'],['标记','来源：重播热点校准']], foot:['step3_7_highlight_calibration()','补充文本'] }
+        ],
+        edges: [
+          { d:'M 262 275 C 330 275, 350 275, 420 275', cls:'strong' },
+          { d:'M 262 275 C 330 275, 350 485, 420 485', cls:'' },
+          { d:'M 262 275 C 330 275, 350 640, 420 640', cls:'parallel' },
+          { d:'M 262 275 C 330 275, 350 845, 420 845', cls:'parallel' },
+          { d:'M 640 275 C 710 275, 715 485, 785 485', cls:'strong' },
+          { d:'M 640 485 C 710 485, 715 485, 785 485', cls:'strong' },
+          { d:'M 640 640 C 710 640, 715 485, 785 485', cls:'parallel' },
+          { d:'M 1005 485 C 1085 485, 1100 485, 1185 485', cls:'strong' },
+          { d:'M 1405 485 C 1475 485, 1475 485, 1540 485', cls:'strong' },
+          { d:'M 1405 485 C 1475 485, 1475 730, 1540 730', cls:'' },
+          { d:'M 1405 730 C 1475 730, 1475 880, 1540 880', cls:'' }
+        ],
+        labels: [
+          { x:708, y:457, text:'故事材料' },
+          { x:706, y:510, text:'数据材料' },
+          { x:705, y:610, text:'封面材料' },
+          { x:1470, y:713, text:'报告 → 程序修正' },
+          { x:1470, y:863, text:'热点校准补充' }
+        ],
+        defaultDetail:'distill'
+      },
+      old: {
+        title: '旧架构（双模型串行）',
+        summary: '旧版流程：翻译后进入 Step1 双模型分叉，再跑 Step2 双模型 ROI，最后 Step3 只吃对角线材料。问题是 prompt 过载、算力浪费、封面不参与蒸馏、评分只在最后生成。',
+        legend: [
+          ['实线', '真正进入最终报告的主链路'],
+          ['橙线', '旧架构节点'],
+          ['虚线', '被弱使用/被浪费的分支'],
+          ['灰态', '基本未进入 Step3 的孤儿产物']
+        ],
+        sections: [
+          { text:'输入与预处理', x:60, y:132 },
+          { text:'Step1 双模型发散', x:430, y:132 },
+          { text:'Step2 ROI + 封面', x:800, y:132 },
+          { text:'最终蒸馏', x:1220, y:132 }
+        ],
+        tracks: [285,620,920],
+        groups: [
+          { x:355, y:150, w:340, h:560, label:'Step1 双模型', old:true },
+          { x:745, y:150, w:360, h:560, label:'Step2 双模型', old:true }
+        ],
+        nodes: [
+          { key:'old_translate', x:42, y:255, cls:'old', icon:'📝', step:'Step 0', name:'翻译', role:'统一输出字幕。', meta:[['模型','按 preset 变化'],['提示词','prompts/translate/*']], foot:['step0_translate()','字幕产出'] },
+          { key:'old_step1a', x:390, y:180, cls:'old', icon:'🔍', step:'Step 1A', name:'Step1-A', role:'画像 / 数据 / 初步判断。', meta:[['模型','step1_a'],['提示词','prompts/step1/*.md']], foot:['step1_analyze()','材料 A'] },
+          { key:'old_step1b', x:390, y:430, cls:'old', icon:'💡', step:'Step 1B', name:'Step1-B', role:'精彩段落 / 改法 / 另一套结论。', meta:[['模型','step1_b'],['提示词','prompts/step1/*.md']], foot:['step1_analyze()','材料 B'] },
+          { key:'old_step2a', x:790, y:180, cls:'old orphan', icon:'📊', step:'Step 2A', name:'Step2-A', role:'ROI 路线 A，实际多数内容未进入最终蒸馏。', meta:[['模型','step2_a'],['提示词','prompts/step2/*.md']], foot:['step2_roi()','孤儿分支'] },
+          { key:'old_step2b', x:790, y:430, cls:'old', icon:'🎯', step:'Step 2B', name:'Step2-B', role:'ROI 路线 B，是旧版真正进入 Step3 的一支。', meta:[['模型','step2_b'],['提示词','prompts/step2/*.md']], foot:['step2_roi()','材料 B'] },
+          { key:'old_cover', x:790, y:680, cls:'old orphan', icon:'🖼️', step:'Cover', name:'封面分析', role:'只在报告末尾追加，不能参与评分蒸馏。', meta:[['模型','cover'],['提示词','prompts/cover/analyst.md']], foot:['step_cover()','附录'] },
+          { key:'old_step3', x:1185, y:305, cls:'old final', icon:'📋', step:'Step 3', name:'蒸馏', role:'只吃 step1_a + step2_b 的对角线材料，信息丢失严重。', meta:[['模型','step3'],['提示词','旧版 distiller']], foot:['step3_distill()','最终报告'] },
+          { key:'old_report', x:1185, y:610, cls:'old final', icon:'📄', step:'Output', name:'输出报告', role:'报告 + 末尾附带封面分析，缺少自审与程序纠偏。', meta:[['评分点','只在 Step3 生成'],['问题','容易“都是 B+”']], foot:['落盘','旧版终点'] }
+        ],
+        edges: [
+          { d:'M 262 350 C 320 350, 330 275, 390 275', cls:'old strong' },
+          { d:'M 262 350 C 320 350, 330 525, 390 525', cls:'old' },
+          { d:'M 610 275 C 690 275, 710 275, 790 275', cls:'old parallel' },
+          { d:'M 610 525 C 690 525, 710 525, 790 525', cls:'old strong' },
+          { d:'M 610 525 C 690 525, 710 775, 790 775', cls:'old parallel' },
+          { d:'M 1010 525 C 1090 525, 1110 400, 1185 400', cls:'old strong' },
+          { d:'M 610 275 C 920 275, 980 275, 1185 400', cls:'old strong' },
+          { d:'M 1010 775 C 1110 775, 1120 700, 1185 700', cls:'old parallel' },
+          { d:'M 1405 400 C 1460 400, 1470 700, 1405 700', cls:'old' }
+        ],
+        labels: [
+          { x:915, y:502, text:'真正进入 Step3 的 B 路' },
+          { x:845, y:758, text:'封面只做附录' },
+          { x:820, y:255, text:'A 路多数被浪费' }
+        ],
+        defaultDetail:'old_step3'
+      }
+    };
+
+    const DETAILS = {
+      new: {
+        translate: {
+          title: 'Step 0｜翻译',
+          summary: '把原始字幕统一翻成中文并保留时间戳，是整个系统的入口。没有稳定字幕，后面所有角色都会漂。',
+          metrics: [['角色','字幕标准化器'],['模型','MiniMax-M2.5-highspeed @ mcfan'],['关键函数','step0_translate()'],['Prompt','prompts/translate/*']],
+          inputs: ['视频 ID / 原始字幕 / meta 信息'],
+          outputs: ['`*.zh.txt` 中文字幕', '`*.en.txt` 或原始文本缓存'],
+          prompt: '翻译相关 prompt 按模型拆分，包含 system / user_chunk / polish 规则。',
+          risks: ['时间戳错位会导致后续精彩段、冷区定位全部漂移。','翻译过于润色会损伤“台词金句”和口语感。'],
+          note: '这是唯一所有后续步骤都依赖的文本底座。'
+        },
+        scene: {
+          title: 'Step 0.5｜分镜标注',
+          summary: '只在纯文本模式启用，用 LLM 给长文本补上 `[Sxx]` 分镜，让没有 heatmap 的文本也能被后续结构化分析。',
+          metrics: [['角色','结构分段器'],['模型','跟随当前通用文本模型'],['关键函数','step0_5_scene_tag()'],['Prompt','prompts/step0_5/scene_tagger.md']],
+          inputs: ['纯文本字幕 / 标题 / meta'],
+          outputs: ['`*.scene.txt` 分镜稿'],
+          prompt: '要求按故事节拍切段，并标记分镜编号。',
+          risks: ['分镜切得过粗，会让文本模式误判“冷场/回报密度”。'],
+          note: '它是纯文本模式模拟 heatmap 的基础。'
+        },
+        anchors: {
+          title: 'Step 0.8｜锚点分',
+          summary: '这是整个新架构最关键的稳定器：不靠 LLM 主观感觉，而是先用程序算出 3 个客观维度的基准分。',
+          metrics: [['角色','客观评分器'],['关键函数','compute_anchor_scores()'],['输入','heatmap / 分镜 / 播放量'],['输出','d2/d4/d5 anchors + confidence']],
+          inputs: ['heatmap points / meta.view_count / scene.txt'],
+          outputs: ['d2_hook','d4_emotion','d5_reward','curve_type','confidence'],
+          prompt: '无 LLM，仅 Python 规则：首段 value → 钩子；曲线类型 → 情绪；冷区占比 → 回报密度。',
+          risks: ['阈值过死会误伤特殊高播放视频，所以加入高基数效应。'],
+          note: '锚点把评分波动从 ±1.5 压到约 ±0.3。'
+        },
+        story: {
+          title: 'Step 1A｜编剧视角',
+          summary: '只看字幕，不看数据，专注故事结构本身：内容讲了什么、观众为什么会被带着走或走掉。',
+          metrics: [['角色','编剧 / 故事分析师'],['模型','MiniMax-M2.5-highspeed @ mcfan'],['Prompt','prompts/step1_story/common.md'],['主函数','step1_triangle() 并行分支']],
+          inputs: ['字幕全文 / 标题 / 基本 meta'],
+          outputs: ['故事骨架','逐段观众体验','精彩段落','问题段落','承诺兑现','台词金句'],
+          prompt: '核心要求：用目标观众的眼睛看，给每段标注“观众在想什么”。',
+          risks: ['如果混入数据思维，容易把故事分析写成“结果导向复盘”，角色边界会模糊。'],
+          note: '这一路提供“故事材料A”。'
+        },
+        data: {
+          title: 'Step 1B｜数据视角',
+          summary: '完全不看字幕内容，只看热力图、峰值、冷区、播放量与锚点，从观众行为层判断结构问题。',
+          metrics: [['角色','数据分析师'],['模型','gpt-5.2 @ mcfan'],['Prompt','prompts/step1_data/common.md'],['主函数','step1_triangle() 并行分支']],
+          inputs: ['heatmap summary / meta / anchors'],
+          outputs: ['曲线类型','冷区列表','热门片段','锚点校验','高基数效应判断'],
+          prompt: '关键要求：区分“内容驱动峰值”和“跳转驱动峰值”。',
+          risks: ['如果把所有峰都当亮点，会误把快进落点当成内容成功。'],
+          note: '这一路提供“数据材料B”。'
+        },
+        cover: {
+          title: 'Step Cover｜封面分析',
+          summary: '视觉模型读取缩略图，回答最运营的问题：这张图到底能不能让人点进来。',
+          metrics: [['角色','YouTube 封面运营'],['模型','gpt-5.3-codex @ mcfan'],['Prompt','prompts/cover/analyst.md'],['主函数','step_cover()']],
+          inputs: ['缩略图 URL','标题','播放量/点赞/评论/频道'],
+          outputs: ['封面评分','冲击力','情绪传达','点击欲望','竞品对标','改进建议'],
+          prompt: '明确禁止美术语言，强制用“点不点得进去”的运营视角。',
+          risks: ['如果封面分析不进入蒸馏，只会沦为附录，无法真正影响 d1 评分。'],
+          note: '这是三角架构里专门补齐“点击端”的一角。'
+        },
+        ops: {
+          title: 'Step 1C｜运营综合',
+          summary: '把编剧、数据、封面与锚点分合在一起，转成团队真正能用的半成品：评分、亮点原理、问题归因、标题和桥段。',
+          metrics: [['角色','内容运营策略师'],['模型','MiniMax-M2.5-highspeed @ mcfan'],['Prompt','prompts/step1_ops/common.md'],['主函数','step1_triangle() Phase 2']],
+          inputs: ['story_out','data_out','cover_out','anchors','meta'],
+          outputs: ['6 维评分表','亮点拆解','问题归因','原则','标题备选','选题标签','好桥段'],
+          prompt: '要求评分必须受锚点约束，不能再靠感觉飘。',
+          risks: ['这是“内容判断力”最容易失真的地方，所以才需要锚点约束、程序修正和热点校准共同兜底。'],
+          note: '这一步相当于旧架构里 Step2 的能力被吸收进来。'
+        },
+        distill: {
+          title: 'Step 3｜蒸馏报告',
+          summary: '把三角材料重组为最终教育型报告，同时满足“读完就知道视频讲了啥”和“读完能学到什么”。',
+          metrics: [['角色','报告教练 / 主编'],['模型','MiniMax-M2.5-highspeed @ mcfan'],['Prompt','prompts/step3/distiller.md'],['关键函数','step3_distill()']],
+          inputs: ['材料A 编剧','材料B 数据','材料C 运营','材料D 封面','anchors','heatmap summary'],
+          outputs: ['最终 report.md','meta 注释','scores 注释'],
+          prompt: '当前结构：快速定位 → 故事速览 → 故事线×观众体验 → 亮点深拆 → 问题诊断 → 可复用认知 → 延伸参考。',
+          risks: ['太白话会拖慢阅读；太短又会让二创团队看不懂视频讲了啥，所以新增了“故事速览”。'],
+          note: '这一步决定报告是“执行型”还是“教育型”。'
+        },
+        audit: {
+          title: 'Step 3.5｜评级格式修正',
+          summary: '当前主流程不再调用 LLM 自审，而是直接用程序统一校正评级术语和等级映射，避免旧评分体系残留或字母档位错位。',
+          metrics: [['角色','规则执行器'],['执行方式','纯 Python'],['关键函数','auto_fix_score_grade()'],['输出','修正后的 report / meta / summary']],
+          inputs: ['report HTML 注释中的 scores / meta'],
+          outputs: ['修正后的评级术语','一致的档位映射'],
+          prompt: '无 prompt，纯规则执行。',
+          risks: ['它只修评级格式，不修正文逻辑或内容判断。'],
+          note: '这一层是“低成本确定性校正”，负责把报告最终口径收紧。'
+        },
+        autofix: {
+          title: 'Step 3.7｜热点校准补充',
+          summary: '当热力图命中率偏低时，基于真实回看数据给《亮点深拆》追加一段补充说明，并显式标记这不是主编原文。',
+          metrics: [['角色','热点校准员'],['模型','沿用 Step3 候选链'],['关键函数','step3_7_highlight_calibration()'],['输出','补充段落 + 来源标记']],
+          inputs: ['report 中的亮点深拆','heatmap 校准结果','meta'],
+          outputs: ['重播热点校准补充'],
+          prompt: '只补充，不重写整份报告；必须保留“来源：重播热点校准”标记。',
+          risks: ['若前端不区分来源，用户会误把补充内容当成主编原文。'],
+          note: '这是整条链路里少数直接用真实观众行为校验报告的环节。'
+        }
+      },
+      old: {
+        old_translate: {
+          title: '旧架构｜翻译',
+          summary: '旧版同样从字幕开始，但之后没有锚点分和结构化约束，文本一进入 Step1 就完全交给 LLM 发散。',
+          metrics: [['角色','字幕标准化器'],['模型','按 preset 变化'],['关键函数','step0_translate()'],['Prompt','prompts/translate/*']],
+          inputs: ['视频 ID / 原始字幕 / meta'],
+          outputs: ['中文字幕'],
+          prompt: '和当前类似，但后续利用方式不一样。',
+          risks: ['翻译之后缺少程序化质量栅栏，导致后面主观波动更大。'],
+          note: '旧版入口和新版相同，分歧从 Step1 开始。'
+        },
+        old_step1a: {
+          title: '旧架构｜Step1-A',
+          summary: '旧版 Step1 的 A 路承载“画像/数据/判断”等多种任务，prompt 很长，角色边界不清。',
+          metrics: [['角色','混合分析器'],['模型','step1_a（随 preset）'],['Prompt','prompts/step1/*.md'],['关键函数','step1_analyze()']],
+          inputs: ['字幕 / 标题 / 基本 meta'],
+          outputs: ['材料 A'],
+          prompt: '一个 prompt 里塞了太多规则，是旧架构最大问题之一。',
+          risks: ['lost in the middle：中间规则执行率明显下降。'],
+          note: '它会进入 Step3，但自身职责不够聚焦。'
+        },
+        old_step1b: {
+          title: '旧架构｜Step1-B',
+          summary: '旧版 Step1 的 B 路常常负责精彩段、改法等另一套输出，但这些结果并不会完整进入最终报告。',
+          metrics: [['角色','另一套分析器'],['模型','step1_b（随 preset）'],['Prompt','prompts/step1/*.md'],['关键函数','step1_analyze()']],
+          inputs: ['字幕 / 标题 / 基本 meta'],
+          outputs: ['材料 B'],
+          prompt: '同样承担多个职责，但与 A 路之间没有真正的结构化对齐。',
+          risks: ['很多有价值信息只停留在中间层，被后续丢弃。'],
+          note: '这是旧架构“算了但没用”的第一层浪费。'
+        },
+        old_step2a: {
+          title: '旧架构｜Step2-A',
+          summary: 'ROI A 路会生成额外分析，但多数情况下没有真正进入最终蒸馏，属于典型“算力花了、结果没用”。',
+          metrics: [['角色','ROI A 路'],['模型','step2_a'],['Prompt','prompts/step2/*.md'],['关键函数','step2_roi()']],
+          inputs: ['step1_a 输出'],
+          outputs: ['ROI A 文本'],
+          prompt: '偏 ROI/改法导向。',
+          risks: ['30%-40% 计算量被浪费，这一路就是代表。'],
+          note: '在图里被标成孤儿分支。'
+        },
+        old_step2b: {
+          title: '旧架构｜Step2-B',
+          summary: 'ROI B 路是旧版真正接入 Step3 的那一路，所以整个系统对它过度依赖。',
+          metrics: [['角色','ROI B 路'],['模型','step2_b'],['Prompt','prompts/step2/*.md'],['关键函数','step2_roi()']],
+          inputs: ['step1_b 输出'],
+          outputs: ['ROI B 文本'],
+          prompt: '在旧架构里，它和 step1_a 一起成为 Step3 的主要输入。',
+          risks: ['信息来源单薄，无法真正交叉校验。'],
+          note: '也因此造成很多评分只看“二手结论”。'
+        },
+        old_cover: {
+          title: '旧架构｜封面分析',
+          summary: '封面在旧版只是附录，不参与 Step3 蒸馏，因此 d1 评分经常缺少真正依据。',
+          metrics: [['角色','封面运营'],['模型','cover'],['Prompt','prompts/cover/analyst.md'],['位置','报告末尾追加']],
+          inputs: ['缩略图 / 标题 / meta'],
+          outputs: ['封面分析段落'],
+          prompt: '分析本身不差，问题是没进入主链路。',
+          risks: ['封面×标题评分像凭空生成，无法被主报告消化。'],
+          note: '这也是新架构把封面前置并并行化的原因。'
+        },
+        old_step3: {
+          title: '旧架构｜Step3 蒸馏',
+          summary: '旧版 Step3 只吃 step1_a + step2_b 的对角线材料，很多上游信息看不见，评分也只在这里首次生成。',
+          metrics: [['角色','最终蒸馏器'],['模型','step3'],['Prompt','旧版 distiller'],['问题','评分只在这里定义']],
+          inputs: ['step1_a', 'step2_b'],
+          outputs: ['最终报告'],
+          prompt: '既要总结、又要评分、又要改法，负担过大。',
+          risks: ['看不到原始字幕 / heatmap / 封面 / 另一半分支输出，导致结论容易飘。'],
+          note: '旧版“都是 B+”的问题，核心就出在这里。'
+        },
+        old_report: {
+          title: '旧架构｜输出报告',
+          summary: '旧版报告没有自审，也没有程序化评级修正，最终结果完全依赖 Step3 一次生成。',
+          metrics: [['角色','最终产物'],['附加内容','封面分析作为尾注'],['缺失','无 Step3.5 / Step3.6'],['症状','高低视频同档评分']],
+          inputs: ['Step3 报告'],
+          outputs: ['report.md + 尾部封面分析'],
+          prompt: '无额外规则。',
+          risks: ['评级与加权分可能不一致，也没人复核。'],
+          note: '新版通过评级格式修正和热点校准补充来补这一块。'
+        }
+      }
+    };
+
+    let currentView = 'new';
+
+    function applyTheme(){
+      let t = localStorage.getItem('theme');
+      if(!t){
+        try{t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';}catch(_){t='light'}
+      }
+      document.documentElement.setAttribute('data-theme', t);
+    }
+
+    function metricGrid(items){
+      return `<div class="mini-grid">${items.map(([k,v]) => `<div class="metric"><span class="label">${k}</span><span class="value">${v}</span></div>`).join('')}</div>`;
+    }
+
+    function renderDetail(key){
+      const d = DETAILS[currentView][key];
+      if(!d) return;
+      document.querySelectorAll('.node').forEach(el => el.classList.toggle('active', el.dataset.node === key));
+      document.getElementById('detailTitle').textContent = d.title;
+      document.getElementById('detailBody').innerHTML = `
+        <section class="detail-card">
+          <h3>定位</h3>
+          <p>${d.summary}</p>
+        </section>
+        <section class="detail-card">
+          <h3>节点卡片</h3>
+          ${metricGrid(d.metrics)}
+        </section>
+        <section class="detail-card compare">
+          <div>
+            <h3>输入</h3>
+            <ul>${d.inputs.map(x=>`<li>${x}</li>`).join('')}</ul>
+          </div>
+          <div>
+            <h3>输出</h3>
+            <ul>${d.outputs.map(x=>`<li>${x}</li>`).join('')}</ul>
+          </div>
+        </section>
+        <section class="detail-card">
+          <h3>提示词 / 规则</h3>
+          <p class="mono">${d.prompt}</p>
+        </section>
+        <section class="detail-card">
+          <h3>风险点</h3>
+          <ul>${d.risks.map(x=>`<li>${x}</li>`).join('')}</ul>
+        </section>
+        <section class="detail-card">
+          <h3>备注</h3>
+          <p>${d.note}</p>
+        </section>
+      `;
+    }
+
+    function renderCanvas(){
+      const data = VIEW_DATA[currentView];
+      const canvas = document.getElementById('canvas');
+      canvas.innerHTML = `
+        <div class="summary">
+          <h1>${data.title}</h1>
+          <p>${data.summary}</p>
+        </div>
+        <div class="legend">
+          ${data.legend.map(([a,b]) => `<span class="chip"><strong>${a}</strong> ${b}</span>`).join('')}
+        </div>
+        ${data.sections.map(s => `<div class="section-title" style="top:${s.y}px;left:${s.x}px;">${s.text}</div>`).join('')}
+        ${data.tracks.map((y,idx) => `<div class="track track${idx+1}" style="top:${y}px"></div>`).join('')}
+        ${data.groups.map(g => `<div class="group-box ${g.old ? 'old':''}" style="left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px;"><div class="group-label ${g.old ? 'old':''}">${g.label}</div></div>`).join('')}
+        <svg class="wires" viewBox="0 0 1600 1100" preserveAspectRatio="none">
+          ${data.edges.map(e => `<path class="wire ${e.cls||''}" d="${e.d}" />`).join('')}
+          ${data.labels.map(l => `<text class="wire-label" x="${l.x}" y="${l.y}">${l.text}</text>`).join('')}
+        </svg>
+        ${data.nodes.map(n => `
+          <button class="node ${n.cls||''}" data-node="${n.key}" style="left:${n.x}px;top:${n.y}px;">
+            <div class="kicker"><div class="icon">${n.icon}</div><div><div class="step">${n.step}</div><h3>${n.name}</h3></div></div>
+            <p class="role">${n.role}</p>
+            <div class="meta-list">
+              ${n.meta.map(([k,v]) => `<div class="meta-item"><span class="label">${k}</span><span class="value">${v}</span></div>`).join('')}
+            </div>
+            <div class="foot"><span>${n.foot[0]}</span><span>${n.foot[1]}</span></div>
+          </button>
+        `).join('')}
+      `;
+
+      document.querySelectorAll('.node').forEach(el => {
+        el.addEventListener('click', () => renderDetail(el.dataset.node));
+      });
+
+      renderDetail(data.defaultDetail);
+      document.getElementById('btnNew').classList.toggle('active', currentView === 'new');
+      document.getElementById('btnOld').classList.toggle('active', currentView === 'old');
+    }
+
+    document.getElementById('btnNew').addEventListener('click', () => {
+      currentView = 'new';
+      renderCanvas();
+    });
+
+    document.getElementById('btnOld').addEventListener('click', () => {
+      currentView = 'old';
+      renderCanvas();
+    });
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') || 'light';
+      const next = cur === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('theme', next);
+      applyTheme();
+    });
+
+    applyTheme();
+    renderCanvas();
+  </script>
+</body>
+</html>

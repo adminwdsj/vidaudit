@@ -1,0 +1,801 @@
+[00:00] today Mikey Carrie and I are having a
+[00:03] roller coaster building competition
+[00:06] whichever one of us builds the most
+[00:07] impressive roller coaster wins yay I
+[00:11] know about all kinds of roller coasters
+[00:13] so I have the advantage I'm going to
+[00:16] build over here this is where Mikey's
+[00:19] building and Carrie's building over
+[00:22] there I'll build mine over here all
+[00:26] right I'll make the starting location
+[00:33] [Music]
+[00:39] great now I'll put a fence around
+[00:42] here and I think I'll use blocks of
+[00:45] quartz
+[00:54] here the base of my starting location is
+[00:57] complete next I'll make a staircase here
+[01:13] okay I'll surround this with a
+[01:19] fence all set now I'll set up a mine
+[01:23] cart I'll make it so that when this
+[01:25] pressure plate is stepped on the mine
+[01:28] cart launches
+[01:30] put a dispenser
+[01:32] here then I'll use red concrete down
+[01:38] here H next I'll Place powered rails on
+[01:43] top I still need to connect it with a
+[01:45] redstone
+[01:49] circuit now to fill this up with mine
+[01:51] carts so now when this pressure plate is
+[01:54] stepped on a mine cart is released
+[01:57] launching it just like this
+[02:01] I'll make the tracks lead out from
+[02:04] here I'll start by making it lead
+[02:10] upward then I'll use white concrete
+[02:19] here all right now to place the
+[02:26] rails I'll power the Redstone circuit
+[02:29] here and
+[02:31] here and I'll put a pair of observers
+[02:37] here that will make the minecart slowly
+[02:40] climb up the slope
+[02:43] wo now after reaching the top of the
+[02:45] slope I'll make it suddenly drop and
+[02:48] dive
+[02:49] underground I'll dig here and use a
+[02:52] command to instantly make the
+[02:57] hole now right now will lead the rails
+[03:00] out from
+[03:11] here I want to make it feel like you're
+[03:14] going underground so I'll fill this area
+[03:24] in now I'll place the rails here h
+[03:38] H however it's kind of boring just to go
+[03:41] underground so I think I'll try making
+[03:44] this an underwater
+[03:46] tunnel first I'll surround these rails
+[03:48] with glass
+[03:52] [Applause]
+[03:56] blocks nice now I'll use commands to
+[03:59] change this section into
+[04:02] glass all
+[04:06] right just like that now I want to
+[04:09] replace the walls with blocks of sand so
+[04:11] I'll use a command to do
+[04:14] that all right next I'll Place some blue
+[04:17] blocks
+[04:19] here I'll use a command to change them
+[04:22] all to water
+[04:25] wo now I'll Place some Coral
+[04:35] mhm I'll also plant some
+[04:43] Kel wo and finally I'll put some fish
+[04:46] into the
+[04:56] water amazing the underwater tunnel is
+[05:00] complete I guess I'll go see how Mikey
+[05:03] and Carrie are doing
+[05:06] Mikey how's it
+[05:08] going oh JJ I'm working really
+[05:12] hard I'm going to make a super fun
+[05:15] roller coaster I can't wait to see it
+[05:19] how's Carrie wao look at that I'd better
+[05:23] step up my game keep up the good work
+[05:26] Carrie I got to make sure my roller
+[05:28] coaster is fun too
+[05:30] I guess I'll extend this out some
+[05:43] more H then I'll place the
+[05:53] rails and now to power these rails
+[06:07] H here I guess I'll make a minecart
+[06:09] parkour course I'll start by making a
+[06:16] platform I'll surround it with iron
+[06:21] bars now this is where the minecart
+[06:24] parkour course will
+[06:25] be so I'll extend this out like this
+[06:39] H then I'll hook up a redstone
+[06:54] circuit Place some sticky pistons
+[06:59] and place slime blocks on
+[07:04] them then I'll place blocks on these
+[07:07] slime
+[07:09] blocks and rails on top of
+[07:12] that and finally mine carts on top of
+[07:15] the Rails now I'll break the
+[07:22] blocks I'll finish it by giving it
+[07:26] power wo my Minecart parkour course is
+[07:30] complete it's a parkour course where you
+[07:32] have to hop from one mine cart to the
+[07:34] next wo now that the parkour is done
+[07:38] I'll go back to making the
+[07:44] rails okay that part is done too H what
+[07:48] should I do next I know the bouncing
+[07:51] slime blocks were fun so I'll use slime
+[07:54] launchers to climb up this next part so
+[07:57] now I'll make a drop off here
+[08:02] H I'll extend this out and build the
+[08:05] jumping platforms like
+[08:10] this now I'll Place rails and hook up a
+[08:13] redstone circuit down
+[08:16] here next I'll power it and I'll build
+[08:20] another slime launcher over
+[08:28] here I guess I'll make one
+[08:35] more I'll power them up
+[08:38] now and they're done so now if you're in
+[08:42] a mine cart it'll automatically bump you
+[08:45] up to the next platform next I'll lead
+[08:48] the rails this way
+[08:59] what should I make for the next section
+[09:02] H oh I can start by making a room I'll
+[09:06] do that with a
+[09:09] command all right now here I'll leave
+[09:13] one space open H what should I do here
+[09:18] oh I could make them choose between two
+[09:20] paths first I'll divide the room with
+[09:23] blocks of glass
+[09:33] great next I'll set up a right mine cart
+[09:36] and a wrong mine cart I'll place a
+[09:39] button here and I'm placing another mine
+[09:42] cart
+[09:43] here now I have two mine carts one right
+[09:47] and the other wrong I'll start with the
+[09:49] right
+[09:50] rails H I'll use invisible barrier
+[09:54] blocks and just like that I'll Place
+[09:57] rails that ascend
+[10:03] now when you push this button it'll
+[10:06] proceed on to the next area still it's
+[10:10] obvious that this is the right choice so
+[10:12] I'll have to fool people into thinking
+[10:14] it's the wrong one I'll start by setting
+[10:16] up rails that go round in circles
+[10:37] now I'll place a mine cart with TNT here
+[10:41] it looks extremely dangerous when you
+[10:43] first see it but the mine cart actually
+[10:46] jumps over it so it's safe next I'll
+[10:49] make the rails for the wrong
+[10:55] Minecart I'll use barrier blocks here
+[10:58] again
+[11:02] this looks like the right choice at
+[11:04] first glance but it'll actually be a
+[11:06] trap where Minecarts with TNT come after
+[11:09] you H I'll open up a
+[11:12] hole and then I'll put a dispenser up
+[11:15] here then I'll put rails on top and
+[11:18] connect it to a redstone circuit okay
+[11:22] now I'll use a repeater and a comparator
+[11:24] and then connect
+[11:26] them nice
+[11:29] all right now I'll put a detector rail
+[11:32] down here and connect it to another
+[11:35] Redstone
+[11:37] circuit I'll extend the Redstone circuit
+[11:39] out from here and then I'll send the
+[11:42] signal
+[11:46] upward I'll put this here and connect it
+[11:49] to the Circuit from
+[11:52] earlier here connect it like
+[11:56] this then I'll lead the earlier rails
+[12:13] here nice I'll put regular mine carts in
+[12:16] this dispenser and it's ready when Mikey
+[12:20] chooses the wrong Mine Cart mine carts
+[12:22] with TNT will come after him right now
+[12:25] they're just ordinary Minecarts so
+[12:28] there's no danger of them
+[12:31] exploding all righty now I'll place the
+[12:34] actual mine carts with TNT inside here
+[12:37] next I'll make this into a dead end full
+[12:40] of
+[12:42] explosives I'll use a command to make a
+[12:44] room and I'll use Bedrock so no one can
+[12:47] leave that
+[12:48] room H and to make it easier to see
+[12:51] what's going on in here I'll remove the
+[12:53] roof
+[12:59] that'll do it finally I'll place a bunch
+[13:02] of TNT in here to create a huge
+[13:14] explosion all right that should be
+[13:17] enough the minecart Choice stage is
+[13:20] complete now I'll finish off the right
+[13:22] choice
+[13:31] great now at the end of this track I'll
+[13:35] use Soul Sand to build a water
+[13:53] elevator just like that next I'll Place
+[13:56] signs on this wall
+[14:06] I'll Place Soul Sand at the bottom here
+[14:09] and then I'll fill it up with
+[14:16] water it's done now I'll set up a
+[14:20] redstone circuit for
+[14:24] this I'll use slime blocks and place
+[14:27] obsidian around here so the blocks won't
+[14:29] stick to the slime
+[14:31] blocks I'll hook up the Redstone circuit
+[14:34] up
+[14:39] here then I'll place a detector rail at
+[14:42] the very
+[14:45] bottom and I'll extend another Redstone
+[14:48] circuit off from that and extend it
+[14:50] upward
+[15:09] all right now I need to adjust the
+[15:11] timing I'll put a delay on it
+[15:15] h all set now when someone rides a mine
+[15:18] cart it'll go up
+[15:20] automatically wao it
+[15:23] worked next I'll extend this outward
+[15:33] great now I'll make something every
+[15:35] roller coaster needs a loop to Loop
+[16:01] n
+[16:38] pH it's finished now when you ride
+[16:40] through here this sends you through a
+[16:42] loop
+[16:43] amazing
+[16:46] wa well this Loop to Loop is ready to go
+[16:50] I'll keep extending the track
+[17:02] next up I'd like to make a winding
+[17:17] track now I'll place the rails
+[17:29] then I'll Power
+[17:32] It All Right Moving On I think I'd like
+[17:35] to add a horror element I want to scare
+[17:37] Mikey a bit so let's build a monster
+[17:41] room I'll start by building the walls
+[17:43] using a
+[17:47] command great here's the room I want to
+[17:51] make it really spooky in here so I'll
+[17:53] change up the look a
+[17:54] bit I'll add some wooden planks here and
+[17:57] there to make it feel like Monsters
+[17:59] could pop out at any
+[18:07] time okay I guess I'll add some cobwebs
+[18:16] too wo that looks so much spookier as
+[18:20] for a monster I'm going to release a
+[18:22] mutant spider in this room this is a
+[18:24] good place for
+[18:26] it perfect to leave this room I'll set
+[18:30] up a secret exit back
+[18:33] there I'll start by making a
+[18:38] platform then I'll set up some sticky
+[18:42] pistons I'll put a repeater up here and
+[18:45] give it a
+[18:47] delay I'll put a block of gold here to
+[18:50] make it easier to find the
+[18:52] exit and hook it up
+[19:02] okay all set when a lever is placed on
+[19:06] this block of gold and
+[19:08] flipped it opens the secret exit all
+[19:12] right now where should I leave the lever
+[19:16] oh wait I have an
+[19:17] idea around here will be good I guess in
+[19:21] the area before the minecart reaches the
+[19:23] mutant spider's room I'll build an auto
+[19:25] equipper device I'll place a row of
+[19:28] dispensers here here and fill them with
+[19:30] diamond equipment golden apples and
+[19:32] levers great then in front of them I'll
+[19:36] swap in some detector
+[19:39] rails now when you pass through here
+[19:41] it'll automatically equip
+[19:43] you that way you can continue through
+[19:46] the secret exit without having to fight
+[19:48] the mutant spider now that you have the
+[19:49] lever and as a reward for escaping the
+[19:52] mutant spider's room I'll place a chest
+[19:55] out here with a diamond sword inside
+[20:04] okay next up I'll set up a pressure
+[20:07] plate to automatically release a mine
+[20:09] cart I'll put powered rails on top of
+[20:14] it I'll Place mine carts in the
+[20:17] dispenser and then I'll set up a
+[20:23] here now let's go see how Mikey's
+[20:27] doing Mikey
+[20:29] huh JJ how's it going it's going well
+[20:34] I'm making an extremely impressive
+[20:35] roller coaster oh you're confident yep
+[20:39] I'll get back to it good luck I wonder
+[20:43] how car's doing oh Carrie how's it
+[20:47] going it's going well nice it does look
+[20:51] amazing good luck I need to make sure
+[20:55] mine is as cool as
+[20:56] hers okay I'm I'm on to extending this
+[20:59] track
+[21:10] out next I'll hook up the powered
+[21:18] rails then I'll make the track up here
+[21:20] like this so it's full of twists and
+[21:23] turns this will make the minecart travel
+[21:25] much more slowly
+[21:28] I'm making a tunnel after this to bring
+[21:30] the mine cart up to super speed so I'm
+[21:33] slowing it down here to make the change
+[21:35] more
+[21:41] impressive great next I'll make the
+[21:43] tunnel lead off from here I want it to
+[21:46] look cool when the minecart speeds up so
+[21:48] I think I'll make it into a rainbow
+[21:50] tunnel just like this
+[22:00] I'll keep going to make this a
+[22:15] rainbow next I'll use blue
+[22:21] concrete and then I'll use
+[22:26] purple it's starting to look like got
+[22:28] colorful
+[22:40] rainbow all right it's finished now in
+[22:43] the tunnel I'll lay out some turbo rails
+[22:46] they're like powered rails with super
+[22:57] speed done
+[22:59] now when a mine cart rolls over the
+[23:00] turbo
+[23:03] rails wa it accelerates to super speed H
+[23:09] awesome I'll keep the track going this
+[23:12] way I think I'll make another choice
+[23:15] between a right and a wrong path I'll
+[23:17] use a command to make a space up
+[23:22] here there it is now I'll set it up for
+[23:26] a right and wrong choice
+[23:29] I'll start with the wrong path what
+[23:32] should I do H oh yeah I could make
+[23:36] another rainbow tunnel Mikey will have
+[23:39] had so much fun in the rainbow tunnel
+[23:41] that he'll choose the rainbow path and
+[23:43] do it all over again and I guess I could
+[23:46] make it an infinite loop with no
+[23:49] Escape H cool I think I'll start by
+[23:53] making the entrance a rainbow
+[24:11] all right the entrance is complete now
+[24:14] to lay out the
+[24:21] rails there next I'll use a command to
+[24:24] instantly make the rainbow tunnel just
+[24:26] like the last one
+[24:29] there cool I'd like to make it a bit
+[24:32] longer though so I'll use the
+[24:36] command all right it's done but this is
+[24:40] the wrong path so I'll place a detector
+[24:42] rail here then I'll put a command block
+[24:45] beneath it and input a command to make
+[24:47] the minecart enter a
+[24:51] loop I'll close this up now when you
+[24:54] enter the tunnel in a mine cart it keeps
+[24:57] you stuck here in an infinite Loop just
+[25:00] like
+[25:02] this now I'll build the correct path and
+[25:05] I think I'll use dirt blocks to make it
+[25:07] a little less
+[25:09] obvious I'll make the entrance like
+[25:16] this then I'll extend this out
+[25:28] okay now I'll extend the track out this
+[25:42] way all right next I'll set it up so
+[25:45] fireworks will launch when the minecart
+[25:47] rolls through the correct path I'll
+[25:49] place a detector rail here and connect
+[25:51] it to a redstone circuit underneath
+[26:05] I'll Place repeaters like
+[26:09] this and make a redstone circuit
+[26:15] here I'll place a detector rail here
+[26:27] too okay okay next I'll place a
+[26:30] dispenser here and fill it up with
+[26:32] fireworks then I'll copy the fireworks
+[26:35] dispenser and place more along
+[26:43] here all right now fireworks are
+[26:46] launched when the minecart comes through
+[26:49] awesome and with that the correct path
+[26:52] is finished now to wrap it up I'll place
+[26:55] a block of gold at the two entrances and
+[26:57] attach a a lever to it I'll make it
+[27:00] point this way then I'll place a rail
+[27:02] here so Mikey will be able to switch the
+[27:04] path so now he can choose between the
+[27:07] wrong
+[27:09] path or the correct path now I'll go see
+[27:13] how the others are
+[27:15] doing Mikey JJ how's your roller coaster
+[27:19] it's going really well how about yours
+[27:22] mine's going pretty well too oh I can't
+[27:25] wait keep it up Mikey you too
+[27:28] JJ Carrie how's your construction
+[27:32] going going really well huh it'll be so
+[27:35] amazing you can't wait for me to see it
+[27:38] that sounds great well back to work to
+[27:41] put the boss in place I'll extend the
+[27:43] track upward like
+[27:55] this H now I'll Place observers down
+[27:58] here to make the climb nice and slow
+[28:01] this is right before the final boss
+[28:02] battle so Mikey will need time to get
+[28:04] mentally
+[28:09] prepared I'll use a command to make a
+[28:11] platform here I think I'll make it out
+[28:14] of blocks of
+[28:17] quartz perfect now for the final boss I
+[28:21] think I'm going to choose the rainbow
+[28:25] friends okay these are the Final Bosses
+[28:28] and as a reward for beating the boss
+[28:30] I'll give Mikey an amazing treasure I'll
+[28:33] extend the track
+[28:39] here okay I'll make it so the mine cart
+[28:43] drops when the rainbow friends are
+[28:44] detected and I'll use a command down
+[28:47] here to make an enormous hole for it to
+[28:49] drop into this should be about the right
+[28:54] size all right I think I'll change all
+[28:57] of this into
+[28:59] diamonds from here to
+[29:03] here okay now it feels more like the
+[29:06] entrance to a treasure room with the
+[29:08] blocks of
+[29:09] diamonds now I'll Place rails in the
+[29:11] landing
+[29:13] spot I'll place blocks and the track
+[29:16] around here
+[29:32] and done now I'll use the command to
+[29:35] make a tunnel that leads to the treasure
+[29:42] room okay now I'll open this up and make
+[29:45] the treasure room here at the
+[29:49] end all right
+[29:52] done now to lay out the track over here
+[30:01] I'll make the treasure room over here
+[30:04] something like
+[30:12] this hm I'll extend the rails to the
+[30:14] very top I need to fill this entire room
+[30:18] with treasure so I'll Place stacks of
+[30:20] barrels over here like this
+[30:30] then I'll Place lots of treasure on
+[30:37] top I'll Place some coins on the floor
+[30:42] too and I'll also Place some piles of
+[30:50] treasure now to lay out the red
+[30:56] carpet all right now I'll Place some
+[30:59] armor stands on this
+[31:02] side I'll Place some extravagant
+[31:05] Enchanted armor on
+[31:11] them H all right now I'll put a chest
+[31:15] here and fill it up with stacks of
+[31:17] diamonds I want this room to be even
+[31:20] fancier so I'll hang some luxurious
+[31:22] chandeliers on the
+[31:24] ceiling all right my roller coaster is
+[31:27] now complete I want to mess with Mikey
+[31:29] so I'm going to change up a few things
+[31:31] I'll start by closing this area off then
+[31:35] I'll pour lava onto him to scare
+[31:41] him okay first I'll Place magma blocks
+[31:45] around the
+[31:47] entrance then I'll pour lava around the
+[31:50] outer
+[31:54] rim whoa that turned out really well if
+[31:58] Mikey's brave enough to dive into the
+[32:00] lava he can claim all of the
+[32:02] treasure everything is finished let's go
+[32:05] check on Mikey and
+[32:11] Carrie Mikey is your roller coaster
+[32:14] finished huh of course it is JJ it's
+[32:18] perfect I can't wait for you and Carrie
+[32:20] to ride it how's Carrie doing she said
+[32:24] it'll take longer to finish hers so we
+[32:27] should start without her what on Earth
+[32:30] is she building well in that case let's
+[32:33] start and ride each other's roller
+[32:36] coasters yeah take a ride on my roller
+[32:39] coaster first JJ all right Mikey your
+[32:42] roller coaster looks fun cool right I
+[32:46] made an extremely fun roller coaster I
+[32:49] wonder if you can reach the end and beat
+[32:51] the boss it's pretty tough oh so you
+[32:55] made a difficult one thanks for the
+[32:56] heads up here I go Mikey 3 2 1 go whoa
+[33:01] it's
+[33:02] moving good luck JJ this is
+[33:07] impressive it went underground yeeha
+[33:11] this is amazing your roller coaster is
+[33:14] fun oh what's next oh hang on there are
+[33:19] zombies up ahead they're dangerous oh
+[33:22] that
+[33:23] hurts they attacked me wa I jumped over
+[33:26] all the zombies that was amazing JJ
+[33:31] wao what's
+[33:33] next oh hang on hey I'm trapped here
+[33:38] woohoo I trapped JJ I wonder how I'm
+[33:42] supposed to get out of here oh there's a
+[33:44] chest H 3 2 1 open there's a bow some
+[33:50] arrows and a sword here I'll take these
+[33:54] H I don't see an exit anywhere yeah I
+[33:57] think it'll be extremely tough for you
+[33:59] to find a way out JJ but you can always
+[34:02] give up I think it's a wise idea well
+[34:06] it's too soon to give up let's take a
+[34:08] look around oh hang on there's a Target
+[34:13] here that's suspicious hey I've got it
+[34:16] what if I use the bow and arrows I just
+[34:18] got and shoot at it if I hit it wo an
+[34:23] exit door opens up if I hit the target
+[34:25] with an arrow oh I can escape impressive
+[34:30] got to
+[34:31] hurry all right I escape Mikey well this
+[34:36] one is even harder let's see if you can
+[34:38] figure it out even
+[34:41] harder well I'll hop in the mine cart
+[34:43] and push the button
+[34:47] okay I can't wait to see what's next
+[34:52] M
+[34:54] huh there's a lava and Diamond tunnel up
+[34:56] ahead if you don't do anything you'll
+[34:59] end up in the lava tunnel there's only
+[35:01] one way to escape I doubt you can figure
+[35:04] it out this is bad oh wait there's a
+[35:07] Target over there okay I'll use this bow
+[35:10] to hit it
+[35:13] yes huh I did it I switched the rail
+[35:17] track are you kidding me you beat it I
+[35:21] did it now what do we have next
+[35:25] oh H hold up
+[35:29] good work JJ but now you have to defeat
+[35:32] my clown boss attack wo it's the boss
+[35:37] I'll use my sword to beat it let's see
+[35:39] about that take
+[35:42] this yes I beat the boss oh wow I can't
+[35:47] believe you beat it I did it oh Mikey's
+[35:51] boss dropped a mine cart maybe I can set
+[35:54] it here to keep going okay and I'm off I
+[35:59] wonder what's at the
+[36:02] end whoa no I fell off luckily I landed
+[36:06] in
+[36:07] water and there's a treasure chest open
+[36:11] it 3 2 1
+[36:13] open hey hey it's completely packed full
+[36:16] of apples that's your reward for
+[36:19] finishing my roller coaster JJ thanks
+[36:22] Mikey your roller coaster was a lot of
+[36:25] fun now I want you to try mine huh I
+[36:29] can't wait I'm going to beat yours for
+[36:36] sure wo this is your roller coaster it's
+[36:40] huge but I'm still going to beat it
+[36:44] easily wa I can't wait to see it there
+[36:47] aren't any mine carts JJ you can't call
+[36:50] this a roller coaster don't worry Mikey
+[36:53] try stepping on that pressure plate oh
+[36:56] this okay huh it automatically set up
+[37:00] the minecart cool I'm definitely going
+[37:03] to beat this 3 2 one here I go wo good
+[37:08] luck Mikey wow it's slowly climbing
+[37:13] that's a nice touch I wonder what it
+[37:15] leads to there's something fun up ahead
+[37:19] what could it
+[37:20] be huh what is this it's an underwater
+[37:25] tunnel oh look it's fishies it's like an
+[37:29] aquarium yep I made a fancy underwater
+[37:32] tunnel it's amazing JJ there's nothing
+[37:36] dangerous so I think I'll beat this
+[37:38] easily oh it's climbing up again I
+[37:41] wonder what's up there yep you're going
+[37:44] up next
+[37:46] awesome oh what's up
+[37:50] ahead huh what's
+[37:53] this those mine carts are floating in
+[37:55] the air so I can't move forward
+[37:58] this is a parkour course where you jump
+[38:00] between the mine carts to continue just
+[38:02] hop onto the first one and you'll see
+[38:04] this looks hard I can't get the timing
+[38:07] right come on all right I'm in wo nice
+[38:11] awesome W oh keep moving forward just
+[38:15] like that wow this is so much fun wo I
+[38:20] made it
+[38:22] incredible you're getting good at that
+[38:25] aren't I good all right I'll keep going
+[38:29] one more to go I'll hop onto this last
+[38:32] one I did it good job
+[38:35] Mikey now I'm going to beat this easily
+[38:38] you can do it huh there's no path up
+[38:41] ahead is this safe it'll be fine trust
+[38:45] me Mikey I'm scared but I have no choice
+[38:48] here I
+[38:50] go
+[38:52] wo slime jumpers that's fun it's a
+[38:57] series of them
+[38:59] incredible wo I wonder what's next H in
+[39:04] this room you have to make a choice one
+[39:06] of these mine carts is correct and the
+[39:08] other is incorrect pick one Mikey which
+[39:11] one should I choose oh the left track
+[39:14] has
+[39:15] TNT and the right one has nothing
+[39:18] dangerous at all it's obvious the right
+[39:21] must be correct really I think you
+[39:24] should choose more carefully huh there's
+[39:28] no point in trying to confuse me I chose
+[39:31] the right side it's definitely safe I'm
+[39:34] off let's go no Mikey chose the wrong
+[39:37] Minecart I made the right choice huh
+[39:41] what's that noise huh TNT was this the
+[39:44] wrong side no way this isn't a safe room
+[39:48] oh
+[39:54] no I tried to warn you Mikey
+[39:58] I didn't think right was the wrong side
+[40:01] I thought it looked
+[40:03] safe I told you Mikey does that mean
+[40:06] left is the correct side the TNT speaks
+[40:09] danger but there's only one way to find
+[40:11] out I'm nervous Okay
+[40:14] click what's going to
+[40:18] happen huh it was safe yep the left side
+[40:22] was correct wo it's so high this is fun
+[40:27] mhm that was a minecart water
+[40:30] elevator what's this the rail made a
+[40:33] loop this is the loop-de-loop it's so
+[40:37] much fun
+[40:38] woohoo all right let's keep
+[40:42] going huh what's this when did I put on
+[40:46] diamond armor oh I have a golden apple
+[40:49] too yum y y Yum Yum Yum you already ate
+[40:54] your golden apple huh am I going to face
+[40:57] it enemies next I'm sure I'll be fine
+[40:59] I'll beat whatever enemies come for me
+[41:02] huh where did this lever come from
+[41:05] what's it
+[41:07] for huh there's a mutant spider but I'll
+[41:11] be fine I have the ultimate equipment so
+[41:14] I'll have no problem with it all right
+[41:18] there might be another way Mikey ouch
+[41:21] wait I don't have a weapon all I have is
+[41:24] this lever what do I do JJ I can't beat
+[41:28] a mutant spider with
+[41:30] this it's attacking Mikey use that lever
+[41:35] to escape from the room think huh how am
+[41:39] I supposed to escape where from this
+[41:42] room has a place where you can attach
+[41:44] the lever look carefully a place to
+[41:47] attach the lever oh I've got it it's
+[41:50] this block of gold ouch this has to be
+[41:54] it okay I'll put the lever here
+[41:57] nice huh oh there's an exit hurry
+[42:03] yes I managed to escape good job that
+[42:08] lever came in handy oh there's a chest
+[42:12] open oh yes a diamond sword that's your
+[42:17] prize for escaping the room thanks JJ
+[42:20] moving on this pressure plate will
+[42:23] automatically pop out of mine cart
+[42:25] thanks all right great wo I wonder
+[42:29] what's next your roller coaster is the
+[42:32] best JJ I'm excited to see what else
+[42:35] there is the track is winding back and
+[42:38] forth this is really fun oh really Mikey
+[42:43] but why is it so long it's kind of slow
+[42:47] it seems like it'll take a long time to
+[42:49] reach the end oh don't worry Mikey
+[42:53] there's something really fun coming up I
+[42:56] see a tunnel up ahead but will that take
+[42:59] long too well you'll have to get there
+[43:02] to find out huh the tunnel looks really
+[43:05] long I'm getting tired of this
+[43:08] already wo what is this wo Mikey's going
+[43:13] even faster than I thought wow I went
+[43:17] through the tunnel in a flash it was
+[43:20] incredible that was fun but it's over
+[43:23] already JJ I want to do it again sorry
+[43:27] there's no going back oh I see by the
+[43:30] way what is this room there's a rainbow
+[43:33] entrance and a dirt
+[43:35] entrance yep you can either enter the
+[43:38] rainbow entrance or the dirt entrance
+[43:40] you choose by using the lever there one
+[43:43] path is correct and the other is
+[43:46] incorrect really maybe it's the rainbow
+[43:49] tunnel again I guess you can say it's
+[43:52] similar so the rainbow entrance is the
+[43:55] correct one now it's
+[43:57] I'm choosing the rainbow I think you
+[44:00] should choose carefully
+[44:02] Mikey oh it'll be fine the last one was
+[44:06] just so much fun here I go Mikey chose
+[44:10] the rainbow path oh it's a rainbow
+[44:13] tunnel I can do it again yay I knew this
+[44:18] was the right choice wo that's fast all
+[44:23] right mhm it's the correct one yes these
+[44:28] rainbow tunnels are so fun this super
+[44:31] speed feels
+[44:32] incredible it's too soon to say if this
+[44:35] was the correct
+[44:43] one huh something's wrong this tunnel is
+[44:46] too long I'm starting to get dizzy and
+[44:49] feel
+[44:51] sick JJ what is this this tunnel keeps
+[44:56] going was this the wrong path yep
+[45:00] unfortunately this tunnel is an endless
+[45:02] loop it was the wrong
+[45:04] choice no
+[45:07] way so I've been stuck in a loop all
+[45:10] along you tricked me JJ that means the
+[45:14] dirt tunnel was correct huh I'll switch
+[45:17] this over and okay into the dirt tunnel
+[45:21] I go what's this leading to well h
+[45:28] fireworks awesome wo this is the correct
+[45:32] one yep dirt was the correct Choice
+[45:35] Mikey wo there's a ramp I wonder where
+[45:39] it leads to I bet something really fun I
+[45:43] can't wait I'm definitely going to beat
+[45:45] your roller coaster mhm you're almost
+[45:48] there Mikey just a little further to the
+[45:51] treasure all right I wonder what it is
+[45:54] oo
+[45:57] huh there's something up here huh it's
+[46:00] the rainbow friends I thought there was
+[46:03] going to be something fun here the
+[46:05] rainbow friends are my roller Coaster's
+[46:07] boss I see in that case I need to use
+[46:11] the diamond sword I got earlier once I
+[46:14] beat them I'll beat the coaster good
+[46:17] luck
+[46:18] Mikey hang on go yes ouch that hurts
+[46:23] don't fall off I'm going to beat them ah
+[46:26] I've got a a diamond sword so I'm
+[46:28] stronger ouch watch out Mikey don't fall
+[46:31] or you'll be done for
+[46:33] shoot the rainbow friends are strong but
+[46:36] I have to beat
+[46:38] them ouch all right can you win no
+[46:43] way I'm going to take them down to get
+[46:45] JJ's
+[46:46] treasure wao huh woohoo I defeated the
+[46:51] rainbow friends good work hm the rainbow
+[46:55] friends dropped a mine cart
+[46:57] oh I see I can use this to move on all
+[47:01] right maybe the Treasure's at the end of
+[47:03] this track that's right
+[47:06] Mikey huh JJ there's lava beneath the
+[47:10] track and the track cuts off up ahead
+[47:14] where's the
+[47:15] treasure well only those brave enough to
+[47:18] dive into the lava can get the treasure
+[47:21] huh really no way but I want the
+[47:24] treasure I've come this far so I have to
+[47:27] be brave and go for it all
+[47:31] right but I'm scared
+[47:34] JJ I'm going to fall into the lava and
+[47:38] die it'll be okay be brave and get that
+[47:41] treasure you're almost there
+[47:47] but now I'm falling into the lava I
+[47:50] don't want to get burned up wow Mikey
+[47:54] keeps falling wo I don't want to die
+[47:58] this huh I'm okay wo this is so amazing
+[48:04] JJ thanks Mikey what's in
+[48:11] here can this be real this is the
+[48:14] treasure room
+[48:16] Mikey it is a treasure room awesome
+[48:20] what's inside the chest I'll find out
+[48:23] open incredible JJ it's packed full of
+[48:27] diamonds woohoo congrats you beat my
+[48:31] roller coaster I beat your roller
+[48:34] coaster I'm so happy all right I wonder
+[48:38] if Carrie's finished her roller
+[48:41] coaster oh yeah let's go see huh
+[48:49] okay wo that's car's roller coaster it's
+[48:54] really something it looks crazy
+[48:57] but I'm
+[48:59] excited Carrie how's your roller coaster
+[49:01] coming
+[49:02] along you just finished it so all three
+[49:05] of us can try it together
+[49:08] cool yay let's all ride it together all
+[49:12] right 3 2 1 start wo here we go wo we're
+[49:18] taking off we're going up the ramp
+[49:21] slowly I wonder what's ahead I'm so
+[49:24] excited I'm getting nervous
+[49:28] incredible I think the drop's coming
+[49:31] up I hope we'll be
+[49:35] okay wo wo we went
+[49:40] underground this is
+[49:42] fun no we just did a
+[49:45] loop this is fun this is way too fast
+[49:50] this is
+[49:52] awesome wow underground again
+[49:56] hang on wow we're going so fast BL huh
+[50:02] it's slowed
+[50:05] down what's going to
+[50:07] happen what's up
+[50:09] ahead
+[50:11] h Huh wait the track up ahead just cuts
+[50:16] off why is this safe Carrie huh huh why
+[50:22] is there no track no wow no we did a
+[50:28] loop it's going slow again what now this
+[50:32] is scary is this safe there's no track
+[50:36] what's going to
+[50:38] happen What do we do there's no going
+[50:41] back I'm scared we just have to keep
+[50:45] going H what's going to happen what'll
+[50:51] happen wo
+[51:01] h Huh wao what happened we landed in the
+[51:07] water wo awesome today was the best day
+[51:12] ever JJ if you enjoyed today's adventure
+[51:16] make sure to like And subscribe plus you
+[51:19] can check us out on Twitter Instagram
+[51:21] and Tik Tok whenever you want with the
+[51:22] links in the corner thanks for watching
+[51:25] see you next time h

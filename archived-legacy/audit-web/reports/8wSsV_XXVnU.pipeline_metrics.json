@@ -1,0 +1,86 @@
+{
+  "vid": "8wSsV_XXVnU",
+  "generated_at": "2026-03-13T22:05:53.364960",
+  "total_sec": 670.021,
+  "stages": {
+    "step0_translate": {
+      "sec": 0.0
+    },
+    "step0_8": {
+      "sec": 0.0
+    },
+    "step1_story": {
+      "sec": 175.869,
+      "tokens": 1603,
+      "used_model": "claude-s46-free",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step1_data": {
+      "sec": 40.498,
+      "tokens": 4894,
+      "used_model": "nv-gpt-oss-120b",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step1_cover": {
+      "sec": 221.241,
+      "tokens": 470,
+      "used_model": "claude-s46-free",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step1_ops": {
+      "sec": 27.362,
+      "tokens": 998,
+      "used_model": "Gemini-3-Flash",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step1_total": {
+      "sec": 251.494
+    },
+    "step3": {
+      "sec": 134.344,
+      "tokens": 19015,
+      "used_model": "gpt-5.4",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step3_5": {
+      "sec": 85.464,
+      "tokens": 10972,
+      "used_model": "gpt-5.4",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step3_retry": {
+      "sec": 131.703,
+      "tokens": 19141,
+      "used_model": "gpt-5.4",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step3_5_retry": {
+      "sec": 66.975,
+      "tokens": 10215,
+      "used_model": "gpt-5.4",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step3_6": {
+      "sec": 0.0
+    },
+    "write_report": {
+      "sec": 0.0
+    }
+  }
+}

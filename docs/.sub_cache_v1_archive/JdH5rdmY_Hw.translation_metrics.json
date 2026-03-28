@@ -1,0 +1,236 @@
+{
+  "vid": "JdH5rdmY_Hw",
+  "generated_at": "2026-03-25T23:13:49.464132",
+  "source_signature": {
+    "en_len": 28021,
+    "zh_len": 8711
+  },
+  "used_model": "Gemini-3-Flash-F",
+  "used_endpoint": "mcfan",
+  "term_consistency": 0.7872,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 14.54,
+  "fragment_ratio": 0.0,
+  "line_count": 326,
+  "timestamp_line_count": 326,
+  "short_line_count": 3,
+  "long_line_count": 5,
+  "fragment_line_count": 0,
+  "term_expected_count": 47,
+  "term_matched_count": 37,
+  "term_count": 16,
+  "term_details": [
+    {
+      "en": "minecraft",
+      "zh": "我的世界",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "creeper",
+      "zh": "苦力怕",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Pigsley",
+      "zh": "Pigsley",
+      "expected": 9,
+      "matched": 5,
+      "coverage": 0.5556
+    },
+    {
+      "en": "Dirt Dollar",
+      "zh": "土钱",
+      "expected": 1,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Cobblestone Village",
+      "zh": "圆石村",
+      "expected": 1,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Ender Chest",
+      "zh": "末影箱",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Villager Investor",
+      "zh": "村民投资者",
+      "expected": 2,
+      "matched": 0,
+      "coverage": 0.0
+    },
+    {
+      "en": "Copper Village",
+      "zh": "红铜村",
+      "expected": 3,
+      "matched": 3,
+      "coverage": 1.0
+    },
+    {
+      "en": "Cash TNT",
+      "zh": "现金炸药",
+      "expected": 2,
+      "matched": 3,
+      "coverage": 1.0
+    },
+    {
+      "en": "Money Printer",
+      "zh": "印钞机",
+      "expected": 4,
+      "matched": 7,
+      "coverage": 1.0
+    },
+    {
+      "en": "Iron Village",
+      "zh": "铁之村",
+      "expected": 2,
+      "matched": 3,
+      "coverage": 1.0
+    },
+    {
+      "en": "Cash Cow",
+      "zh": "摇钱牛",
+      "expected": 9,
+      "matched": 14,
+      "coverage": 1.0
+    },
+    {
+      "en": "Gold Village",
+      "zh": "黄金村",
+      "expected": 1,
+      "matched": 3,
+      "coverage": 1.0
+    },
+    {
+      "en": "Lucky Money Block",
+      "zh": "幸运钱币方块",
+      "expected": 7,
+      "matched": 4,
+      "coverage": 0.5714
+    },
+    {
+      "en": "Money Moon",
+      "zh": "金钱月球",
+      "expected": 1,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Money Nuke",
+      "zh": "金钱核弹",
+      "expected": 2,
+      "matched": 1,
+      "coverage": 0.5
+    }
+  ],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15,
+    "term_consistency_min": 0.85
+  },
+  "rework_triggered": true,
+  "rework_reasons": [
+    "term_consistency<0.85"
+  ],
+  "rework_rounds": [
+    {
+      "round": 1,
+      "trigger_reasons": [
+        "term_consistency<0.85"
+      ],
+      "failed_segment_count": 5,
+      "failed_segments": [
+        {
+          "start": 23,
+          "end": 27,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Cobblestone Village->圆石村 未统一"
+          ]
+        },
+        {
+          "start": 70,
+          "end": 74,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Cash TNT->现金炸药 未统一"
+          ]
+        },
+        {
+          "start": 120,
+          "end": 124,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Cash Cow->摇钱牛 未统一"
+          ]
+        },
+        {
+          "start": 157,
+          "end": 167,
+          "issue_count": 3,
+          "reasons": [
+            "术语 Lucky Money Block->幸运钱币方块 未统一",
+            "术语 Money Printer->印钞机 未统一"
+          ]
+        },
+        {
+          "start": 259,
+          "end": 263,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Cash Cow->摇钱牛 未统一"
+          ]
+        }
+      ],
+      "applied_segment_count": 5,
+      "skipped_segments": [],
+      "before": {
+        "term_consistency": 0.7447,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 14.53
+      },
+      "after": {
+        "term_consistency": 0.7872,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 14.54
+      },
+      "improved": true
+    }
+  ],
+  "before_after": {
+    "before": {
+      "term_consistency": 0.7447,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0,
+      "avg_line_length": 14.53
+    },
+    "final": {
+      "term_consistency": 0.7872,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0,
+      "avg_line_length": 14.54
+    },
+    "selected": "round_1",
+    "best_round": 1,
+    "stop_reason": "no_failed_segments",
+    "trigger_thresholds": {
+      "fragment_ratio_warn_gt": 0.15,
+      "timestamp_validity_min": 0.9,
+      "term_consistency_min": 0.85
+    }
+  }
+}

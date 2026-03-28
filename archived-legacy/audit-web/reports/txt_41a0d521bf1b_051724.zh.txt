@@ -1,0 +1,6 @@
+[00:00] hello world
+[00:05] this is a test script for pipeline
+[00:10] we will validate task stages and asset sync
+[00:15] keep going with enough content to pass the minimum length check
+[00:20] adding more lines so that total characters exceed fifty easily
+[00:25] final line

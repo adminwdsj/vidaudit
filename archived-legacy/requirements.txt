@@ -1,0 +1,5 @@
+# 当前主流程实际依赖
+Pillow
+yt-dlp
+
+# 系统依赖说明：ffmpeg 需单独安装，不写入 requirements.txt

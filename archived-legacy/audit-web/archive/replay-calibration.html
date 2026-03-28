@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>重播段预测校准 — Replay Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0c0e14;--bg2:#141722;--bg3:#1a1e2e;
+  --fg:#e2e6f0;--fg2:#8b92a8;--fg3:#555d75;
+  --accent:#4af;--accent2:#f472b6;--accent3:#34d399;
+  --hit:#34d399;--miss:#f87171;
+  --peak-fill:rgba(251,191,36,.18);--peak-stroke:rgba(251,191,36,.6);
+  --pred-hit:rgba(52,211,153,.22);--pred-miss:rgba(248,113,113,.15);
+  --radius:10px;--mono:'JetBrains Mono',monospace;--sans:'Noto Sans SC',system-ui,sans-serif;
+}
+html{font-size:15px;background:var(--bg);color:var(--fg);font-family:var(--sans)}
+body{min-height:100vh;padding:2rem 1.5rem 4rem}
+
+/* header */
+.header{max-width:1100px;margin:0 auto 2.5rem;text-align:center}
+.header h1{font-size:1.8rem;font-weight:800;letter-spacing:-.02em;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header .sub{color:var(--fg2);font-size:.85rem;margin-top:.4rem}
+
+/* summary bar */
+.summary{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-bottom:2.5rem}
+.stat{background:var(--bg2);border:1px solid var(--bg3);border-radius:var(--radius);
+  padding:.7rem 1.4rem;text-align:center;min-width:120px}
+.stat .val{font-size:1.6rem;font-weight:800;font-family:var(--mono);color:var(--accent)}
+.stat .label{font-size:.72rem;color:var(--fg2);margin-top:.15rem;text-transform:uppercase;letter-spacing:.06em}
+
+/* video card */
+.video-card{max-width:1100px;margin:0 auto 3rem;background:var(--bg2);
+  border:1px solid var(--bg3);border-radius:var(--radius);overflow:hidden;
+  transition:border-color .2s}
+.video-card:hover{border-color:rgba(68,170,255,.25)}
+.card-header{padding:1.2rem 1.5rem;display:flex;align-items:center;gap:1rem;
+  border-bottom:1px solid var(--bg3)}
+.card-header .title{font-size:1.1rem;font-weight:600;flex:1}
+.card-header .vid{font-family:var(--mono);font-size:.75rem;color:var(--fg3)}
+.card-header .badges{display:flex;gap:.5rem}
+.badge{font-family:var(--mono);font-size:.7rem;padding:.2rem .55rem;border-radius:5px;font-weight:600}
+.badge.hit{background:rgba(52,211,153,.15);color:var(--hit)}
+.badge.cov{background:rgba(74,170,255,.15);color:var(--accent)}
+.badge.f1{background:rgba(244,114,182,.15);color:var(--accent2)}
+
+/* chart area */
+.chart-wrap{padding:1rem 1.5rem;position:relative}
+.chart-container{position:relative;height:180px;background:var(--bg);border-radius:8px;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+.chart-legend{display:flex;gap:1.2rem;padding:.6rem 0 0;font-size:.72rem;color:var(--fg2);flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:.35rem}
+.legend-dot{width:10px;height:10px;border-radius:2px}
+
+/* predictions table */
+.preds{padding:0 1.5rem 1.2rem}
+.preds-title{font-size:.8rem;font-weight:600;color:var(--fg2);margin-bottom:.6rem;
+  text-transform:uppercase;letter-spacing:.05em}
+.pred-row{display:flex;align-items:center;gap:.8rem;padding:.55rem .8rem;
+  border-radius:6px;margin-bottom:.3rem;font-size:.82rem;transition:background .15s}
+.pred-row:hover{background:var(--bg3)}
+.pred-idx{font-family:var(--mono);font-size:.7rem;color:var(--fg3);width:1.5rem;text-align:center}
+.pred-time{font-family:var(--mono);font-weight:600;min-width:100px}
+.pred-score{font-family:var(--mono);font-size:.75rem;color:var(--fg2);min-width:70px}
+.pred-bar{flex:1;height:6px;background:var(--bg);border-radius:3px;overflow:hidden;position:relative}
+.pred-bar-fill{height:100%;border-radius:3px;transition:width .4s ease}
+.pred-hm{font-family:var(--mono);font-size:.72rem;min-width:80px;text-align:right}
+.pred-icon{font-size:.9rem;width:1.5rem;text-align:center}
+
+/* frame strip */
+.frame-strip{padding:0 1.5rem 1.2rem;display:flex;gap:.6rem;overflow-x:auto}
+.frame-card{flex-shrink:0;border-radius:6px;overflow:hidden;border:2px solid var(--bg3);
+  transition:border-color .2s;position:relative;cursor:pointer}
+.frame-card:hover{border-color:var(--accent)}
+.frame-card img{display:block;width:180px;height:auto}
+.frame-card .frame-label{position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(transparent,rgba(0,0,0,.85));
+  padding:.5rem .4rem .3rem;font-family:var(--mono);font-size:.65rem;color:#fff;text-align:center}
+.frame-card.hit-frame{border-color:var(--hit)}
+.frame-card.miss-frame{border-color:var(--miss)}
+
+/* comparison section */
+.comparison{padding:0 1.5rem 1.5rem}
+.comp-title{font-size:.8rem;font-weight:600;color:var(--fg2);margin-bottom:.6rem;
+  text-transform:uppercase;letter-spacing:.05em}
+.comp-row{display:flex;gap:.5rem;align-items:center;font-size:.78rem;padding:.3rem 0}
+.comp-label{min-width:80px;color:var(--fg3);font-size:.7rem}
+.comp-tag{font-family:var(--mono);font-size:.68rem;padding:.15rem .4rem;border-radius:4px;
+  background:var(--bg);border:1px solid var(--bg3)}
+.comp-tag.llm{border-color:rgba(168,85,247,.3);color:#a855f7}
+.comp-tag.pred{border-color:rgba(52,211,153,.3);color:var(--hit)}
+
+/* responsive */
+@media(max-width:700px){
+  body{padding:1rem .8rem 3rem}
+  .card-header{flex-wrap:wrap}
+  .chart-container{height:140px}
+  .frame-card img{width:140px}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🔮 重播段预测校准</h1>
+  <div class="sub">Stage 1 纯文本预测 vs YouTube 热力图（观众实际重播数据）</div>
+</div>
+
+<div class="summary" id="summary"></div>
+<div id="videos"></div>
+
+<script>
+const DATA_URL = 'reports/replay-calibration.json';
+const FRAME_BASE = 'storyboards/';
+
+function fmt(sec){
+  const m=Math.floor(sec/60),s=Math.floor(sec%60);
+  return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+function pct(v){return Math.round(v*100)+'%'}
+
+async function init(){
+  const resp=await fetch(DATA_URL);
+  const data=await resp.json();
+  renderSummary(data);
+  data.forEach((v,i)=>renderVideo(v,i));
+}
+
+function renderSummary(data){
+  let totalHits=0,totalPreds=0,totalCov=0,totalPeaks=0;
+  data.forEach(v=>{
+    if(!v.calibration)return;
+    v.predictions.forEach(p=>{if(p.hit)totalHits++});
+    totalPreds+=v.predictions.length;
+    totalCov+=Math.round(v.calibration.coverage*v.calibration.num_peaks);
+    totalPeaks+=v.calibration.num_peaks;
+  });
+  const hitR=totalPreds?totalHits/totalPreds:0;
+  const covR=totalPeaks?totalCov/totalPeaks:0;
+  const f1=(hitR+covR)>0?2*hitR*covR/(hitR+covR):0;
+
+  document.getElementById('summary').innerHTML=`
+    <div class="stat"><div class="val">${data.length}</div><div class="label">视频</div></div>
+    <div class="stat"><div class="val">${pct(hitR)}</div><div class="label">命中率 ${totalHits}/${totalPreds}</div></div>
+    <div class="stat"><div class="val" style="color:var(--accent)">${pct(covR)}</div><div class="label">覆盖率 ${totalCov}/${totalPeaks}</div></div>
+    <div class="stat"><div class="val" style="color:var(--accent2)">${pct(f1)}</div><div class="label">F1 Score</div></div>
+  `;
+}
+
+function renderVideo(v,idx){
+  const el=document.createElement('div');
+  el.className='video-card';
+  const cal=v.calibration||{};
+
+  // header
+  el.innerHTML=`
+    <div class="card-header">
+      <div class="title">${v.title}</div>
+      <div class="vid">${v.vid} · ${fmt(v.duration)}</div>
+      <div class="badges">
+        <span class="badge hit">命中 ${pct(cal.hit_rate||0)}</span>
+        <span class="badge cov">覆盖 ${pct(cal.coverage||0)}</span>
+        <span class="badge f1">F1 ${pct(cal.f1||0)}</span>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-container"><canvas id="chart-${idx}"></canvas></div>
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--peak-stroke)"></div>YouTube 热力图</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--hit)"></div>预测命中</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--miss)"></div>预测未命中</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#a855f7"></div>LLM 报告精彩段</div>
+      </div>
+    </div>
+    <div class="preds" id="preds-${idx}"></div>
+    <div class="frame-strip" id="frames-${idx}"></div>
+    <div class="comparison" id="comp-${idx}"></div>
+  `;
+  document.getElementById('videos').appendChild(el);
+
+  // draw chart after layout settles
+  setTimeout(()=>drawChart(idx,v), 100);
+  renderPreds(idx,v);
+  renderFrames(idx,v);
+  renderComparison(idx,v);
+}
+
+function drawChart(idx,v){
+  const canvas=document.getElementById(`chart-${idx}`);
+  if(!canvas)return;
+  const container=canvas.parentElement;
+  const rect=container.getBoundingClientRect();
+  if(rect.width<10||rect.height<10)return;
+  const dpr=window.devicePixelRatio||1;
+  canvas.width=Math.round(rect.width*dpr);
+  canvas.height=Math.round(rect.height*dpr);
+  canvas.style.width=rect.width+'px';
+  canvas.style.height=rect.height+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+  const W=rect.width,H=rect.height;
+  console.log('drawChart',idx,'size',W,H);
+  const dur=v.duration||1;
+  const hm=v.heatmap||[];
+  const pad={l:40,r:12,t:12,b:28};
+  const cw=W-pad.l-pad.r,ch=H-pad.t-pad.b;
+
+  // threshold line
+  ctx.strokeStyle='rgba(251,191,36,.25)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  const ty=pad.t+ch*(1-0.4);
+  ctx.beginPath();ctx.moveTo(pad.l,ty);ctx.lineTo(pad.l+cw,ty);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='rgba(251,191,36,.4)';ctx.font='10px JetBrains Mono';
+  ctx.fillText('0.4',pad.l-30,ty+3);
+
+  // prediction bands
+  v.predictions.forEach(p=>{
+    const x1=pad.l+(p.start/dur)*cw;
+    const x2=pad.l+(p.end/dur)*cw;
+    ctx.fillStyle=p.hit?'rgba(52,211,153,.12)':'rgba(248,113,113,.08)';
+    ctx.fillRect(x1,pad.t,x2-x1,ch);
+    ctx.strokeStyle=p.hit?'rgba(52,211,153,.4)':'rgba(248,113,113,.3)';
+    ctx.lineWidth=1.5;
+    ctx.strokeRect(x1,pad.t,x2-x1,ch);
+  });
+
+  // LLM highlights (purple dashes at top)
+  (v.llm_highlights||[]).forEach(h=>{
+    const x1=pad.l+(h.start/dur)*cw;
+    const x2=pad.l+(h.end/dur)*cw;
+    ctx.fillStyle='rgba(168,85,247,.15)';
+    ctx.fillRect(x1,pad.t,x2-x1,8);
+    ctx.strokeStyle='rgba(168,85,247,.5)';ctx.lineWidth=1;
+    ctx.strokeRect(x1,pad.t,x2-x1,8);
+  });
+
+  // heatmap area fill
+  if(hm.length>1){
+    ctx.beginPath();
+    ctx.moveTo(pad.l,pad.t+ch);
+    hm.forEach(h=>{
+      const x=pad.l+((h.start_time+h.end_time)/2/dur)*cw;
+      const y=pad.t+ch*(1-h.value);
+      ctx.lineTo(x,y);
+    });
+    ctx.lineTo(pad.l+(hm[hm.length-1].end_time/dur)*cw,pad.t+ch);
+    ctx.closePath();
+    const grad=ctx.createLinearGradient(0,pad.t,0,pad.t+ch);
+    grad.addColorStop(0,'rgba(251,191,36,.35)');grad.addColorStop(1,'rgba(251,191,36,.02)');
+    ctx.fillStyle=grad;ctx.fill();
+
+    // heatmap line
+    ctx.beginPath();
+    hm.forEach((h,i)=>{
+      const x=pad.l+((h.start_time+h.end_time)/2/dur)*cw;
+      const y=pad.t+ch*(1-h.value);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    });
+    ctx.strokeStyle='rgba(251,191,36,.8)';ctx.lineWidth=2;ctx.stroke();
+  }
+
+  // Y axis
+  ctx.fillStyle=var_fg3();ctx.font='10px JetBrains Mono';ctx.textAlign='right';
+  [0,0.2,0.6,0.8,1.0].forEach(v=>{
+    const y=pad.t+ch*(1-v);
+    ctx.fillText(v.toFixed(1),pad.l-6,y+3);
+  });
+
+  // X axis (time)
+  ctx.textAlign='center';
+  const step=dur>600?120:60;
+  for(let t=0;t<=dur;t+=step){
+    const x=pad.l+(t/dur)*cw;
+    ctx.fillText(fmt(t),x,H-6);
+    ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+ch);ctx.stroke();
+  }
+}
+
+function var_fg3(){return '#555d75'}
+
+function renderPreds(idx,v){
+  const el=document.getElementById(`preds-${idx}`);
+  const maxScore=Math.max(...v.predictions.map(p=>p.score));
+  let html='<div class="preds-title">Stage 1 预测结果</div>';
+  v.predictions.forEach((p,i)=>{
+    const pctW=Math.round(p.score/maxScore*100);
+    const color=p.hit?'var(--hit)':'var(--miss)';
+    html+=`<div class="pred-row">
+      <div class="pred-idx">${i+1}</div>
+      <div class="pred-icon">${p.hit?'✅':'❌'}</div>
+      <div class="pred-time" style="color:${color}">[${fmt(p.start)}-${fmt(p.end)}]</div>
+      <div class="pred-score">score ${p.score.toFixed(1)}</div>
+      <div class="pred-bar"><div class="pred-bar-fill" style="width:${pctW}%;background:${color}"></div></div>
+      <div class="pred-hm">heatmap ${p.heatmap_value.toFixed(3)}</div>
+    </div>`;
+  });
+  el.innerHTML=html;
+}
+
+function renderFrames(idx,v){
+  const el=document.getElementById(`frames-${idx}`);
+  const frames=v.frames||{};
+  const keys=Object.keys(frames).map(Number).sort((a,b)=>a-b);
+  if(!keys.length){el.style.display='none';return}
+
+  let html='';
+  keys.forEach(ts=>{
+    // check if this timestamp falls in a prediction
+    let cls='';
+    v.predictions.forEach(p=>{
+      if(ts>=p.start-15&&ts<=p.end+15){
+        cls=p.hit?'hit-frame':'miss-frame';
+      }
+    });
+    html+=`<div class="frame-card ${cls}">
+      <img src="${FRAME_BASE}${frames[ts]}" alt="${fmt(ts)}" loading="lazy">
+      <div class="frame-label">${fmt(ts)}</div>
+    </div>`;
+  });
+  el.innerHTML=html;
+}
+
+function renderComparison(idx,v){
+  const el=document.getElementById(`comp-${idx}`);
+  const llm=v.llm_highlights||[];
+  if(!llm.length){el.style.display='none';return}
+
+  let html='<div class="comp-title">LLM 报告 vs 文本预测 对比</div>';
+  html+='<div class="comp-row"><div class="comp-label">LLM 精彩段</div>';
+  llm.forEach(h=>html+=`<span class="comp-tag llm">[${fmt(h.start)}-${fmt(h.end)}]</span> `);
+  html+='</div>';
+  html+='<div class="comp-row"><div class="comp-label">文本预测</div>';
+  v.predictions.forEach(p=>{
+    const c=p.hit?'pred':'';
+    html+=`<span class="comp-tag pred" style="${p.hit?'':'border-color:rgba(248,113,113,.3);color:var(--miss)'}">[${fmt(p.start)}-${fmt(p.end)}]</span> `;
+  });
+  html+='</div>';
+  el.innerHTML=html;
+}
+
+init();
+</script>
+</body>
+</html>

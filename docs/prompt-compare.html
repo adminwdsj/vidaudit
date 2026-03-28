@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>提示词测试 · 横向对比</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--border:#e0e3e8;--text:#1a1d23;--muted:#6b7280;--accent:#2563eb;--accent2:#7c3aed;--danger:#dc2626;--pass:#16a34a;--tag-bg:#eef2ff;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;font-size:14px;padding:0;}
+header{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+header h1{font-size:16px;font-weight:800;letter-spacing:-.3px;}
+.tab-bar{display:flex;gap:4px;}
+.tab-bar button{padding:6px 14px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;font-size:12px;font-weight:600;transition:.15s;}
+.tab-bar button:hover{background:var(--tag-bg);}
+.tab-bar button.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.step-bar{display:flex;gap:4px;margin-left:auto;}
+.step-bar button{padding:5px 12px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-size:11px;font-weight:700;transition:.15s;}
+.step-bar button:hover{background:#f0f0ff;}
+.step-bar button.active{background:var(--accent2);color:#fff;border-color:var(--accent2);}
+.compare-wrap{display:grid;grid-template-columns:1fr 1fr;gap:0;min-height:calc(100vh - 60px);}
+.panel{padding:20px 24px;overflow-y:auto;max-height:calc(100vh - 60px);border-right:1px solid var(--border);}
+.panel:last-child{border-right:none;}
+.panel-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid var(--border);}
+.model-tag{font-size:11px;font-weight:800;padding:4px 10px;border-radius:6px;letter-spacing:.5px;}
+.model-tag.gemini{background:#e0f2fe;color:#0369a1;}
+.model-tag.gpt{background:#fef3c7;color:#92400e;}
+.time-tag{font-size:11px;color:var(--muted);}
+.md-body{font-size:13.5px;line-height:1.75;}
+.md-body h1{font-size:18px;font-weight:800;margin:20px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.md-body h2{font-size:15px;font-weight:800;margin:18px 0 6px;color:var(--accent);}
+.md-body h3{font-size:14px;font-weight:700;margin:14px 0 4px;}
+.md-body p{margin:6px 0;}
+.md-body ul,.md-body ol{margin:6px 0 6px 20px;}
+.md-body li{margin:3px 0;}
+.md-body strong{color:var(--text);}
+.md-body blockquote{border-left:3px solid var(--accent);padding:6px 12px;margin:8px 0;background:var(--tag-bg);border-radius:0 6px 6px 0;font-size:13px;}
+.md-body code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px;}
+.md-body pre{background:#1e293b;color:#e2e8f0;padding:12px;border-radius:8px;overflow-x:auto;font-size:12px;margin:8px 0;}
+.md-body hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
+.md-body table{border-collapse:collapse;width:100%;margin:8px 0;font-size:12px;}
+.md-body th,.md-body td{border:1px solid var(--border);padding:6px 8px;text-align:left;}
+.md-body th{background:var(--tag-bg);font-weight:700;}
+.empty{color:var(--muted);text-align:center;padding:40px;font-style:italic;}
+.stats{font-size:11px;color:var(--muted);margin-top:6px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>提示词测试 · 横向对比</h1>
+  <div class="tab-bar" id="videoTabs"></div>
+  <div class="step-bar" id="stepTabs"></div>
+</header>
+<div class="compare-wrap" id="compareWrap">
+  <div class="panel" id="panelLeft"></div>
+  <div class="panel" id="panelRight"></div>
+</div>
+
+<script>
+// 解析 prompt-test-result.md 中的数据
+const RAW_DATA = {};
+
+// 视频和模型配置
+const VIDEOS = [
+  {id: 'ZyVjEdcFSO0', short: 'LEGO Arcade'},
+  {id: '-7AhPzV6yi8', short: 'WARDENS House'},
+  {id: 'Dh5VQs0G37o', short: 'Pregnant Twins'},
+];
+const MODELS = ['gemini-3-pro-high', 'gpt-5.2'];
+const STEPS = [
+  {key: 'step1', label: 'Step 1 发散分析'},
+  {key: 'step2', label: 'Step 2 深度思考+ROI'},
+  {key: 'step3', label: 'Step 3 蒸馏报告'},
+];
+
+let currentVideo = 0;
+let currentStep = 'step3'; // 默认看最终报告
+
+// 从嵌入数据中解析
+function parseEmbeddedData(){
+  // 数据直接内嵌在HTML中（由脚本生成时填充）
+  const sections = document.getElementById('rawData')?.textContent || '';
+  // 用分隔符拆分
+}
+
+// 从文件加载
+async function loadData(){
+  try {
+    const resp = await fetch('prompt-test-result.md');
+    const text = await resp.text();
+    parseMarkdown(text);
+  } catch(e) {
+    console.error('Failed to load', e);
+    // 尝试同目录
+  }
+}
+
+function parseMarkdown(text){
+  // 按 ====== 分割成各个 section
+  const blocks = text.split(/={10,}/);
+  
+  for(const block of blocks){
+    // 匹配标题行: # Title (`videoId`) — model
+    const titleMatch = block.match(/^#\s+(.+?)\s+\(`([^`]+)`\)\s+—\s+(\S+)/m);
+    if(!titleMatch) continue;
+    
+    const [, title, videoId, model] = titleMatch;
+    const timeMatch = block.match(/总耗时\s+([\d.]+)s\s*\|\s*Step1\s+([\d.]+)s\s*\|\s*Step2\s+([\d.]+)s\s*\|\s*Step3\s+([\d.]+)s/);
+    
+    // 拆分三个 Step
+    const step1Match = block.match(/## Step 1: 发散分析\n([\s\S]*?)(?=\n---\n\n## Step 2:)/);
+    const step2Match = block.match(/## Step 2: 深度思考.*?\n([\s\S]*?)(?=\n---\n\n## Step 3:)/);
+    const step3Match = block.match(/## Step 3: 蒸馏报告.*?\n([\s\S]*?)$/);
+    
+    const key = `${videoId}__${model}`;
+    RAW_DATA[key] = {
+      title, videoId, model,
+      times: timeMatch ? {
+        total: parseFloat(timeMatch[1]),
+        step1: parseFloat(timeMatch[2]),
+        step2: parseFloat(timeMatch[3]),
+        step3: parseFloat(timeMatch[4]),
+      } : null,
+      step1: step1Match ? step1Match[1].trim() : '(无数据)',
+      step2: step2Match ? step2Match[1].trim() : '(无数据)',
+      step3: step3Match ? step3Match[1].trim() : '(无数据)',
+    };
+  }
+}
+
+function renderTabs(){
+  const vBar = document.getElementById('videoTabs');
+  vBar.innerHTML = VIDEOS.map((v, i) => 
+    `<button onclick="selectVideo(${i})" class="${i === currentVideo ? 'active' : ''}">${v.short}</button>`
+  ).join('');
+  
+  const sBar = document.getElementById('stepTabs');
+  sBar.innerHTML = STEPS.map(s => 
+    `<button onclick="selectStep('${s.key}')" class="${s.key === currentStep ? 'active' : ''}">${s.label}</button>`
+  ).join('');
+}
+
+function renderPanels(){
+  const vid = VIDEOS[currentVideo].id;
+  
+  MODELS.forEach((model, idx) => {
+    const panel = idx === 0 ? document.getElementById('panelLeft') : document.getElementById('panelRight');
+    const key = `${vid}__${model}`;
+    const data = RAW_DATA[key];
+    
+    if(!data){
+      panel.innerHTML = `<div class="empty">暂无数据：${model}</div>`;
+      return;
+    }
+    
+    const isGemini = model.includes('gemini');
+    const tagClass = isGemini ? 'gemini' : 'gpt';
+    const content = data[currentStep] || '(无数据)';
+    const stepTime = data.times ? data.times[currentStep] : null;
+    const charCount = content.length;
+    
+    panel.innerHTML = `
+      <div class="panel-header">
+        <span class="model-tag ${tagClass}">${model}</span>
+        <span class="time-tag">${stepTime ? stepTime.toFixed(1) + 's' : ''} · ${charCount}字</span>
+      </div>
+      <div class="md-body">${marked.parse(content)}</div>
+    `;
+    
+    // 滚动到顶部
+    panel.scrollTop = 0;
+  });
+}
+
+function selectVideo(idx){
+  currentVideo = idx;
+  renderTabs();
+  renderPanels();
+}
+
+function selectStep(key){
+  currentStep = key;
+  renderTabs();
+  renderPanels();
+}
+
+// 初始化
+(async () => {
+  await loadData();
+  renderTabs();
+  renderPanels();
+})();
+</script>
+</body>
+</html>

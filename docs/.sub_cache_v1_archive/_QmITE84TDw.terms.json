@@ -1,0 +1,118 @@
+{
+  "vid": "_QmITE84TDw",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-22T17:13:13.716692",
+  "source_signature": {
+    "en_len": 20891,
+    "en_hash": "76d01ca12540",
+    "zh_len": 6842
+  },
+  "dynamic_terms": [
+    {
+      "en": "Boo",
+      "zh": "Boo",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "JJ",
+      "zh": "JJ",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Mikey",
+      "zh": "Mikey",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Diamond",
+      "zh": "钻石",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Chest",
+      "zh": "箱子",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Stack",
+      "zh": "一叠",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Farm",
+      "zh": "农场",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Cave",
+      "zh": "山洞",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Bank",
+      "zh": "银行",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Vault room",
+      "zh": "金库室",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Robot",
+      "zh": "机器人",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Automatic diamond farm",
+      "zh": "全自动钻石矿场",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Trap",
+      "zh": "陷阱",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Bank account",
+      "zh": "银行账户",
+      "domain": "generic",
+      "confidence": 0.8
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

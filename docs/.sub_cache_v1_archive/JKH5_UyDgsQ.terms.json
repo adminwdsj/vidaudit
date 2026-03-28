@@ -1,0 +1,124 @@
+{
+  "vid": "JKH5_UyDgsQ",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-25T23:25:13.516578",
+  "source_signature": {
+    "en_len": 12430,
+    "en_hash": "34d7d4a87cb8",
+    "zh_len": 3200
+  },
+  "dynamic_terms": [
+    {
+      "en": "Camel",
+      "zh": "骆驼",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Sniffer",
+      "zh": "嗅探兽",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Torchflower",
+      "zh": "火把花",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Pitcher Plant",
+      "zh": "猪笼草",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Cherry Grove",
+      "zh": "樱花林",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Pink Petals",
+      "zh": "粉红色花瓣",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Bamboo Wood",
+      "zh": "竹木",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Hanging Sign",
+      "zh": "悬挂告示牌",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Chiseled Bookshelf",
+      "zh": "雕刻书架",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Brush",
+      "zh": "刷子",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Suspicious Sand",
+      "zh": "可疑的沙子",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Suspicious Gravel",
+      "zh": "可疑的碎石",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Pottery Sherd",
+      "zh": "陶罐碎片",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Armor Trim",
+      "zh": "盔甲纹饰",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Smithing Template",
+      "zh": "锻造模板",
+      "domain": "minecraft",
+      "confidence": 1.0
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

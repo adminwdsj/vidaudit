@@ -1,0 +1,46 @@
+{
+  "vid": "txt_41a0d521bf1b_051724",
+  "generated_at": "2026-03-10T03:44:41.607172",
+  "total_sec": 196.768,
+  "stages": {
+    "step0_translate": {
+      "sec": 0.0
+    },
+    "step0_5": {
+      "sec": 6.232,
+      "tokens": 707
+    },
+    "step0_8": {
+      "sec": 0.0
+    },
+    "step1_story": {
+      "sec": 34.866,
+      "tokens": 3446
+    },
+    "step1_data": {
+      "sec": 40.355,
+      "tokens": 3579
+    },
+    "step1_ops": {
+      "sec": 19.504,
+      "tokens": 8235
+    },
+    "step1_total": {
+      "sec": 71.877
+    },
+    "step3": {
+      "sec": 61.183,
+      "tokens": 11723
+    },
+    "step3_5": {
+      "sec": 20.13,
+      "tokens": 6718
+    },
+    "step3_6": {
+      "sec": 0.0
+    },
+    "write_report": {
+      "sec": 0.001
+    }
+  }
+}

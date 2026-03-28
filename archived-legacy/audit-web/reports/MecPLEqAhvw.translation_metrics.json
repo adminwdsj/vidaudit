@@ -1,0 +1,191 @@
+{
+  "vid": "MecPLEqAhvw",
+  "generated_at": "2026-03-25T23:55:45.309868",
+  "source_signature": {
+    "en_len": 64842,
+    "zh_len": 26296
+  },
+  "used_model": "Gemini-3-Flash-F",
+  "used_endpoint": "mcfan",
+  "term_consistency": 0.2632,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 9.4,
+  "fragment_ratio": 0.0,
+  "line_count": 1198,
+  "timestamp_line_count": 1198,
+  "short_line_count": 29,
+  "long_line_count": 0,
+  "fragment_line_count": 0,
+  "term_expected_count": 19,
+  "term_matched_count": 5,
+  "term_count": 4,
+  "term_details": [
+    {
+      "en": "roblox",
+      "zh": "罗布乐思",
+      "expected": 2,
+      "matched": 1,
+      "coverage": 0.5
+    },
+    {
+      "en": "carry",
+      "zh": "带飞",
+      "expected": 1,
+      "matched": 0,
+      "coverage": 0.0
+    },
+    {
+      "en": "lag",
+      "zh": "卡顿",
+      "expected": 8,
+      "matched": 2,
+      "coverage": 0.25
+    },
+    {
+      "en": "ping",
+      "zh": "延迟",
+      "expected": 8,
+      "matched": 2,
+      "coverage": 0.25
+    }
+  ],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15,
+    "term_consistency_min": 0.85
+  },
+  "rework_triggered": true,
+  "rework_reasons": [
+    "term_consistency<0.85"
+  ],
+  "rework_rounds": [
+    {
+      "round": 1,
+      "trigger_reasons": [
+        "term_consistency<0.85"
+      ],
+      "failed_segment_count": 6,
+      "failed_segments": [
+        {
+          "start": 102,
+          "end": 106,
+          "issue_count": 1,
+          "reasons": [
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 424,
+          "end": 428,
+          "issue_count": 1,
+          "reasons": [
+            "术语 lag->卡顿 未统一"
+          ]
+        },
+        {
+          "start": 526,
+          "end": 530,
+          "issue_count": 1,
+          "reasons": [
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 914,
+          "end": 918,
+          "issue_count": 1,
+          "reasons": [
+            "术语 ping->延迟 未统一"
+          ]
+        },
+        {
+          "start": 963,
+          "end": 967,
+          "issue_count": 1,
+          "reasons": [
+            "术语 ping->延迟 未统一"
+          ]
+        },
+        {
+          "start": 1083,
+          "end": 1087,
+          "issue_count": 1,
+          "reasons": [
+            "术语 lag->卡顿 未统一"
+          ]
+        }
+      ],
+      "applied_segment_count": 6,
+      "skipped_segments": [],
+      "before": {
+        "term_consistency": 0.0526,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0017,
+        "avg_line_length": 9.39
+      },
+      "after": {
+        "term_consistency": 0.2105,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 9.39
+      },
+      "improved": true
+    },
+    {
+      "round": 2,
+      "trigger_reasons": [
+        "term_consistency<0.85"
+      ],
+      "failed_segment_count": 1,
+      "failed_segments": [
+        {
+          "start": 914,
+          "end": 918,
+          "issue_count": 1,
+          "reasons": [
+            "术语 ping->延迟 未统一"
+          ]
+        }
+      ],
+      "applied_segment_count": 1,
+      "skipped_segments": [],
+      "before": {
+        "term_consistency": 0.2105,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 9.39
+      },
+      "after": {
+        "term_consistency": 0.2632,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 9.4
+      },
+      "improved": true
+    }
+  ],
+  "before_after": {
+    "before": {
+      "term_consistency": 0.0526,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0017,
+      "avg_line_length": 9.39
+    },
+    "final": {
+      "term_consistency": 0.2632,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0,
+      "avg_line_length": 9.4
+    },
+    "selected": "round_2",
+    "best_round": 2,
+    "stop_reason": "max_rounds_reached",
+    "trigger_thresholds": {
+      "fragment_ratio_warn_gt": 0.15,
+      "timestamp_validity_min": 0.9,
+      "term_consistency_min": 0.85
+    }
+  }
+}

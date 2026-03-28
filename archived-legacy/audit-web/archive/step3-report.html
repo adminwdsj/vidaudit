@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Step 3 蒸馏报告 v2</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+:root{--bg:#f5f6f8;--border:#e0e3e8;--text:#1a1d23;--accent:#2563eb;--tag-bg:#eef2ff;--muted:#6b7280;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;font-size:14px;}
+header{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+header h1{font-size:14px;font-weight:800;}
+.tab-bar button{padding:5px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;font-size:12px;font-weight:600;}
+.tab-bar button:hover{background:var(--tag-bg);}
+.tab-bar button.active{background:var(--accent);color:#fff;}
+.panel{padding:24px 32px;max-width:900px;margin:0 auto;overflow-y:auto;}
+.md-body{font-size:14px;line-height:1.8;}
+.md-body h1{font-size:20px;font-weight:800;margin:20px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--border);}
+.md-body h2{font-size:16px;font-weight:800;margin:18px 0 6px;color:var(--accent);}
+.md-body h3{font-size:14px;font-weight:700;margin:12px 0 4px;}
+.md-body p{margin:6px 0;}
+.md-body ul,.md-body ol{margin:6px 0 6px 20px;}
+.md-body li{margin:4px 0;}
+.md-body strong{color:var(--text);}
+.md-body blockquote{border-left:3px solid var(--accent);padding:6px 12px;margin:8px 0;background:var(--tag-bg);border-radius:0 6px 6px 0;}
+.md-body hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
+.stats{font-size:11px;color:var(--muted);margin-bottom:16px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>Step 3 蒸馏报告 v2</h1>
+  <div class="tab-bar" id="tabs"></div>
+</header>
+<div class="panel" id="content"></div>
+<script>
+const DATA={};
+let cur=0;
+const VIDS=[];
+async function load(){
+  const r=await fetch('prompt-test-step3-v2.md');
+  const t=await r.text();
+  for(const b of t.split(/={10,}/)){
+    const vm=b.match(/\(`([^`]+)`\)/);
+    if(!vm) continue;
+    const vid=vm[1];
+    const tm=b.match(/\(([\d.]+)s\s*·\s*(\d+)字\)/);
+    const lines=b.split('\n');
+    let started=false;
+    const content=[];
+    for(const l of lines){
+      if(!started&&(l.startsWith('#')||l.startsWith('>')||!l.trim())) continue;
+      started=true;
+      content.push(l);
+    }
+    const title_m=b.match(/^#\s+(.+?)\s+\(`/m);
+    DATA[vid]={content:content.join('\n').trim(),stats:tm?`${tm[1]}s · ${tm[2]}字`:'',title:title_m?title_m[1]:vid};
+    VIDS.push({id:vid,short:DATA[vid].title.slice(0,30)});
+  }
+  render();
+}
+function render(){
+  document.getElementById('tabs').innerHTML=VIDS.map((v,i)=>
+    `<button onclick="cur=${i};render()" class="${i===cur?'active':''}">${v.short}</button>`
+  ).join('');
+  const d=DATA[VIDS[cur]?.id];
+  if(!d){document.getElementById('content').innerHTML='无数据';return;}
+  document.getElementById('content').innerHTML=`
+    <div class="stats">蒸馏耗时 ${d.stats} | 材料A: coder-model Step1 | 材料B: gpt-5.2 Step2</div>
+    <div class="md-body">${marked.parse(d.content)}</div>`;
+}
+load();
+</script>
+</body>
+</html>

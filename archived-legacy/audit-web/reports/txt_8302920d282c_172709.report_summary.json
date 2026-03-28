@@ -1,0 +1,70 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "txt_8302920d282c_172709",
+  "generated_at": "2026-03-10T03:56:37.134240",
+  "score": "C-",
+  "audience": "后端开发/测试（想快速确认接口是否可用的人）",
+  "title_zh": "接口可用性验证",
+  "confidence": "低（纯文本分镜，heatmap缺失）",
+  "improvement_count": "0",
+  "oneliner": "- **C-｜加权总分 3.46 对应 C- 级**：像“测试用占位文本”，有主题但几乎没有可观看内容。",
+  "cover_grade": "",
+  "cover_model": "free-gpt-5.4@mcfan",
+  "audit_verdict": {
+    "verdict": "FAIL",
+    "issues": [
+      {
+        "field": "d4",
+        "severity": "严重",
+        "detail": "低置信度场景下将情绪拉扯×承诺兑现评为3.5，较锚点6.0偏低2.5分，且缺少足够强理由"
+      },
+      {
+        "field": "d5",
+        "severity": "严重",
+        "detail": "低置信度场景下将每分钟回报密度评为3.5，较锚点6.0偏低2.5分，且与数据分析师建议5.5不一致"
+      },
+      {
+        "field": "overall_scoring",
+        "severity": "严重",
+        "detail": "数据分析师称整体维度多在5~6区间，报告却给出d1=2.64、d6=1.5并判为C-，整体压分过重"
+      },
+      {
+        "field": "highlights_section",
+        "severity": "中等",
+        "detail": "以无heatmap峰值为由不做亮点深拆，混淆了客观峰值缺失与结构亮点不可总结"
+      },
+      {
+        "field": "ending_analysis",
+        "severity": "中等",
+        "detail": "遗漏数据分析师对S03可能跳结局的结构判断，结尾复核不完整"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "free-grok-4.1-thinking@mcfan",
+    "step1_a": "free-grok-4.1-thinking@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "step3": "free-grok-4.1-thinking@mcfan",
+    "cover": "free-gpt-5.4@mcfan",
+    "audit": "free-gpt-5.4@mcfan",
+    "ops": "Gemini-31-Flash-Lite@mcfan",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 2.64,
+    "d1a": 3.2,
+    "d1b": 2.0,
+    "d2": 5.0,
+    "d3": 5.8,
+    "d4": 3.5,
+    "d5": 3.5,
+    "d6": 1.5,
+    "weighted": 3.46
+  },
+  "weighted": 3.46,
+  "d2": 5.0,
+  "d3": 5.8,
+  "d6": 1.5,
+  "architecture": "triangle_v1",
+  "total_sec": 388.192
+}

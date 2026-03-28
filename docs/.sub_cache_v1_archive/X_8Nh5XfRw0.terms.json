@@ -1,0 +1,33 @@
+{
+  "vid": "X_8Nh5XfRw0",
+  "model": "gpt-5.2",
+  "generated_at": "2026-03-10T02:53:08.637389",
+  "source_signature": {
+    "en_len": 1525,
+    "en_hash": "7099f6600d39",
+    "zh_len": 712
+  },
+  "dynamic_terms": [],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

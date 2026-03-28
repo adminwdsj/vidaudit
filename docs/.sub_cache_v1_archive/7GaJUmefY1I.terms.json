@@ -1,0 +1,40 @@
+{
+  "vid": "7GaJUmefY1I",
+  "model": "gpt-5.2",
+  "generated_at": "2026-03-10T02:00:59.291525",
+  "source_signature": {
+    "en_len": 556,
+    "en_hash": "b30b39a536a5",
+    "zh_len": 251
+  },
+  "dynamic_terms": [
+    {
+      "en": "Jojo",
+      "zh": "Jojo",
+      "domain": "generic",
+      "confidence": 0.86
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

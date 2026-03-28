@@ -1,0 +1,159 @@
+{
+  "vid": "FvzxWINRNp4",
+  "generated_at": "2026-03-10T02:37:08.484105",
+  "source_signature": {
+    "en_len": 24160,
+    "zh_len": 9782
+  },
+  "term_consistency": 0.9265,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 7.09,
+  "fragment_ratio": 0.0076,
+  "line_count": 524,
+  "timestamp_line_count": 524,
+  "short_line_count": 17,
+  "long_line_count": 0,
+  "fragment_line_count": 4,
+  "term_expected_count": 68,
+  "term_matched_count": 63,
+  "term_count": 15,
+  "term_details": [
+    {
+      "en": "minecraft",
+      "zh": "我的世界",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "creeper",
+      "zh": "苦力怕",
+      "expected": 1,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Item Frame",
+      "zh": "展示框",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Shears",
+      "zh": "剪刀",
+      "expected": 3,
+      "matched": 2,
+      "coverage": 0.6667
+    },
+    {
+      "en": "Respawn",
+      "zh": "复活",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Sword",
+      "zh": "剑",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Lava",
+      "zh": "岩浆",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Block",
+      "zh": "方块",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Baby Zombie",
+      "zh": "小僵尸",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Zombie",
+      "zh": "僵尸",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Mod",
+      "zh": "mod",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Ian",
+      "zh": "Ian",
+      "expected": 18,
+      "matched": 17,
+      "coverage": 0.9444
+    },
+    {
+      "en": "Aaron",
+      "zh": "Aaron",
+      "expected": 13,
+      "matched": 10,
+      "coverage": 0.7692
+    },
+    {
+      "en": "Zane",
+      "zh": "Zane",
+      "expected": 8,
+      "matched": 12,
+      "coverage": 1.0
+    },
+    {
+      "en": "Peeps",
+      "zh": "Peeps",
+      "expected": 9,
+      "matched": 9,
+      "coverage": 1.0
+    }
+  ],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15,
+    "term_consistency_min": 0.85
+  },
+  "rework_triggered": false,
+  "rework_reasons": [],
+  "rework_rounds": [],
+  "before_after": {
+    "before": {
+      "term_consistency": 0.9265,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0076,
+      "avg_line_length": 7.09
+    },
+    "final": {
+      "term_consistency": 0.9265,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0076,
+      "avg_line_length": 7.09
+    },
+    "selected": "baseline",
+    "best_round": 0,
+    "stop_reason": "not_triggered",
+    "trigger_thresholds": {
+      "fragment_ratio_warn_gt": 0.15,
+      "timestamp_validity_min": 0.9,
+      "term_consistency_min": 0.85
+    }
+  }
+}

@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>审计报告 - AI剧本审计</title>
+<link rel="icon" href="data:," />
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+:root {
+  --bg: #ffffff;
+  --bg-2: #f9f9f9;
+  --surface: #ffffff;
+  --surface-2: #f2f2f2;
+  --text: #0f0f0f;
+  --muted: #606060;
+  --primary: #065fd4;
+  --primary-weak: #e5effb;
+  --border: #e5e5e5;
+  --border-strong: #cccccc;
+  --shadow: 0 4px 12px rgba(0,0,0,0.05);
+  --radius: 12px;
+  --topbar-h: 56px;
+  --success: #2ba640;
+  --warning: #fbc02d;
+  --danger: #cc0000;
+}
+
+[data-theme="dark"] {
+  --bg: #0f0f0f;
+  --bg-2: #1e1e1e;
+  --surface: #1e1e1e;
+  --surface-2: #2a2a2a;
+  --text: #f1f1f1;
+  --muted: #aaaaaa;
+  --primary: #3ea6ff;
+  --primary-weak: #263850;
+  --border: #333333;
+  --border-strong: #444444;
+  --shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: "YouTube Sans", Roboto, Arial, sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 10px; }
+
+/* Layout */
+.topbar {
+  height: var(--topbar-h);
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  background: var(--bg);
+  z-index: 1000;
+  border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; cursor: pointer; }
+.brand img { height: 24px; }
+.nav { margin-left: 40px; display: flex; gap: 20px; }
+.nav a { text-decoration: none; color: var(--text); font-size: 14px; font-weight: 500; padding: 8px 12px; border-radius: 8px; }
+.nav a.active { background: var(--surface-2); font-weight: 600; }
+.spacer { flex: 1; }
+.actions { display: flex; gap: 8px; }
+
+.main { margin-top: var(--topbar-h); padding: 24px; max-width: 1800px; margin-left: auto; margin-right: auto; }
+
+/* Filter Bar */
+.filter-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.search-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.search-container {
+  flex: 1;
+  max-width: 600px;
+  display: flex;
+  align-items: center;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 40px;
+  padding: 0 16px;
+  height: 40px;
+}
+.search-container input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  padding: 0 8px;
+  font-size: 14px;
+}
+.filter-chips {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.chip {
+  padding: 6px 14px;
+  background: var(--surface-2);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition: background 0.2s;
+}
+.chip:hover { background: var(--border); }
+.chip.active { background: var(--text); color: var(--bg); }
+
+/* Grid */
+.vid-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px 16px;
+}
+
+/* Video Card */
+.vid-card {
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  border-radius: var(--radius);
+  transition: transform 0.2s;
+}
+.vid-card:hover .thumb-wrapper img { transform: scale(1.05); }
+
+.thumb-wrapper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.thumb-wrapper img {
+  width: 100%; height: 100%; object-fit: cover;
+  transition: transform 0.4s ease;
+}
+.duration {
+  position: absolute; bottom: 6px; right: 6px;
+  background: rgba(0,0,0,0.8); color: white;
+  padding: 2px 4px; border-radius: 4px;
+  font-size: 12px; font-weight: 600;
+}
+.score-badge {
+  position: absolute; top: 6px; right: 6px;
+  padding: 4px 8px; border-radius: 6px;
+  font-weight: 900; font-size: 14px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  backdrop-filter: blur(4px);
+  z-index: 2;
+}
+.score-A { background: rgba(43, 166, 64, 0.9); color: white; }
+.score-B { background: rgba(251, 192, 45, 0.9); color: black; }
+.score-C, .score-D { background: rgba(204, 0, 0, 0.9); color: white; }
+
+.hitrate-bar {
+  position: absolute; bottom: 0; left: 0; height: 3px;
+  background: #ff0000;
+  z-index: 2;
+}
+
+.info-wrapper {
+  display: flex;
+  gap: 12px;
+  padding: 12px 4px 0;
+}
+.avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--primary); color: white;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; flex-shrink: 0;
+}
+.meta { flex: 1; min-width: 0; }
+.vid-title {
+  font-size: 15px; font-weight: 600; margin-bottom: 4px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; line-height: 1.4;
+}
+.channel-name { color: var(--muted); font-size: 13px; font-weight: 500; }
+.stats { color: var(--muted); font-size: 13px; display: flex; gap: 4px; }
+.stats span::after { content: "•"; margin-left: 4px; opacity: 0.5; }
+.stats span:last-child::after { content: ""; }
+
+.oneliner-hint {
+  margin-top: 8px; font-size: 12px; color: var(--muted);
+  background: var(--surface-2); padding: 6px 8px; border-radius: 6px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* Detail UI Refined */
+.page-detail {
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  gap: 24px;
+  padding: 0 24px;
+}
+@media (max-width: 1000px) {
+  .page-detail { grid-template-columns: 1fr; }
+}
+
+.video-player-area { width: 100%; }
+.video-container { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px; }
+.kpi-card { background: var(--surface-2); padding: 12px; border-radius: 12px; }
+.kpi-card .label { font-size: 12px; color: var(--muted); font-weight: 600; }
+.kpi-card .value { font-size: 18px; font-weight: 900; }
+
+.section-box { margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+.section-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.section-content { font-size: 14px; color: var(--text); line-height: 1.6; }
+
+/* Buttons */
+.btn {
+  padding: 8px 16px; border-radius: 20px; border: none; cursor: pointer;
+  font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+  background: var(--surface-2); color: var(--text);
+}
+.btn:hover { background: var(--border); }
+.btn-primary { background: var(--text); color: var(--bg); }
+.btn-primary:hover { opacity: 0.9; }
+
+.toast {
+  position: fixed; bottom: 24px; left: 24px;
+  background: #333; color: #fff; padding: 12px 24px;
+  border-radius: 8px; z-index: 2000; transform: translateY(100px);
+  transition: transform 0.3s;
+}
+.toast.show { transform: translateY(0); }
+
+#pageDetail { display: none; }
+
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand" onclick="showList()">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="var(--danger)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+    <span>AI剧本审计</span>
+  </div>
+  <div class="nav">
+    <a href="#" class="active">报告</a>
+    <a href="#">桥段库</a>
+    <a href="#">设置</a>
+  </div>
+  <div class="spacer"></div>
+  <div class="actions">
+    <button class="btn" onclick="toggleTheme()">🌓 主题</button>
+    <button class="btn" id="trashBtn">🗑️ (0)</button>
+  </div>
+</div>
+
+<div class="main" id="pageList">
+  <div class="filter-section">
+    <div class="search-row">
+      <div class="search-container">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="var(--muted)"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input type="text" id="searchInput" placeholder="搜索标题、频道或受众...">
+      </div>
+      <select class="btn" id="sortSelect">
+        <option value="views_desc">播放量最高</option>
+        <option value="score_desc">评分最高</option>
+        <option value="upload_desc">最新发布</option>
+      </select>
+    </div>
+    
+    <div class="filter-chips" id="audienceChips">
+      <div class="chip active" data-val="all">全部</div>
+    </div>
+  </div>
+
+  <div class="vid-grid" id="vidGrid">
+    <div style="padding: 40px; text-align: center; grid-column: 1/-1;">加载中...</div>
+  </div>
+</div>
+
+<div class="main" id="pageDetail">
+  <div style="margin-bottom: 20px;">
+    <button class="btn" onclick="showList()">← 返回列表</button>
+  </div>
+  
+  <div class="page-detail">
+    <div class="video-player-area">
+      <div class="video-container" id="ytPlayer"></div>
+      <div style="margin-top: 16px;">
+        <h1 id="detailTitle" style="font-size: 20px; margin-bottom: 8px;">加载中...</h1>
+        <div class="stats" id="detailStats"></div>
+      </div>
+      <div id="detailReport" style="margin-top: 24px;"></div>
+    </div>
+    
+    <div class="sidebar">
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div id="detailOneliner" style="background: var(--primary-weak); padding: 16px; border-radius: 12px; margin-bottom: 20px; font-weight: 600;"></div>
+      
+      <div style="background: var(--surface-2); border-radius: 12px; padding: 16px;">
+        <h3 style="font-size: 14px; margin-bottom: 12px;">时间轴 / 字幕</h3>
+        <div id="subPanel" style="max-height: 500px; overflow-y: auto;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast">消息提示</div>
+
+<script>
+'use strict';
+
+const BASE_DIR = 'reports';
+let LIST = [];
+let CURRENT_VIDEO = null;
+let UI = { query: '', sort: 'views_desc', audience: 'all' };
+
+function $(id) { return document.getElementById(id); }
+
+// 解决 URL 解析问题的核心函数
+function resolveUrl(path) {
+  // 确保在 blob 环境下也能基于当前页面路径正确解析
+  return new URL(path, window.location.href).href;
+}
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+const fmtN = n => {
+  if (!n) return '0';
+  if (n >= 1e6) return (n/1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return (n/1e3).toFixed(1) + 'K';
+  return n.toLocaleString();
+};
+const fmtDur = s => {
+  const m = Math.floor(s/60), ss = Math.floor(s%60);
+  return `${m}:${ss.toString().padStart(2, '0')}`;
+};
+
+function renderList() {
+  const grid = $('vidGrid');
+  let filtered = LIST.filter(v => {
+    const q = UI.query.toLowerCase();
+    const matchQ = !q || v.titleZh.toLowerCase().includes(q) || v.channel.toLowerCase().includes(q);
+    const matchAud = UI.audience === 'all' || (v.audience && v.audience.includes(UI.audience));
+    return matchQ && matchAud;
+  });
+
+  filtered.sort((a, b) => {
+    if (UI.sort === 'views_desc') return b.views - a.views;
+    if (UI.sort === 'score_desc') return b.score.localeCompare(a.score);
+    return b.uploadDate.localeCompare(a.uploadDate);
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div style="padding: 80px; text-align: center; grid-column: 1/-1; color: var(--muted);">没有找到匹配的结果</div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(v => {
+    const scoreLetter = v.score ? v.score.charAt(0).toUpperCase() : '?';
+    const hitRate = v.hitRate || 0;
+    const channelInitial = (v.channel || 'A').charAt(0).toUpperCase();
+
+    return `
+      <div class="vid-card" onclick="openDetail('${v.vid}')">
+        <div class="thumb-wrapper">
+          <img src="https://i.ytimg.com/vi/${v.vid}/hqdefault.jpg" loading="lazy">
+          <div class="duration">${fmtDur(v.duration)}</div>
+          <div class="score-badge score-${scoreLetter}">${scoreLetter}级</div>
+          <div class="hitrate-bar" style="width: ${hitRate * 100}%"></div>
+        </div>
+        <div class="info-wrapper">
+          <div class="avatar">${channelInitial}</div>
+          <div class="meta">
+            <div class="vid-title">${v.titleZh || v.titleEn || v.vid}</div>
+            <div class="channel-name">${v.channel}</div>
+            <div class="stats">
+              <span>${fmtN(v.views)} 次观看</span>
+              <span>命中率 ${Math.round(hitRate * 100)}%</span>
+            </div>
+            ${v.oneliner ? `<div class="oneliner-hint">${v.oneliner}</div>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function openDetail(vid) {
+  $('pageList').style.display = 'none';
+  $('pageDetail').style.display = 'block';
+  window.scrollTo(0, 0);
+  $('detailTitle').textContent = "正在加载分析报告...";
+  
+  try {
+    const ts = Date.now();
+    // 使用 resolveUrl 确保路径在 blob 环境下有效
+    const [meta, md, subText] = await Promise.all([
+      fetch(resolveUrl(`${BASE_DIR}/${vid}.meta.json?_=${ts}`)).then(r => r.json()),
+      fetch(resolveUrl(`${BASE_DIR}/${vid}.report.md?_=${ts}`)).then(r => r.text()),
+      fetch(resolveUrl(`${BASE_DIR}/${vid}.zh.txt?_=${ts}`)).then(r => r.text()).catch(() => '')
+    ]);
+
+    CURRENT_VIDEO = { vid, meta, md, subText };
+    renderDetailPage();
+  } catch (e) {
+    console.error(e);
+    toast("无法加载报告详情");
+    showList();
+  }
+}
+
+function renderDetailPage() {
+  const { meta, md, subText, vid } = CURRENT_VIDEO;
+  $('detailTitle').textContent = meta.title_zh || meta.title || vid;
+  $('detailStats').innerHTML = `
+    <span>${meta.channel || '未知频道'}</span> • 
+    <span>${fmtN(meta.view_count)} 次观看</span> • 
+    <span>${meta.upload_date || '未知日期'}</span>
+  `;
+
+  $('ytPlayer').innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${vid}" frameborder="0" allowfullscreen></iframe>`;
+
+  const reportMeta = md.match(/<!--meta:(.*?)-->/);
+  const rm = reportMeta ? JSON.parse(reportMeta[1]) : {};
+  
+  const improvementCount = rm.improvement_count ?? rm.issues ?? 0;
+  $('kpiGrid').innerHTML = `
+    <div class="kpi-card"><div class="label">评分</div><div class="value">${rm.score || '—'}</div></div>
+    <div class="kpi-card"><div class="label">改进点</div><div class="value">${improvementCount}</div></div>
+    <div class="kpi-card"><div class="label">受众</div><div class="value" style="font-size:14px">${rm.audience || '全量'}</div></div>
+    <div class="kpi-card"><div class="label">日均播放</div><div class="value">${fmtN(Math.round((meta.view_count || 0) / 30))}</div></div>
+  `;
+
+  const cleanMd = md.replace(/<!--.*?-->/g, '');
+  $('detailReport').innerHTML = marked.parse(cleanMd);
+  
+  const onelinerMatch = md.match(/## 一句话结论\s*\n+(.+)/);
+  $('detailOneliner').textContent = onelinerMatch ? onelinerMatch[1] : "暂无摘要结论";
+
+  const subLines = subText.split('\n').filter(l => l.includes(']'));
+  $('subPanel').innerHTML = subLines.length ? subLines.map(line => {
+    const m = line.match(/\[(\d+:\d+)\]\s*(.+)/);
+    if (!m) return '';
+    return `<div style="padding: 8px; font-size: 13px; border-bottom: 1px solid var(--border); cursor: pointer;" onclick="toast('跳转到 ${m[1]}')">
+      <span style="color: var(--primary); font-weight: bold; margin-right: 8px;">${m[1]}</span>
+      <span>${m[2]}</span>
+    </div>`;
+  }).join('') : '<div style="padding: 20px; text-align: center; color: var(--muted);">暂无字幕数据</div>';
+}
+
+function showList() {
+  $('pageDetail').style.display = 'none';
+  $('pageList').style.display = 'block';
+  $('ytPlayer').innerHTML = '';
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+}
+
+async function init() {
+  const savedTheme = localStorage.getItem('theme') || 'light';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+
+  try {
+    const manifestUrl = resolveUrl(`${BASE_DIR}/manifest.json?_=${Date.now()}`);
+    const mf = await fetch(manifestUrl).then(r => {
+      if (!r.ok) throw new Error('Failed to load manifest');
+      return r.json();
+    });
+    
+    const vids = mf.videos || mf;
+
+    LIST = await Promise.all(vids.map(async v => {
+      return {
+        vid: v.vid,
+        titleZh: v.title_zh || v.title || v.vid,
+        channel: v.channel || 'Unknown Channel',
+        views: v.view_count || 0,
+        duration: v.duration || 0,
+        uploadDate: v.upload_date || '',
+        score: v.score || 'B',
+        hitRate: v.hit_rate || 0,
+        audience: v.audience || 'all',
+        oneliner: v.oneliner || ''
+      };
+    }));
+
+    renderList();
+    
+    $('searchInput').addEventListener('input', (e) => {
+      UI.query = e.target.value;
+      renderList();
+    });
+    $('sortSelect').addEventListener('change', (e) => {
+      UI.sort = e.target.value;
+      renderList();
+    });
+
+  } catch (e) {
+    console.error(e);
+    $('vidGrid').innerHTML = `<div style="padding: 40px; text-align: center; grid-column: 1/-1;">
+      <p>无法加载清单数据</p>
+      <p style="font-size: 12px; color: var(--muted); margin-top: 8px;">错误信息: ${e.message}</p>
+    </div>`;
+  }
+}
+
+window.showList = showList;
+window.toggleTheme = toggleTheme;
+init();
+</script>
+</body>
+</html>

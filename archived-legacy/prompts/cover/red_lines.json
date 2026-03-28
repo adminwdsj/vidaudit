@@ -1,0 +1,70 @@
+{
+  "_note": "v10 红线配置（6档制 SSS/S/A/B/C/D）：强红线降2档/条，普通红线降1档/条。color_fragments 使用 step=48 量化",
+  "minecraft": {
+    "thresholds": {
+      "edge_density_clutter": 0.30,
+      "color_fragments_noisy": 180,
+      "edge_density_clean": 0.20,
+      "color_fragments_clean": 100,
+      "ui_overload_ratio": 0.15
+    },
+    "hard": [
+      {"id": "raw_screenshot", "name": "原版死亡截图", "desc": "画面像直接F2截图，无光影/色彩后期，整体灰暗", "cap": "C"},
+      {"id": "mobile_blur", "name": "移动端糊", "desc": "168×94下主体或关键事件不可辨", "cap": "B"},
+      {"id": "core_info_tiny_text", "name": "核心信息靠小字", "desc": "封面点击理由主要靠文字，但文字在移动端明显不可读", "cap": "B"},
+      {"id": "subject_unrecognizable", "name": "主体不可识别", "desc": "主体太小/太远/太碎，缩小后无法快速知道谁是主角", "cap": "B"}
+    ],
+    "normal": [
+      {"id": "visual_junk", "name": "视觉垃圾堆", "desc": "无清晰焦点，元素堆砌，线条杂乱，理解画面需>3秒", "cap": "B"},
+      {"id": "dark_subject", "name": "主体沉底过暗", "desc": "整体过灰/过暗，主体与背景没拉开，小图里核心主体明显沉没", "cap": "B"},
+      {"id": "scene_no_event", "name": "只有场景没有事件", "desc": "画面主要在展示环境/地图/摆拍，没有明确剧情触发点", "cap": "B"},
+      {"id": "flat_emotion", "name": "表情/情绪过平", "desc": "有脸或有角色，但情绪非常弱，无法承担点击任务", "cap": "B"},
+      {"id": "text_covers_subject", "name": "文字遮挡主体", "desc": "文字明显压住脸/主角或核心动作，削弱第一眼识别", "cap": "B"}
+    ]
+  },
+  "roblox": {
+    "thresholds": {
+      "edge_density_clutter": 0.25,
+      "color_fragments_noisy": 190,
+      "edge_density_clean": 0.18,
+      "color_fragments_clean": 80,
+      "ui_overload_ratio": 0.30
+    },
+    "hard": [
+      {"id": "raw_screenshot", "name": "原版死亡截图", "desc": "画面像直接截图，无光影/色彩后期，整体灰暗", "cap": "C"},
+      {"id": "mobile_blur", "name": "移动端糊", "desc": "168×94下主体或关键事件不可辨", "cap": "B"},
+      {"id": "core_info_tiny_text", "name": "核心信息靠小字", "desc": "封面点击理由主要靠文字，但文字在移动端明显不可读", "cap": "B"},
+      {"id": "subject_unrecognizable", "name": "主体不可识别", "desc": "主体太小/太远/太碎，缩小后无法快速知道谁是主角", "cap": "B"}
+    ],
+    "normal": [
+      {"id": "visual_junk", "name": "视觉垃圾堆", "desc": "无清晰焦点，元素堆砌，理解画面需>3秒", "cap": "B"},
+      {"id": "dark_subject", "name": "主体沉底过暗", "desc": "整体过灰/过暗，主体与背景没拉开，小图里核心主体明显沉没", "cap": "B"},
+      {"id": "scene_no_event", "name": "只有场景没有事件", "desc": "画面主要在展示环境/地图/摆拍，没有明确剧情触发点", "cap": "B"},
+      {"id": "flat_emotion", "name": "表情/情绪过平", "desc": "有脸或有角色，但情绪非常弱，无法承担点击任务", "cap": "B"},
+      {"id": "text_covers_subject", "name": "文字遮挡主体", "desc": "文字明显压住脸/主角或核心动作，削弱第一眼识别", "cap": "B"}
+    ]
+  },
+  "generic": {
+    "thresholds": {
+      "edge_density_clutter": 0.28,
+      "color_fragments_noisy": 170,
+      "edge_density_clean": 0.18,
+      "color_fragments_clean": 85,
+      "ui_overload_ratio": 0.20
+    },
+    "hard": [
+      {"id": "raw_screenshot", "name": "原版死亡截图", "desc": "画面像直接截图，无光影/色彩后期，整体灰暗", "cap": "C"},
+      {"id": "mobile_blur", "name": "移动端糊", "desc": "168×94下主体或关键事件不可辨", "cap": "B"},
+      {"id": "core_info_tiny_text", "name": "核心信息靠小字", "desc": "封面点击理由主要靠文字，但文字在移动端明显不可读", "cap": "B"},
+      {"id": "subject_unrecognizable", "name": "主体不可识别", "desc": "主体太小/太远/太碎，缩小后无法快速知道谁是主角", "cap": "B"}
+    ],
+    "normal": [
+      {"id": "visual_junk", "name": "视觉垃圾堆", "desc": "无清晰焦点，元素堆砌，线条杂乱，理解画面需>3秒", "cap": "B"},
+      {"id": "dark_subject", "name": "主体沉底过暗", "desc": "整体过灰/过暗，主体与背景没拉开，小图里核心主体明显沉没", "cap": "B"},
+      {"id": "scene_no_event", "name": "只有场景没有事件", "desc": "画面主要在展示环境/地图/摆拍，没有明确剧情触发点", "cap": "B"},
+      {"id": "flat_emotion", "name": "表情/情绪过平", "desc": "有脸或有角色，但情绪非常弱，无法承担点击任务", "cap": "B"},
+      {"id": "text_covers_subject", "name": "文字遮挡主体", "desc": "文字明显压住脸/主角或核心动作，削弱第一眼识别", "cap": "B"}
+    ]
+  },
+  "_v10_note": "v10 区分强红线（降2档/条）和普通红线（降1档/条）；6档制 SSS/S/A/B/C/D"
+}

@@ -1,0 +1,55 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "txt_41a0d521bf1b_053643",
+  "generated_at": "2026-03-10T03:48:15.429588",
+  "score": "C",
+  "audience": "工具链/流水线开发与测试同事",
+  "title_zh": "v4 端到端测试-2",
+  "confidence": "低（纯文本分镜推断，锚点置信度0.30）",
+  "improvement_count": "0",
+  "oneliner": "- **C级（weighted 3.7 对应 C）**：像“跑通链路的测试稿”，能说明在测什么，但几乎不给观众结果回报。",
+  "cover_grade": "",
+  "cover_model": "free-gpt-5.4@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": [
+      {
+        "field": "d5_reward",
+        "severity": "中等",
+        "detail": "每分钟回报密度较默认锚点低2.5分，但当前为低置信度默认锚点场景，不构成硬性判错"
+      },
+      {
+        "field": "data_consistency",
+        "severity": "轻微",
+        "detail": "原始报告对S04/S06回报判断较乐观，正文评分更悲观，建议补一句取舍理由"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "free-grok-4.1-thinking@mcfan",
+    "step1_a": "free-grok-4.1-thinking@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "step3": "free-grok-4.1-thinking@mcfan",
+    "cover": "free-gpt-5.4@mcfan",
+    "audit": "free-gpt-5.4@mcfan",
+    "ops": "Gemini-31-Flash-Lite@mcfan",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 3.0,
+    "d1a": 2.5,
+    "d1b": 3.5,
+    "d2": 4.5,
+    "d3": 6.0,
+    "d4": 4.0,
+    "d5": 3.5,
+    "d6": 2.0,
+    "weighted": 3.7
+  },
+  "weighted": 3.7,
+  "d2": 4.5,
+  "d3": 6.0,
+  "d6": 2.0,
+  "architecture": "triangle_v1",
+  "total_sec": 371.405
+}

@@ -1,0 +1,515 @@
+{
+  "generated_at": "2026-03-27T09:29:28.200534",
+  "runs": [
+    {
+      "vid": "hqU-JIoZoQo",
+      "title": "The Sad Story of JJ !?",
+      "index": 8,
+      "status": "failed",
+      "error": "运营结果缺少问题认知归因",
+      "elapsed_sec": 218.89,
+      "retryable": false,
+      "attempt": 1,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "gr9_Hutt2Rg",
+      "title": "JJ Pranked Mikey In Human Fall Flat!",
+      "index": 10,
+      "status": "success",
+      "elapsed_sec": 442.7,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "eK2uxHnhgOw",
+      "title": "DINOSAURS SECURITY HOUSE BUILD CHALLENGE – SAFEST BASE TO PROTECT THE FAMILY",
+      "index": 6,
+      "status": "success",
+      "elapsed_sec": 476.11,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "_QmITE84TDw",
+      "title": "JJ and Mikey Has 1,000,000 DIAMONDS",
+      "index": 2,
+      "status": "success",
+      "elapsed_sec": 488.42,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "vxvMUQ1Dh9Q",
+      "title": "I Found JJ's Secret World in Minecraft!",
+      "index": 4,
+      "status": "success",
+      "elapsed_sec": 508.47,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "rt_biuFF0cA",
+      "title": "Build the Ultimate House!【MINECRAFT PART 13】",
+      "index": 9,
+      "status": "success",
+      "elapsed_sec": 502.86,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "no9ERICCKEA",
+      "title": "*NEVER* PLAY THIS MINECRAFT PARKOUR MAP!",
+      "index": 1,
+      "status": "success",
+      "elapsed_sec": 549.82,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "38P9CZ3givU",
+      "title": "Grow A Garden Roblox!",
+      "index": 3,
+      "status": "success",
+      "elapsed_sec": 553.78,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "oaSNBz4qMQY",
+      "title": "We Found A Scary Hidden Paintings in Minecraft",
+      "index": 11,
+      "status": "success",
+      "elapsed_sec": 436.15,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "AkyOS1_wWU4",
+      "title": "LONGEST DUSTY ROAD in Roblox!",
+      "index": 5,
+      "status": "success",
+      "elapsed_sec": 703.43,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "Zi7_j7uCtHE",
+      "title": "BACKROOMS...",
+      "index": 13,
+      "status": "success",
+      "elapsed_sec": 350.38,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "yXXc61pVpZE",
+      "title": "OWNER Gave Me ADMIN COMMANDS In Escape Tsunami For Brainrots..",
+      "index": 17,
+      "status": "success",
+      "elapsed_sec": 483.42,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "mjZ2jNZiRXc",
+      "title": "ROBLOX ESCAPE POLICE FOR BRAINROTS..",
+      "index": 18,
+      "status": "success",
+      "elapsed_sec": 488.94,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "sMzWCiDchhM",
+      "title": "Parasite vs. Doomsday Bunker - Minecraft",
+      "index": 20,
+      "status": "success",
+      "elapsed_sec": 403.26,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "3yDRChcJfao",
+      "title": "The 3D Animation Movie - Helping A Lost Baby Penguin",
+      "index": 14,
+      "status": "success",
+      "elapsed_sec": 721.15,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "C7IEUE4LsX0",
+      "title": "We Adopted Animals in One Color!",
+      "index": 16,
+      "status": "success",
+      "elapsed_sec": 887.91,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "6saUMXyG4a8",
+      "title": "Minecraft But You Can Open Blocks",
+      "index": 19,
+      "status": "success",
+      "elapsed_sec": 744.06,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "E0YgN26TKq8",
+      "title": "Minecraft, But I BECAME GIANT AND BROKE EVERYTHING!",
+      "index": 15,
+      "status": "success",
+      "elapsed_sec": 1064.52,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "W8l6_ROPvJw",
+      "title": "$1 vs $1000 LEGO SET...",
+      "index": 25,
+      "status": "success",
+      "elapsed_sec": 450.88,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "oBXSvS2QKxU",
+      "title": "100 Kids Vs World's Strongest Man!",
+      "index": 21,
+      "status": "success",
+      "elapsed_sec": 967.27,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "mwXWcbvkSJI",
+      "title": "A Minecraft Story | Joy Joy World",
+      "index": 23,
+      "status": "success",
+      "elapsed_sec": 840.12,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "eqZ_E9nKdoM",
+      "title": "Minecraft NOOB vs PRO: LONGEST STAIRCASE BUILD CHALLENGE",
+      "index": 27,
+      "status": "success",
+      "elapsed_sec": 484.43,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "4IrLS_T6TPo",
+      "title": "Island with Every Horror Mod",
+      "index": 24,
+      "status": "success",
+      "elapsed_sec": 827.35,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "V7fjH21LoUo",
+      "title": "99 Nights In The Forest In Real Life [Roblox]",
+      "index": 22,
+      "status": "success",
+      "elapsed_sec": 974.44,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "JdH5rdmY_Hw",
+      "title": "Upgrading House From Dirt to Diamond In House Civilization!",
+      "index": 29,
+      "status": "success",
+      "elapsed_sec": 700.74,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "kyraA4RY13Y",
+      "title": "ROBLOX ENTER BRAINROT",
+      "index": 28,
+      "status": "success",
+      "elapsed_sec": 812.43,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "dcrZM1w2CQs",
+      "title": "I Got Adopted In Roblox..",
+      "index": 26,
+      "status": "success",
+      "elapsed_sec": 1145.83,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "pKZSH8BuR8g",
+      "title": "NOOB vs PRO: Building a Family Tornado Bunker in Minecraft",
+      "index": 34,
+      "status": "success",
+      "elapsed_sec": 752.49,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "i1jiyxTsyxo",
+      "title": "JJ turned into a Snake - Roblox Snakey",
+      "index": 31,
+      "status": "success",
+      "elapsed_sec": 912.75,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "QKfzNmlku1I",
+      "title": "$1 vs $10,000 BANNED School Products!",
+      "index": 32,
+      "status": "success",
+      "elapsed_sec": 1926.98,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "JKH5_UyDgsQ",
+      "title": "I built a LEGO MINECRAFT WORLD...",
+      "index": 33,
+      "status": "success",
+      "elapsed_sec": 1921.28,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "O5AMfwYXN4s",
+      "title": "Dark JJ vs. Security House Battle - Minecraft",
+      "index": 7,
+      "status": "success",
+      "elapsed_sec": 3894.38,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "7ahP8Mt8sFA",
+      "title": "GIANT vs TINY - Roblox Obby",
+      "index": 39,
+      "status": "success",
+      "elapsed_sec": 1308.77,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "Eh1vAyAFp6Q",
+      "title": "Mikey Gets SNAPPED in Minecraft!",
+      "index": 12,
+      "status": "success",
+      "elapsed_sec": 3659.76,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "7NWSsgvzkCE",
+      "title": "Minecraft Villagers SPLIT The Village in HALF",
+      "index": 36,
+      "status": "success",
+      "elapsed_sec": 1749.39,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "Pa-OvUGWqeg",
+      "title": "The Roulette of OP Mobs in Minecraft!",
+      "index": 37,
+      "status": "success",
+      "elapsed_sec": 1679.73,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "RH7U1bEGrY0",
+      "title": "We Turned into PLUSHIES in Minecraft…",
+      "index": 41,
+      "status": "success",
+      "elapsed_sec": 1057.1,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "ZyZ99_6h8hA",
+      "title": "I Found The RICHEST MOB CITY in Minecraft!",
+      "index": 42,
+      "status": "success",
+      "elapsed_sec": 1050.25,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "y1Z-O_iGpMg",
+      "title": "IF YOU CHOOSE THE WRONG STAIR, YOU DIE! - Minecraft",
+      "index": 40,
+      "status": "success",
+      "elapsed_sec": 1340.48,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "NGwUUYERExQ",
+      "title": "Reacting To \"The Rise Of Foltyn\"",
+      "index": 38,
+      "status": "success",
+      "elapsed_sec": 2466.59,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "rM5YEJkbeoU",
+      "title": "Minecraft, But You Can Open Any MOBS!",
+      "index": 46,
+      "status": "success",
+      "elapsed_sec": 1018.25,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "MecPLEqAhvw",
+      "title": "5 Youtubers Are Missing!",
+      "index": 30,
+      "status": "success",
+      "elapsed_sec": 3491.81,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "w2JB-fx0Zxk",
+      "title": "Minecraft but You Mine 1 BILLION Blocks",
+      "index": 45,
+      "status": "success",
+      "elapsed_sec": 1190.71,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "kprBpJWAjw8",
+      "title": "ROBLOX ESCAPE TSUNAMI FOR BRAINROTS!",
+      "index": 35,
+      "status": "success",
+      "elapsed_sec": 3045.72,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "ybNjhqptyvg",
+      "title": "Minecraft, But Everything is MCDONALDS",
+      "index": 43,
+      "status": "success",
+      "elapsed_sec": 1492.0,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "XqFVu5MY7PI",
+      "title": "BIRTH to DEATH of a KPOP DEMON HUNTER in Minecraft!",
+      "index": 44,
+      "status": "success",
+      "elapsed_sec": 1562.89,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "8NBvKMbQqug",
+      "title": "Minecraft But You Can Travel 1,000,000 Blocks",
+      "index": 47,
+      "status": "success",
+      "elapsed_sec": 941.54,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "ZugX6H63LBs",
+      "title": "MINECRAFT Creations And Crafts That Are Next Level!",
+      "index": 49,
+      "status": "success",
+      "elapsed_sec": 782.22,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "aKjfCpvJc-w",
+      "title": "How Scary Myths Act when you log off…",
+      "index": 48,
+      "status": "success",
+      "elapsed_sec": 1022.89,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "QECqdLJ1JDs",
+      "title": "I Tested Insane Secret Bases in Minecraft…",
+      "index": 50,
+      "status": "failed",
+      "error": "<urlopen error [Errno 8] nodename nor servname provided, or not known>",
+      "elapsed_sec": 1886.09,
+      "retryable": true,
+      "attempt": 1,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "QECqdLJ1JDs",
+      "title": "I Tested Insane Secret Bases in Minecraft…",
+      "index": 50,
+      "status": "success",
+      "elapsed_sec": 747.11,
+      "retryable": false,
+      "batch_kind": "bulk"
+    },
+    {
+      "vid": "hqU-JIoZoQo",
+      "title": "The Sad Story of JJ !?",
+      "index": 1,
+      "status": "success",
+      "elapsed_sec": 589.02,
+      "retryable": false,
+      "batch_kind": "single"
+    },
+    {
+      "vid": "ByAlOzPdav0",
+      "title": "Minecraft Jollibee",
+      "index": 1,
+      "status": "success",
+      "elapsed_sec": 802.04,
+      "retryable": false,
+      "batch_kind": "single"
+    },
+    {
+      "vid": "ByAlOzPdav0",
+      "title": "Minecraft Jollibee",
+      "index": 1,
+      "status": "success",
+      "elapsed_sec": 433.47,
+      "retryable": false,
+      "batch_kind": "single"
+    },
+    {
+      "vid": "hqU-JIoZoQo",
+      "title": "The Sad Story of JJ !?",
+      "index": 1,
+      "status": "success",
+      "elapsed_sec": 701.72,
+      "retryable": false,
+      "batch_kind": "single"
+    }
+  ],
+  "batch_kind": "single",
+  "total": 1,
+  "completed": 1,
+  "failed": 0,
+  "current_index": 1,
+  "current_vid": "",
+  "current_title": "",
+  "parallel": 2,
+  "running": false,
+  "started_at": "2026-03-27T09:17:46.478883",
+  "ended_at": "2026-03-27T09:29:28.200388"
+}

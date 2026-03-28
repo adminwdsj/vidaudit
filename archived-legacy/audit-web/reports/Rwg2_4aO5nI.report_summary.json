@@ -1,0 +1,52 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "Rwg2_4aO5nI",
+  "generated_at": "2026-03-13T22:55:15.724441",
+  "score": "C+",
+  "audience": "6-12岁Minecraft兴趣儿童",
+  "title_zh": "7个对抗僵尸的安全建造黑科技",
+  "confidence": "高",
+  "improvement_count": "0",
+  "oneliner": "**C+｜骨架很稳，但前长后爽，建造段把大部分留存先耗空了。**按当前加权总分，对应 C+ 级。",
+  "cover_grade": "B+",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": []
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.6,
+    "d1a": 5.0,
+    "d1b": 8.4,
+    "d2": 6.0,
+    "d3": 6.5,
+    "d4": 5.0,
+    "d5": 2.0,
+    "d6": 5.0,
+    "weighted": 5.1
+  },
+  "weighted": 5.1,
+  "d2": 6.0,
+  "d3": 6.5,
+  "d6": 5.0,
+  "architecture": "triangle_v1",
+  "total_sec": 395.393,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

@@ -1,0 +1,124 @@
+{
+  "vid": "kyraA4RY13Y",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-25T23:13:11.790754",
+  "source_signature": {
+    "en_len": 25843,
+    "en_hash": "75da77ac2f43",
+    "zh_len": 8606
+  },
+  "dynamic_terms": [
+    {
+      "en": "Skibidi",
+      "zh": "斯基比迪",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "Mewing",
+      "zh": "正颌/美音",
+      "domain": "generic",
+      "confidence": 0.85
+    },
+    {
+      "en": "Looksmaxxing",
+      "zh": "颜值拉满",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Mogging",
+      "zh": "颜值压制",
+      "domain": "generic",
+      "confidence": 0.85
+    },
+    {
+      "en": "Grimace Shake",
+      "zh": "奶昔大哥",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Blox Fruits",
+      "zh": "水果大乱斗",
+      "domain": "roblox",
+      "confidence": 0.95
+    },
+    {
+      "en": "Pet Simulator 99",
+      "zh": "宠物模拟器 99",
+      "domain": "roblox",
+      "confidence": 0.95
+    },
+    {
+      "en": "Murder Mystery 2",
+      "zh": "谋杀之谜 2",
+      "domain": "roblox",
+      "confidence": 0.95
+    },
+    {
+      "en": "Doors",
+      "zh": "门",
+      "domain": "roblox",
+      "confidence": 0.95
+    },
+    {
+      "en": "Piggy",
+      "zh": "小猪皮吉",
+      "domain": "roblox",
+      "confidence": 0.9
+    },
+    {
+      "en": "Aura",
+      "zh": "气场",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Glazing",
+      "zh": "无脑捧",
+      "domain": "generic",
+      "confidence": 0.85
+    },
+    {
+      "en": "Cooked",
+      "zh": "完蛋/凉了",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Delulu",
+      "zh": "臆想/妄想",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Pookie",
+      "zh": "亲爱的",
+      "domain": "generic",
+      "confidence": 0.85
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

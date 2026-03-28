@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""主链共享工具：统一路径常量与通用函数。"""
+from __future__ import annotations
+
+import json
+import os
+import re
+from collections.abc import Mapping
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+CACHE_DIR = BASE_DIR / "docs" / ".sub_cache"
+
+
+def safe_read_text(path: Path, encoding: str = "utf-8") -> str:
+    try:
+        return path.read_text(encoding=encoding)
+    except Exception:
+        return ""
+
+
+def render_template(text: str, vars_map: Mapping[str, str]) -> str:
+    for k, v in vars_map.items():
+        text = text.replace("{{" + k + "}}", v)
+    return text
+
+
+def atomic_write_json(path: Path, data) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = NamedTemporaryFile(
+        mode="w",
+        suffix=".tmp",
+        dir=path.parent,
+        delete=False,
+        encoding="utf-8",
+    )
+    try:
+        json.dump(data, tmp, ensure_ascii=False, indent=2)
+        tmp.close()
+        Path(tmp.name).replace(path)
+    except BaseException:
+        tmp.close()
+        Path(tmp.name).unlink(missing_ok=True)
+        raise
+
+
+def extract_vid(url_or_vid: str, fallback_vid: str = "") -> str:
+    vid = (fallback_vid or "").strip()
+    s = (url_or_vid or "").strip()
+
+    if re.match(r"^[a-zA-Z0-9_-]{11}$", vid):
+        return vid
+    if re.match(r"^[a-zA-Z0-9_-]{11}$", s):
+        return s
+
+    m = re.search(r"(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/embed/)([a-zA-Z0-9_-]{11})", s)
+    if m:
+        return m.group(1)
+    return ""
+
+
+def load_env_value(name: str, *, default: str = "", env_path: Path | None = None) -> str:
+    direct = os.environ.get(name, "").strip()
+    if direct:
+        return direct
+
+    target = env_path or (BASE_DIR / ".env")
+    if not target.exists():
+        return default
+
+    try:
+        for raw_line in target.read_text("utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            if key.strip() != name:
+                continue
+            return value.strip().strip('"').strip("'")
+    except Exception:
+        return default
+
+    return default
+
+
+def extract_comment_json(text: str, tag: str) -> tuple[dict, str | None]:
+    matched = re.search(rf'<!--{re.escape(tag)}:(.*?)-->', text or "", re.DOTALL)
+    if not matched:
+        return {}, None
+    try:
+        payload = json.loads(matched.group(1))
+        return (payload if isinstance(payload, dict) else {}), matched.group(0)
+    except Exception:
+        return {}, matched.group(0)

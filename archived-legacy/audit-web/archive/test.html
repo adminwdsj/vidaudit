@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>审计框架测试</title>
+  <style>
+    body { font-family: monospace; padding: 20px; background: #0b1020; color: #e9efff; }
+    .test-case { background: #121a30; border: 1px solid #223054; border-radius: 10px; padding: 15px; margin-bottom: 15px; }
+    .pass { color: #86efac; }
+    .fail { color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <h1>15维审计框架兼容性测试</h1>
+  
+  <div class="test-case">
+    <h3>测试1: 新格式数据（有 attention/psychology/execution）</h3>
+    <div id="test1"></div>
+  </div>
+  
+  <div class="test-case">
+    <h3>测试2: 旧格式数据（仅 executive/details）</h3>
+    <div id="test2"></div>
+  </div>
+  
+  <div class="test-case">
+    <h3>测试3: Stub 降级数据（无完整结构）</h3>
+    <div id="test3"></div>
+  </div>
+  
+  <script>
+    // 新格式数据
+    const newFormatData = {
+      executive: {
+        core_issue: "开场节奏过慢，前30秒无明确钩子",
+        video_type: { main: "解说", sub: "综艺" },
+        top3_issues: ["问题1", "问题2", "问题3"],
+        top3_fixes: ["修复1", "修复2", "修复3"]
+      },
+      attention: {
+        hook_score: { score: 7, evidence: "有冲突但冲击力不足", fix: "前3秒加视觉冲击" },
+        rhythm_analysis: { interval_avg: "65s", peaks: 5, issue: "间隔略长", fix: "压缩到45-60s" },
+        emotion_curve: { type: "过山车", evidence: "多次起伏" },
+        memory_anchors: ["先活着，再输出", "这是隐藏机制"]
+      },
+      psychology: {
+        attention_chain: { score: "B+", evidence: "有动机链但反转不够", fix: "加意外反转" },
+        role_immersion: { score: "A-", evidence: "站队明确", fix: "增加共情细节" },
+        peer_spread: { score: "B", evidence: "有2个话题点", fix: "增加可复述金句" },
+        social_identity: { score: "B-", evidence: "能力感弱", fix: "加学会了就能赢表达" },
+        persona_charm: { score: "B+", evidence: "有关照感", fix: "强化反差魅力" }
+      },
+      execution: {
+        cta_effectiveness: { score: 7, evidence: "自然融入", fix: "增加选择题" },
+        trend_alignment: { score: 6, evidence: "有热点但不精准", fix: "借势当前话题" },
+        execution_friendly: { score: "A", evidence: "低成本可落地" },
+        shot_text_sync: { score: "B-", evidence: "部分镜头随意", fix: "补镜头意图" },
+        viral_coefficient: { score: 7, evidence: "可分享", fix: "增加评论诱饵" },
+        cognitive_load: { score: "A-", evidence: "简洁易懂" }
+      },
+      details: {
+        overall_score: "B+",
+        notes: ["综合评价良好", "需优化节奏"],
+        coach_l1: ["每45-90秒必须有新刺激点", "固定2-3条记忆锚点"],
+        coach_l2: ["中段加反转+小兑现"],
+        coach_l3: [
+          { segment: "00:30-01:00", issue: "目标不够具体", fix: "增加失败代价" }
+        ]
+      },
+      confidence: 0.85
+    };
+    
+    // 旧格式数据
+    const oldFormatData = {
+      executive: {
+        main_conflict: "中段刺激密度不足，转折点偏晚",
+        three_actions: [
+          "中段拆成3个小目标",
+          "每60-90秒插入记忆锚点",
+          "每45-75秒加入新刺激"
+        ]
+      },
+      details: {
+        score: "A-",
+        notes: "字幕长度 500 字符"
+      },
+      confidence: 0.78
+    };
+    
+    // Stub 降级数据
+    const stubData = {
+      executive: {
+        core_issue: "字幕内容不足，无法进行完整审计",
+        top3_issues: ["输入不足", "证据缺失", "建议补充"]
+      },
+      details: {
+        overall_score: "C",
+        notes: ["此为降级响应"]
+      },
+      confidence: 0.68
+    };
+    
+    // 简单检测函数
+    function testFormat(data, targetId) {
+      const hasNewFormat = data && (data.attention || data.psychology || data.execution);
+      const hasOldFormat = data && data.executive && (data.executive.main_conflict || data.executive.three_actions);
+      
+      let result = '';
+      if (hasNewFormat) {
+        result = '<span class="pass">✓ 检测到新格式（15维框架）</span>';
+        result += '<br>- 模块A: ' + (data.attention ? '✓' : '✗');
+        result += '<br>- 模块B: ' + (data.psychology ? '✓' : '✗');
+        result += '<br>- 模块C: ' + (data.execution ? '✓' : '✗');
+      } else if (hasOldFormat) {
+        result = '<span class="pass">✓ 检测到旧格式（兼容模式）</span>';
+        result += '<br>- main_conflict: ' + (data.executive.main_conflict ? '✓' : '✗');
+        result += '<br>- three_actions: ' + (data.executive.three_actions ? '✓' : '✗');
+      } else {
+        result = '<span class="pass">✓ 检测到简化格式（Stub降级）</span>';
+      }
+      
+      result += '<br><br><strong>输出预期：</strong>';
+      result += hasNewFormat ? ' 结构化仪表盘展示' : ' JSON原始展示';
+      
+      document.getElementById(targetId).innerHTML = result;
+    }
+    
+    testFormat(newFormatData, 'test1');
+    testFormat(oldFormatData, 'test2');
+    testFormat(stubData, 'test3');
+  </script>
+</body>
+</html>

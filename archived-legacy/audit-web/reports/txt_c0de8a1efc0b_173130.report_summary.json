@@ -1,0 +1,65 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "txt_c0de8a1efc0b_173130",
+  "generated_at": "2026-03-10T04:08:45.499398",
+  "score": "B+",
+  "audience": "8-12岁｜游戏世界观/闯关爽文爱好者｜放学后短时刷视频",
+  "title_zh": "跑酷文明",
+  "confidence": "0.35",
+  "improvement_count": "3",
+  "oneliner": "- **B+｜weighted≈7.3 对应 B+级**：爽文闯关结构稳，钩子和结尾悬念很抓人，但中段“说明书式解释+刁难重复”会泄气。（本片无heatmap与封面素材，以下分数为基于材料A/B/C的主观评估，非曲线校准结果）",
+  "cover_grade": "",
+  "cover_model": "free-gpt-5.4@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "d4_emotion_promise",
+        "severity": "严重",
+        "detail": "低置信场景下仍出现大幅偏离：锚点（校验后）6.0，报告8.2，差2.2分，理由不足以支撑"
+      },
+      {
+        "field": "d2_hook_15s",
+        "severity": "中等",
+        "detail": "锚点（校验后）6.5，报告8.2，差1.7分，需要更明确的高强度钩子证据或下调"
+      },
+      {
+        "field": "d6_share",
+        "severity": "中等",
+        "detail": "数据分析师建议4.5而报告给7.0，结论方向相反，需补强依据或回调"
+      },
+      {
+        "field": "d1_cover",
+        "severity": "轻微",
+        "detail": "无封面素材仍给封面穿透力具体分数且引用天花板规则，建议标注为待复评/假设"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "free-grok-4.1-thinking@mcfan",
+    "step1_a": "free-grok-4.1-thinking@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "step3": "free-grok-4.1-thinking@mcfan",
+    "cover": "free-gpt-5.4@mcfan",
+    "audit": "free-gpt-5.4@mcfan",
+    "ops": "Gemini-31-Flash-Lite@mcfan",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 5.7,
+    "d1a": 5.0,
+    "d1b": 6.5,
+    "d2": 8.2,
+    "d3": 7.2,
+    "d4": 8.2,
+    "d5": 6.8,
+    "d6": 7.0,
+    "weighted": 7.3
+  },
+  "weighted": 7.3,
+  "d2": 8.2,
+  "d3": 7.2,
+  "d6": 7.0,
+  "architecture": "triangle_v1",
+  "total_sec": 728.351
+}

@@ -1,0 +1,4 @@
+[00:00] hello
+[00:05] this is a v5 sync retry test
+[00:10] adding enough characters to pass the minimum length check
+[00:15] done

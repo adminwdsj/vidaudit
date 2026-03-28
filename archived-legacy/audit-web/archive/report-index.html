@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>报告目录</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root{
+      --bg:#f5f6fb;
+      --surface:#ffffff;
+      --surface-2:#f2f5fb;
+      --border:rgba(15,23,42,0.12);
+      --border-strong:rgba(15,23,42,0.18);
+      --text:#0b1220;
+      --muted:#526273;
+      --subtle:#74879a;
+      --primary:#2f4cff;
+      --shadow-sm:0 1px 2px rgba(15,23,42,0.06);
+      --shadow:0 10px 30px rgba(15,23,42,0.10);
+      --shadow-2:0 18px 55px rgba(15,23,42,0.12);
+      --radius:14px;
+      --ring:0 0 0 3px rgba(47,76,255,0.22);
+      --display-font:"Iowan Old Style","Palatino Linotype","Book Antiqua",Palatino,"Times New Roman",serif;
+      --body-font:"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+    }
+    *{box-sizing:border-box;}
+    body{
+      margin:0;
+      font-family:var(--body-font);
+      background:
+        radial-gradient(1100px 680px at 72% -18%, rgba(47,76,255,0.12), transparent 60%),
+        radial-gradient(900px 520px at 0% 0%, rgba(14,165,233,0.10), transparent 55%),
+        radial-gradient(900px 520px at 100% 110%, rgba(244,114,182,0.08), transparent 60%),
+        linear-gradient(180deg, #f7f8ff 0%, var(--bg) 55%, #f6f7fb 100%);
+      color:var(--text);
+      line-height:1.65;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    a{color:var(--primary);text-decoration:none}
+    a:hover{color:#1d4ed8}
+    button{font-family:inherit}
+    :focus{outline:none}
+    :focus-visible{outline:none; box-shadow: var(--ring); border-color: rgba(47,76,255,0.55) !important;}
+
+    header{
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background:rgba(255,255,255,0.86);
+      border-bottom:1px solid var(--border);
+      padding:12px 16px;
+      display:flex;
+      align-items:center;
+      gap:12px;
+      flex-wrap:wrap;
+      justify-content:space-between;
+      backdrop-filter: blur(14px);
+    }
+    header .title{font-weight:950;font-size:14px;font-family:var(--display-font);letter-spacing:.2px;}
+    header .hint{font-size:12px;color:var(--muted);}
+
+    .wrap{max-width:980px;margin:0 auto;padding:14px 16px 54px;}
+    .panel{background:rgba(255,255,255,0.86);border:1px solid var(--border);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+    button,a.link{
+      font-size:12px;
+      padding:9px 12px;
+      border:1px solid var(--border);
+      border-radius:12px;
+      background:rgba(255,255,255,0.92);
+      color:var(--text);
+      cursor:pointer;
+      text-decoration:none;
+      box-shadow:var(--shadow-sm);
+      font-weight:900;
+      transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+    }
+    button:hover,a.link:hover{border-color:var(--border-strong); box-shadow: var(--shadow)}
+    button:active,a.link:active{transform: scale(0.98)}
+
+    .list{display:grid;gap:10px;}
+    .item{
+      background:rgba(255,255,255,0.92);
+      border:1px solid rgba(15,23,42,0.10);
+      border-radius:var(--radius);
+      padding:12px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .item .meta{font-size:11px;color:var(--muted);font-family: ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;}
+    .item .title{font-size:13px;font-weight:950;}
+    .empty{font-size:12px;color:var(--muted);padding:14px;}
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="title">报告目录</div>
+    <div class="hint">来源：report-manifest.json</div>
+  </div>
+  <div class="actions">
+    <a class="link" href="report-auto.html" target="_blank" rel="noopener">打开仪表盘</a>
+    <a class="link" href="report-list.html" target="_blank" rel="noopener">报告列表</a>
+    <button id="copyCmd" type="button">复制刷新命令</button>
+    <button id="reload" type="button">刷新列表</button>
+  </div>
+</header>
+<div class="wrap">
+  <div class="panel">
+    <div id="list" class="list"></div>
+    <div id="empty" class="empty" style="display:none;">无可用报告</div>
+  </div>
+</div>
+<script>
+async function loadManifest(){
+  try{
+    const r = await fetch('report-manifest.json');
+    if(!r.ok) throw new Error('load failed');
+    return await r.json();
+  }catch(e){
+    return {reports:[]};
+  }
+}
+
+function escapeHtml(str){
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+
+function itemTemplate(r){
+  const file = r.file || '';
+  const label = r.label || file || '未命名';
+  const url = `report-auto.html?file=${encodeURIComponent(file)}`;
+  return `
+    <div class="item">
+      <div style="min-width:0;">
+        <div class="title">${escapeHtml(label)}</div>
+        <div class="meta">${escapeHtml(file)}</div>
+      </div>
+      <div>
+        <a class="link" href="${url}" target="_blank" rel="noopener">打开</a>
+      </div>
+    </div>
+  `;
+}
+
+async function render(){
+  const list = document.getElementById('list');
+  const empty = document.getElementById('empty');
+  list.innerHTML = '';
+  const data = await loadManifest();
+  const reports = data.reports || [];
+  if(reports.length === 0){
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  list.innerHTML = reports.map(itemTemplate).join('');
+}
+
+function writeToClipboard(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(text);
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.top = '-9999px';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+  return Promise.resolve();
+}
+
+render();
+
+document.getElementById('reload').addEventListener('click',()=>location.reload());
+document.getElementById('copyCmd').addEventListener('click',()=>{
+  writeToClipboard('python3 scripts/build_frontend_assets.py');
+});
+</script>
+</body>
+</html>

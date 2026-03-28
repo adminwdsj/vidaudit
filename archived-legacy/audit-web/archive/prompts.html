@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>提示词管理 — Pipeline</title>
+  <link rel="icon" href="data:,"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root{
+  --bg:#f5f6fb;
+  --surface:#ffffff;
+  --surface-2:#f2f5fb;
+  --border:rgba(15,23,42,0.12);
+  --border-strong:rgba(15,23,42,0.18);
+  --text:#0b1220;
+  --text-2:#334155;
+  --muted:#526273;
+  --subtle:#74879a;
+  --accent:#2f4cff;
+  --accent-2:#1d4ed8;
+  --accent-light:rgba(47,76,255,0.10);
+  --success:#16a34a;
+  --danger:#dc2626;
+  --warn:#d97706;
+  --shadow-sm:0 1px 2px rgba(15,23,42,0.06);
+  --shadow:0 10px 30px rgba(15,23,42,0.10);
+  --shadow-2:0 18px 55px rgba(15,23,42,0.12);
+  --radius:14px;
+  --ring:0 0 0 3px rgba(47,76,255,0.22);
+}
+*{box-sizing:border-box;margin:0}
+body{
+  font-family:'Inter','Noto Sans SC',system-ui,sans-serif;
+  background:
+    radial-gradient(1100px 680px at 72% -18%, rgba(47,76,255,0.12), transparent 60%),
+    radial-gradient(900px 520px at 0% 0%, rgba(14,165,233,0.10), transparent 55%),
+    radial-gradient(900px 520px at 100% 110%, rgba(244,114,182,0.08), transparent 60%),
+    linear-gradient(180deg, #f7f8ff 0%, var(--bg) 55%, #f6f7fb 100%);
+  color:var(--text);
+  font-size:14px;
+  line-height:1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{color:var(--accent-2)}
+button{font-family:inherit;cursor:pointer}
+:focus{outline:none}
+:focus-visible{outline:none; box-shadow: var(--ring); border-color: rgba(47,76,255,0.55) !important;}
+
+.header{
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:rgba(255,255,255,0.86);
+  border-bottom:1px solid var(--border);
+  padding:12px 18px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  backdrop-filter: blur(14px);
+}
+.header h1{font-size:17px;font-weight:900;flex:1;letter-spacing:.2px}
+.header a{font-size:12px;color:var(--muted);font-weight:800;padding:7px 10px;border-radius:10px;border:1px solid transparent}
+.header a:hover{color:var(--text);border-color:var(--border);background:rgba(255,255,255,0.65)}
+
+.layout{display:flex;height:calc(100vh - 56px);overflow:hidden;padding:12px;gap:12px}
+
+/* sidebar */
+.sidebar{
+  width:300px;
+  min-width:300px;
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  background:rgba(255,255,255,0.88);
+  overflow-y:auto;
+  box-shadow:var(--shadow);
+}
+.sidebar .group-title{
+  font-size:11px;
+  font-weight:900;
+  text-transform:uppercase;
+  letter-spacing:.7px;
+  color:var(--subtle);
+  padding:10px 12px 6px;
+  cursor:pointer;
+  user-select:none;
+  display:flex;
+  align-items:center;
+  gap:6px
+}
+.sidebar .group-title:hover{color:var(--accent)}
+.sidebar .group-title .arrow{transition:.2s;display:inline-block}
+.sidebar .group-title .arrow.collapsed{transform:rotate(-90deg)}
+.sidebar .file-list{padding:0;list-style:none}
+.sidebar .file-list.collapsed{display:none}
+.sidebar .file-item{
+  margin:0 6px 3px;
+  padding:8px 10px;
+  font-size:12px;
+  cursor:pointer;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  border:1px solid transparent;
+  border-radius:10px;
+  transition:.12s;
+}
+.sidebar .file-item:hover{background:var(--accent-light);border-color:rgba(47,76,255,0.14)}
+.sidebar .file-item.active{background:var(--accent-light);border-color:rgba(47,76,255,0.28);font-weight:900;color:var(--accent)}
+.sidebar .file-item .size{color:var(--muted);font-size:10px;margin-left:6px}
+.sidebar .file-item.modified::after{content:'●';color:var(--warn);margin-left:5px;font-size:10px}
+
+/* editor */
+.editor-pane{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  background:rgba(255,255,255,0.88);
+  box-shadow:var(--shadow);
+}
+.editor-toolbar{
+  padding:10px 12px;
+  border-bottom:1px solid var(--border);
+  background:rgba(255,255,255,0.92);
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap
+}
+.editor-toolbar .file-path{font-size:12px;font-weight:900;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.editor-toolbar .file-meta{font-size:11px;color:var(--muted)}
+
+.btn{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:8px 10px;
+  border-radius:10px;
+  font-size:12px;
+  font-weight:900;
+  border:1px solid var(--border);
+  background:rgba(255,255,255,0.92);
+  color:var(--text);
+  transition:.12s;
+  box-shadow:var(--shadow-sm);
+}
+.btn:hover{border-color:var(--border-strong);box-shadow:var(--shadow)}
+.btn-primary{background:var(--accent);color:#fff;border-color:rgba(47,76,255,0.55)}
+.btn-primary:hover{background:var(--accent-2)}
+.btn-sm{padding:6px 10px;font-size:11px}
+
+.editor-wrap{flex:1;position:relative;overflow:hidden;padding:10px}
+.editor-wrap textarea{
+  width:100%;height:100%;resize:none;
+  border:1px solid var(--border);
+  border-radius:12px;
+  outline:none;
+  padding:14px;
+  font-family:'SF Mono','Fira Code','Consolas',monospace;
+  font-size:13px;
+  line-height:1.7;
+  color:var(--text);
+  background:rgba(15,23,42,0.04);
+  tab-size:2;
+  box-shadow:var(--shadow-sm);
+}
+.editor-wrap textarea:focus{background:#fff;border-color:rgba(47,76,255,0.55);box-shadow:var(--ring)}
+
+.empty-state{
+  flex:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--muted);
+  font-size:14px;
+  flex-direction:column;
+  gap:8px
+}
+
+/* toast */
+.toast{position:fixed;bottom:18px;right:18px;padding:10px 14px;border-radius:12px;font-size:12px;font-weight:900;color:#fff;z-index:9999;opacity:0;transition:.2s;pointer-events:none;box-shadow:var(--shadow-2)}
+.toast.show{opacity:1}
+.toast.success{background:rgba(22,163,74,0.92)}
+.toast.error{background:rgba(220,38,38,0.92)}
+
+/* search */
+.search-box{padding:10px;border-bottom:1px solid var(--border)}
+.search-box input{
+  width:100%;
+  padding:9px 10px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  font-size:12px;
+  font-family:inherit;
+  background:rgba(255,255,255,0.92);
+  box-shadow:var(--shadow-sm)
+}
+.search-box input:focus{border-color:rgba(47,76,255,0.55);box-shadow:var(--ring);background:#fff}
+
+/* group badge */
+.group-badge{
+  display:inline-block;
+  padding:2px 7px;
+  border-radius:999px;
+  font-size:10px;
+  font-weight:900;
+  background:var(--accent-light);
+  color:var(--accent);
+  margin-left:auto;
+  border:1px solid rgba(47,76,255,0.18)
+}
+
+@media(max-width:900px){
+  .layout{padding:8px;gap:8px}
+  .sidebar{width:220px;min-width:220px}
+}
+  </style>
+</head>
+<body>
+<div class="header">
+  <h1>📝 提示词管理</h1>
+  <a href="settings.html">模型设置</a>
+  <a href="report-auto.html">报告</a>
+  <a href="app.html">控制台</a>
+</div>
+<div class="layout">
+  <div class="sidebar">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="搜索提示词文件..." oninput="filterFiles()"/>
+    </div>
+    <div id="fileTree"></div>
+  </div>
+  <div class="editor-pane">
+    <div class="editor-toolbar" id="toolbar" style="display:none">
+      <div class="file-path" id="filePath"></div>
+      <div class="file-meta" id="fileMeta"></div>
+      <button class="btn btn-sm" onclick="revertFile()">↩ 还原</button>
+      <button class="btn btn-sm btn-primary" onclick="saveFile()">💾 保存</button>
+      <kbd style="font-size:11px;color:var(--muted)">Ctrl+S</kbd>
+    </div>
+    <div class="editor-wrap" id="editorWrap" style="display:none">
+      <textarea id="editor" spellcheck="false"></textarea>
+    </div>
+    <div class="empty-state" id="emptyState">
+      <div style="font-size:32px">📄</div>
+      <div>从左侧选择一个提示词文件开始编辑</div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+
+const GROUP_LABELS = {
+  'step1':     'Step 1 — 发散分析',
+  'step2':     'Step 2 — ROI 决策',
+  'step3':     'Step 3 — 蒸馏报告',
+  'translate': '翻译提示词',
+  'focused':   '聚焦模式',
+  'ab':        'AB 方案',
+  'serial':    '串行方案',
+  'three_step':'三步方案',
+  '_root':     '根目录（旧版/草稿）',
+};
+
+let promptTree = {};   // {group: [{path, size}]}
+let currentFile = null;
+let originalContent = '';
+let modified = false;
+
+/* ── Load tree ── */
+async function loadTree(){
+  try{
+    const r = await fetch('/api/prompts');
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    promptTree = await r.json();
+  }catch(e){
+    toast('加载提示词列表失败: '+e.message,'error');
+    promptTree = {};
+  }
+  renderTree();
+}
+
+/* ── Render sidebar ── */
+function renderTree(filter=''){
+  const container = document.getElementById('fileTree');
+  container.innerHTML = '';
+  const fl = filter.toLowerCase();
+
+  // 排序：step1, step2, step3, translate, 其余, _root
+  const order = ['step1','step2','step3','translate','focused','ab','serial','three_step','_root'];
+  const groups = Object.keys(promptTree).sort((a,b)=>{
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia===-1?99:ia) - (ib===-1?99:ib);
+  });
+
+  for(const g of groups){
+    let files = promptTree[g] || [];
+    if(fl){
+      files = files.filter(f=>f.path.toLowerCase().includes(fl));
+      if(!files.length) continue;
+    }
+
+    const groupDiv = document.createElement('div');
+
+    const title = document.createElement('div');
+    title.className = 'group-title';
+    title.innerHTML = `<span class="arrow">▼</span> ${esc(GROUP_LABELS[g]||g)} <span class="group-badge">${files.length}</span>`;
+    title.onclick = ()=>{
+      const arrow = title.querySelector('.arrow');
+      const list = groupDiv.querySelector('.file-list');
+      arrow.classList.toggle('collapsed');
+      list.classList.toggle('collapsed');
+    };
+    groupDiv.appendChild(title);
+
+    const ul = document.createElement('div');
+    ul.className = 'file-list';
+    for(const f of files){
+      const item = document.createElement('div');
+      item.className = 'file-item';
+      if(f.path === currentFile) item.classList.add('active');
+      const name = f.path.split('/').pop();
+      const sizeKB = (f.size/1024).toFixed(1);
+      item.innerHTML = `${esc(name)}<span class="size">${sizeKB}K</span>`;
+      item.title = f.path;
+      item.onclick = ()=> openFile(f.path);
+      ul.appendChild(item);
+    }
+    groupDiv.appendChild(ul);
+    container.appendChild(groupDiv);
+  }
+}
+
+function filterFiles(){
+  const q = document.getElementById('searchInput').value;
+  renderTree(q);
+}
+
+/* ── Open file ── */
+async function openFile(path){
+  if(modified && !confirm('当前文件有未保存的修改，确定切换？')) return;
+
+  try{
+    const r = await fetch('/api/prompts/content?file='+encodeURIComponent(path));
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const data = await r.json();
+    currentFile = path;
+    originalContent = data.content;
+    modified = false;
+
+    document.getElementById('editor').value = data.content;
+    document.getElementById('filePath').textContent = path;
+    document.getElementById('fileMeta').textContent = `${(data.content.length)} 字符`;
+    document.getElementById('toolbar').style.display = 'flex';
+    document.getElementById('editorWrap').style.display = 'block';
+    document.getElementById('emptyState').style.display = 'none';
+
+    // 更新 sidebar active
+    document.querySelectorAll('.file-item').forEach(el=>{
+      el.classList.toggle('active', el.title === path);
+    });
+  }catch(e){
+    toast('打开失败: '+e.message,'error');
+  }
+}
+
+/* ── Save ── */
+async function saveFile(){
+  if(!currentFile) return;
+  const content = document.getElementById('editor').value;
+  try{
+    const r = await fetch('/api/prompts/content',{
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({file:currentFile, content})
+    });
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const data = await r.json();
+    originalContent = content;
+    modified = false;
+    updateModifiedState();
+    document.getElementById('fileMeta').textContent = `${content.length} 字符 · 已保存`;
+    toast('已保存 '+currentFile,'success');
+    // 刷新 tree 中的 size
+    for(const g of Object.values(promptTree)){
+      const f = g.find(x=>x.path===currentFile);
+      if(f) f.size = data.size || content.length;
+    }
+    renderTree(document.getElementById('searchInput').value);
+  }catch(e){
+    toast('保存失败: '+e.message,'error');
+  }
+}
+
+function revertFile(){
+  if(!currentFile) return;
+  if(!confirm('确定还原到上次保存的版本？')) return;
+  document.getElementById('editor').value = originalContent;
+  modified = false;
+  updateModifiedState();
+  toast('已还原','success');
+}
+
+function updateModifiedState(){
+  document.querySelectorAll('.file-item').forEach(el=>{
+    if(el.title === currentFile){
+      el.classList.toggle('modified', modified);
+    }
+  });
+}
+
+/* ── Editor events ── */
+document.getElementById('editor').addEventListener('input',()=>{
+  const now = document.getElementById('editor').value;
+  modified = now !== originalContent;
+  updateModifiedState();
+  document.getElementById('fileMeta').textContent = `${now.length} 字符${modified?' · 未保存':''}`;
+});
+
+// Ctrl+S / Cmd+S
+document.addEventListener('keydown',(e)=>{
+  if((e.ctrlKey||e.metaKey) && e.key==='s'){
+    e.preventDefault();
+    saveFile();
+  }
+});
+
+// Tab 缩进
+document.getElementById('editor').addEventListener('keydown',(e)=>{
+  if(e.key==='Tab'){
+    e.preventDefault();
+    const ta = e.target;
+    const start = ta.selectionStart, end = ta.selectionEnd;
+    ta.value = ta.value.substring(0,start)+'  '+ta.value.substring(end);
+    ta.selectionStart = ta.selectionEnd = start+2;
+    ta.dispatchEvent(new Event('input'));
+  }
+});
+
+// 离开提醒
+window.addEventListener('beforeunload',(e)=>{
+  if(modified){e.preventDefault();e.returnValue='';}
+});
+
+/* ── Util ── */
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function toast(msg,type){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast show '+(type||'');
+  clearTimeout(t._tid);t._tid=setTimeout(()=>t.className='toast',3000);
+}
+
+/* ── Init ── */
+loadTree();
+</script>
+</body>
+</html>

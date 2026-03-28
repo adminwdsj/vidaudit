@@ -1,0 +1,124 @@
+{
+  "vid": "C7IEUE4LsX0",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-22T18:17:07.052633",
+  "source_signature": {
+    "en_len": 34775,
+    "en_hash": "b251eb490f65",
+    "zh_len": 12262
+  },
+  "dynamic_terms": [
+    {
+      "en": "Zadeie",
+      "zh": "Zadeie",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "ZamFam",
+      "zh": "ZamFam",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Petco",
+      "zh": "Petco",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Target",
+      "zh": "Target",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Miss Piggy",
+      "zh": "Miss Piggy",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Chaita",
+      "zh": "Chaita",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Clarabel",
+      "zh": "Clarabel",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Snaps",
+      "zh": "Snaps",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Matt",
+      "zh": "Matt",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Anthony",
+      "zh": "Anthony",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Sawyer",
+      "zh": "Sawyer",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Rebecca",
+      "zh": "Rebecca",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Pot-bellied pig",
+      "zh": "大肚猪",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Alfalfa",
+      "zh": "苜蓿草",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Giant yellow snake",
+      "zh": "黄金蟒",
+      "domain": "generic",
+      "confidence": 0.8
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

@@ -1,0 +1,183 @@
+---
+import { formatCompactCount, formatDurationShort, formatLearningValue } from '../lib/format';
+import { reportHref } from '../lib/paths';
+import { getReportCoverGrade, getReportIssueCount, getReportKindLabel, getReportSecondaryTitle, getReportTitle } from '../lib/report-list';
+import type { ReportListItem } from '../lib/report-types';
+import GradeBadge from './GradeBadge.astro';
+
+interface Props {
+  item: ReportListItem;
+  index?: number;
+}
+
+const { item, index = 0 } = Astro.props;
+---
+
+<a href={reportHref(item.vid)} class="report-row">
+  <div class="report-row__lead">
+    <div class="report-row__serial">{String(index + 1).padStart(2, '0')}</div>
+    <div class="report-row__titles">
+      <div class="report-row__eyebrow">
+        <span>{item.vid}</span>
+        <span>·</span>
+        <span>{getReportKindLabel(item)}</span>
+      </div>
+      <div class="report-row__heading-line">
+        <GradeBadge value={item.score} size="sm" />
+        <h3 class="report-row__title">{getReportTitle(item)}</h3>
+      </div>
+      {getReportSecondaryTitle(item) && <p class="report-row__subtitle">{getReportSecondaryTitle(item)}</p>}
+    </div>
+  </div>
+
+  <p class="report-row__summary">{item.oneliner || '暂无一句话结论。'}</p>
+
+  <div class="report-row__stats">
+    <div class="report-row__stat-block">
+      <span class="report-row__stat-label">Channel</span>
+      <span class="report-row__stat-value">{item.channel || '未知频道'}</span>
+    </div>
+    <div class="report-row__stat-block">
+      <span class="report-row__stat-label">Cover</span>
+      <span class="report-row__stat-value">{getReportCoverGrade(item)}</span>
+    </div>
+    <div class="report-row__stat-block">
+      <span class="report-row__stat-label">Issues</span>
+      <span class="report-row__stat-value">{getReportIssueCount(item)}</span>
+    </div>
+    <div class="report-row__stat-block">
+      <span class="report-row__stat-label">Views</span>
+      <span class="report-row__stat-value">{formatCompactCount(item.view_count)}</span>
+    </div>
+    <div class="report-row__stat-block">
+      <span class="report-row__stat-label">Duration</span>
+      <span class="report-row__stat-value">{formatDurationShort(item.duration)}</span>
+    </div>
+    <div class="report-row__stat-block">
+      <span class="report-row__stat-label">Learning</span>
+      <span class="report-row__stat-value">{formatLearningValue(item.learning_value)}</span>
+    </div>
+  </div>
+</a>
+
+<style>
+  .report-row {
+    display: grid;
+    gap: 1rem;
+    border-top: 1px solid var(--panel-border);
+    background: color-mix(in srgb, var(--surface-container-lowest) 100%, transparent);
+    padding: 1rem 0;
+    transition:
+      background-color 180ms cubic-bezier(0.32, 0.72, 0, 1),
+      color 180ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .report-row:hover {
+    background: color-mix(in srgb, var(--surface-container-low) 92%, transparent);
+  }
+
+  .report-row__lead {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: 0.9rem;
+    align-items: start;
+  }
+
+  .report-row__serial,
+  .report-row__eyebrow,
+  .report-row__stat-label,
+  .report-row__stat-value {
+    font-family: var(--font-mono);
+  }
+
+  .report-row__serial {
+    padding-top: 0.2rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .report-row__eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .report-row__heading-line {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-top: 0.45rem;
+  }
+
+  .report-row__title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.14;
+    letter-spacing: -0.05em;
+    color: var(--text-primary);
+  }
+
+  .report-row__subtitle {
+    margin: 0.32rem 0 0;
+    font-size: 0.74rem;
+    line-height: 1.5;
+    color: var(--text-dim);
+  }
+
+  .report-row__summary {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+
+  .report-row__stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem 1rem;
+  }
+
+  .report-row__stat-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.14rem;
+    border-left: 1px solid var(--panel-border);
+    padding-left: 0.65rem;
+  }
+
+  .report-row__stat-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .report-row__stat-value {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    color: var(--text-primary);
+  }
+
+  @media (min-width: 1024px) {
+    .report-row {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(360px, 0.9fr);
+      align-items: center;
+      gap: 1.4rem;
+    }
+
+    .report-row__summary {
+      padding-right: 1rem;
+    }
+
+    .report-row__stats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

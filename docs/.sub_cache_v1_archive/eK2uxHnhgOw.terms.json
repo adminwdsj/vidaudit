@@ -1,0 +1,124 @@
+{
+  "vid": "eK2uxHnhgOw",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-22T17:33:21.472637",
+  "source_signature": {
+    "en_len": 33811,
+    "en_hash": "a5e9a88e13e3",
+    "zh_len": 9451
+  },
+  "dynamic_terms": [
+    {
+      "en": "Jurassic World",
+      "zh": "侏罗纪世界",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "KJ",
+      "zh": "KJ",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Mikey",
+      "zh": "Mikey",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "JJ",
+      "zh": "JJ",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Raptor",
+      "zh": "迅猛龙",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Tyrannosaurus Rex",
+      "zh": "霸王龙",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Mosasaurus",
+      "zh": "沧龙",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Soul sand",
+      "zh": "灵魂沙",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Command block",
+      "zh": "命令方块",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Redstone circuit",
+      "zh": "红石电路",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Dispenser",
+      "zh": "发射器",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Slime block",
+      "zh": "粘液块",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Rocket launcher",
+      "zh": "火箭筒",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Security lasers",
+      "zh": "安保激光",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Grenade",
+      "zh": "手榴弹",
+      "domain": "generic",
+      "confidence": 1.0
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

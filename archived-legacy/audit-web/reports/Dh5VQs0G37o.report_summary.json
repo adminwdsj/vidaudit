@@ -1,0 +1,52 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "Dh5VQs0G37o",
+  "generated_at": "2026-03-13T22:17:37.411888",
+  "score": "B",
+  "audience": "8-12岁偏女孩的Minecraft剧情向观众",
+  "title_zh": "我在《我的世界》里怀上了终极双胞胎！",
+  "confidence": "高",
+  "improvement_count": "3",
+  "oneliner": "**B级**｜设定炸弹和人设闹剧很强，中段空转拉低完成度；按当前加权总分，对应 **B** 级。",
+  "cover_grade": "B",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": []
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 5.8,
+    "d1a": 4.8,
+    "d1b": 7.0,
+    "d2": 9.0,
+    "d3": 8.0,
+    "d4": 5.5,
+    "d5": 5.0,
+    "d6": 7.6,
+    "weighted": 6.8
+  },
+  "weighted": 6.8,
+  "d2": 9.0,
+  "d3": 8.0,
+  "d6": 7.6,
+  "architecture": "triangle_v1",
+  "total_sec": 523.579,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

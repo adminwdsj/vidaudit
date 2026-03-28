@@ -1,0 +1,124 @@
+{
+  "vid": "MecPLEqAhvw",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-25T23:20:02.474601",
+  "source_signature": {
+    "en_len": 64842,
+    "en_hash": "4f79cbb3b05d",
+    "zh_len": 26295
+  },
+  "dynamic_terms": [
+    {
+      "en": "carry",
+      "zh": "带飞",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "smurf",
+      "zh": "炸鱼",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "gank",
+      "zh": "抓人",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "farm",
+      "zh": "发育",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "feed",
+      "zh": "送人头",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "troll",
+      "zh": "演员",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "afk",
+      "zh": "挂机",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "lag",
+      "zh": "卡顿",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "ping",
+      "zh": "延迟",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "glhf",
+      "zh": "祝好运",
+      "domain": "generic",
+      "confidence": 0.85
+    },
+    {
+      "en": "ggwp",
+      "zh": "打得好",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "mvp",
+      "zh": "最有价值球员",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "pve",
+      "zh": "人机对战",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "pvp",
+      "zh": "玩家对战",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "sandbox",
+      "zh": "沙盒",
+      "domain": "generic",
+      "confidence": 0.95
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

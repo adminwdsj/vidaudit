@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>好桥段知识库（会议复盘版）</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="tailwind.css">
+<link rel="stylesheet" href="shared.css">
+<style>
+  .patterns-shell{display:grid;gap:18px}
+  .patterns-toolbar{display:grid;gap:14px}
+  .patterns-toprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}
+  .patterns-search{display:flex;align-items:center;gap:10px;border:1px solid rgb(var(--border-rgb) / .82);background:rgb(var(--surface-rgb));border-radius:14px;padding:0 14px;min-height:44px}
+  .patterns-search .search-icon{width:16px;height:16px;flex-shrink:0;opacity:.72}
+  .patterns-search input{border:none;background:transparent;outline:none;flex:1;font-size:14px;font-weight:700;color:rgb(var(--text-rgb))}
+  .patterns-search:focus-within{border-color:rgb(var(--primary-rgb) / .68);box-shadow:0 0 0 4px rgb(var(--primary-rgb) / .12)}
+  .patterns-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .patterns-meta-row{display:grid;gap:12px}
+  .patterns-summary{font-size:13px;font-weight:800;color:rgb(var(--muted-rgb));line-height:1.7}
+  .patterns-chip-section{display:grid;gap:8px}
+  .patterns-chip-title{font-size:12px;font-weight:900;color:rgb(var(--muted-rgb));letter-spacing:.05em;text-transform:uppercase}
+  .patterns-chips{display:flex;gap:8px;flex-wrap:wrap}
+  .patterns-chip{height:32px;padding:0 12px;border-radius:999px;border:1px solid rgb(var(--border-rgb) / .85);background:rgb(var(--surface-2-rgb));color:rgb(var(--muted-rgb));font-size:12px;font-weight:900;cursor:pointer;transition:all .18s ease}
+  .patterns-chip:hover{color:rgb(var(--text-rgb));border-color:rgb(var(--border-strong-rgb) / .9)}
+  .patterns-chip[aria-pressed="true"]{background:rgb(var(--surface-rgb));color:rgb(var(--text-rgb));border-color:rgb(var(--border-strong-rgb) / .92);box-shadow:0 10px 24px rgb(15 23 42 / 0.08)}
+  .patterns-grid{display:flex;flex-direction:column;gap:12px}
+  .patterns-grid.gridview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .patterns-group{display:grid;gap:10px}
+  .patterns-group-title{display:flex;align-items:center;gap:10px;margin-top:4px}
+  .patterns-group-title .t{font-size:16px;font-weight:950;letter-spacing:-.02em;color:rgb(var(--text-rgb))}
+  .patterns-group-title .c{font-size:12px;font-weight:900;color:rgb(var(--muted-rgb))}
+  .pattern-card{padding:16px;border:1px solid rgb(var(--border-rgb) / .82);border-radius:20px;background:linear-gradient(180deg,rgb(var(--surface-rgb) / .98),rgb(var(--surface-2-rgb) / .9));box-shadow:0 14px 32px rgb(15 23 42 / 0.06)}
+  .pattern-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+  .pattern-name{font-size:16px;font-weight:950;letter-spacing:-.02em;line-height:1.3;color:rgb(var(--text-rgb))}
+  .pattern-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .pattern-body{margin-top:12px;font-size:13px;font-weight:750;line-height:1.75;color:rgb(var(--muted-rgb))}
+  .pattern-tags{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+  .pattern-foot{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .pattern-foot-left{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .pattern-source{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid rgb(var(--border-rgb) / .85);background:rgb(var(--surface-rgb));font-size:12px;font-weight:800;color:rgb(var(--muted-rgb))}
+  .pattern-highlight{color:rgb(var(--primary-rgb));font-weight:900}
+  @media(max-width: 1024px){
+    .patterns-toprow{grid-template-columns:1fr}
+    .patterns-grid.gridview{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="topbar app-topbar">
+  <div class="brand app-brand">
+    <img src="assets/icons/logo.svg" alt="" class="logo-icon" />
+    <span>AI剧本审计</span>
+  </div>
+  <div class="nav app-nav ml-4">
+    <a href="index.html">首页</a>
+    <a href="report-list.html">报告</a>
+    <a href="compare.html">A/B 对比</a>
+    <a href="patterns.html" aria-current="page">桥段</a>
+    <a href="pipeline-workflow.html" class="nav-secondary">Pipeline</a>
+    <a href="settings.html" class="nav-secondary">设置</a>
+  </div>
+  <div class="spacer"></div>
+  <div class="seg" role="group" aria-label="显示模式">
+    <button id="presentBtn" type="button" onclick="togglePresent()">演示</button>
+    <button id="themeBtn" type="button" onclick="toggleTheme()">主题</button>
+  </div>
+</div>
+
+<div class="page-shell">
+  <div class="patterns-shell">
+    <div class="page-head">
+      <div>
+        <div class="page-kicker">桥段资产</div>
+        <h1 class="page-title">把好桥段当成可复用资产来检索，而不是一串散列表</h1>
+        <div class="page-subtitle" id="subLine">加载中…</div>
+      </div>
+      <div class="row wrap">
+        <a class="btn" href="report-list.html"><img src="assets/icons/list.svg" alt="" class="w-4 h-4" />回到报告</a>
+      </div>
+    </div>
+
+    <div class="card pad soft">
+      <div class="patterns-toolbar">
+        <div class="patterns-toprow">
+          <div class="patterns-search" title="搜索">
+            <img src="assets/icons/search.svg" alt="" class="search-icon" />
+            <input id="searchInput" type="text" placeholder="搜索：桥段名 / 场景 / 复用法 / 来源视频…">
+          </div>
+          <div class="patterns-actions">
+            <div class="seg" role="group" aria-label="视图">
+              <button aria-pressed="true" id="viewListBtn" type="button">列表</button>
+              <button aria-pressed="false" id="viewGridBtn" type="button">网格</button>
+            </div>
+            <div class="seg" role="group" aria-label="分组">
+              <button aria-pressed="true" id="groupModePattern" type="button">按桥段</button>
+              <button aria-pressed="false" id="groupModeUseCase" type="button">按用途</button>
+              <button aria-pressed="false" id="groupModeEmotion" type="button">按情绪</button>
+              <button aria-pressed="false" id="groupModeNone" type="button">平铺</button>
+            </div>
+          </div>
+        </div>
+        <div class="patterns-meta-row">
+          <div class="patterns-summary" id="summaryLine">加载中…</div>
+          <div class="patterns-chip-section">
+            <div class="patterns-chip-title">主情绪标签</div>
+            <div class="patterns-chips" id="emoChips"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="empty-state" id="emptyState">正在读取桥段知识库…</div>
+    <div class="patterns-grid hidden" id="grid"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="shared-ui.js"></script>
+<script>
+'use strict';
+
+const UI = window.AuditUI;
+function $(id){return document.getElementById(id)}
+function esc(s){return UI.escapeHtml ? UI.escapeHtml(s) : String(s||'')}
+function toast(msg,type){return UI.toast(msg,type)}
+function toggleTheme(){return UI.toggleTheme()}
+function togglePresent(){return UI.togglePresent()}
+
+let patterns = [];
+let viewMode = 'list';
+let groupMode = 'pattern';
+let currentEmotionGroup = null;
+let q = '';
+
+const USE_CASE_RULES = [
+  { key: 'hook', label: '开场钩子', regex: /(开头|开场|第一分钟|前半段|前15秒|开局)/ },
+  { key: 'mid', label: '中段推进', regex: /(中段|推进|续命|插入|拖慢|回弹|过程不可见)/ },
+  { key: 'twist', label: '高潮反转', regex: /(反转|翻车|逆转|绝望|爆燃|终局|结尾前)/ },
+  { key: 'ending', label: '收尾回报', regex: /(结尾|收束|回报|断章|下集|评论区)/ },
+  { key: 'negative', label: '反面桥段', regex: /(反面|出戏|失望|下头|毁主线|削弱)/ },
+];
+
+function normalize(s){return String(s||'').toLowerCase()}
+function getUseCase(item){
+  const text = [item.pattern, item.scene, item.reuse, item.raw].join(' ');
+  for (const rule of USE_CASE_RULES) {
+    if (rule.regex.test(text)) return rule.label;
+  }
+  return '通用桥段';
+}
+function setStateUrl(){
+  var url = new URL(location.href);
+  if(q) url.searchParams.set('q', q); else url.searchParams.delete('q');
+  if(viewMode && viewMode !== 'list') url.searchParams.set('view', viewMode); else url.searchParams.delete('view');
+  if(groupMode && groupMode !== 'pattern') url.searchParams.set('group', groupMode); else url.searchParams.delete('group');
+  if(currentEmotionGroup) url.searchParams.set('emotion', currentEmotionGroup); else url.searchParams.delete('emotion');
+  history.replaceState({}, '', url.toString());
+}
+function applyStateFromUrl(){
+  var params = new URLSearchParams(location.search || '');
+  q = normalize(params.get('q') || '');
+  viewMode = params.get('view') === 'grid' ? 'grid' : 'list';
+  var nextGroup = params.get('group') || 'pattern';
+  groupMode = ['pattern','usecase','emotion','none'].indexOf(nextGroup) >= 0 ? nextGroup : 'pattern';
+  currentEmotionGroup = params.get('emotion') || null;
+  $('searchInput').value = q ? params.get('q') || '' : '';
+}
+function syncViewButtons(){
+  $('viewListBtn').setAttribute('aria-pressed', viewMode==='list' ? 'true' : 'false');
+  $('viewGridBtn').setAttribute('aria-pressed', viewMode==='grid' ? 'true' : 'false');
+  $('groupModePattern').setAttribute('aria-pressed', groupMode==='pattern' ? 'true' : 'false');
+  $('groupModeUseCase').setAttribute('aria-pressed', groupMode==='usecase' ? 'true' : 'false');
+  $('groupModeEmotion').setAttribute('aria-pressed', groupMode==='emotion' ? 'true' : 'false');
+  $('groupModeNone').setAttribute('aria-pressed', groupMode==='none' ? 'true' : 'false');
+}
+function setView(v){
+  viewMode = v;
+  syncViewButtons();
+  setStateUrl();
+  render();
+}
+function setGroup(g){
+  groupMode = g;
+  syncViewButtons();
+  setStateUrl();
+  render();
+}
+function setEmotionGroup(group){
+  currentEmotionGroup = group;
+  renderEmotionChips();
+  setStateUrl();
+  render();
+}
+function renderEmotionChips(){
+  const el = $('emoChips');
+  const groups = [...new Set(patterns.map(p=>p.emotion_group).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const visible = groups.slice(0, 10);
+  const chips = ['<button class="patterns-chip" aria-pressed="'+(!currentEmotionGroup?'true':'false')+'" data-emotion-group="">全部主标签</button>']
+    .concat(visible.map(group=>'<button class="patterns-chip" aria-pressed="'+(currentEmotionGroup===group?'true':'false')+'" data-emotion-group="'+esc(group)+'">'+esc(group)+'</button>'));
+  el.innerHTML = chips.join('');
+}
+function filterList(){
+  return patterns.filter(p=>{
+    if(currentEmotionGroup && p.emotion_group !== currentEmotionGroup) return false;
+    if(q){
+      const hay = normalize([p.pattern,p.scene,p.reuse,p.title,p.title_zh,p.channel,p.vid,p.timestamp,p.emotion,p.emotion_group,(p.emotion_tags||[]).join(' ')].join(' '));
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+function groupBy(list, keyFn){
+  const m = new Map();
+  list.forEach(it=>{
+    const k = keyFn(it) || '未分类';
+    if(!m.has(k)) m.set(k, []);
+    m.get(k).push(it);
+  });
+  return [...m.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+}
+function renderCard(p){
+  const tags = (p.emotion_tags || []).slice(0,2);
+  const useCase = getUseCase(p);
+  const vid = p.vid;
+  const open = 'report-list.html?vid=' + encodeURIComponent(vid);
+  return `
+    <div class="pattern-card">
+      <div class="pattern-head">
+        <div style="flex:1;min-width:0">
+          <div class="pattern-name">${esc(p.pattern || '未命名桥段')}</div>
+          <div class="pattern-meta">
+            ${p.emotion_group?`<span class="pill">主情绪：${esc(p.emotion_group)}</span>`:''}
+            ${p.timestamp?`<span class="pill">时间：<span class="pattern-highlight">${esc(p.timestamp)}</span></span>`:''}
+            <span class="pill">用途：${esc(useCase)}</span>
+          </div>
+        </div>
+        <button class="btn sm" type="button" onclick="location.href='${open}'">打开报告</button>
+      </div>
+      ${p.scene?`<div class="pattern-body">${esc(p.scene)}</div>`:''}
+      ${p.reuse?`<div class="pattern-body"><b>复用法：</b>${esc(p.reuse)}</div>`:''}
+      <div class="pattern-tags">
+        ${tags.map(tag=>`<span class="tag aud">${esc(tag)}</span>`).join('')}
+        ${p.emotion ? `<span class="tag">原始情绪：${esc(p.emotion)}</span>` : ''}
+      </div>
+      <div class="pattern-foot">
+        <div class="pattern-foot-left">
+          <span class="pattern-source"><svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M9 20h6M12 17v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>${esc(p.title_zh || p.title || vid)}</span></span>
+          ${p.channel?`<span class="pill">${esc(p.channel)}</span>`:''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+function updateSummaryLine(list){
+  const groups = [...new Set(patterns.map(p=>p.emotion_group).filter(Boolean))].length;
+  $('summaryLine').textContent = `共 ${patterns.length} 条桥段，已归一化为 ${groups} 个主情绪标签；当前筛出 ${list.length} 条。优先按用途和主情绪筛选，再结合搜索缩小范围。`;
+}
+function showEmpty(message){
+  $('emptyState').textContent = message;
+  $('emptyState').classList.remove('hidden');
+  $('grid').classList.add('hidden');
+}
+function showGrid(){
+  $('emptyState').classList.add('hidden');
+  $('grid').classList.remove('hidden');
+}
+function render(){
+  const el = $('grid');
+  const list = filterList();
+  el.className = 'patterns-grid' + (viewMode==='grid' ? ' gridview' : '');
+  updateSummaryLine(list);
+  if(!list.length){
+    showEmpty('当前筛选条件下暂无匹配桥段。');
+    return;
+  }
+  showGrid();
+  if(groupMode==='none'){
+    el.innerHTML = list.map(renderCard).join('');
+    return;
+  }
+  const groups = groupMode==='emotion'
+    ? groupBy(list, it=>it.emotion_group)
+    : groupMode==='usecase'
+      ? groupBy(list, it=>getUseCase(it))
+      : groupBy(list, it=>it.pattern);
+  el.innerHTML = groups.map(([k, items])=>{
+    return `
+      <div class="patterns-group">
+        <div class="patterns-group-title"><span class="t">${esc(k)}</span><span class="c">${items.length} 条</span></div>
+        <div class="patterns-grid ${viewMode==='grid' ? 'gridview' : ''}">${items.map(renderCard).join('')}</div>
+      </div>
+    `;
+  }).join('');
+}
+$('searchInput').addEventListener('input', e=>{
+  q = normalize(e.target.value.trim());
+  setStateUrl();
+  render();
+});
+$('emoChips').addEventListener('click', function(e){
+  var chip = e.target.closest('[data-emotion-group]');
+  if(!chip) return;
+  var group = chip.getAttribute('data-emotion-group') || null;
+  setEmotionGroup(group || null);
+});
+$('viewListBtn').addEventListener('click', function(){ setView('list'); });
+$('viewGridBtn').addEventListener('click', function(){ setView('grid'); });
+$('groupModePattern').addEventListener('click', function(){ setGroup('pattern'); });
+$('groupModeUseCase').addEventListener('click', function(){ setGroup('usecase'); });
+$('groupModeEmotion').addEventListener('click', function(){ setGroup('emotion'); });
+$('groupModeNone').addEventListener('click', function(){ setGroup('none'); });
+async function load(){
+  try{
+    const r = await fetch('reports/patterns.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const data = await r.json();
+    patterns = (data||[]).map(p=>({
+      vid: p.vid,
+      timestamp: p.timestamp || '',
+      emotion: p.emotion || '',
+      emotion_group: p.emotion_group || '未分类',
+      emotion_tags: Array.isArray(p.emotion_tags) ? p.emotion_tags : [],
+      pattern: p.pattern || p.name || '',
+      scene: p.scene || '',
+      reuse: p.reuse || '',
+      title: p.title || '',
+      title_zh: p.title_zh || '',
+      channel: p.channel || '',
+      raw: p.raw || '',
+    }));
+    $('subLine').textContent = `共 ${patterns.length} 条桥段，支持按用途、主情绪和关键词三层筛选。`;
+  }catch(e){
+    patterns = [];
+    $('subLine').textContent = '桥段数据加载失败';
+    showEmpty('加载失败：'+(e.message||e));
+    toast('加载失败：'+(e.message||e),'error');
+    return;
+  }
+  renderEmotionChips();
+  syncViewButtons();
+  render();
+}
+UI.initPage();
+applyStateFromUrl();
+syncViewButtons();
+load();
+</script>
+</body>
+</html>

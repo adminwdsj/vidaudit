@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&amp;family=JetBrains+Mono:wght@400;700&amp;family=Space+Grotesk:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "on-secondary-fixed-variant": "#6b4b00",
+              "on-tertiary-fixed-variant": "#6e6d6d",
+              "surface": "#0e0e0e",
+              "primary-fixed-dim": "#00e2ee",
+              "error-dim": "#d7383b",
+              "secondary": "#feb700",
+              "primary-dim": "#00e2ee",
+              "tertiary-container": "#edeaea",
+              "error-container": "#9f0519",
+              "inverse-primary": "#006a70",
+              "on-tertiary-container": "#575656",
+              "surface-dim": "#0e0e0e",
+              "tertiary-fixed-dim": "#f3f0ef",
+              "tertiary": "#fcf9f8",
+              "on-primary-fixed-variant": "#006065",
+              "on-primary": "#005f64",
+              "secondary-dim": "#ecaa00",
+              "on-secondary-fixed": "#463000",
+              "surface-variant": "#262626",
+              "on-background": "#ffffff",
+              "tertiary-fixed": "#ffffff",
+              "secondary-fixed": "#ffc965",
+              "primary": "#99f7ff",
+              "on-secondary-container": "#fff6ee",
+              "on-surface-variant": "#adaaaa",
+              "on-error-container": "#ffa8a3",
+              "primary-fixed": "#00f1fe",
+              "primary-container": "#00f1fe",
+              "surface-tint": "#99f7ff",
+              "on-tertiary-fixed": "#515050",
+              "surface-container-low": "#131313",
+              "surface-container-highest": "#262626",
+              "background": "#0e0e0e",
+              "inverse-surface": "#fcf9f8",
+              "secondary-container": "#7c5800",
+              "on-secondary": "#533a00",
+              "outline": "#767575",
+              "on-tertiary": "#5f5f5f",
+              "surface-bright": "#2c2c2c",
+              "surface-container-high": "#201f1f",
+              "tertiary-dim": "#edeaea",
+              "secondary-fixed-dim": "#feb700",
+              "on-primary-container": "#00555a",
+              "inverse-on-surface": "#565555",
+              "on-primary-fixed": "#004145",
+              "error": "#ff716c",
+              "surface-container-lowest": "#000000",
+              "surface-container": "#1a1919",
+              "on-surface": "#ffffff",
+              "outline-variant": "#484847",
+              "on-error": "#490006"
+            },
+            fontFamily: {
+              "headline": ["Inter"],
+              "body": ["Inter"],
+              "label": ["Space Grotesk"],
+              "mono": ["JetBrains Mono"]
+            },
+            borderRadius: {"DEFAULT": "0px", "lg": "0px", "xl": "0px", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+            font-size: 18px;
+        }
+        body {
+            background-color: #0e0e0e;
+            color: #ffffff;
+        }
+        .kinetic-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 2px;
+            background-color: #000000;
+        }
+    </style>
+</head>
+<body class="font-body selection:bg-primary-container selection:text-on-primary-container">
+<!-- TopNavBar -->
+<header class="fixed top-0 w-full border-b-0 bg-[#0E0E0E] text-[#00F2FF] flex justify-between items-center px-6 h-14 z-50 border-b border-[#484847]">
+<div class="flex items-center gap-8">
+<span class="text-xl font-black text-[#00F2FF] tracking-tighter">KINETIC_AUDIT_v1.0</span>
+<nav class="hidden md:flex gap-6 font-['Inter'] font-extrabold uppercase tracking-tight text-sm">
+<a class="text-[#767575] hover:text-white transition-colors hover:bg-[#131313]" href="#">TERMINAL</a>
+<a class="text-[#767575] hover:text-white transition-colors hover:bg-[#131313]" href="#">REPORTS</a>
+<a class="text-[#767575] hover:text-white transition-colors hover:bg-[#131313]" href="#">QUEUE</a>
+<a class="text-[#00F2FF] border-b-2 border-[#00F2FF] pb-1 hover:bg-[#131313]" href="#">ARCHIVE</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative group">
+<span class="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-[#767575]">search</span>
+<input class="bg-surface-container-highest border-0 border-b border-outline text-xs font-mono py-1.5 pl-10 pr-4 w-64 focus:ring-0 focus:border-primary transition-all" placeholder="SEARCH_STREAMS..." type="text"/>
+</div>
+<div class="flex gap-2">
+<button class="p-2 text-[#767575] hover:text-[#00F2FF] transition-all duration-150 active:scale-90">
+<span class="material-symbols-outlined" data-icon="settings_input_component">settings_input_component</span>
+</button>
+<button class="p-2 text-[#767575] hover:text-[#00F2FF] transition-all duration-150 active:scale-90">
+<span class="material-symbols-outlined" data-icon="sensors">sensors</span>
+</button>
+<button class="p-2 text-[#767575] hover:text-[#00F2FF] transition-all duration-150 active:scale-90">
+<span class="material-symbols-outlined" data-icon="power_settings_new">power_settings_new</span>
+</button>
+</div>
+</div>
+</header>
+<!-- SideNavBar -->
+<aside class="fixed left-0 h-full w-64 border-r-0 rounded-none bg-[#131313] border-r border-[#484847] flex flex-col pt-14 pb-4 z-40">
+<div class="px-6 py-8">
+<div class="flex items-center gap-3 mb-8">
+<div class="w-10 h-10 bg-surface-container-highest border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[#00F2FF]">account_circle</span>
+</div>
+<div>
+<p class="text-[#00F2FF] font-bold font-['JetBrains_Mono'] text-[10px] tracking-[0.05em] uppercase">CMD_CENTER</p>
+<p class="text-[#767575] font-['JetBrains_Mono'] text-[10px] tracking-[0.05em] uppercase">STATUS: OPTIMAL</p>
+</div>
+</div>
+<nav class="space-y-1">
+<a class="flex items-center gap-3 px-4 py-3 bg-[#262626] text-[#00F2FF] border-l-4 border-[#00F2FF] font-bold font-['JetBrains_Mono'] text-[10px] tracking-[0.05em] uppercase transition-transform duration-75 active:translate-x-1" href="#">
+<span class="material-symbols-outlined" data-icon="memory">memory</span> CORE_SYSTEM
+                </a>
+<a class="flex items-center gap-3 px-4 py-3 text-[#767575] hover:text-[#00F2FF] hover:bg-[#262626] font-['JetBrains_Mono'] text-[10px] tracking-[0.05em] uppercase transition-transform duration-75 active:translate-x-1" href="#">
+<span class="material-symbols-outlined" data-icon="hub">hub</span> NEURAL_MAP
+                </a>
+<a class="flex items-center gap-3 px-4 py-3 text-[#767575] hover:text-[#00F2FF] hover:bg-[#262626] font-['JetBrains_Mono'] text-[10px] tracking-[0.05em] uppercase transition-transform duration-75 active:translate-x-1" href="#">
+<span class="material-symbols-outlined" data-icon="lan">lan</span> DATA_STREAM
+                </a>
+<a class="flex items-center gap-3 px-4 py-3 text-[#767575] hover:text-[#00F2FF] hover:bg-[#262626] font-['JetBrains_Mono'] text-[10px] tracking-[0.05em] uppercase transition-transform duration-75 active:translate-x-1" href="#">
+<span class="material-symbols-outlined" data-icon="code">code</span> SCRIPT_DEBUG
+                </a>
+<a class="flex items-center gap-3 px-4 py-3 text-[#767575] hover:text-[#00F2FF] hover:bg-[#262626] font-['JetBrains_Mono'] text-[10px] tracking-[0.05em] uppercase transition-transform duration-75 active:translate-x-1" href="#">
+<span class="material-symbols-outlined" data-icon="security">security</span> THREAT_LOG
+                </a>
+<a class="flex items-center gap-3 px-4 py-3 text-[#767575] hover:text-[#00F2FF] hover:bg-[#262626] font-['JetBrains_Mono'] text-[10px] tracking-[0.05em] uppercase transition-transform duration-75 active:translate-x-1" href="#">
+<span class="material-symbols-outlined" data-icon="tune">tune</span> SYSTEM_PREFS
+                </a>
+</nav>
+<button class="w-full mt-10 bg-primary text-on-primary font-bold py-3 text-[10px] tracking-widest hover:brightness-110 active:scale-95 transition-all">
+                DEPLOY_AUDIT
+            </button>
+</div>
+<div class="mt-auto px-6 border-t border-outline-variant/30 pt-4">
+<a class="flex items-center gap-3 px-4 py-2 text-[#767575] hover:text-[#00F2FF] font-['JetBrains_Mono'] text-[10px] tracking-[0.05em] uppercase" href="#">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span> HELP
+            </a>
+<a class="flex items-center gap-3 px-4 py-2 text-[#767575] hover:text-[#00F2FF] font-['JetBrains_Mono'] text-[10px] tracking-[0.05em] uppercase" href="#">
+<span class="material-symbols-outlined" data-icon="logout">logout</span> LOGOUT
+            </a>
+</div>
+</aside>
+<!-- Main Content -->
+<main class="ml-64 pt-14 min-h-screen bg-surface">
+<div class="p-8">
+<!-- Header Section -->
+<div class="mb-10 flex justify-between items-end">
+<div>
+<h1 class="text-4xl font-extrabold tracking-tight mb-2">AUDIT_ARCHIVE</h1>
+<p class="text-outline font-label text-sm tracking-widest uppercase">System logs and visual verification streams</p>
+</div>
+<div class="flex gap-4">
+<div class="bg-surface-container-low border border-outline-variant px-4 py-2 flex items-center gap-3">
+<span class="text-[10px] font-mono text-outline uppercase">Active_Nodes:</span>
+<span class="text-[10px] font-mono text-primary font-bold">1,204</span>
+</div>
+<div class="bg-surface-container-low border border-outline-variant px-4 py-2 flex items-center gap-3">
+<span class="text-[10px] font-mono text-outline uppercase">Integrity:</span>
+<span class="text-[10px] font-mono text-secondary font-bold">99.2%</span>
+</div>
+</div>
+</div>
+<!-- Kinetic Audit Grid -->
+<div class="kinetic-grid border border-outline-variant">
+<!-- Audit Card 1 -->
+<div class="bg-surface-container-low p-5 flex flex-col gap-4 relative group hover:bg-surface-container-high transition-colors">
+<div class="absolute top-4 right-4 z-10">
+<span class="px-2 py-0.5 bg-primary-container/10 border border-primary-container text-primary text-[10px] font-bold tracking-tighter">SSS</span>
+</div>
+<div class="aspect-video bg-black overflow-hidden relative">
+<img alt="Tech stream" class="w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-500" data-alt="High tech robot production line moving fast" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCSzeljCwZXjtOan8d4tAjHsnDJLSqXFEwne0n0eW9y5nIYWBoeqSHbZSYvTTLkp0cNcml50dmR2JA28QTlF8L9vNBZZKj1kFh8_cSaFEAPzsjF52HnJL2On7vCnRJvujwv4QFDf7cc6zSU91QkncJrMaZZMj6kaSd-fs4lFJQTliXTdIb3akEy8gFRThjSMs_V2kc5kJKxHojT7NSFmiAlt7M0D2gOB1v91LqaiKQW3feV-czfMlHlRLUlIktf7stnlqVfz4fctQ"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+<div class="absolute bottom-2 left-2 flex gap-1">
+<span class="w-1.5 h-1.5 bg-primary rounded-full animate-pulse"></span>
+<span class="text-[8px] font-mono text-white/50 tracking-tighter">LIVE_FEED_X04</span>
+</div>
+</div>
+<div class="space-y-2">
+<h3 class="text-xl font-bold leading-none text-white tracking-tight">神经网络视觉同步审计</h3>
+<p class="text-sm text-on-surface leading-relaxed">System successfully synchronized all neural mapping vectors with zero latency degradation.</p>
+</div>
+<div class="mt-auto pt-4 border-t border-outline-variant/30 flex justify-between items-center font-mono text-[9px] text-outline uppercase">
+<div class="flex gap-4">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined !text-[12px]">schedule</span> 04:12:00</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined !text-[12px]">visibility</span> 12.4K</span>
+</div>
+<span class="text-secondary font-bold">0_ERRORS</span>
+</div>
+</div>
+<!-- Audit Card 2 -->
+<div class="bg-surface-container-low p-5 flex flex-col gap-4 relative group hover:bg-surface-container-high transition-colors">
+<div class="absolute top-4 right-4 z-10">
+<span class="px-2 py-0.5 bg-secondary-container/10 border border-secondary text-secondary text-[10px] font-bold tracking-tighter">WNG</span>
+</div>
+<div class="aspect-video bg-black overflow-hidden relative">
+<img alt="Robotic arm" class="w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-500" data-alt="Close up of mechanical robotic arm sparks" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBIfnrthR4CqprTi5m2ovPtgSTsHFnNOXHCnUoAQxaIcG_6x_O9ga0W57jGQ8S11fBBh5GGvOwDbXu0iGiPFs_ni5xvbxOnWnRY5RyRcvKSwSAAKibnjfNSSHtOMZ7AhyS-9ozB5BP6b6A_pKIw7VF1lhFFab20jEbtqSvSFy8zP2xbWrnoxkU2gG78EU9O7QOHFDJgrtP4BrSwd4pbsSE1ESyan14NTPab_zuQo9gKnR4zy70nG8Vwln8n29JGs56flCLtbRHzig"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+</div>
+<div class="space-y-2">
+<h3 class="text-xl font-bold leading-none text-white tracking-tight">机械臂运动轨迹分析</h3>
+<p class="text-sm text-on-surface leading-relaxed">Minor deviation detected in hydraulic actuator sequence during terminal phase.</p>
+</div>
+<div class="mt-auto pt-4 border-t border-outline-variant/30 flex justify-between items-center font-mono text-[9px] text-outline uppercase">
+<div class="flex gap-4">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined !text-[12px]">schedule</span> 12:45:12</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined !text-[12px]">visibility</span> 8.1K</span>
+</div>
+<span class="text-secondary font-bold">2_WARNINGS</span>
+</div>
+</div>
+<!-- Audit Card 3 -->
+<div class="bg-surface-container-low p-5 flex flex-col gap-4 relative group hover:bg-surface-container-high transition-colors">
+<div class="absolute top-4 right-4 z-10">
+<span class="px-2 py-0.5 bg-primary-container/10 border border-primary-container text-primary text-[10px] font-bold tracking-tighter">SSS</span>
+</div>
+<div class="aspect-video bg-black overflow-hidden relative">
+<img alt="Circuits" class="w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-500" data-alt="Microchip circuit board with glowing cyan lights" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDGiHFQxTHDdwdSC_Um2zW-EED7ryg7RaeVYB8EIfL_LVOTWumOcw0asURgKyy0XUIehC5GgCMylEEYNERN_HG3JYKdzfTdNm7hHUEUzlyhsEPyu3AOxnwVwXxfenROMvTfOjgI0btQITdRXTTFbC9u6eo5hQzfC-aKCyRbJoTHh8a4xt6SIJE19L3TDRF0BEYWi1IDCtqwnv4_Y2F9uU-3ifJunK0RmL5cWR9sqNRjIrxtkKObYF_qT5CmjMvRln-i0JUYGX4nKg"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+</div>
+<div class="space-y-2">
+<h3 class="text-xl font-bold leading-none text-white tracking-tight">核心处理器负载监测</h3>
+<p class="text-sm text-on-surface leading-relaxed">Thermal efficiency maintained at optimal levels during high-frequency compute cycles.</p>
+</div>
+<div class="mt-auto pt-4 border-t border-outline-variant/30 flex justify-between items-center font-mono text-[9px] text-outline uppercase">
+<div class="flex gap-4">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined !text-[12px]">schedule</span> 01:22:54</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined !text-[12px]">visibility</span> 15.2K</span>
+</div>
+<span class="text-primary font-bold">0_ISSUES</span>
+</div>
+</div>
+<!-- Audit Card 4 -->
+<div class="bg-surface-container-low p-5 flex flex-col gap-4 relative group hover:bg-surface-container-high transition-colors">
+<div class="absolute top-4 right-4 z-10">
+<span class="px-2 py-0.5 bg-error-container/20 border border-error text-error text-[10px] font-bold tracking-tighter">FLR</span>
+</div>
+<div class="aspect-video bg-black overflow-hidden relative">
+<img alt="Server room" class="w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-500" data-alt="Dark server room with red error lights flashing" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBaN_bxgieYRsgqU9bCr9nXUETPezboS059grECQDsE6YD3J7cRsP9xLwqHL4z8glaTtTs7KBFyanCPtw3UUo3VQPatkgDszW7sdM-uG-OCpdNXDBNQ28ISAUjXdv37VETMEX6Z5cyqc4QINZN0x8VE0h5WIrl5juoCkY6x-ud1bqTytHUVW6SwMGdYVJdZIrkGWx7KziwEtAHQ0co3vO4dhUZChN5qwDxwYYSSunLAkXuL0EhWKjIhtM7AXSaOns_D4fHqSgKe8w"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+</div>
+<div class="space-y-2">
+<h3 class="text-xl font-bold leading-none text-white tracking-tight">数据链路传输故障</h3>
+<p class="text-sm text-on-surface leading-relaxed">Packet loss exceeded threshold in Sector 7-G; automatic rerouting initiated.</p>
+</div>
+<div class="mt-auto pt-4 border-t border-outline-variant/30 flex justify-between items-center font-mono text-[9px] text-outline uppercase">
+<div class="flex gap-4">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined !text-[12px]">schedule</span> 00:05:42</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined !text-[12px]">visibility</span> 4.3K</span>
+</div>
+<span class="text-error font-bold">1_CRITICAL</span>
+</div>
+</div>
+<!-- Audit Card 5 -->
+<div class="bg-surface-container-low p-5 flex flex-col gap-4 relative group hover:bg-surface-container-high transition-colors">
+<div class="absolute top-4 right-4 z-10">
+<span class="px-2 py-0.5 bg-primary-container/10 border border-primary-container text-primary text-[10px] font-bold tracking-tighter">SSS</span>
+</div>
+<div class="aspect-video bg-black overflow-hidden relative">
+<img alt="Optics" class="w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-500" data-alt="Camera lens focusing on digital code interface" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDQXLB83U54QaAdvFX6l7GUYJCaciOZLXSIgTtIxziKF1pu4flyLcMp7zvmeHBUFL-jWolYV4RfwtBoB2RvR9_Dt9GP24-Won3mze8wwLoDAsL3kJ3IQtIGGT7dc7Cr16FrhwJZ_Sc8zaaZGtO7NXKo4uGSOFJvvEkwbmS0tUTrFj0ddSMVihnlrDsuMIaSjpVmycFlYHlUfyFCflJaLUnBRJQdi3-xtqZGFLSwB4fSmcxUI4L_eoApdWIcm6LUWeb2Ufq9LFXl_g"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+</div>
+<div class="space-y-2">
+<h3 class="text-xl font-bold leading-none text-white tracking-tight">视觉传感器自动校准</h3>
+<p class="text-sm text-on-surface leading-relaxed">Optical realignment completed for all 32 perimeter surveillance modules.</p>
+</div>
+<div class="mt-auto pt-4 border-t border-outline-variant/30 flex justify-between items-center font-mono text-[9px] text-outline uppercase">
+<div class="flex gap-4">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined !text-[12px]">schedule</span> 03:33:11</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined !text-[12px]">visibility</span> 6.7K</span>
+</div>
+<span class="text-primary font-bold">0_ERRORS</span>
+</div>
+</div>
+<!-- Audit Card 6 -->
+<div class="bg-surface-container-low p-5 flex flex-col gap-4 relative group hover:bg-surface-container-high transition-colors">
+<div class="absolute top-4 right-4 z-10">
+<span class="px-2 py-0.5 bg-primary-container/10 border border-primary-container text-primary text-[10px] font-bold tracking-tighter">SSS</span>
+</div>
+<div class="aspect-video bg-black overflow-hidden relative">
+<img alt="Planet data" class="w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-500" data-alt="Blue planetary hologram with data streams around" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCrlSGQBFTLycdCGx1ISx9LVGuj1l5EeHBN1qFFsztxxOLO6Q0IFxDFEW2gP0XV-efROh_94MCcaJfy35VSwuqC2M_TkXPZIKnh6vdokIOZpW_D892b6izYkVzvx2qS3GM0tgnkt6euG-wNvgJOSAvyMDj6IRn3uwDdVOwR9ySZX_cYeL2A5DeNzEnjztqwzSpd3wzTpte0trC3p6Rvwumb1doAqJde7pJqN80MFo6O5duIxIDIsEpXgRyxZkTCnawN0jntkTGu3Q"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+</div>
+<div class="space-y-2">
+<h3 class="text-xl font-bold leading-none text-white tracking-tight">全球节点状态审计</h3>
+<p class="text-sm text-on-surface leading-relaxed">Network topology verified across all continental backbone nodes.</p>
+</div>
+<div class="mt-auto pt-4 border-t border-outline-variant/30 flex justify-between items-center font-mono text-[9px] text-outline uppercase">
+<div class="flex gap-4">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined !text-[12px]">schedule</span> 08:00:00</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined !text-[12px]">visibility</span> 22.1K</span>
+</div>
+<span class="text-primary font-bold">0_ERRORS</span>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Footer Meta -->
+<footer class="ml-64 bg-surface border-t border-outline-variant/30 py-4 px-8 flex justify-between items-center">
+<div class="flex gap-6 items-center">
+<span class="text-[10px] font-mono text-outline uppercase tracking-widest">System_Clock: 12:44:09 UTC</span>
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 bg-primary rounded-full"></span>
+<span class="text-[10px] font-mono text-white uppercase">Uplink_Established</span>
+</div>
+</div>
+<div class="flex gap-4 text-[10px] font-mono text-outline uppercase">
+<span>v2.4.91_stable</span>
+<span class="text-primary">KINETIC_CORP_2024</span>
+</div>
+</footer>
+</body></html>

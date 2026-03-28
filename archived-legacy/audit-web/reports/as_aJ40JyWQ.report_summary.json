@@ -1,0 +1,63 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "as_aJ40JyWQ",
+  "generated_at": "2026-03-13T23:05:56.779660",
+  "score": "B",
+  "audience": "8-14岁、爱看沙盒策略和滚雪球爽局的游戏观众",
+  "title_zh": "我把最小的军队变成了史上最大的军队",
+  "confidence": "高",
+  "improvement_count": "3",
+  "oneliner": "**B｜开头终局承诺很猛，但中段长发育把情绪链扯断；按当前加权总分，对应 B 级。**",
+  "cover_grade": "C",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "09:48_peak_interpretation",
+        "severity": "中等",
+        "detail": "报告将09:48-09:58写成内容驱动证据，但数据分析师判定该峰值更可能是跳转驱动"
+      },
+      {
+        "field": "anchor_calibration_explanation",
+        "severity": "轻微",
+        "detail": "情绪拉扯和回报密度评分高于数据分析师校验建议，正文缺少明确解释"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 5.2,
+    "d1a": 4.0,
+    "d1b": 6.5,
+    "d2": 9.0,
+    "d3": 8.5,
+    "d4": 6.0,
+    "d5": 4.5,
+    "d6": 6.0,
+    "weighted": 6.5
+  },
+  "weighted": 6.5,
+  "d2": 9.0,
+  "d3": 8.5,
+  "d6": 6.0,
+  "architecture": "triangle_v1",
+  "total_sec": 503.902,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

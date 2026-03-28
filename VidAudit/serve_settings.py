@@ -1,0 +1,1498 @@
+#!/usr/bin/env python3
+"""轻量静态文件服务器，支持设置保存、提示词管理、Pipeline 控制与任务状态接口。"""
+import hashlib
+import json
+import os
+import queue
+import secrets
+import subprocess
+import threading
+import time
+import urllib.parse
+import urllib.request as ureq
+import uuid
+from datetime import datetime, timezone
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from ingest import ingest_one
+from lib.common_utils import (
+    BASE_DIR,
+    CACHE_DIR,
+    atomic_write_json,
+    extract_comment_json,
+    extract_vid,
+    load_env_value,
+)
+from pipeline import DEFAULT_COVER_MODE, DEFAULT_VIDEOS, normalize_cover_mode, run_pipeline, reload_model_config
+
+REPORTS_WEB_DIR = BASE_DIR / "audit-web-astro" / "public" / "reports"
+ASTRO_DIST_DIR = BASE_DIR / "audit-web-astro" / "dist"
+
+
+def _resolve_path_env(env_name: str, default: Path) -> Path:
+    raw = os.environ.get(env_name, "").strip()
+    if not raw:
+        return default
+    candidate = Path(raw).expanduser()
+    if not candidate.is_absolute():
+        candidate = (BASE_DIR / candidate).resolve()
+    return candidate
+
+
+def _resolve_web_dir() -> Path:
+    explicit = os.environ.get("STATIC_WEB_DIR", "").strip()
+    if explicit:
+        return _resolve_path_env("STATIC_WEB_DIR", ASTRO_DIST_DIR)
+
+    return ASTRO_DIST_DIR
+
+
+PORT = int(os.environ.get("PORT", 4100))
+WEB_DIR = _resolve_web_dir()
+REPORTS_DIR = _resolve_path_env("REPORTS_DIR", REPORTS_WEB_DIR)
+SETTINGS_FILE = _resolve_path_env("MODEL_SETTINGS_FILE", BASE_DIR / "model-settings.json")
+PROMPTS_DIR = BASE_DIR / "prompts"
+TASKS_FILE = CACHE_DIR / "tasks.json"
+TASK_LOG_LIMIT = 200
+AUTH_TOKEN = load_env_value("AUDIT_BEARER_TOKEN")
+ALLOW_UNVERIFIED_MODEL_SAVE = os.environ.get("ALLOW_UNVERIFIED_MODEL_SAVE", "").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
+BLOCKED_MODELS = {
+    "Gemini-CS-46",
+}
+MANUAL_ALLOWED_MODELS = {
+    "Claude-S-46",
+    "claude-s46-free",
+    "gemini-3-free",
+}
+_NO_CHANGE = object()
+
+# Pipeline 运行状态（保留给现有 pipeline-run / pipeline-logs 使用）
+PIPELINE_MAX_CONCURRENCY = 2
+TASK_WORKER_CONCURRENCY = 2
+
+_pipeline_owners = set()
+_pipeline_running = threading.Event()
+_pipeline_running_count = 0
+_pipeline_slot_lock = threading.Lock()
+_frontend_sync_lock = threading.Lock()
+_log_buffer = []
+_log_lock = threading.Lock()
+
+# 任务状态（提交即见 + 实时进度）
+_TASK_STATUSES = {"queued", "running", "completed", "failed"}
+_TASK_TYPES = {"text", "video"}
+_task_lock = threading.Lock()
+_task_loaded = False
+_tasks = []  # list[dict]
+_task_map = {}  # task_id -> dict
+_task_queue = queue.Queue()
+_task_workers = []
+_task_worker_seq = 0
+_task_worker_lock = threading.Lock()
+_task_subscribers = set()  # set[queue.Queue]
+_task_subscribers_lock = threading.Lock()
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _json_clone(obj):
+    return json.loads(json.dumps(obj, ensure_ascii=False))
+
+
+def _append_pipeline_log(line: str):
+    with _log_lock:
+        _log_buffer.append(line)
+
+
+def _clip_task_logs(logs) -> list[str]:
+    items = [str(x) for x in (logs or []) if str(x).strip()]
+    if len(items) <= TASK_LOG_LIMIT:
+        return items
+    return items[-TASK_LOG_LIMIT:]
+
+
+def _append_task_log(task_id: str, line: str) -> None:
+    text = str(line or "").strip()
+    if not text:
+        return
+    with _task_lock:
+        _ensure_task_store_loaded_locked()
+        task = _task_map.get(task_id)
+        if not task:
+            return
+        logs = list(task.get("logs") or [])
+        logs.append(text)
+        task["logs"] = _clip_task_logs(logs)
+        task["updated_at"] = _now_iso()
+        _persist_tasks_locked()
+        snap = _json_clone(task)
+    _broadcast_task_event(snap)
+
+
+def _is_frontend_sync_issue(message: str) -> bool:
+    text = str(message or "")
+    if not text:
+        return False
+    markers = [
+        "build_frontend_assets",
+        "同步后未找到报告",
+        "同步后报告为空",
+    ]
+    return any(marker in text for marker in markers)
+
+
+def _list_task_logs_public(logs) -> list[str]:
+    return [str(x) for x in (logs or []) if str(x).strip()]
+
+
+def _build_task_artifact_summary(task: dict) -> dict:
+    vid = str(task.get("vid") or "").strip()
+    if not vid:
+        return {}
+
+    def _exists(path: Path) -> bool:
+        try:
+            return path.exists() and path.stat().st_size > 0
+        except Exception:
+            return False
+
+    report_path = CACHE_DIR / f"{vid}.report.md"
+    report_summary_path = CACHE_DIR / f"{vid}.report_summary.json"
+    meta_path = CACHE_DIR / f"{vid}.meta.json"
+    pipeline_metrics_path = CACHE_DIR / f"{vid}.pipeline_metrics.json"
+    translation_metrics_path = CACHE_DIR / f"{vid}.translation_metrics.json"
+    stage_results = sorted(CACHE_DIR.glob(f"{vid}.*.md"))
+    stage_result_entries = []
+    for path in stage_results:
+        name = path.name
+        if name.endswith(".report.md"):
+            continue
+        suffix = name[len(vid) + 1 : -3]
+        if not suffix:
+            continue
+        stage_result_entries.append({
+            "stage": suffix,
+            "path": f"/reports/{name}",
+            "size": path.stat().st_size if path.exists() else 0,
+        })
+
+    return {
+        "report_ready": _exists(report_path),
+        "summary_ready": _exists(report_summary_path),
+        "meta_ready": _exists(meta_path),
+        "pipeline_metrics_ready": _exists(pipeline_metrics_path),
+        "translation_metrics_ready": _exists(translation_metrics_path),
+        "stage_results": stage_result_entries,
+    }
+
+
+def _build_task_public_fields(task: dict) -> dict:
+    if not task:
+        return {}
+    status = str(task.get("status") or "queued")
+    error = str(task.get("error") or "")
+    stage = str(task.get("stage") or "")
+    progress = int(task.get("progress", 0) or 0)
+    artifact_summary = task.get("artifact_summary") or _build_task_artifact_summary(task)
+    can_retry_sync = False
+    if status == "failed" and _is_frontend_sync_issue(error):
+        can_retry_sync = True
+    elif status == "completed" and progress >= 99 and not artifact_summary.get("report_ready"):
+        can_retry_sync = True
+    return {
+        "status": status,
+        "stage": stage,
+        "progress": progress,
+        "artifact_summary": artifact_summary,
+        "can_retry_sync": can_retry_sync,
+    }
+
+
+def _persist_tasks_locked() -> None:
+    payload = []
+    for task in _tasks:
+        item = dict(task)
+        item["logs"] = _clip_task_logs(item.get("logs") or [])
+        payload.append(item)
+    atomic_write_json(TASKS_FILE, payload)
+
+
+def _load_tasks_from_disk_locked() -> None:
+    global _task_loaded, _tasks, _task_map
+    if _task_loaded:
+        return
+    _task_loaded = True
+    _tasks = []
+    _task_map = {}
+    try:
+        if not TASKS_FILE.exists():
+            return
+        raw = json.loads(TASKS_FILE.read_text(encoding="utf-8"))
+        if not isinstance(raw, list):
+            return
+        for item in raw:
+            if not isinstance(item, dict):
+                continue
+            task_id = str(item.get("task_id") or "").strip()
+            if not task_id:
+                continue
+            task = dict(item)
+            task.setdefault("status", "queued")
+            task.setdefault("progress", 0)
+            task.setdefault("stage", "queued")
+            task.setdefault("title", task.get("vid") or task_id)
+            task.setdefault("logs", [])
+            task.setdefault("created_at", _now_iso())
+            task.setdefault("updated_at", task.get("created_at") or _now_iso())
+            task.setdefault("error", "")
+            task.setdefault("line", "")
+            task.setdefault("finished_at", task.get("finished_at") or "")
+            task.setdefault("type", "video")
+            task.setdefault("source_type", "")
+            task.setdefault("task_kind", "business")
+            task.setdefault("visibility", "default")
+            task.setdefault("created_by", "")
+            task.setdefault("source_url", "")
+            task.update(_build_task_public_fields(task))
+            _tasks.append(task)
+            _task_map[task_id] = task
+    except Exception:
+        _tasks = []
+        _task_map = {}
+
+
+def _ensure_task_store_loaded_locked() -> None:
+    _load_tasks_from_disk_locked()
+
+
+def _broadcast_task_event(payload: dict) -> None:
+    if not isinstance(payload, dict):
+        return
+    with _task_subscribers_lock:
+        subscribers = list(_task_subscribers)
+    for sub_q in subscribers:
+        try:
+            sub_q.put_nowait(_json_clone(payload))
+        except Exception:
+            pass
+
+
+def _create_task(
+    *,
+    vid: str,
+    task_type: str,
+    title: str,
+    source_type: str = "",
+    task_kind: str = "business",
+    visibility: str = "default",
+    created_by: str = "",
+) -> dict:
+    if task_type not in _TASK_TYPES:
+        task_type = "video"
+    now = _now_iso()
+    task = {
+        "task_id": uuid.uuid4().hex,
+        "vid": vid,
+        "title": title or vid,
+        "type": task_type,
+        "source_type": source_type or "",
+        "task_kind": task_kind or "business",
+        "visibility": visibility or "default",
+        "created_by": created_by or "",
+        "status": "queued",
+        "progress": 0,
+        "stage": "queued",
+        "error": "",
+        "error_code": "",
+        "line": "任务已创建，等待执行",
+        "logs": ["任务已创建，等待执行"],
+        "created_at": now,
+        "updated_at": now,
+        "finished_at": "",
+        "source_url": "",
+    }
+    with _task_lock:
+        _ensure_task_store_loaded_locked()
+        _tasks.insert(0, task)
+        _task_map[task["task_id"]] = task
+        _persist_tasks_locked()
+        snap = _json_clone(task)
+    _broadcast_task_event(snap)
+    return snap
+
+
+def _get_task(task_id: str) -> dict | None:
+    with _task_lock:
+        _ensure_task_store_loaded_locked()
+        task = _task_map.get(task_id)
+        return _json_clone(task) if task else None
+
+
+def _list_tasks(limit: int = 30) -> list[dict]:
+    with _task_lock:
+        _ensure_task_store_loaded_locked()
+        items = [_json_clone(task) for task in _tasks[: max(1, min(limit, 200))]]
+    return items
+
+
+def _update_task(task_id: str, **updates) -> dict | None:
+    with _task_lock:
+        _ensure_task_store_loaded_locked()
+        task = _task_map.get(task_id)
+        if not task:
+            return None
+        now = _now_iso()
+        status = updates.get("status", _NO_CHANGE)
+        if status is not _NO_CHANGE:
+            status = str(status or "").strip().lower() or task.get("status") or "queued"
+            if status not in _TASK_STATUSES:
+                status = task.get("status") or "queued"
+            task["status"] = status
+        if "stage" in updates and updates["stage"] is not _NO_CHANGE:
+            task["stage"] = str(updates["stage"] or task.get("stage") or "")
+        if "progress" in updates and updates["progress"] is not _NO_CHANGE:
+            try:
+                task["progress"] = max(0, min(100, int(updates["progress"])))
+            except Exception:
+                pass
+        if "error" in updates and updates["error"] is not _NO_CHANGE:
+            task["error"] = str(updates["error"] or "")
+        if "error_code" in updates and updates["error_code"] is not _NO_CHANGE:
+            task["error_code"] = str(updates["error_code"] or "")
+        if "line" in updates and updates["line"] is not _NO_CHANGE:
+            task["line"] = str(updates["line"] or "")
+            if task["line"].strip():
+                logs = list(task.get("logs") or [])
+                logs.append(task["line"])
+                task["logs"] = _clip_task_logs(logs)
+        if status == "completed" and not task.get("finished_at"):
+            task["finished_at"] = now
+        if status == "failed" and not task.get("finished_at"):
+            task["finished_at"] = now
+
+        task.update(_build_task_public_fields(task))
+        task["updated_at"] = now
+        _persist_tasks_locked()
+        snap = _json_clone(task)
+    _broadcast_task_event(snap)
+    return snap
+
+
+def _enqueue_task(task_id: str) -> None:
+    _task_queue.put(task_id)
+
+
+def _safe_load_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def _fetch_endpoint_models(base_url: str, api_key: str = "") -> tuple[list[str], str | None]:
+    url = f"{base_url.rstrip('/')}/models"
+    req = ureq.Request(url, headers={})
+    if api_key:
+        req.add_header("Authorization", f"Bearer {api_key}")
+    try:
+        with ureq.urlopen(req, timeout=12) as resp:
+            payload = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            models = [str(item.get("id") or "").strip() for item in payload.get("data", []) if str(item.get("id") or "").strip()]
+            return models, None
+    except Exception as e:
+        return [], str(e)
+
+
+def _validate_model_refs(settings_data: dict, *, include_presets: bool = False) -> dict:
+    endpoints = {}
+    for ep in settings_data.get("endpoints", []) or []:
+        name = str(ep.get("name") or "").strip()
+        if not name:
+            continue
+        endpoints[name] = {
+            "base_url": str(ep.get("base_url") or "").strip(),
+            "api_key": str(ep.get("api_key") or ""),
+        }
+
+    endpoint_models: dict[str, set[str] | None] = {}
+    fetch_errors: list[dict] = []
+    invalid_refs: list[dict] = []
+
+    def load_models(endpoint_name: str) -> set[str] | None:
+        endpoint_name = str(endpoint_name or "").strip()
+        if not endpoint_name:
+            return None
+        if endpoint_name in endpoint_models:
+            return endpoint_models[endpoint_name]
+        ep = endpoints.get(endpoint_name)
+        if not ep or not ep.get("base_url"):
+            endpoint_models[endpoint_name] = None
+            return None
+        models, err = _fetch_endpoint_models(ep["base_url"], ep.get("api_key") or "")
+        if err:
+            fetch_errors.append({
+                "endpoint": endpoint_name,
+                "error": err,
+            })
+            endpoint_models[endpoint_name] = None
+            return None
+        endpoint_models[endpoint_name] = set(models)
+        return endpoint_models[endpoint_name]
+
+    def check_ref(path_label: str, endpoint_name: str, model_name: str):
+        endpoint_name = str(endpoint_name or "").strip()
+        model_name = str(model_name or "").strip()
+        if not endpoint_name or not model_name:
+            return
+        allowed = load_models(endpoint_name)
+        if allowed is None:
+            if model_name in MANUAL_ALLOWED_MODELS:
+                return
+            invalid_refs.append({
+                "path": path_label,
+                "endpoint": endpoint_name,
+                "model": model_name,
+                "reason": "endpoint_unreachable_or_missing",
+            })
+            return
+        if model_name in BLOCKED_MODELS:
+            invalid_refs.append({
+                "path": path_label,
+                "endpoint": endpoint_name,
+                "model": model_name,
+                "reason": "model_blocked",
+            })
+            return
+        if model_name not in allowed:
+            invalid_refs.append({
+                "path": path_label,
+                "endpoint": endpoint_name,
+                "model": model_name,
+                "reason": "model_not_found",
+            })
+
+    for stage_key, stage_cfg in (settings_data.get("current") or {}).items():
+        if isinstance(stage_cfg, dict):
+            check_ref(f"current.{stage_key}", stage_cfg.get("endpoint"), stage_cfg.get("model"))
+            for idx, item in enumerate(stage_cfg.get("fallbacks", []) or []):
+                if isinstance(item, dict):
+                    check_ref(
+                        f"current.{stage_key}.fallbacks[{idx}]",
+                        item.get("endpoint"),
+                        item.get("model"),
+                    )
+
+    if include_presets:
+        for preset_idx, preset in enumerate(settings_data.get("presets", []) or []):
+            stages = preset.get("stages") if isinstance(preset, dict) else {}
+            if not isinstance(stages, dict):
+                continue
+            for stage_key, stage_cfg in stages.items():
+                if isinstance(stage_cfg, dict):
+                    check_ref(
+                        f"presets[{preset_idx}].stages.{stage_key}",
+                        stage_cfg.get("endpoint"),
+                        stage_cfg.get("model"),
+                    )
+                    for idx, item in enumerate(stage_cfg.get("fallbacks", []) or []):
+                        if isinstance(item, dict):
+                            check_ref(
+                                f"presets[{preset_idx}].stages.{stage_key}.fallbacks[{idx}]",
+                                item.get("endpoint"),
+                                item.get("model"),
+                            )
+
+    return {
+        "valid": not invalid_refs,
+        "invalid_refs": invalid_refs,
+        "fetch_errors": fetch_errors,
+        "checked_endpoints": sorted(endpoint_models.keys()),
+    }
+
+
+def _run_task_pipeline(task_id: str) -> None:
+    task = _get_task(task_id)
+    if not task:
+        return
+
+    vid = str(task.get("vid") or "").strip()
+    source_type = str(task.get("source_type") or "")
+    source_url = str(task.get("source_url") or "").strip()
+    # 展示名 v10.5 ↔ API/CLI 参数值 v10_5，两者等价；任务内统一归一成 v10_5。
+    cover_mode = normalize_cover_mode(task.get("cover_mode") or DEFAULT_COVER_MODE)
+
+    _update_task(task_id, status="running", stage="starting", progress=3, error="", error_code="", line="任务已开始，准备读取输入")
+
+    original_print = print
+
+    def task_print(*args, **kwargs):
+        sep = kwargs.get("sep", " ")
+        end = kwargs.get("end", "\n")
+        text = sep.join(str(arg) for arg in args)
+        if end and end != "\n":
+            text += end
+        original_print(*args, **kwargs)
+        _append_pipeline_log(text)
+        _append_task_log(task_id, text)
+
+    def progress_cb(payload: dict | None = None, *, stage: str = "", percent=None, detail: str = ""):
+        payload = payload or {}
+        stage_name = str(stage or payload.get("stage") or "")
+        progress = percent if percent is not None else payload.get("progress")
+        line = str(detail or payload.get("line") or payload.get("message") or payload.get("status") or "")
+        stage_map = {
+            "step-00-01": 12,
+            "step-00-05": 20,
+            "step-00-08-09": 30,
+            "step-01": 42,
+            "step-01-06": 70,
+            "step-03-01": 82,
+            "step-03-05": 90,
+            "step-03-07": 97,
+            "write_report": 94,
+        }
+        progress_val = stage_map.get(stage_name, progress if progress is not None else _NO_CHANGE)
+        line_text = line or stage_name or "处理中"
+        _update_task(task_id, stage=stage_name or "running", progress=progress_val, line=str(line_text))
+
+    import builtins
+
+    old_print = builtins.print
+    builtins.print = task_print
+    try:
+        if source_type == "url" and source_url:
+            _update_task(task_id, stage="ingest", progress=8, line="正在入库视频信息")
+            ok = ingest_one(source_url)
+            if not ok:
+                raise RuntimeError("入库失败，无法继续分析")
+            _update_task(task_id, stage="ingest_done", progress=10, line="视频入库完成，准备执行 Pipeline")
+
+        cover_mode_label = "v10.5（CLI/API 值: v10_5）" if cover_mode == "v10_5" else cover_mode
+        _update_task(task_id, stage="pipeline_running", progress=11, line=f"Pipeline 运行中（封面模式: {cover_mode_label}）")
+        run_pipeline(vid, on_progress=progress_cb, cover_mode=cover_mode)
+        _update_task(task_id, status="running", progress=99, stage="sync_assets", error="", line="正在同步前端资源")
+        _append_pipeline_log("🔄 sync_assets: 正在刷新前端资源")
+        _sync_frontend_assets_for_vid(vid)
+        _verify_synced_report_exists(vid)
+        _update_task(task_id, status="completed", progress=100, stage="completed", error="", error_code="", line="任务已完成，前端资源已同步")
+    except Exception as e:
+        code = "sync_failed" if _is_frontend_sync_issue(str(e)) else "pipeline_failed"
+        _update_task(task_id, status="failed", stage="failed", progress=99 if code == "sync_failed" else 95, error=str(e), error_code=code, line=f"任务失败：{e}")
+        _append_pipeline_log(f"❌ task_failed: {task_id} {e}")
+    finally:
+        builtins.print = old_print
+
+
+def _spawn_task_worker() -> None:
+    global _task_worker_seq
+    with _task_worker_lock:
+        _task_worker_seq += 1
+        name = f"task-worker-{_task_worker_seq}"
+    worker = threading.Thread(target=_task_worker_loop, name=name, daemon=True)
+    _task_workers.append(worker)
+    worker.start()
+
+
+def _ensure_task_workers() -> None:
+    with _task_worker_lock:
+        alive = [worker for worker in _task_workers if worker.is_alive()]
+        _task_workers[:] = alive
+        needed = max(1, TASK_WORKER_CONCURRENCY) - len(alive)
+    for _ in range(max(0, needed)):
+        _spawn_task_worker()
+
+
+def _task_worker_loop():
+    while True:
+        task_id = _task_queue.get()
+        try:
+            if task_id is None:
+                return
+            _run_task_pipeline(task_id)
+        except Exception as e:
+            _update_task(task_id, status="failed", stage="failed", error=str(e), line=f"Worker 异常：{e}")
+        finally:
+            _task_queue.task_done()
+
+
+def _sync_frontend_assets_for_vid(vid: str) -> None:
+    scripts_dir = BASE_DIR / "scripts"
+    cmd = ["python3", str(scripts_dir / "build_frontend_assets.py")]
+    with _frontend_sync_lock:
+        proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        msg = (proc.stderr or proc.stdout or "").strip()
+        raise RuntimeError(f"build_frontend_assets 失败(code={proc.returncode}): {msg}")
+
+
+def _verify_synced_report_exists(vid: str) -> None:
+    report_path = REPORTS_DIR / f"{vid}.report.md"
+    if not report_path.exists():
+        raise RuntimeError(f"同步后未找到报告: {report_path.name}")
+    try:
+        text = report_path.read_text(encoding="utf-8").strip()
+    except Exception as e:
+        raise RuntimeError(f"读取同步报告失败: {report_path.name}: {e}") from e
+    if not text:
+        raise RuntimeError(f"同步后报告为空: {report_path.name}")
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def handle(self):
+        try:
+            super().handle()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, directory=str(WEB_DIR), **kw)
+
+    def guess_type(self, path):
+        mime = super().guess_type(path)
+        text_types = {
+            ".md": "text/markdown; charset=utf-8",
+            ".txt": "text/plain; charset=utf-8",
+            ".json": "application/json; charset=utf-8",
+            ".csv": "text/csv; charset=utf-8",
+            ".xml": "text/xml; charset=utf-8",
+            ".yaml": "text/yaml; charset=utf-8",
+            ".yml": "text/yaml; charset=utf-8",
+            ".srt": "text/plain; charset=utf-8",
+            ".vtt": "text/vtt; charset=utf-8",
+        }
+        ext = os.path.splitext(path)[1].lower()
+        if ext in text_types:
+            return text_types[ext]
+        if isinstance(mime, str) and mime.startswith("text/") and "charset" not in mime:
+            return f"{mime}; charset=utf-8"
+        return mime
+
+    def _resolve_special_static_path(self, request_path: str):
+        parsed = urllib.parse.urlparse(request_path)
+        raw_path = urllib.parse.unquote(parsed.path)
+
+        if raw_path == "/model-settings.json":
+            return SETTINGS_FILE.resolve()
+
+        if raw_path == "/reports" or raw_path.startswith("/reports/"):
+            reports_root = REPORTS_DIR.resolve()
+            relative = raw_path[len("/reports") :].lstrip("/")
+            target = (reports_root / relative).resolve() if relative else reports_root
+            if not target.is_relative_to(reports_root):
+                return reports_root / "__blocked__"
+            return target
+
+        return None
+
+    def translate_path(self, path):
+        special = self._resolve_special_static_path(path)
+        if special is not None:
+            return str(special)
+        return super().translate_path(path)
+
+    # ---------- CORS ----------
+    def end_headers(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        super().end_headers()
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.end_headers()
+
+    # ---------- helpers ----------
+    def _json_ok(self, data):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(data, ensure_ascii=False).encode())
+
+    def _json_err(self, code, msg, extra=None):
+        payload = {"error": msg}
+        if isinstance(extra, dict):
+            payload.update(extra)
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(payload, ensure_ascii=False).encode())
+
+    def _read_body(self):
+        length = int(self.headers.get("Content-Length", 0))
+        return self.rfile.read(length)
+
+    def _extract_auth_token(self) -> str:
+        auth_header = str(self.headers.get("Authorization") or "").strip()
+        if auth_header.lower().startswith("bearer "):
+            return auth_header[7:].strip()
+
+        parsed = urllib.parse.urlparse(self.path)
+        query_token = urllib.parse.parse_qs(parsed.query).get("token", [""])[0].strip()
+        if query_token:
+            return query_token
+        return ""
+
+    def _check_auth(self, *, allow_missing_when_disabled: bool = True) -> bool:
+        if not AUTH_TOKEN:
+            return allow_missing_when_disabled
+        token = self._extract_auth_token()
+        return bool(token) and secrets.compare_digest(token, AUTH_TOKEN)
+
+    def _require_auth(self) -> bool:
+        if self._check_auth():
+            return True
+        self._json_err(401, "未授权，请提供有效的访问令牌")
+        return False
+
+    def _validate_stage_config_shape(self, stage_cfg, path):
+        if not isinstance(stage_cfg, dict):
+            return f"{path} 必须是对象"
+        if not str(stage_cfg.get("model") or "").strip():
+            return f"{path}.model 不能为空"
+        if not str(stage_cfg.get("endpoint") or "").strip():
+            return f"{path}.endpoint 不能为空"
+        fallbacks = stage_cfg.get("fallbacks", [])
+        if fallbacks is None:
+            fallbacks = []
+        if not isinstance(fallbacks, list):
+            return f"{path}.fallbacks 必须是数组"
+        for idx, item in enumerate(fallbacks):
+            if not isinstance(item, dict):
+                return f"{path}.fallbacks[{idx}] 必须是对象"
+            if not str(item.get("model") or "").strip():
+                return f"{path}.fallbacks[{idx}].model 不能为空"
+            if not str(item.get("endpoint") or "").strip():
+                return f"{path}.fallbacks[{idx}].endpoint 不能为空"
+        return None
+
+    def _validate_settings_payload(self, data):
+        """基础 schema 校验，返回错误信息；通过时返回 None。"""
+        if not isinstance(data, dict):
+            return "settings 必须是 JSON 对象"
+
+        required = {
+            "endpoints": list,
+            "current": dict,
+            "presets": list,
+        }
+        for key, expected_type in required.items():
+            if key not in data:
+                return f"缺少字段: {key}"
+            if not isinstance(data[key], expected_type):
+                type_name = "数组" if expected_type is list else "对象"
+                return f"字段类型错误: {key} 必须是{type_name}"
+
+        for i, ep in enumerate(data["endpoints"]):
+            if not isinstance(ep, dict):
+                return f"endpoints[{i}] 必须是对象"
+            if not str(ep.get("name") or "").strip():
+                return f"endpoints[{i}].name 不能为空"
+            if not str(ep.get("base_url") or "").strip():
+                return f"endpoints[{i}].base_url 不能为空"
+
+        for stage_key, stage_cfg in data["current"].items():
+            err = self._validate_stage_config_shape(stage_cfg, f"current.{stage_key}")
+            if err:
+                return err
+
+        for i, preset in enumerate(data["presets"]):
+            if not isinstance(preset, dict):
+                return f"presets[{i}] 必须是对象"
+            if "stages" in preset and not isinstance(preset["stages"], dict):
+                return f"presets[{i}].stages 必须是对象"
+            for stage_key, stage_cfg in (preset.get("stages") or {}).items():
+                err = self._validate_stage_config_shape(stage_cfg, f"presets[{i}].stages.{stage_key}")
+                if err:
+                    return err
+
+        return None
+
+    # ---------- GET ----------
+    def do_GET(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path.rstrip("/")
+
+        if path == "/model-settings.json":
+            if not self._require_auth():
+                return
+
+        if path.startswith("/api/"):
+            if not self._require_auth():
+                return
+
+        # GET /api/tasks/events - 全局任务 SSE
+        if path == "/api/tasks/events":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "keep-alive")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+
+            sub_q = queue.Queue(maxsize=512)
+            with _task_subscribers_lock:
+                _task_subscribers.add(sub_q)
+
+            # 首包推送最近任务快照，便于页面立即渲染
+            snapshot = {
+                "type": "snapshot",
+                "tasks": _list_tasks(30),
+                "ts": int(time.time()),
+            }
+            try:
+                self.wfile.write(f"data: {json.dumps(snapshot, ensure_ascii=False)}\n\n".encode("utf-8"))
+                self.wfile.flush()
+            except Exception:
+                with _task_subscribers_lock:
+                    _task_subscribers.discard(sub_q)
+                return
+
+            try:
+                while True:
+                    try:
+                        evt = sub_q.get(timeout=15)
+                        self.wfile.write(f"data: {json.dumps(evt, ensure_ascii=False)}\n\n".encode("utf-8"))
+                    except queue.Empty:
+                        self.wfile.write(b": ping\n\n")
+                    self.wfile.flush()
+            except Exception:
+                pass
+            finally:
+                with _task_subscribers_lock:
+                    _task_subscribers.discard(sub_q)
+            return
+
+        # GET /api/tasks?limit=30
+        if path == "/api/tasks":
+            qs = urllib.parse.parse_qs(parsed.query)
+            try:
+                limit = int(qs.get("limit", ["30"])[0])
+            except Exception:
+                limit = 30
+            limit = max(1, min(200, limit))
+            return self._json_ok({"tasks": _list_tasks(limit)})
+
+        # GET /api/tasks/{task_id}/logs?limit=100
+        if path.startswith("/api/tasks/") and path.endswith("/logs"):
+            task_id = path[len("/api/tasks/") : -len("/logs")].strip().strip("/")
+            if not task_id:
+                return self._json_err(400, "missing task_id")
+            task = _get_task(task_id)
+            if not task:
+                return self._json_err(404, "task not found")
+            qs = urllib.parse.parse_qs(parsed.query)
+            try:
+                limit = int(qs.get("limit", ["100"])[0])
+            except Exception:
+                limit = 100
+            limit = max(1, min(TASK_LOG_LIMIT, limit))
+            logs = list(task.get("logs") or [])
+            truncated = len(logs) > limit
+            if truncated:
+                logs = logs[-limit:]
+            return self._json_ok({"task_id": task_id, "logs": logs, "truncated": truncated})
+
+        # GET /api/tasks/{task_id}
+        if path.startswith("/api/tasks/"):
+            task_id = path[len("/api/tasks/") :].strip()
+            if not task_id:
+                return self._json_err(400, "missing task_id")
+            task = _get_task(task_id)
+            if not task:
+                return self._json_err(404, "task not found")
+            task["artifact_summary"] = _build_task_artifact_summary(task)
+            return self._json_ok({"task": task})
+
+        # GET /api/prompts — 列出所有提示词文件
+        if path == "/api/prompts":
+            tree = {}
+            for md in sorted(PROMPTS_DIR.rglob("*.md")):
+                rel = md.relative_to(PROMPTS_DIR).as_posix()
+                if rel == "README.md":
+                    continue
+                parts = rel.split("/")
+                group = parts[0] if len(parts) > 1 else "_root"
+                tree.setdefault(group, []).append(
+                    {
+                        "path": rel,
+                        "size": md.stat().st_size,
+                    }
+                )
+            return self._json_ok(tree)
+
+        # GET /api/prompts/content?file=step1/common.md
+        if path == "/api/prompts/content":
+            qs = urllib.parse.parse_qs(parsed.query)
+            file_rel = qs.get("file", [""])[0]
+            if not file_rel:
+                return self._json_err(400, "missing ?file=")
+            target = (PROMPTS_DIR / file_rel).resolve()
+            if not target.is_relative_to(PROMPTS_DIR):
+                return self._json_err(403, "path traversal blocked")
+            if not target.exists():
+                return self._json_err(404, f"not found: {file_rel}")
+            content = target.read_text(encoding="utf-8")
+            return self._json_ok({"file": file_rel, "content": content})
+
+        # GET /api/test-endpoint
+        if path == "/api/test-endpoint":
+            qs = urllib.parse.parse_qs(parsed.query)
+            base_url = qs.get("url", [""])[0].rstrip("/")
+            api_key = qs.get("key", [""])[0]
+            if not base_url:
+                return self._json_err(400, "missing ?url=")
+
+            models, err = _fetch_endpoint_models(base_url, api_key)
+            if err:
+                return self._json_err(502, err)
+
+            return self._json_ok(
+                {
+                    "object": "list",
+                    "data": [{"id": model_id, "object": "model"} for model_id in models],
+                }
+            )
+
+        # GET /api/pipeline-logs - SSE
+        if path == "/api/pipeline-logs":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+
+            # 先发已有日志，并初始化游标，后续只推送增量
+            with _log_lock:
+                snapshot = list(_log_buffer)
+            for line in snapshot:
+                self.wfile.write(f"data: {line}\n\n".encode())
+            last_idx = len(snapshot)
+
+            # 保持连接推送新日志（基于游标，避免切片永远为空）
+            try:
+                for _ in range(300):
+                    time.sleep(1)
+                    with _log_lock:
+                        current_len = len(_log_buffer)
+                        if current_len < last_idx:
+                            # 运行新任务时日志缓冲可能被 clear，游标回退
+                            last_idx = 0
+                        new_logs = list(_log_buffer[last_idx:current_len])
+                        last_idx = current_len
+                    for line in new_logs:
+                        self.wfile.write(f"data: {line}\n\n".encode())
+                    self.wfile.flush()
+            except Exception:
+                pass
+            return
+
+        # GET /api/compare?vids=vid1,vid2
+        if path == "/api/compare":
+            qs = urllib.parse.parse_qs(parsed.query)
+            vids_str = qs.get("vids", [""])[0]
+            if not vids_str:
+                return self._json_err(400, "missing ?vids=vid1,vid2")
+            vid_list = [v.strip() for v in vids_str.split(",") if v.strip()]
+            if len(vid_list) < 2:
+                return self._json_err(400, "need at least 2 vids separated by comma")
+
+            conn = None
+            try:
+                from lib.db import get_connection
+
+                conn = get_connection()
+            except Exception:
+                conn = None
+
+            try:
+                results = []
+                for vid in vid_list[:5]:
+                    summary_path = CACHE_DIR / f"{vid}.report_summary.json"
+                    meta_path = CACHE_DIR / f"{vid}.meta.json"
+                    report_path = CACHE_DIR / f"{vid}.report.md"
+                    entry = {
+                        "vid": vid,
+                        "score": "—",
+                        "weighted": None,
+                        "d2": None,
+                        "d3": None,
+                        "d6": None,
+                        "oneliner": "",
+                        "improvement_count": 0,
+                        "cover_grade": "",
+                        "audience": "",
+                        "confidence": None,
+                        "total_sec": None,
+                        "architecture": "",
+                        "title": vid,
+                        "title_zh": "",
+                        "channel": "",
+                        "view_count": 0,
+                        "duration": 0,
+                        "source": "fallback",
+                    }
+
+                    summary = _safe_load_json(summary_path) or {}
+                    meta = _safe_load_json(meta_path) or {}
+
+                    db_row = None
+                    if conn is not None:
+                        try:
+                            db_row = conn.execute(
+                                "SELECT vid, title_zh, channel, duration, view_count, weighted, d2, d3, d6, grade, audience, confidence, issue_count, oneliner, cover_grade, architecture FROM videos WHERE vid = ?",
+                                (vid,),
+                            ).fetchone()
+                        except Exception:
+                            db_row = None
+
+                    if db_row is not None:
+                        entry["score"] = db_row["grade"] or entry["score"]
+                        entry["weighted"] = db_row["weighted"]
+                        entry["d2"] = db_row["d2"]
+                        entry["d3"] = db_row["d3"]
+                        entry["d6"] = db_row["d6"]
+                        entry["oneliner"] = db_row["oneliner"] or ""
+                        entry["improvement_count"] = db_row["issue_count"] or 0
+                        entry["cover_grade"] = db_row["cover_grade"] or ""
+                        entry["audience"] = db_row["audience"] or ""
+                        entry["confidence"] = db_row["confidence"]
+                        entry["architecture"] = db_row["architecture"] or ""
+                        entry["title_zh"] = db_row["title_zh"] or ""
+                        entry["channel"] = db_row["channel"] or ""
+                        entry["view_count"] = db_row["view_count"] or 0
+                        entry["duration"] = db_row["duration"] or 0
+                        entry["source"] = "sqlite"
+
+                    if summary:
+                        score_obj = summary.get("scores") if isinstance(summary.get("scores"), dict) else {}
+                        if entry["score"] in ("", "—"):
+                            entry["score"] = summary.get("score") or entry["score"]
+                        if entry["weighted"] is None:
+                            entry["weighted"] = summary.get("weighted", score_obj.get("weighted"))
+                        if entry["d2"] is None:
+                            entry["d2"] = summary.get("d2", score_obj.get("d2"))
+                        if entry["d3"] is None:
+                            entry["d3"] = summary.get("d3", score_obj.get("d3"))
+                        if entry["d6"] is None:
+                            entry["d6"] = summary.get("d6", score_obj.get("d6"))
+                        if not entry["oneliner"]:
+                            entry["oneliner"] = summary.get("oneliner", "")
+                        if not entry["improvement_count"]:
+                            entry["improvement_count"] = summary.get("improvement_count", 0) or 0
+                        if not entry["cover_grade"]:
+                            entry["cover_grade"] = summary.get("cover_grade", "")
+                        if not entry["audience"]:
+                            entry["audience"] = summary.get("audience", "")
+                        if entry["confidence"] is None:
+                            entry["confidence"] = summary.get("confidence")
+                        if entry["total_sec"] is None:
+                            entry["total_sec"] = summary.get("total_sec")
+                        if not entry["architecture"]:
+                            entry["architecture"] = summary.get("architecture", "")
+                        if not entry["title_zh"]:
+                            entry["title_zh"] = summary.get("title_zh", "")
+                        if entry["source"] == "fallback":
+                            entry["source"] = "summary"
+
+                    if report_path.exists() and (
+                        entry["weighted"] is None
+                        or entry["d2"] is None
+                        or entry["d3"] is None
+                        or entry["score"] in ("", "—")
+                    ):
+                        try:
+                            md = report_path.read_text(encoding="utf-8")
+                            rm, _ = extract_comment_json(md, "meta")
+                            rs, _ = extract_comment_json(md, "scores")
+                            if entry["score"] in ("", "—"):
+                                entry["score"] = rm.get("score", "—")
+                            if not entry["audience"]:
+                                entry["audience"] = rm.get("audience", "")
+                            if entry["confidence"] is None:
+                                entry["confidence"] = rm.get("confidence")
+                            if not entry["improvement_count"]:
+                                entry["improvement_count"] = rm.get("improvement_count", rm.get("issues", 0)) or 0
+                            if entry["weighted"] is None:
+                                entry["weighted"] = rs.get("weighted")
+                            if entry["d2"] is None:
+                                entry["d2"] = rs.get("d2")
+                            if entry["d3"] is None:
+                                entry["d3"] = rs.get("d3")
+                            if entry["d6"] is None:
+                                entry["d6"] = rs.get("d6")
+                            if entry["source"] == "fallback":
+                                entry["source"] = "report"
+                        except Exception:
+                            pass
+
+                    entry["title"] = meta.get("title") or entry["title"]
+                    entry["title_zh"] = meta.get("title_zh") or entry["title_zh"]
+                    entry["channel"] = meta.get("channel") or entry["channel"]
+                    entry["view_count"] = meta.get("view_count") or entry["view_count"] or 0
+                    entry["duration"] = meta.get("duration") or meta.get("duration_sec") or entry["duration"] or 0
+
+                    results.append(entry)
+
+                return self._json_ok({"videos": results})
+            finally:
+                if conn is not None:
+                    conn.close()
+
+        # 静态文件
+        super().do_GET()
+
+    # ---------- PUT ----------
+    def do_PUT(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path.rstrip("/")
+
+        if not self._require_auth():
+            return
+
+        if path == "/api/prompts/content":
+            body = self._read_body()
+            try:
+                data = json.loads(body)
+            except Exception:
+                return self._json_err(400, "invalid JSON")
+            file_rel = data.get("file", "")
+            content = data.get("content", "")
+            if not file_rel:
+                return self._json_err(400, "missing file field")
+            target = (PROMPTS_DIR / file_rel).resolve()
+            if not target.is_relative_to(PROMPTS_DIR):
+                return self._json_err(403, "path traversal blocked")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
+            return self._json_ok({"ok": True, "file": file_rel, "size": len(content.encode("utf-8"))})
+
+        self._json_err(404, "not found")
+
+    # ---------- POST ----------
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path.rstrip("/")
+
+        if not self._require_auth():
+            return
+
+        # POST /api/validate-settings - 校验 settings JSON
+        if path == "/api/validate-settings":
+            body = self._read_body()
+            try:
+                data = json.loads(body)
+            except Exception:
+                return self._json_err(400, "invalid JSON")
+
+            err = self._validate_settings_payload(data)
+            if err:
+                return self._json_err(400, err)
+
+            model_validation = _validate_model_refs(data, include_presets=True)
+            if not model_validation.get("valid") and not ALLOW_UNVERIFIED_MODEL_SAVE:
+                return self._json_err(
+                    400,
+                    "模型配置校验失败",
+                    {
+                        "invalid_refs": model_validation.get("invalid_refs", []),
+                        "model_validation": model_validation,
+                    },
+                )
+            return self._json_ok({"ok": True, "model_validation": model_validation})
+
+        # POST /api/analyze - 提交视频分析任务（统一入队）
+        # 展示名 v10.5 ↔ API/CLI 参数值 v10_5，两者等价。
+        if path == "/api/analyze":
+            body = self._read_body()
+            try:
+                data = json.loads(body)
+            except Exception:
+                return self._json_err(400, "invalid JSON")
+
+            url = data.get("url", "")
+            vid = extract_vid(url, data.get("vid", ""))
+            if not vid:
+                return self._json_err(400, "无法解析视频 ID")
+
+            title = (data.get("title", "") or "").strip() or f"视频分析 {vid}"
+            source_kind = str(data.get("task_kind") or "business").strip() or "business"
+            visibility = str(data.get("visibility") or "default").strip() or "default"
+            cover_mode = normalize_cover_mode(data.get("cover_mode") or DEFAULT_COVER_MODE)
+            task = _create_task(vid=vid, task_type="video", title=title, source_type="url", task_kind=source_kind, visibility=visibility)
+            task = _update_task(task["task_id"], line="任务已进入队列，等待自动入库与执行")
+            with _task_lock:
+                _ensure_task_store_loaded_locked()
+                stored = _task_map.get(task["task_id"])
+                if stored is not None:
+                    stored["source_url"] = str(url or data.get("vid", "") or vid)
+                    stored["cover_mode"] = cover_mode
+                    stored["updated_at"] = _now_iso()
+                    _persist_tasks_locked()
+                    task = _json_clone(stored)
+            _enqueue_task(task["task_id"])
+
+            return self._json_ok(
+                {
+                    "ok": True,
+                    "queued": True,
+                    "vid": vid,
+                    "task_id": task["task_id"],
+                    "status": task["status"],
+                    "progress": task["progress"],
+                    "stage": task["stage"],
+                }
+            )
+
+        # POST /api/analyze-text - 分析文本/剧本内容（统一入队）
+        # 展示名 v10.5 ↔ API/CLI 参数值 v10_5，两者等价。
+        if path == "/api/analyze-text":
+            body = self._read_body()
+            try:
+                data = json.loads(body)
+            except Exception:
+                return self._json_err(400, "invalid JSON")
+
+            text = (data.get("text", "") or "").strip()
+            title = (data.get("title", "") or "").strip()
+            source_type = data.get("source_type", "paste") or "paste"
+            cover_mode = normalize_cover_mode(data.get("cover_mode") or DEFAULT_COVER_MODE)
+
+            if not text or len(text) < 50:
+                return self._json_err(400, "内容太短，至少 50 个字符")
+
+            # 文本长度上限，避免超大输入拖垮流水线
+            max_len = 200000
+            if len(text) > max_len:
+                return self._json_err(400, f"内容过长，最多 {max_len} 字符")
+
+            # 生成更稳妥的文本 vid（hash + 时间戳）
+            vid_hash = hashlib.md5(text[:500].encode("utf-8")).hexdigest()[:12]
+            vid_suffix = time.strftime("%H%M%S")
+            vid = f"txt_{vid_hash}_{vid_suffix}"
+
+            # 写入统一缓存目录 docs/.sub_cache
+            cache_dir = CACHE_DIR
+            cache_dir.mkdir(parents=True, exist_ok=True)
+
+            # 写入源字幕占位（default-only.txt），供 pipeline_guard 通过校验
+            source_path = cache_dir / f"{vid}.default-only.txt"
+            source_path.write_text(text, encoding="utf-8")
+
+            # 写入中文文本（与源一致）
+            zh_path = cache_dir / f"{vid}.zh.txt"
+            zh_path.write_text(text, encoding="utf-8")
+
+            # 写入 meta.json（前端列表依赖这些字段）
+            meta_path = cache_dir / f"{vid}.meta.json"
+            task_kind = str(data.get("task_kind") or "business").strip() or "business"
+            visibility = str(data.get("visibility") or "default").strip() or "default"
+            created_by = str(data.get("created_by") or "").strip()
+            submitted_at = _now_iso()
+            meta = {
+                "title": title or f"文本分析 {vid}",
+                "title_zh": title or "",
+                "channel": "文本输入",
+                "upload_date": time.strftime("%Y%m%d"),
+                "duration": 0,
+                "view_count": 0,
+                "like_count": 0,
+                "comment_count": 0,
+                "source_type": source_type,
+                "uploaded_at": time.strftime("%Y%m%d%H%M%S"),
+                "text_length": len(text),
+                "content_kind": "text",
+                "task_kind": task_kind,
+                "visibility": visibility,
+                "created_by": created_by,
+                "submitted_at": submitted_at,
+                "cover_mode": cover_mode,
+            }
+            meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+
+            task_title = meta.get("title_zh") or meta.get("title") or vid
+            task = _create_task(vid=vid, task_type="text", title=task_title, source_type=source_type, task_kind=task_kind, visibility=visibility)
+            with _task_lock:
+                _ensure_task_store_loaded_locked()
+                stored = _task_map.get(task["task_id"])
+                if stored is not None:
+                    stored["cover_mode"] = cover_mode
+                    stored["updated_at"] = _now_iso()
+                    _persist_tasks_locked()
+                    task = _json_clone(stored)
+            _enqueue_task(task["task_id"])
+
+            return self._json_ok(
+                {
+                    "ok": True,
+                    "queued": True,
+                    "vid": vid,
+                    "task_id": task["task_id"],
+                    "status": task["status"],
+                    "progress": task["progress"],
+                    "stage": task["stage"],
+                }
+            )
+
+        # POST /api/pipeline-run
+        if path == "/api/pipeline-run":
+            body = self._read_body()
+            try:
+                data = json.loads(body)
+            except Exception:
+                return self._json_err(400, "invalid JSON")
+
+            vid = str(data.get("vid", "") or "").strip()
+            if not vid:
+                vid = DEFAULT_VIDEOS[0]
+
+            task = _create_task(vid=vid, task_type="video", title=f"Pipeline 运行 {vid}", source_type="pipeline_run")
+            _enqueue_task(task["task_id"])
+            return self._json_ok(
+                {
+                    "ok": True,
+                    "task_id": task["task_id"],
+                    "status": task["status"],
+                    "stage": task["stage"],
+                    "progress": task["progress"],
+                    "run_mode": "task",
+                    "stoppable": False,
+                }
+            )
+
+        # POST /api/pipeline-stop
+        if path == "/api/pipeline-stop":
+            if _pipeline_running.is_set():
+                return self._json_err(501, "直调模式不支持中途停止")
+            return self._json_err(404, "Pipeline 未在运行")
+
+        # POST /api/tasks/{task_id}/retry-sync
+        if path.startswith("/api/tasks/") and path.endswith("/retry-sync"):
+            task_id = path[len("/api/tasks/") : -len("/retry-sync")].strip().strip("/")
+            if not task_id:
+                return self._json_err(400, "missing task_id")
+            task = _get_task(task_id)
+            if not task:
+                return self._json_err(404, "task not found")
+            if _pipeline_running.is_set():
+                return self._json_err(409, "Pipeline 正在运行，暂时不能重试同步")
+            if not task.get("can_retry_sync"):
+                return self._json_err(400, "当前任务不支持仅重试同步")
+
+            vid = str(task.get("vid") or "").strip()
+            if not vid:
+                return self._json_err(400, "任务缺少 vid")
+
+            try:
+                _update_task(
+                    task_id,
+                    status="running",
+                    stage="sync_assets_retrying",
+                    progress=max(99, int(task.get("progress", 99) or 99)),
+                    error="",
+                    line="正在重试同步前端资源",
+                )
+                _append_pipeline_log(f"🔁 retry_sync: {task_id} -> {vid}")
+                _sync_frontend_assets_for_vid(vid)
+                _verify_synced_report_exists(vid)
+                snap = _update_task(
+                    task_id,
+                    status="completed",
+                    stage="completed",
+                    progress=100,
+                    error="",
+                    line="重试同步成功，任务完成",
+                )
+                return self._json_ok({"ok": True, "task": snap})
+            except Exception as e:
+                snap = _update_task(
+                    task_id,
+                    status="failed",
+                    stage="failed",
+                    progress=99,
+                    error=str(e),
+                    line=f"同步重试失败：{e}",
+                )
+                return self._json_err(400, str(e), {"task": snap})
+
+        # POST /model-settings.json
+        if path == "/model-settings.json":
+            body = self._read_body()
+            try:
+                data = json.loads(body)
+            except Exception:
+                return self._json_err(400, "invalid JSON")
+
+            err = self._validate_settings_payload(data)
+            if err:
+                return self._json_err(400, err)
+
+            model_validation = _validate_model_refs(data, include_presets=True)
+            if not model_validation.get("valid") and not ALLOW_UNVERIFIED_MODEL_SAVE:
+                return self._json_err(
+                    400,
+                    "模型配置校验失败，已阻止保存",
+                    {
+                        "invalid_refs": model_validation.get("invalid_refs", []),
+                        "model_validation": model_validation,
+                    },
+                )
+
+            try:
+                SETTINGS_FILE.write_text(
+                    json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
+                )
+                reload_model_config()
+                print("  🔄 模型配置已热更新，下一个任务将使用新配置", flush=True)
+                return self._json_ok({"ok": True, "model_validation": model_validation})
+            except Exception as e:
+                return self._json_err(400, str(e))
+
+        self._json_err(404, "not found")
+
+
+if __name__ == "__main__":
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    with _task_lock:
+        _ensure_task_store_loaded_locked()
+    _ensure_task_workers()
+
+    print(f"Serving static root {WEB_DIR} on http://localhost:{PORT}")
+    print(f"GET/POST /model-settings.json -> {SETTINGS_FILE}")
+    print(f"GET      /reports/*           -> {REPORTS_DIR}")
+    print("GET  /api/prompts             -> list prompts")
+    print("GET  /api/prompts/content     -> read prompt")
+    print("PUT  /api/prompts/content     -> write prompt")
+    print("POST /api/validate-settings   -> validate settings")
+    print("POST /api/analyze             -> submit video task")
+    print("POST /api/analyze-text        -> submit text task")
+    print("GET  /api/tasks               -> list recent tasks")
+    print("GET  /api/tasks/{id}          -> task detail")
+    print("GET  /api/tasks/{id}/logs     -> task recent logs")
+    print("GET  /api/tasks/events        -> task SSE events")
+    print("POST /api/tasks/{id}/retry-sync -> retry sync only")
+    print("POST /api/pipeline-run        -> run pipeline")
+    print("GET  /api/pipeline-logs       -> SSE logs")
+    print("POST /api/pipeline-stop       -> stop pipeline")
+    if AUTH_TOKEN:
+        print("🔐 已启用 AUDIT_BEARER_TOKEN 访问保护", flush=True)
+    else:
+        print("⚠ 未配置 AUDIT_BEARER_TOKEN，接口鉴权处于关闭状态", flush=True)
+
+    class QuietServer(ThreadingHTTPServer):
+        """抑制客户端断开连接产生的 stderr 噪音"""
+        def handle_error(self, request, client_address):
+            import sys
+            exc = sys.exc_info()[1]
+            if isinstance(exc, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
+                return
+            super().handle_error(request, client_address)
+
+    QuietServer(("0.0.0.0", PORT), Handler).serve_forever()

@@ -1,0 +1,124 @@
+{
+  "vid": "8wSsV_XXVnU",
+  "model": "gpt-5.2",
+  "generated_at": "2026-03-10T02:15:14.747982",
+  "source_signature": {
+    "en_len": 24136,
+    "en_hash": "077d6afa56dd",
+    "zh_len": 9377
+  },
+  "dynamic_terms": [
+    {
+      "en": "Mikey",
+      "zh": "Mikey",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "JJ",
+      "zh": "JJ",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "Border",
+      "zh": "边界墙",
+      "domain": "minecraft",
+      "confidence": 0.86
+    },
+    {
+      "en": "advancements",
+      "zh": "进度",
+      "domain": "minecraft",
+      "confidence": 0.88
+    },
+    {
+      "en": "crafting table",
+      "zh": "工作台",
+      "domain": "minecraft",
+      "confidence": 0.96
+    },
+    {
+      "en": "wooden pickaxe",
+      "zh": "木镐",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "stone pickaxe",
+      "zh": "石镐",
+      "domain": "minecraft",
+      "confidence": 0.93
+    },
+    {
+      "en": "cobblestone",
+      "zh": "圆石",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "saplings",
+      "zh": "树苗",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "iron ore",
+      "zh": "铁矿",
+      "domain": "minecraft",
+      "confidence": 0.92
+    },
+    {
+      "en": "furnace",
+      "zh": "熔炉",
+      "domain": "minecraft",
+      "confidence": 0.95
+    },
+    {
+      "en": "iron ingot",
+      "zh": "铁锭",
+      "domain": "minecraft",
+      "confidence": 0.97
+    },
+    {
+      "en": "iron armor",
+      "zh": "铁护甲",
+      "domain": "minecraft",
+      "confidence": 0.86
+    },
+    {
+      "en": "shield",
+      "zh": "盾牌",
+      "domain": "minecraft",
+      "confidence": 0.96
+    },
+    {
+      "en": "Ender Dragon",
+      "zh": "末影龙",
+      "domain": "minecraft",
+      "confidence": 0.98
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

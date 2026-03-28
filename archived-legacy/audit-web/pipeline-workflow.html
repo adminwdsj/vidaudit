@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pipeline 工作流（会议复盘版）</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="tailwind.css">
+  <link rel="stylesheet" href="shared.css">
+
+  <style>
+    html,body{height:100%;overflow:hidden}
+    :root{--pipeline-node-w:260px;--pipeline-node-h:106px;--pipeline-col-gap:120px;--pipeline-row-gap:120px}
+    .topbar{position:fixed; left:0; right:0; top:0}
+    .canvas{position:fixed;top:60px;left:0;right:0;bottom:60px;overflow:hidden;cursor:grab;background:radial-gradient(circle, rgba(148,163,184,.12) 1.5px, transparent 1px) 0 0 / 24px 24px,var(--surface-2)}
+    :root[data-theme="dark"] .canvas{background:radial-gradient(circle, rgba(148,163,184,.15) 1.5px, transparent 1px) 0 0 / 24px 24px,var(--bg)}
+    .canvas:active{cursor:grabbing}
+    .canvas-inner{position:absolute; top:0; left:0; transform-origin:0 0; will-change:transform;}
+    .canvas-svg{position:absolute; top:0; left:0; width:2400px; height:1600px; pointer-events:none;}
+    .edge{fill:none; stroke: color-mix(in srgb, var(--text) 30%, transparent); stroke-width:2; stroke-linecap:round; opacity:.65}
+    .edge.critical{stroke: color-mix(in srgb, var(--text) 42%, transparent); stroke-width:2.5; opacity:.78}
+    .edge.running{stroke: var(--primary); stroke-width:2.8; stroke-dasharray:8 4; animation: edgeFlow .6s linear infinite; opacity:1}
+    .edge.done{stroke: var(--success); stroke-width:2.8; opacity:1}
+    .edge.error{stroke: var(--danger); stroke-width:2.6; opacity:1}
+    @keyframes edgeFlow{from{stroke-dashoffset:12}to{stroke-dashoffset:0}}
+    .edge-label{font-size:10px;font-weight:900;fill: color-mix(in srgb, var(--muted) 92%, transparent); font-family: var(--font-sans)}
+    .node{position:absolute;width:var(--pipeline-node-w);border-radius:20px;border:1px solid var(--border);background:color-mix(in srgb, var(--surface) 95%, transparent);box-shadow:var(--shadow);user-select:none;overflow:hidden;transition:border-color .2s ease, transform .2s ease, box-shadow .2s ease;z-index:2}
+    .node:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:0 12px 24px -8px rgba(0,0,0,0.15);z-index:4}
+    .node.running{border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in srgb, var(--primary) 30%, transparent)}
+    .node.done{border-color:var(--success);background:color-mix(in srgb, var(--success-weak) 10%, var(--surface))}
+    .node.error{border-color:var(--danger);background:color-mix(in srgb, var(--danger-weak) 10%, var(--surface))}
+    .node-head{display:flex;align-items:flex-start;gap:10px;padding:14px 14px 10px;border-bottom:1px solid var(--border)}
+    .node-icon{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:8px;background:var(--surface-2);color:var(--muted);flex-shrink:0}
+    .node-icon .icon-inline{width:14px;height:14px}
+    .node-title-wrap{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+    .node-name{font-size:14px;font-weight:950;letter-spacing:-0.01em;color:var(--text);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .node-badge{font-size:11px;font-weight:800;color:var(--muted);line-height:1.3}
+    .node-badge.running{color:var(--primary)}
+    .node-badge.done{color:var(--success)}
+    .node-badge.error{color:var(--danger)}
+    .node-body{padding:12px 14px;display:grid;gap:10px;background:color-mix(in srgb, var(--surface-2) 40%, transparent)}
+    .node-sel{width:100%;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:0 8px;font-size:11.5px;font-weight:750}
+    .node-row{display:grid;gap:6px}
+    .node-row-label{font-size:11px;font-weight:900;color:var(--muted)}
+    .node-fallbacks{display:grid;gap:6px}
+    .node-fallback-item{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+    .node-empty{font-size:11px;color:var(--muted);font-weight:700}
+    .node-btn-add{font-size:11px;font-weight:800;color:var(--muted);background:transparent;border:1px dashed var(--border);border-radius:8px;height:28px;cursor:pointer;transition:all .2s;width:100%}
+    .node-btn-add:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-weak)}
+    .node-foot{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--border);font-size:12px;font-weight:800;color:var(--muted);background:var(--surface)}
+    .status-dot{width:8px;height:8px;border-radius:999px;background:color-mix(in srgb, var(--text) 25%, transparent)}
+    .status-dot.running{background:var(--primary);animation:pulse 1s ease infinite;box-shadow:0 0 8px var(--primary)}
+    .status-dot.done{background:var(--success)}
+    .status-dot.error{background:var(--danger)}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+    .port{position:absolute;width:10px;height:10px;border-radius:999px;background:color-mix(in srgb, var(--text) 25%, transparent);border:2px solid color-mix(in srgb, var(--surface) 85%, transparent);box-shadow:0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent)}
+    .port-out{right:-6px}.port-in{left:-6px}
+    .zoom-bar{position:fixed; right:14px; bottom:78px; z-index:70; display:flex;flex-direction:column;gap:8px}
+    .zoom-bar .btn{width:40px; min-height:40px; padding:0; justify-content:center}
+    .run-bar{position:fixed;left:0;right:0;bottom:0;height:60px;padding:0 20px;display:flex;align-items:center;gap:16px;background:color-mix(in srgb, var(--bg) 60%, transparent);border-top:1px solid var(--border);backdrop-filter:blur(16px);z-index:80}
+    .progress-info{font-size:13px;font-weight:900;color:var(--muted)}
+    .progress-bar{flex:1;max-width:240px;height:8px;border-radius:999px;background:color-mix(in srgb, var(--text) 10%, transparent);overflow:hidden}
+    .progress-fill{height:100%;width:0%;background:linear-gradient(90deg, var(--primary), var(--primary-2));transition:width .35s ease}
+    .log-drawer{position:fixed;left:0;right:0;bottom:60px;max-height:0;overflow:hidden;transition:max-height .3s cubic-bezier(0.4, 0, 0.2, 1);z-index:78;background:color-mix(in srgb, #020617 95%, transparent);color:rgba(226,232,240,.92);border-top:1px solid rgba(148,163,184,.20);backdrop-filter:blur(12px)}
+    .log-drawer.open{max-height:320px;box-shadow:0 -10px 40px rgba(0,0,0,0.2)}
+    .log-header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid rgba(148,163,184,.15);background:rgba(255,255,255,0.02)}
+    .log-title{font-size:12px;font-weight:950;letter-spacing:.1em;color:rgba(148,163,184,.92)}
+    .log-toggle{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:rgba(226,232,240,.92);font-weight:800;font-size:11px;cursor:pointer;padding:4px 10px;border-radius:8px;transition:all .2s}
+    .log-toggle:hover{background:rgba(255,255,255,0.1);color:#fff}
+    .log-body{padding:12px 20px;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-size:12px;line-height:1.8;overflow:auto;max-height:260px}
+    .log-line{margin:0 0 2px 0}.log-line .time{color:rgba(148,163,184,.6);margin-right:12px;font-size:11px}.log-line .info{color:rgba(56,189,248,.95)}.log-line .success{color:rgba(74,222,128,.95)}.log-line .warn{color:rgba(251,191,36,.95)}.log-line .error{color:rgba(248,113,113,.95)}
+    .toast{bottom:70px;right:18px}
+  </style>
+</head>
+<body class="bg-background text-foreground">
+<div class="topbar app-topbar">
+  <div class="brand app-brand">
+    <img src="assets/icons/logo.svg" alt="" class="w-8 h-8 rounded-lg shadow-sm" />
+    <span class="bg-gradient-to-br from-primary to-primary-2 bg-clip-text text-transparent">AI剧本审计</span>
+  </div>
+  <div class="nav app-nav ml-4">
+    <a href="index.html">首页</a>
+    <a href="report-list.html">报告</a>
+    <a href="compare.html">A/B 对比</a>
+    <a href="patterns.html">桥段</a>
+    <a href="pipeline-workflow.html" aria-current="page">Pipeline</a>
+    <a href="settings.html">设置</a>
+  </div>
+  <div class="flex-1"></div>
+  <div class="seg" role="group" aria-label="显示">
+    <button id="presentBtn" type="button" onclick="togglePresent()">演示</button>
+    <button id="themeBtn" type="button" onclick="toggleTheme()">主题</button>
+  </div>
+  <button class="btn sm" type="button" onclick="fitView()">适应画布</button>
+</div>
+
+<div class="canvas" id="canvas">
+  <div class="canvas-inner" id="canvasInner">
+    <svg class="canvas-svg" id="svgLayer"></svg>
+  </div>
+</div>
+
+<div class="zoom-bar">
+  <button class="btn" type="button" onclick="zoomIn()"><img src="assets/icons/plus.svg" alt="" class="w-4 h-4"></button>
+  <button class="btn" type="button" onclick="zoomOut()"><img src="assets/icons/minus.svg" alt="" class="w-4 h-4"></button>
+  <button class="btn" type="button" onclick="fitView()"><img src="assets/icons/fit.svg" alt="" class="w-4 h-4"></button>
+</div>
+
+<div class="log-drawer" id="logDrawer">
+  <div class="log-header">
+    <span class="log-title">运行日志</span>
+    <button class="log-toggle" type="button" onclick="toggleLog()">收起 <img src="assets/icons/chevron-down.svg" alt="" class="w-3.5 h-3.5 inline-block align-middle"></button>
+  </div>
+  <div class="log-body" id="logBody"></div>
+</div>
+
+<div class="run-bar">
+  <div class="flex-1 flex items-center gap-4 min-w-0">
+    <div class="progress-info truncate" id="progressInfo">这里是运行控制台：看状态、看日志、看当前链路。不在这里维护正式配置。</div>
+    <div class="progress-bar shrink-0"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+  <div class="flex items-center gap-2.5 shrink-0">
+    <button class="btn danger" id="stopBtn" onclick="stopPipeline()" disabled>停止</button>
+    <button class="btn primary" id="runBtn" onclick="runPipeline()">开始运行</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="shared-ui.js"></script>
+<script src="model-registry.js"></script>
+<script>
+'use strict';
+const SharedUI = window.AuditUI || null;
+function withApiAuth(init){ return SharedUI && SharedUI.withApiAuth ? SharedUI.withApiAuth(init) : (init || {}); }
+
+const UI = window.AuditUI;
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function cloneJson(v){ return JSON.parse(JSON.stringify(v||{})); }
+function toast(msg,type){return UI.toast(msg,type)}
+function toggleTheme(){return UI.toggleTheme()}
+function togglePresent(){return UI.togglePresent()}
+
+const NODE_W = 260;
+const NODE_H = 106;
+const COLUMN_X = { source: 60, analysis: 440, synthesis: 860, output: 1280 };
+const ROW_GAP = 56;
+const STAGE_ICONS = {
+  globe: '<svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M3 12h18M12 3c2.8 2.8 2.8 15.2 0 18M12 3c-2.8 2.8-2.8 15.2 0 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  book: '<svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M6.5 2H20v18H6.5A2.5 2.5 0 0 1 4 17.5v-13A2.5 2.5 0 0 1 6.5 2z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+  barChart: '<svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 20h18M7 16v-4M12 16V8M17 16v-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  target: '<svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+  edit: '<svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20h4l11-11-4-4L4 16v4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13 7l4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  image: '<svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="9" r="1.5" fill="currentColor"/><path d="M21 16l-5-5-5 6-3-3-5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  clipboard: '<svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="6" y="5" width="12" height="16" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M9 5.5h6v-2h-6z" stroke="currentColor" stroke-width="1.7"/></svg>'
+};
+const STAGES = [
+  {key:'translate', name:'翻译', icon:STAGE_ICONS.globe, desc:'翻译原始字幕', lane:'source'},
+  {key:'step1_a', name:'Step1-A 编剧', icon:STAGE_ICONS.book, desc:'故事结构/情绪/段落', lane:'analysis_top', hasSelect:true},
+  {key:'step1_b', name:'Step1-B 数据', icon:STAGE_ICONS.barChart, desc:'留存/冷区/热门片段', lane:'analysis_mid', hasSelect:true},
+  {key:'cover', name:'封面分析', icon:STAGE_ICONS.image, desc:'缩略图视觉', lane:'analysis_bottom', hasSelect:true},
+  {key:'ops', name:'运营综合', icon:STAGE_ICONS.target, desc:'内容运营策略分析', lane:'synthesis_top', hasSelect:true},
+  {key:'step3', name:'Step3 蒸馏', icon:STAGE_ICONS.edit, desc:'编剧+数据+运营→蒸馏', lane:'synthesis_bottom', hasSelect:true},
+  {key:'audit', name:'Step3.5 评级格式修正', icon:STAGE_ICONS.clipboard, desc:'程序化校正评级格式与等级映射', lane:'output_top', hasSelect:true},
+  {key:'report', name:'输出报告', icon:STAGE_ICONS.clipboard, desc:'Markdown', lane:'output_bottom'}
+];
+const EDGES = [
+  {from:'translate', to:'step1_a', critical:true},
+  {from:'translate', to:'step1_b', critical:true},
+  {from:'translate', to:'cover'},
+  {from:'step1_a', to:'ops', critical:true, label:'材料A'},
+  {from:'step1_b', to:'ops', critical:true, label:'材料B'},
+  {from:'ops', to:'step3', critical:true, label:'运营'},
+  {from:'step1_a', to:'step3', critical:true},
+  {from:'step3', to:'audit', critical:true, label:'程序修正'},
+  {from:'audit', to:'report', critical:true},
+  {from:'step3', to:'report', critical:true},
+  {from:'cover', to:'report'},
+];
+let settings = {endpoints:[], current:{}, presets:[]};
+let modelRegistry = {};
+let lastSavedSettings = null;
+let isRunning = false, taskPollTimer = null, activeTaskId = '';
+let scale = 1, panX = 0, panY = 0;
+let isPanning = false, panStartX = 0, panStartY = 0;
+let layoutCache = {};
+const SETTINGS_PATH = 'model-settings.json';
+const Registry = window.AuditModelRegistry;
+const RUNTIME_STAGES = ['translate','step1_a','step1_b','ops','step3','audit','cover','report'];
+const STAGE_TO_ACTIVE_KEYS = {
+  queued: [], starting: ['translate'], step0: ['translate'], 'step0.5': ['translate'], 'step0.8': ['translate'],
+  step1: ['step1_a','step1_b','cover'], step1_ops: ['ops'], step3: ['step3'], 'step3.5': ['audit'], 'step3.6': ['audit'],
+  write_report: ['report'], pipeline_done: ['report'], sync_assets: ['report'], sync_assets_retrying: ['report'], completed: ['report'], failed: []
+};
+function laneX(lane){
+  if(lane === 'source') return COLUMN_X.source;
+  if(lane.indexOf('analysis') === 0) return COLUMN_X.analysis;
+  if(lane.indexOf('synthesis') === 0) return COLUMN_X.synthesis;
+  return COLUMN_X.output;
+}
+function computeNodeLayout(){
+  var groups = {
+    source: ['translate'],
+    analysis: ['step1_a','step1_b','cover'],
+    synthesis: ['ops','step3'],
+    output: ['audit','report'],
+  };
+  var layout = {};
+  Object.keys(groups).forEach(function(key){
+    var y = 80;
+    groups[key].forEach(function(stageKey){
+      var node = $('node_' + stageKey);
+      var h = node ? node.offsetHeight : NODE_H;
+      layout[stageKey] = { x: laneX(key), y: y, h: h };
+      y += h + ROW_GAP;
+    });
+  });
+  layoutCache = layout;
+  return layout;
+}
+async function init(){
+  await loadSettings();
+  await buildModelRegistry();
+  renderNodes();
+  initNodeEvents();
+  refreshNodeLayout();
+  renderConnections();
+  initZoomPan();
+  requestAnimationFrame(fitView);
+}
+async function loadSettings(){ settings = await Registry.loadSettings(SETTINGS_PATH); lastSavedSettings = cloneJson(settings); }
+async function buildModelRegistry(){ modelRegistry = Registry.createRegistry(settings); }
+function buildSelectHTML(stageKey, cfg){ return Registry.buildStageOptions(modelRegistry, cfg || settings.current[stageKey] || {}); }
+function readStageConfigFromState(stageKey){ return settings.current[stageKey] && typeof settings.current[stageKey] === 'object' ? cloneJson(settings.current[stageKey]) : {model:'', endpoint:'', fallbacks:[]}; }
+function buildNodeFallbacks(stageKey, cfg){
+  const cur = cfg && typeof cfg === 'object' ? cloneJson(cfg) : {fallbacks:[]};
+  const rows = Array.isArray(cur.fallbacks) ? cur.fallbacks : [];
+  if(!rows.length) return '<div class="node-empty">暂无备用模型。正式配置请去设置页维护。</div>';
+  return rows.map(function(item, idx){
+    const normalizedItem = Registry.normalizeStageConfig({model:item.model, endpoint:item.endpoint, fallbacks:[]});
+    return '<div class="node-fallback-item">'
+      + '<select class="node-sel node-fallback-sel" data-stage="'+stageKey+'" data-fallback-index="'+idx+'">'+buildSelectHTML(stageKey, normalizedItem)+'</select>'
+      + '<button class="btn sm danger" type="button" data-remove-fallback="'+stageKey+'" data-fallback-index="'+idx+'">删除</button>'
+      + '</div>';
+  }).join('');
+}
+function renderNodes(){
+  const inner = $('canvasInner');
+  document.querySelectorAll('.node').forEach(n=>n.remove());
+  for(const s of STAGES){
+    const div = document.createElement('div');
+    div.id = 'node_'+s.key;
+    div.className = 'node';
+    let body = '';
+    if(s.hasSelect){
+      const raw = readStageConfigFromState(s.key);
+      if(!Array.isArray(raw.fallbacks)) raw.fallbacks = [];
+      const cur = Registry.normalizeStageConfig({model: raw.model, endpoint: raw.endpoint, fallbacks: []});
+      body = '<div class="node-body">'
+        + '<div class="node-row"><div class="node-row-label">主模型</div><select class="node-sel" data-stage="'+s.key+'">'+buildSelectHTML(s.key, cur)+'</select></div>'
+        + '<div class="node-row"><div class="node-row-label flex justify-between items-center"><span>备用模型</span><span class="text-[9px] font-bold opacity-60">正式配置以设置页为准</span></div><div class="node-fallbacks">'+buildNodeFallbacks(s.key, raw)+'</div></div>'
+        + '<button class="node-btn-add" type="button" data-add-fallback="'+s.key+'">添加备用</button>'
+        + '</div>';
+    }
+    div.innerHTML = '<div class="node-head"><span class="node-icon">'+s.icon+'</span><div class="node-title-wrap"><span class="node-name">'+esc(s.name)+'</span><span class="node-badge" id="badge_'+s.key+'">'+esc(s.desc)+'</span></div></div>' + body + '<div class="node-foot"><span class="status-dot" id="dot_'+s.key+'"></span><span class="flex-1 truncate" id="stat_'+s.key+'">就绪</span></div>';
+    inner.appendChild(div);
+  }
+}
+function refreshNodeLayout(){
+  const layout = computeNodeLayout();
+  STAGES.forEach(function(stage){
+    const node = $('node_' + stage.key);
+    if(!node || !layout[stage.key]) return;
+    node.style.left = layout[stage.key].x + 'px';
+    node.style.top = layout[stage.key].y + 'px';
+  });
+}
+function persistPipelineSettings(){ return saveSettings(); }
+function initNodeEvents(){
+  $('canvasInner').addEventListener('change', async function(e){
+    if(!e.target.matches('.node-sel')) return;
+    const stage = e.target.dataset.stage;
+    const cfg = readStageConfigFromState(stage);
+    const primary = Registry.parseStageValue(document.querySelector('.node-sel[data-stage="'+stage+'"]')?.value || '');
+    cfg.model = primary.model;
+    cfg.endpoint = primary.endpoint;
+    cfg.fallbacks = [];
+    document.querySelectorAll('.node-fallback-sel[data-stage="'+stage+'"]').forEach(function(sel){
+      const parsed = Registry.parseStageValue(sel.value || '');
+      if(parsed.model && parsed.endpoint) cfg.fallbacks.push({model: parsed.model, endpoint: parsed.endpoint});
+    });
+    settings.current[stage] = Registry.normalizeStageConfig(cfg);
+    await persistPipelineSettings();
+  });
+  $('canvasInner').addEventListener('click', async function(e){
+    const addStage = e.target.getAttribute('data-add-fallback');
+    if(addStage){
+      const stage = readStageConfigFromState(addStage);
+      stage.fallbacks = Array.isArray(stage.fallbacks) ? stage.fallbacks.slice() : [];
+      stage.fallbacks.push({model:'', endpoint:''});
+      settings.current[addStage] = stage;
+      renderNodes();
+      refreshNodeLayout();
+      renderConnections();
+      await persistPipelineSettings();
+      return;
+    }
+    const removeStage = e.target.getAttribute('data-remove-fallback');
+    if(removeStage){
+      const index = Number(e.target.getAttribute('data-fallback-index') || -1);
+      const stage = readStageConfigFromState(removeStage);
+      stage.fallbacks = (stage.fallbacks || []).filter(function(_, idx){ return idx !== index; });
+      settings.current[removeStage] = stage;
+      renderNodes();
+      refreshNodeLayout();
+      renderConnections();
+      await persistPipelineSettings();
+    }
+  });
+}
+function buildSavePayload(){ return {endpoints: cloneJson(settings.endpoints || []), current: cloneJson(settings.current || {}), presets: cloneJson(settings.presets || [])}; }
+async function validateSettingsPayload(payload){ return Registry.validateSettingsPayload(payload); }
+function restoreSavedSettings(){ if(!lastSavedSettings) return; settings = cloneJson(lastSavedSettings); modelRegistry = Registry.createRegistry(settings); renderNodes(); refreshNodeLayout(); renderConnections(); requestAnimationFrame(fitView); }
+async function saveSettings(){
+  const payload = buildSavePayload();
+  try{
+    await validateSettingsPayload(payload);
+    await Registry.saveSettingsPayload(payload, SETTINGS_PATH);
+    settings = cloneJson(payload);
+    lastSavedSettings = cloneJson(payload);
+    modelRegistry = Registry.createRegistry(settings);
+    renderNodes();
+    refreshNodeLayout();
+    renderConnections();
+    requestAnimationFrame(fitView);
+    toast('已同步正式配置','success');
+  }catch(e){
+    restoreSavedSettings();
+    console.warn('save failed',e);
+    toast('同步失败：'+(e.message||e),'error');
+  }
+}
+function renderConnections(){
+  const svg = $('svgLayer');
+  svg.innerHTML = '';
+  const outCount = {}, inCount = {}, outIdx = {}, inIdx = {};
+  for(const e of EDGES){ outCount[e.from] = (outCount[e.from]||0)+1; inCount[e.to] = (inCount[e.to]||0)+1; }
+  for(const e of EDGES){ if(!outIdx[e.from]) outIdx[e.from]=0; e._oi = outIdx[e.from]++; if(!inIdx[e.to]) inIdx[e.to]=0; e._ii = inIdx[e.to]++; }
+  for(const e of EDGES){
+    const fs = layoutCache[e.from], ts = layoutCache[e.to];
+    if(!fs || !ts) continue;
+    const oc = outCount[e.from]||1, ic = inCount[e.to]||1;
+    const x1 = fs.x + NODE_W, y1 = fs.y + fs.h * (e._oi+1)/(oc+1), x2 = ts.x, y2 = ts.y + ts.h * (e._ii+1)/(ic+1);
+    const dx = Math.abs(x2-x1), cp = Math.max(dx*0.45, 60);
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d','M '+x1+' '+y1+' C '+(x1+cp)+' '+y1+', '+(x2-cp)+' '+y2+', '+x2+' '+y2);
+    let cls = 'edge'; if(e.critical) cls += ' critical'; path.setAttribute('class', cls); svg.appendChild(path);
+    if(e.label){
+      const mx = (x1+x2)/2, my = (y1+y2)/2;
+      const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+      txt.setAttribute('x', mx); txt.setAttribute('y', my-6); txt.setAttribute('class','edge-label'); txt.textContent = e.label; svg.appendChild(txt);
+    }
+  }
+  renderPorts();
+}
+function renderPorts(){
+  document.querySelectorAll('.port').forEach(p=>p.remove());
+  const outCount = {}, inCount = {}, outDone = {}, inDone = {};
+  for(const e of EDGES){ outCount[e.from] = (outCount[e.from]||0)+1; inCount[e.to] = (inCount[e.to]||0)+1; }
+  for(const e of EDGES){
+    if(!outDone[e.from+':'+e._oi]){ outDone[e.from+':'+e._oi]=true; const fn = $('node_'+e.from); if(!fn) continue; const py = fn.offsetHeight*(e._oi+1)/((outCount[e.from]||1)+1); const dot = document.createElement('div'); dot.className='port port-out'; dot.style.top = py+'px'; dot.style.transform = 'translateY(-50%)'; fn.appendChild(dot); }
+    if(!inDone[e.to+':'+e._ii]){ inDone[e.to+':'+e._ii]=true; const tn = $('node_'+e.to); if(!tn) continue; const py = tn.offsetHeight*(e._ii+1)/((inCount[e.to]||1)+1); const dot = document.createElement('div'); dot.className='port port-in'; dot.style.top = py+'px'; dot.style.transform = 'translateY(-50%)'; tn.appendChild(dot); }
+  }
+}
+function applyTransform(){ $('canvasInner').style.transform = 'translate('+panX+'px,'+panY+'px) scale('+scale+')'; }
+function initZoomPan(){
+  const c = $('canvas');
+  c.addEventListener('wheel', function(e){ e.preventDefault(); const rect = c.getBoundingClientRect(); const mx = e.clientX - rect.left, my = e.clientY - rect.top, oldScale = scale; const factor = e.deltaY > 0 ? 0.92 : 1.08; scale = Math.min(2.5, Math.max(0.25, scale * factor)); panX = mx - (mx - panX) * (scale / oldScale); panY = my - (my - panY) * (scale / oldScale); applyTransform(); }, {passive:false});
+  c.addEventListener('mousedown', function(e){ if(e.target.closest('.node-sel')) return; if(e.button!==0) return; isPanning = true; panStartX = e.clientX - panX; panStartY = e.clientY - panY; });
+  window.addEventListener('mousemove', function(e){ if(!isPanning) return; panX = e.clientX - panStartX; panY = e.clientY - panStartY; applyTransform(); });
+  window.addEventListener('mouseup', function(){ isPanning=false; });
+}
+function zoomIn(){ scale = Math.min(2.5, scale * 1.2); applyTransform(); }
+function zoomOut(){ scale = Math.max(0.25, scale / 1.2); applyTransform(); }
+function fitView(){
+  const c = $('canvas'); const cw = c.clientWidth, ch = c.clientHeight; let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  Object.keys(layoutCache).forEach(function(key){ const item = layoutCache[key]; minX = Math.min(minX, item.x); minY = Math.min(minY, item.y); maxX = Math.max(maxX, item.x + NODE_W); maxY = Math.max(maxY, item.y + item.h); });
+  const pad = 60; minX -= pad; minY -= pad; maxX += pad; maxY += pad; const gw = maxX - minX, gh = maxY - minY; scale = Math.min(cw/gw, ch/gh, 1.25); panX = (cw - gw*scale)/2 - minX*scale; panY = (ch - gh*scale)/2 - minY*scale; applyTransform();
+}
+function updateRunUI(){ $('runBtn').disabled = isRunning; $('stopBtn').disabled = !isRunning; }
+function appendLog(type, msg){ const body = $('logBody'); const line = document.createElement('div'); line.className = 'log-line'; line.innerHTML = '<span class="time">'+new Date().toLocaleTimeString('zh-CN', {hour12:false})+'</span><span class="'+type+'">'+esc(msg)+'</span>'; body.appendChild(line); body.scrollTop = body.scrollHeight; }
+function toggleLog(){ $('logDrawer').classList.toggle('open'); }
+function resetAllStates(){ STAGES.forEach(function(stage){ $('dot_'+stage.key)?.classList.remove('running','done','error'); $('badge_'+stage.key)?.classList.remove('running','done','error'); if($('stat_'+stage.key)) $('stat_'+stage.key).textContent = '就绪'; }); $('progressFill').style.width = '0%'; }
+function updateStageState(stageKey, state, text){ const dot = $('dot_'+stageKey), badge = $('badge_'+stageKey), stat = $('stat_'+stageKey); if(dot) dot.className = 'status-dot ' + (state || ''); if(badge) badge.className = 'node-badge ' + (state || ''); if(stat && text) stat.textContent = text; }
+function setProgress(value, label){ const pct = Math.max(0, Math.min(100, Number(value) || 0)); $('progressFill').style.width = pct + '%'; if(label) $('progressInfo').textContent = label; }
+function stopTaskStreams(){ if(taskPollTimer){ clearInterval(taskPollTimer); taskPollTimer = null; } }
+function bindTaskStream(taskId){ activeTaskId = taskId || ''; if(!activeTaskId) return; stopTaskStreams(); taskPollTimer = setInterval(function(){ pollTask(activeTaskId); }, 4000); pollTask(activeTaskId); }
+async function pollTask(taskId){ if(!taskId) return; try{ const data = await fetch('/api/tasks/' + encodeURIComponent(taskId) + '?_=' + Date.now(), withApiAuth({cache:'no-store'})).then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); const task = data && data.task ? data.task : null; if(!task) return; updateRuntimeByTask(task); }catch(e){ appendLog('warn', '任务状态刷新失败：' + (e.message || e)); } }
+function updateRuntimeByTask(task){ const progress = Number(task.progress || 0); setProgress(progress, (task.line || task.stage || '运行中') + ' · ' + progress + '%'); RUNTIME_STAGES.forEach(function(key){ updateStageState(key, '', '等待中'); }); const active = STAGE_TO_ACTIVE_KEYS[String(task.stage || task.status || '').toLowerCase()] || []; active.forEach(function(key){ updateStageState(key, 'running', task.line || '处理中'); }); if(task.status === 'completed'){ updateStageState('report', 'done', '已完成'); setProgress(100, '任务已完成，可去报告页查看结果'); isRunning = false; updateRunUI(); } if(task.status === 'failed'){ updateStageState('report', 'error', task.error || '执行失败'); appendLog('error', task.error || task.line || '任务失败'); isRunning = false; updateRunUI(); } }
+async function runPipeline(){
+  if(isRunning) return; isRunning = true; updateRunUI(); resetAllStates(); stopTaskStreams(); activeTaskId = ''; $('logDrawer').classList.add('open'); $('logBody').innerHTML = ''; appendLog('info','正在启动 Pipeline...');
+  try{ const data = await fetch('/api/pipeline-run',withApiAuth({method:'POST'})).then(async function(r){ const text = await r.text(); let body = {}; try{ body = text ? JSON.parse(text) : {}; }catch(_){ body = {}; } if(!r.ok) throw new Error((body && body.error) || ('HTTP ' + r.status)); return body; }); appendLog('success','Pipeline 已启动'); if(data && data.task_id) bindTaskStream(data.task_id); }catch(e){ appendLog('error','启动失败：' + (e.message || e)); isRunning = false; updateRunUI(); }
+}
+function stopPipeline(){ if(!isRunning) return; fetch('/api/pipeline-stop',withApiAuth({method:'POST'})).catch(()=>{}); stopTaskStreams(); appendLog('warn','已请求停止 Pipeline'); isRunning = false; updateRunUI(); }
+UI.initPage();
+init();
+</script>
+</body>
+</html>

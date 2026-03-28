@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AUDIT_OS_V1 | COMPARISON_MATRIX</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&amp;family=JetBrains+Mono:wght@100..800&amp;family=Space+Grotesk:wght@300..700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "tertiary": "#fff5f4",
+                        "surface-dim": "#131313",
+                        "on-secondary-container": "#b9b8b8",
+                        "surface-bright": "#3a3939",
+                        "surface-tint": "#00dbe7",
+                        "background": "#131313",
+                        "outline-variant": "#3a494b",
+                        "on-secondary": "#303030",
+                        "on-primary-container": "#006a71",
+                        "error": "#ffb4ab",
+                        "on-primary-fixed-variant": "#004f54",
+                        "tertiary-container": "#ffd0ca",
+                        "on-tertiary": "#690003",
+                        "surface-variant": "#353534",
+                        "on-error": "#690005",
+                        "inverse-on-surface": "#313030",
+                        "on-tertiary-fixed-variant": "#930005",
+                        "primary-container": "#00f2ff",
+                        "on-error-container": "#ffdad6",
+                        "primary-fixed": "#74f5ff",
+                        "secondary": "#c8c6c6",
+                        "on-background": "#e5e2e1",
+                        "inverse-primary": "#00696f",
+                        "surface-container-low": "#1c1b1b",
+                        "inverse-surface": "#e5e2e1",
+                        "on-primary-fixed": "#002022",
+                        "primary": "#e1fdff",
+                        "on-tertiary-container": "#c3000a",
+                        "error-container": "#93000a",
+                        "on-surface": "#e5e2e1",
+                        "surface-container-lowest": "#0e0e0e",
+                        "tertiary-fixed": "#ffdad5",
+                        "on-tertiary-fixed": "#410001",
+                        "on-secondary-fixed": "#1b1c1c",
+                        "surface-container-highest": "#353534",
+                        "surface": "#131313",
+                        "secondary-fixed": "#e4e2e2",
+                        "secondary-container": "#494949",
+                        "on-secondary-fixed-variant": "#474747",
+                        "on-primary": "#00363a",
+                        "tertiary-fixed-dim": "#ffb4aa",
+                        "surface-container": "#201f1f",
+                        "primary-fixed-dim": "#00dbe7",
+                        "surface-container-high": "#2a2a2a",
+                        "outline": "#849495",
+                        "secondary-fixed-dim": "#c8c6c6",
+                        "on-surface-variant": "#b9cacb"
+                    },
+                    fontFamily: {
+                        "headline": ["Geist", "sans-serif"],
+                        "body": ["Geist", "sans-serif"],
+                        "label": ["Space Grotesk", "sans-serif"],
+                        "mono": ["JetBrains Mono", "monospace"]
+                    },
+                    borderRadius: { "DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem" },
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            background-color: #050505;
+            color: #e5e2e1;
+            font-family: 'Geist', sans-serif;
+            overflow-x: hidden;
+        }
+        .glass-panel {
+            background: rgba(32, 31, 31, 0.6);
+            backdrop-filter: blur(12px);
+        }
+        .delta-positive {
+            box-shadow: inset 0 0 15px rgba(0, 242, 255, 0.1);
+            border: 1px solid rgba(0, 242, 255, 0.2);
+        }
+        .delta-negative {
+            box-shadow: inset 0 0 15px rgba(255, 180, 171, 0.05);
+            border: 1px solid rgba(147, 0, 10, 0.3);
+        }
+        ::-webkit-scrollbar {
+            height: 4px;
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0e0e0e;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3a494b;
+            border-radius: 2px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00f2ff;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body class="bg-[#050505] text-on-surface">
+<!-- TopNavBar -->
+<nav class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 bg-[#050505] border-b border-white/5 h-[40px]">
+<div class="flex items-center gap-6">
+<span class="text-sm font-black tracking-widest text-[#00F2FF]">AUDIT_OS_V1</span>
+<div class="hidden md:flex gap-4">
+<a class="text-[11px] tracking-tighter uppercase text-slate-500 hover:text-[#00F2FF] transition-colors" href="#">ANALYTICS</a>
+<a class="text-[11px] tracking-tighter uppercase text-[#00F2FF] border-b border-[#00F2FF] pb-1" href="#">NODES</a>
+<a class="text-[11px] tracking-tighter uppercase text-slate-500 hover:text-[#00F2FF] transition-colors" href="#">REPORTS</a>
+<a class="text-[11px] tracking-tighter uppercase text-slate-500 hover:text-[#00F2FF] transition-colors" href="#">SYSTEM</a>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="material-symbols-outlined text-slate-400 hover:text-[#00F2FF] p-1">security</button>
+<button class="material-symbols-outlined text-slate-400 hover:text-[#00F2FF] p-1">sensors</button>
+</div>
+</nav>
+<!-- SideNavBar -->
+<aside class="fixed left-0 top-10 h-[calc(100vh-40px)] flex flex-col z-40 overflow-hidden w-[56px] hover:w-[240px] transition-all duration-300 ease-in-out border-r border-white/5 bg-[#050505]/80 backdrop-blur-xl group">
+<div class="flex flex-col flex-1 py-4">
+<div class="flex items-center px-4 mb-8 overflow-hidden whitespace-nowrap">
+<div class="w-8 h-8 rounded bg-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-primary">admin_panel_settings</span>
+</div>
+<div class="ml-4 opacity-0 group-hover:opacity-100 transition-opacity">
+<p class="font-mono text-xs font-bold text-[#00F2FF]">ADM_ROOT</p>
+<p class="font-mono text-[10px] text-slate-500">Verified Node 01</p>
+</div>
+</div>
+<nav class="flex flex-col gap-1">
+<a class="flex items-center h-12 px-4 bg-[#00F2FF]/10 text-[#00F2FF] border-l-2 border-[#00F2FF] transition-all overflow-hidden whitespace-nowrap" href="#">
+<span class="material-symbols-outlined shrink-0">dashboard</span>
+<span class="ml-6 font-medium text-sm opacity-0 group-hover:opacity-100 transition-opacity">Dashboard</span>
+</a>
+<a class="flex items-center h-12 px-4 text-slate-400 opacity-60 hover:opacity-100 hover:bg-white/5 transition-all overflow-hidden whitespace-nowrap" href="#">
+<span class="material-symbols-outlined shrink-0">receipt_long</span>
+<span class="ml-6 font-medium text-sm opacity-0 group-hover:opacity-100 transition-opacity">Audit Logs</span>
+</a>
+<a class="flex items-center h-12 px-4 text-slate-400 opacity-60 hover:opacity-100 hover:bg-white/5 transition-all overflow-hidden whitespace-nowrap" href="#">
+<span class="material-symbols-outlined shrink-0">hub</span>
+<span class="ml-6 font-medium text-sm opacity-0 group-hover:opacity-100 transition-opacity">Network</span>
+</a>
+<a class="flex items-center h-12 px-4 text-slate-400 opacity-60 hover:opacity-100 hover:bg-white/5 transition-all overflow-hidden whitespace-nowrap" href="#">
+<span class="material-symbols-outlined shrink-0">shield</span>
+<span class="ml-6 font-medium text-sm opacity-0 group-hover:opacity-100 transition-opacity">Security</span>
+</a>
+<a class="flex items-center h-12 px-4 text-slate-400 opacity-60 hover:opacity-100 hover:bg-white/5 transition-all overflow-hidden whitespace-nowrap" href="#">
+<span class="material-symbols-outlined shrink-0">settings</span>
+<span class="ml-6 font-medium text-sm opacity-0 group-hover:opacity-100 transition-opacity">Settings</span>
+</a>
+</nav>
+</div>
+<div class="mt-auto py-4 border-t border-white/5">
+<a class="flex items-center h-12 px-4 text-slate-400 opacity-60 hover:opacity-100 hover:bg-white/5 transition-all overflow-hidden whitespace-nowrap" href="#">
+<span class="material-symbols-outlined shrink-0">help_outline</span>
+<span class="ml-6 font-medium text-sm opacity-0 group-hover:opacity-100 transition-opacity">Support</span>
+</a>
+<a class="flex items-center h-12 px-4 text-slate-400 opacity-60 hover:opacity-100 hover:bg-white/5 transition-all overflow-hidden whitespace-nowrap" href="#">
+<span class="material-symbols-outlined shrink-0">logout</span>
+<span class="ml-6 font-medium text-sm opacity-0 group-hover:opacity-100 transition-opacity">Logout</span>
+</a>
+</div>
+</aside>
+<!-- NavigationDrawer (Right) -->
+<div class="fixed right-0 top-10 h-[calc(100vh-40px)] w-[320px] bg-[#050505]/90 backdrop-blur-md z-40 border-l border-white/10 flex flex-col hidden lg:flex translate-x-full hover:translate-x-0 transition-transform duration-500">
+<div class="p-4 border-b border-white/5">
+<h3 class="font-mono text-xs text-[#00F2FF] font-bold">TASK_MONITOR</h3>
+<p class="font-mono text-[10px] text-slate-500">AI REPORT GENERATION ACTIVE</p>
+</div>
+<div class="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+<div class="flex flex-col gap-2">
+<span class="font-mono text-[10px] text-slate-500 uppercase tracking-widest">Active Streams</span>
+<div class="bg-surface-container p-3 border border-white/5 flex flex-col gap-2">
+<div class="flex justify-between items-center">
+<span class="font-mono text-xs text-primary">STRM_042</span>
+<span class="text-[10px] bg-primary-container text-on-primary px-1">LIVE</span>
+</div>
+<div class="w-full bg-surface-container-lowest h-1">
+<div class="bg-primary-container h-full w-[65%]"></div>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-2">
+<span class="font-mono text-[10px] text-slate-500 uppercase tracking-widest">Processing Queue</span>
+<div class="flex flex-col gap-1">
+<div class="text-[10px] font-mono p-2 border-l border-[#00F2FF] bg-white/5 flex justify-between">
+<span>DATA_X_REF_01</span>
+<span class="material-symbols-outlined text-[12px]">pending_actions</span>
+</div>
+<div class="text-[10px] font-mono p-2 border-l border-white/10 bg-white/5 flex justify-between text-slate-500">
+<span>DATA_X_REF_02</span>
+<span class="material-symbols-outlined text-[12px]">history</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Main Content Canvas -->
+<main class="ml-[56px] pt-10 min-h-screen p-6 lg:mr-12">
+<!-- Top Header: Best of Batch -->
+<header class="mb-8">
+<div class="flex flex-col md:flex-row gap-6 items-start md:items-stretch">
+<div class="flex-1 bg-surface-container p-6 border border-white/5 relative overflow-hidden">
+<div class="absolute top-0 right-0 p-4 opacity-10">
+<span class="material-symbols-outlined text-6xl" style="font-variation-settings: 'FILL' 1;">insights</span>
+</div>
+<label class="font-label text-[10px] tracking-widest text-slate-400 uppercase block mb-2">Highest Batch Views</label>
+<div class="flex items-baseline gap-2">
+<h1 class="font-mono text-5xl font-extrabold text-[#00F2FF]">1.2M</h1>
+<span class="font-mono text-xs text-primary-fixed-dim bg-primary/10 px-2 py-0.5 rounded-full">+14.2%</span>
+</div>
+<p class="font-mono text-[10px] text-slate-500 mt-2">UUID: VID_PRIME_7729</p>
+</div>
+<div class="grid grid-cols-2 gap-4 w-full md:w-auto">
+<div class="bg-surface-container p-4 border border-white/5 flex flex-col justify-center min-w-[160px]">
+<label class="font-label text-[10px] tracking-widest text-slate-400 uppercase block mb-1">Peak CTR</label>
+<div class="font-mono text-2xl font-bold text-white">12.4%</div>
+<div class="h-1 w-full bg-white/5 mt-2"><div class="h-full bg-primary-container w-[70%]"></div></div>
+</div>
+<div class="bg-surface-container p-4 border border-white/5 flex flex-col justify-center min-w-[160px]">
+<label class="font-label text-[10px] tracking-widest text-slate-400 uppercase block mb-1">Retention Avg</label>
+<div class="font-mono text-2xl font-bold text-white">68.2<span class="text-sm font-normal text-slate-500">s</span></div>
+<div class="h-1 w-full bg-white/5 mt-2"><div class="h-full bg-primary-container w-[62%]"></div></div>
+</div>
+</div>
+</div>
+</header>
+<!-- Comparison Matrix -->
+<div class="relative bg-surface-container-lowest border border-white/5 overflow-hidden">
+<div class="flex overflow-x-auto">
+<!-- Fixed Left Header Column -->
+<div class="sticky left-0 z-30 w-48 bg-surface-container-high border-r border-white/10 shrink-0 shadow-[10px_0_20px_rgba(0,0,0,0.5)]">
+<div class="h-[180px] flex items-center px-4 border-b border-white/5">
+<span class="font-label text-xs font-bold tracking-[0.2em] text-[#00F2FF] uppercase">Metric Engine</span>
+</div>
+<div class="flex flex-col">
+<div class="h-24 px-4 flex items-center border-b border-white/5">
+<div class="flex flex-col">
+<span class="font-mono text-xs text-on-surface">PACING</span>
+<span class="text-[9px] text-slate-500 font-mono">FLOW_COEFFICIENT</span>
+</div>
+</div>
+<div class="h-24 px-4 flex items-center border-b border-white/5">
+<div class="flex flex-col">
+<span class="font-mono text-xs text-on-surface">HOOK</span>
+<span class="text-[9px] text-slate-500 font-mono">INIT_RETENTION</span>
+</div>
+</div>
+<div class="h-24 px-4 flex items-center border-b border-white/5">
+<div class="flex flex-col">
+<span class="font-mono text-xs text-on-surface">CTR</span>
+<span class="text-[9px] text-slate-500 font-mono">CLICK_THROUGH_RT</span>
+</div>
+</div>
+<div class="h-24 px-4 flex items-center border-b border-white/5">
+<div class="flex flex-col">
+<span class="font-mono text-xs text-on-surface">ISSUES</span>
+<span class="text-[9px] text-slate-500 font-mono">ERR_REPORTS_V1</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Video Data Columns -->
+<div class="flex">
+<!-- Column 1 -->
+<div class="w-64 border-r border-white/5 flex flex-col shrink-0 hover:bg-white/[0.02] transition-colors">
+<div class="h-[180px] p-4 border-b border-white/5">
+<div class="w-full h-24 bg-surface-container-highest mb-3 overflow-hidden rounded relative">
+<img class="w-full h-full object-cover grayscale opacity-60 hover:grayscale-0 transition-all" data-alt="Abstract blue and black digital waves" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBlq8qFbW4OdOlJroSQDMHb43vwTX_2X-TNz69pNwpv_co3Bq9FScSGbx7xKz7CSY-aP03VVmO7umX8W9F36JdC-tbEk2AE1E7-oZptIAXB10yHnAXqUbdLKSHckbJqUhh-U7tVLk8M1IVDO_9ZE50oTNL1bfaSefV9Ar32dxYkq02DsEP5iNnUxL6NLB_-q2vuvKtBhGuLC1OxTlMZzmekcPBZYpz4yBG-ZW5ilRcVMeyms1Xe4nNpJS0hAXOCUdGldaDXIFjBbA"/>
+<div class="absolute bottom-1 right-1 bg-black/80 px-1 font-mono text-[9px] text-[#00F2FF]">04:12</div>
+</div>
+<h4 class="font-mono text-[11px] leading-tight text-white line-clamp-2">QUANTUM_ENTANGLEMENT_EXPLAINED_V2</h4>
+</div>
+<div class="h-24 p-4 border-b border-white/5 delta-positive flex flex-col justify-center">
+<span class="font-mono text-lg font-bold text-[#00F2FF]">94%</span>
+<span class="font-mono text-[10px] text-primary-fixed-dim">+8.2 Delta</span>
+</div>
+<div class="h-24 p-4 border-b border-white/5 delta-negative flex flex-col justify-center">
+<span class="font-mono text-lg font-bold text-error">42%</span>
+<span class="font-mono text-[10px] text-error">-12.5 Delta</span>
+</div>
+<div class="h-24 p-4 border-b border-white/5 delta-positive flex flex-col justify-center">
+<span class="font-mono text-lg font-bold text-[#00F2FF]">11.2%</span>
+<span class="font-mono text-[10px] text-primary-fixed-dim">+2.1 Delta</span>
+</div>
+<div class="h-24 p-4 border-b border-white/5 flex flex-col justify-center">
+<div class="flex gap-1">
+<span class="material-symbols-outlined text-slate-500">warning</span>
+<span class="font-mono text-sm text-slate-400">02 ERR</span>
+</div>
+</div>
+</div>
+<!-- Column 2 -->
+<div class="w-64 border-r border-white/5 flex flex-col shrink-0 hover:bg-white/[0.02] transition-colors">
+<div class="h-[180px] p-4 border-b border-white/5">
+<div class="w-full h-24 bg-surface-container-highest mb-3 overflow-hidden rounded relative">
+<img class="w-full h-full object-cover grayscale opacity-60" data-alt="Technical server hardware glowing blue lights" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA40mHdxvCEGIZOxYDnGkA3uPIN-f7GTgvRunqyUJAN4vDuBCxx1binbRTrFyxPxTNUamm3g6Oi8X_Ylfh-RjPhoW1KU7fBXBS1SX-o3ib5HKAg4geFQO63X2X3CLh9BlhXWSy84qlJPfFPXuevBvGEfedjYbmcB--Lw3UvMG-DNNTxqwdQZPFCnlIu7LtGZMbUYksENvPFAoOVfzlBshuAm7_1_SxEEFgcrIvXQPlcrpLzU3-0wI_M7pRmISlYQ3n_fRxMaoXRtw"/>
+<div class="absolute bottom-1 right-1 bg-black/80 px-1 font-mono text-[9px] text-[#00F2FF]">08:45</div>
+</div>
+<h4 class="font-mono text-[11px] leading-tight text-white line-clamp-2">CYBERNETIC_INFRASTRUCTURE_AUDIT_LOGS</h4>
+</div>
+<div class="h-24 p-4 border-b border-white/5 flex flex-col justify-center">
+<span class="font-mono text-lg font-bold text-white">86%</span>
+<span class="font-mono text-[10px] text-slate-500">AVG BASELINE</span>
+</div>
+<div class="h-24 p-4 border-b border-white/5 delta-positive flex flex-col justify-center">
+<span class="font-mono text-lg font-bold text-[#00F2FF]">78%</span>
+<span class="font-mono text-[10px] text-primary-fixed-dim">+14.2 Delta</span>
+</div>
+<div class="h-24 p-4 border-b border-white/5 delta-negative flex flex-col justify-center">
+<span class="font-mono text-lg font-bold text-error">4.5%</span>
+<span class="font-mono text-[10px] text-error">-4.1 Delta</span>
+</div>
+<div class="h-24 p-4 border-b border-white/5 flex flex-col justify-center">
+<div class="flex gap-1">
+<span class="material-symbols-outlined text-primary">check_circle</span>
+<span class="font-mono text-sm text-slate-400">CLEAN</span>
+</div>
+</div>
+</div>
+<!-- Column 3 -->
+<div class="w-64 border-r border-white/5 flex flex-col shrink-0 hover:bg-white/[0.02] transition-colors">
+<div class="h-[180px] p-4 border-b border-white/5">
+<div class="w-full h-24 bg-surface-container-highest mb-3 overflow-hidden rounded relative">
+<img class="w-full h-full object-cover grayscale opacity-60" data-alt="Earth digital network fiber optic map" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCPTUodN0liKwubXp8U2KYuocHIZsU0hwD2M9Lcg4wg4AvEGidlFSkHIornRbHMnCgPja3PSeZPIF2mAoftgc7k_7vvLZoHwolCzStAhhK218lOutRBaaCcpPQwdyQN52z738JMb1gif9FsCGWW4QjTErVzcPFh7WwIoHBfei2mLwN2YRjbG9ssxCgUduLOUopC9nINDRwaXm5LpcCWXsY03P_4C-K61OGjpTHbcanyx2fb1yD43BbYK_kXXwyD1Ava71tFXVBgUg"/>
+<div class="absolute bottom-1 right-1 bg-black/80 px-1 font-mono text-[9px] text-[#00F2FF]">02:15</div>
+</div>
+<h4 class="font-mono text-[11px] leading-tight text-white line-clamp-2">GLOBAL_PACKET_LOSS_ANALYSIS_FIN</h4>
+</div>
+<div class="h-24 p-4 border-b border-white/5 delta-negative flex flex-col justify-center">
+<span class="font-mono text-lg font-bold text-error">65%</span>
+<span class="font-mono text-[10px] text-error">-21.0 Delta</span>
+</div>
+<div class="h-24 p-4 border-b border-white/5 delta-positive flex flex-col justify-center">
+<span class="font-mono text-lg font-bold text-[#00F2FF]">81%</span>
+<span class="font-mono text-[10px] text-primary-fixed-dim">+16.9 Delta</span>
+</div>
+<div class="h-24 p-4 border-b border-white/5 delta-positive flex flex-col justify-center">
+<span class="font-mono text-lg font-bold text-[#00F2FF]">14.8%</span>
+<span class="font-mono text-[10px] text-primary-fixed-dim">+5.7 Delta</span>
+</div>
+<div class="h-24 p-4 border-b border-white/5 flex flex-col justify-center">
+<div class="flex gap-1">
+<span class="material-symbols-outlined text-error">report</span>
+<span class="font-mono text-sm text-error">12 ERR</span>
+</div>
+</div>
+</div>
+<!-- Column 4 -->
+<div class="w-64 border-r border-white/5 flex flex-col shrink-0 hover:bg-white/[0.02] transition-colors">
+<div class="h-[180px] p-4 border-b border-white/5">
+<div class="w-full h-24 bg-surface-container-highest mb-3 overflow-hidden rounded relative">
+<img class="w-full h-full object-cover grayscale opacity-60" data-alt="Close up of digital computer code" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB-31YwhA4YitUNbm1RIvVrhwbsxC_iMr86OPnAqgFqus6selmT9bhP9FaBkVroeH3XLMcWH3AZ_oDf7gMGX1GUhvx3aVslZg9xsRMxY6wcQcTgRY5IyLVrt7eJgnwtjjMghChyoF2bS6JRVjxAPvX0_LBDItrMIYeJYjqSPRyqP7IvM32B_VUQ7SOs1lBrJNta4ISbLYVNUcoYdjCQWE3P5GT52nWSLhikXZoaYkjZYsQJ9dYpwtV4HvULv7_dTwqlweCV_IQwnw"/>
+<div class="absolute bottom-1 right-1 bg-black/80 px-1 font-mono text-[9px] text-[#00F2FF]">12:00</div>
+</div>
+<h4 class="font-mono text-[11px] leading-tight text-white line-clamp-2">KERNEL_ACCESS_BYPASS_SIMULATION</h4>
+</div>
+<div class="h-24 p-4 border-b border-white/5 delta-positive flex flex-col justify-center">
+<span class="font-mono text-lg font-bold text-[#00F2FF]">98%</span>
+<span class="font-mono text-[10px] text-primary-fixed-dim">+12.2 Delta</span>
+</div>
+<div class="h-24 p-4 border-b border-white/5 delta-negative flex flex-col justify-center">
+<span class="font-mono text-lg font-bold text-error">55%</span>
+<span class="font-mono text-[10px] text-error">-9.4 Delta</span>
+</div>
+<div class="h-24 p-4 border-b border-white/5 delta-positive flex flex-col justify-center">
+<span class="font-mono text-lg font-bold text-[#00F2FF]">9.1%</span>
+<span class="font-mono text-[10px] text-primary-fixed-dim">+0.0 Delta</span>
+</div>
+<div class="h-24 p-4 border-b border-white/5 flex flex-col justify-center">
+<div class="flex gap-1">
+<span class="material-symbols-outlined text-slate-500">warning</span>
+<span class="font-mono text-sm text-slate-400">01 ERR</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- System Status Bar -->
+<footer class="mt-8 flex justify-between items-center border border-white/5 bg-surface-container-low px-4 py-2">
+<div class="flex gap-6">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+<span class="font-mono text-[10px] text-slate-400 uppercase tracking-tighter">Delta Engine Active</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-mono text-[10px] text-slate-500 uppercase tracking-tighter">Sync: 12ms</span>
+</div>
+</div>
+<div class="flex gap-4">
+<span class="font-mono text-[10px] text-slate-400">LOC: 34.0522° N, 118.2437° W</span>
+<span class="font-mono text-[10px] text-[#00F2FF]">BATCH_REF: 8892-DELTA</span>
+</div>
+</footer>
+</main>
+<!-- Contextual FAB - Suppression Rule Active (Only for Home/Dashboard) -->
+<!-- Not rendered here as this is an Audit/Comparison screen -->
+</body></html>

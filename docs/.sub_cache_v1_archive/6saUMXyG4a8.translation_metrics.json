@@ -1,0 +1,113 @@
+{
+  "vid": "6saUMXyG4a8",
+  "generated_at": "2026-03-22T18:32:18.921708",
+  "source_signature": {
+    "en_len": 33067,
+    "zh_len": 11202
+  },
+  "used_model": "Gemini-3-Flash-F",
+  "used_endpoint": "mcfan",
+  "term_consistency": 1.0,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 13.78,
+  "fragment_ratio": 0.0,
+  "line_count": 419,
+  "timestamp_line_count": 419,
+  "short_line_count": 3,
+  "long_line_count": 6,
+  "fragment_line_count": 0,
+  "term_expected_count": 8,
+  "term_matched_count": 8,
+  "term_count": 2,
+  "term_details": [
+    {
+      "en": "minecraft",
+      "zh": "我的世界",
+      "expected": 6,
+      "matched": 7,
+      "coverage": 1.0
+    },
+    {
+      "en": "creeper",
+      "zh": "苦力怕",
+      "expected": 2,
+      "matched": 3,
+      "coverage": 1.0
+    }
+  ],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15,
+    "term_consistency_min": 0.85
+  },
+  "rework_triggered": true,
+  "rework_reasons": [
+    "term_consistency<0.85"
+  ],
+  "rework_rounds": [
+    {
+      "round": 1,
+      "trigger_reasons": [
+        "term_consistency<0.85"
+      ],
+      "failed_segment_count": 2,
+      "failed_segments": [
+        {
+          "start": 43,
+          "end": 48,
+          "issue_count": 2,
+          "reasons": [
+            "术语 minecraft->我的世界 未统一"
+          ]
+        },
+        {
+          "start": 255,
+          "end": 259,
+          "issue_count": 1,
+          "reasons": [
+            "术语 minecraft->我的世界 未统一"
+          ]
+        }
+      ],
+      "applied_segment_count": 2,
+      "skipped_segments": [],
+      "before": {
+        "term_consistency": 0.75,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 13.79
+      },
+      "after": {
+        "term_consistency": 1.0,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 13.78
+      },
+      "improved": true
+    }
+  ],
+  "before_after": {
+    "before": {
+      "term_consistency": 0.75,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0,
+      "avg_line_length": 13.79
+    },
+    "final": {
+      "term_consistency": 1.0,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0,
+      "avg_line_length": 13.78
+    },
+    "selected": "round_1",
+    "best_round": 1,
+    "stop_reason": "thresholds_met",
+    "trigger_thresholds": {
+      "fragment_ratio_warn_gt": 0.15,
+      "timestamp_validity_min": 0.9,
+      "term_consistency_min": 0.85
+    }
+  }
+}

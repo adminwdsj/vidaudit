@@ -1,0 +1,572 @@
+{
+  "generated_at": "2026-03-20T20:28:49.148040",
+  "model": "Gemini-3-Flash",
+  "prompt": "v10_production",
+  "sample_count": 50,
+  "stats": {
+    "valid": 49,
+    "total": 50,
+    "exact": 16,
+    "exact_rate": 0.327,
+    "within1": 33,
+    "within1_rate": 0.673,
+    "ai_higher": 20,
+    "ai_higher_rate": 0.408,
+    "ai_lower": 13,
+    "ai_lower_rate": 0.265,
+    "ai_dist": {
+      "B-/C": 9,
+      "B": 5,
+      "A+": 13,
+      "A": 10,
+      "A-": 10,
+      "B+": 2
+    },
+    "human_dist": {
+      "B-/C": 2,
+      "B": 10,
+      "B+": 13,
+      "A-": 11,
+      "A": 10,
+      "A+": 3
+    },
+    "confusion": {
+      "B-/C": {
+        "B-/C": 1,
+        "B": 1
+      },
+      "B": {
+        "A+": 3,
+        "B-/C": 4,
+        "A": 1,
+        "A-": 1,
+        "B+": 1
+      },
+      "B+": {
+        "A-": 4,
+        "A+": 2,
+        "B+": 1,
+        "B-/C": 4,
+        "B": 2
+      },
+      "A-": {
+        "A-": 5,
+        "A+": 3,
+        "A": 1,
+        "B": 2
+      },
+      "A": {
+        "A+": 3,
+        "A": 7
+      },
+      "A+": {
+        "A": 1,
+        "A+": 2
+      }
+    },
+    "errors": 1,
+    "no_grade": 0
+  },
+  "results": [
+    {
+      "vid": "GkRY3Qr-h5k",
+      "title": "Amira's World of Fun: Unlock Hidden Roblox Secret | Kids Fun",
+      "channel": "Amira's World of Fun",
+      "human_grade": "B-/C",
+      "ai_grade": "B-/C",
+      "status": "ok",
+      "cover_len": 836,
+      "elapsed": 21.5
+    },
+    {
+      "vid": "-c-xXqjyM1A",
+      "title": "\"Minecraft Comes to Life – You Won’t Believe This! 🤯🔥\" #minecraft #minecraftfunny #RealLifeMinecraft",
+      "channel": "Jude Miller Tv",
+      "human_grade": "B-/C",
+      "ai_grade": "B",
+      "status": "ok",
+      "cover_len": 848,
+      "elapsed": 21.2
+    },
+    {
+      "vid": "4X1bMNEXiE0",
+      "title": "[🌟TOP10] Run Away! Dinosaurs, Monsters & More!｜Colors for Kids｜Nursery Rhymes｜Hogi Pinkfong",
+      "channel": "Hogi! Pinkfong - Learn & Play",
+      "human_grade": "B",
+      "ai_grade": "A+",
+      "status": "ok",
+      "cover_len": 1796,
+      "elapsed": 25.8
+    },
+    {
+      "vid": "qMfv7eel_Fo",
+      "title": "THANK YOU FOR 1K SUBSCRIBERS!!!!!! | SETUP VIDEO",
+      "channel": "Foltyn",
+      "human_grade": "B",
+      "ai_grade": "B-/C",
+      "status": "ok",
+      "cover_len": 1927,
+      "elapsed": 56.4
+    },
+    {
+      "vid": "KXqqlMybP1g",
+      "title": "Roblox faces lawsuit claiming it allows sexual predators to victimize kids",
+      "channel": "Good Morning America",
+      "human_grade": "B",
+      "ai_grade": "B-/C",
+      "status": "ok",
+      "cover_len": 849,
+      "elapsed": 25.4
+    },
+    {
+      "vid": "lEk7jkA96lw",
+      "title": "THIS IS THE BEST KIT IN ROBLOX BEDWARS",
+      "channel": "Foltyn",
+      "human_grade": "B",
+      "ai_grade": "A+",
+      "status": "ok",
+      "cover_len": 563,
+      "elapsed": 25.4
+    },
+    {
+      "vid": "ecpkAHTmkR8",
+      "title": "Blowing Up And Making Kids Ragequit In Roblox Destroy The Neighborhood 💣💥",
+      "channel": "Lord_Malvoris ",
+      "human_grade": "B",
+      "ai_grade": "B-/C",
+      "status": "ok",
+      "cover_len": 897,
+      "elapsed": 14.9
+    },
+    {
+      "vid": "yu44JRTIxSQ",
+      "title": "Sesame Street: OK Go - Three Primary Colors",
+      "channel": "Sesame Street",
+      "human_grade": "B",
+      "ai_grade": "B-/C",
+      "status": "ok",
+      "cover_len": 2157,
+      "elapsed": 37.9
+    },
+    {
+      "vid": "D3gvCaJze-o",
+      "title": "🔴Playing random Roblox game 🔴!!! Join now #kids #cartoon #roblox ",
+      "channel": "Geon",
+      "human_grade": "B",
+      "ai_grade": "A",
+      "status": "ok",
+      "cover_len": 749,
+      "elapsed": 15.2
+    },
+    {
+      "vid": "M9n7BseESo4",
+      "title": "Color Party Time! 🌈 Learn Colors with Fun Songs | Kids Color Rhyme | Poem Toons Cast",
+      "channel": "Poem toons cast",
+      "human_grade": "B",
+      "ai_grade": "A-",
+      "status": "ok",
+      "cover_len": 1938,
+      "elapsed": 40.8
+    },
+    {
+      "vid": "DfIl4W_ZGYQ",
+      "title": "Roblox Bedwars UPDATE *NEW KIT* Bounty Hunter & Baguettes",
+      "channel": "Foltyn",
+      "human_grade": "B",
+      "ai_grade": "A+",
+      "status": "ok",
+      "cover_len": 526,
+      "elapsed": 18.1
+    },
+    {
+      "vid": "VtPO4YJrAfU",
+      "title": "Rainbow Colors Dance Party 🌈 | Toddler Color Learning Song | Fun Kids Dance & Nursery Rhymes",
+      "channel": "Kids Edu Playtime ",
+      "human_grade": "B",
+      "ai_grade": "B+",
+      "status": "ok",
+      "cover_len": 2121,
+      "elapsed": 31.5
+    },
+    {
+      "vid": "WNNxg7bVvMM",
+      "title": "THIS IS THE WORST BEDWARS KIT EVER!!",
+      "channel": "Foltyn",
+      "human_grade": "B+",
+      "ai_grade": "A-",
+      "status": "ok",
+      "cover_len": 1996,
+      "elapsed": 24.6
+    },
+    {
+      "vid": "XstYB1aHOH4",
+      "title": "TROLLING With The NEW INVISIBILTY Potion.. (Roblox Bedwars)",
+      "channel": "Foltyn",
+      "human_grade": "B+",
+      "ai_grade": "A+",
+      "status": "ok",
+      "cover_len": 660,
+      "elapsed": 24.4
+    },
+    {
+      "vid": "EbCLQxQmrdA",
+      "title": "THIS IS THE BEST ROBLOX BEDWARS KIT",
+      "channel": "Foltyn",
+      "human_grade": "B+",
+      "ai_grade": "A-",
+      "status": "ok",
+      "cover_len": 762,
+      "elapsed": 18.7
+    },
+    {
+      "vid": "S_xuXBFNDK0",
+      "title": "He Dreamed of Becoming a Superhero One Day! #minecraft #youtubeshorts  #SuperheroStory #KidsStory",
+      "channel": "Blox Squad",
+      "human_grade": "B+",
+      "ai_grade": "B+",
+      "status": "ok",
+      "cover_len": 800,
+      "elapsed": 27.3
+    },
+    {
+      "vid": "o9U8f-J8Lm0",
+      "title": "[Kids' Movie Trailer✨] Watch Pinkfong Sing-Along Movie 2 in New Zealand Theaters🎥 [From March 2]",
+      "channel": "Hogi! Pinkfong - Learn & Play",
+      "human_grade": "B+",
+      "ai_grade": "A-",
+      "status": "ok",
+      "cover_len": 2011,
+      "elapsed": 26.9
+    },
+    {
+      "vid": "hwHzMg-jZYo",
+      "title": "Crayon Colors With Baby 🎨 | Fun Color Learning Song for Kids",
+      "channel": "Cozy Tots Play",
+      "human_grade": "B+",
+      "ai_grade": "B-/C",
+      "status": "ok",
+      "cover_len": 1924,
+      "elapsed": 36.7
+    },
+    {
+      "vid": "trdfJAdBdy8",
+      "title": "99 Nights Forest Gone LOL! 😂 Roblox Kids Fun #roblox #youtube ",
+      "channel": "aradi's world",
+      "human_grade": "B+",
+      "ai_grade": "B-/C",
+      "status": "ok",
+      "cover_len": 785,
+      "elapsed": 14.5
+    },
+    {
+      "vid": "2_2uMMV0x7Q",
+      "title": "Learn Colors with Baby 🌈👶 | Fun Color Learning Song for Kids | Preschool Educational Video",
+      "channel": "Puffy Puffy Dragon Tots",
+      "human_grade": "B+",
+      "ai_grade": "B",
+      "status": "ok",
+      "cover_len": 1752,
+      "elapsed": 51.3
+    },
+    {
+      "vid": "94rHafoeHms",
+      "title": "100 Days, But Plane Crash!",
+      "channel": "Maizen",
+      "human_grade": "B+",
+      "ai_grade": "A-",
+      "status": "ok",
+      "cover_len": 2019,
+      "elapsed": 39.8
+    },
+    {
+      "vid": "cMI5o220sOY",
+      "title": "✨️Kids love episode 1✨️💕 #roblox #video ",
+      "channel": "Anna 💕 ",
+      "human_grade": "B+",
+      "ai_grade": "B-/C",
+      "status": "ok",
+      "cover_len": 859,
+      "elapsed": 15.0
+    },
+    {
+      "vid": "Hi7tD0QeHsI",
+      "title": "Color Shapes Fun Land 🎨🏰 | Learn Colors and Shapes for Kids | Preschool Learning Adventure",
+      "channel": "Coco Brave Tots",
+      "human_grade": "B+",
+      "ai_grade": "B-/C",
+      "status": "ok",
+      "cover_len": 433,
+      "elapsed": 41.1
+    },
+    {
+      "vid": "dEXF1n78KGM",
+      "title": "How To Get The *NEW* Season 2 BATTLEPASS For FREE (Roblox Bedwars)",
+      "channel": "Foltyn",
+      "human_grade": "B+",
+      "ai_grade": "A+",
+      "status": "ok",
+      "cover_len": 684,
+      "elapsed": 16.0
+    },
+    {
+      "vid": "btjYb-btDTI",
+      "title": "Learn Colors With Baby 🎨 | Color Learning Song for Kids | Sing Along Fun",
+      "channel": "Cozy Playing Tots",
+      "human_grade": "B+",
+      "ai_grade": "B",
+      "status": "ok",
+      "cover_len": 1001,
+      "elapsed": 33.4
+    },
+    {
+      "vid": "dYq1XsMIA7E",
+      "title": "IMPERSONATING Rainway In RANKED Bedwars.. (Roblox Bedwars)",
+      "channel": "Foltyn",
+      "human_grade": "A-",
+      "ai_grade": "A-",
+      "status": "ok",
+      "cover_len": 895,
+      "elapsed": 29.5
+    },
+    {
+      "vid": "SbDOQAFQNQ0",
+      "title": "ESCAPANDO DE BUNKER INDESTRUCTIBLE DE MINECRAFT !!",
+      "channel": "Alejo Igoa",
+      "human_grade": "A-",
+      "ai_grade": "A+",
+      "status": "ok",
+      "cover_len": 741,
+      "elapsed": 24.9
+    },
+    {
+      "vid": "UCCEbVUK9z4",
+      "title": "24 PRANKS ON SCARY TEACHER 3D in 24 HOURS!",
+      "channel": "Vamp Plays",
+      "human_grade": "A-",
+      "ai_grade": "A",
+      "status": "ok",
+      "cover_len": 1828,
+      "elapsed": 20.6
+    },
+    {
+      "vid": "kMwdm_XQ5r4",
+      "title": "Diana and her Barbie car - Camping adventure",
+      "channel": "✿ Kids Diana Show",
+      "human_grade": "A-",
+      "ai_grade": "B",
+      "status": "ok",
+      "cover_len": 2073,
+      "elapsed": 37.7
+    },
+    {
+      "vid": "qD_gNEnm9r0",
+      "title": "Andrea Eva & Bobby Breaks the Chocolate Fountain! 🍫 Kids Learn the Truth",
+      "channel": "Toys and Colors",
+      "human_grade": "A-",
+      "ai_grade": "A+",
+      "status": "ok",
+      "cover_len": 846,
+      "elapsed": 22.8
+    },
+    {
+      "vid": "qYaHoiUK0sc",
+      "title": "Baby Shark + Wheels On the Bus song - Soccer ball shaped wheels - Baby Nursery Rhymes & Kids Songs",
+      "channel": "SquareWheels TV",
+      "human_grade": "A-",
+      "ai_grade": "B",
+      "status": "ok",
+      "cover_len": 267,
+      "elapsed": 50.0
+    },
+    {
+      "vid": "R38Ha5rgsdE",
+      "title": "Diana and funny cases with Roma",
+      "channel": "✿ Kids Diana Show",
+      "human_grade": "A-",
+      "ai_grade": "A-",
+      "status": "ok",
+      "cover_len": 2063,
+      "elapsed": 25.7
+    },
+    {
+      "vid": "ZMQFwg3v43o",
+      "title": "Minecraft Old MacDonald Had a Farm Song 🐷 | Animal Sounds | Kids Nursery Rhymes 4K",
+      "channel": "MInecraft Nursery Rhymes",
+      "human_grade": "A-",
+      "ai_grade": "A-",
+      "status": "ok",
+      "cover_len": 737,
+      "elapsed": 32.3
+    },
+    {
+      "vid": "xy1UnQ2pask",
+      "title": "逃出醫院的過程中遇到搞笑包頭怪 😂恐怖殺人影子😨，非常矛盾的恐怖遊戲！【恐怖遊戲 The sigil】",
+      "channel": "Yuan2020",
+      "human_grade": "A-",
+      "ai_grade": "A+",
+      "status": "ok",
+      "cover_len": 1849,
+      "elapsed": 38.4
+    },
+    {
+      "vid": "BiBqcZOHG_g",
+      "title": "手上的眼球你敢拿嗎？！一款關於【眼睛】的恐怖遊戲👁 👁【恐怖遊戲  Close your eyes】",
+      "channel": "Yuan2020",
+      "human_grade": "A-",
+      "ai_grade": "A-",
+      "status": "ok",
+      "cover_len": 1961,
+      "elapsed": 27.6
+    },
+    {
+      "vid": "NE8KuZD9Tak",
+      "title": "Drawing & Coloring Peppa Pig 🎨 | Easy Step by Step for Kids",
+      "channel": "Magic-Art5",
+      "human_grade": "A-",
+      "ai_grade": null,
+      "status": "error",
+      "error": "缩略图不可达（404）",
+      "elapsed": 0
+    },
+    {
+      "vid": "lXnWK6MtY6M",
+      "title": "「P.T.」風格的恐怖遊戲，我是連環殺手案內唯一的倖存者但精神出了問題！【恐怖遊戲 Never Apart】",
+      "channel": "Yuan2020",
+      "human_grade": "A-",
+      "ai_grade": "A-",
+      "status": "ok",
+      "cover_len": 1473,
+      "elapsed": 45.7
+    },
+    {
+      "vid": "TZac66D8G-Y",
+      "title": "Evil Animals vs. Security in Minecraft",
+      "channel": "Maizen",
+      "human_grade": "A",
+      "ai_grade": "A+",
+      "status": "ok",
+      "cover_len": 549,
+      "elapsed": 16.8
+    },
+    {
+      "vid": "0sEZ3bF_9eg",
+      "title": "Learn Colors with Fruits and Vegetables Song | Nursery Rhymes & Kids Songs",
+      "channel": "Johny FamilyShow",
+      "human_grade": "A",
+      "ai_grade": "A",
+      "status": "ok",
+      "cover_len": 1569,
+      "elapsed": 30.9
+    },
+    {
+      "vid": "ZFHZAK1ax1E",
+      "title": "LOCKED on ONE BLOCK As MOBs",
+      "channel": "Maizen",
+      "human_grade": "A",
+      "ai_grade": "A",
+      "status": "ok",
+      "cover_len": 1903,
+      "elapsed": 20.3
+    },
+    {
+      "vid": "oJ3-bDKrfwY",
+      "title": "Diana and Roma in the Escape Room Challenge",
+      "channel": "✿ Kids Diana Show",
+      "human_grade": "A",
+      "ai_grade": "A",
+      "status": "ok",
+      "cover_len": 1747,
+      "elapsed": 32.3
+    },
+    {
+      "vid": "tabhZgEhdS0",
+      "title": "I Built Minecraft In Real Life!",
+      "channel": "Stay Wild",
+      "human_grade": "A",
+      "ai_grade": "A+",
+      "status": "ok",
+      "cover_len": 882,
+      "elapsed": 15.4
+    },
+    {
+      "vid": "7NWSsgvzkCE",
+      "title": "Minecraft Villagers SPLIT The Village in HALF",
+      "channel": "Maizen",
+      "human_grade": "A",
+      "ai_grade": "A+",
+      "status": "ok",
+      "cover_len": 528,
+      "elapsed": 44.3
+    },
+    {
+      "vid": "bI0CjBZE9KY",
+      "title": "Best Fish Tank Wins $1,000!",
+      "channel": "Stay Wild",
+      "human_grade": "A",
+      "ai_grade": "A",
+      "status": "ok",
+      "cover_len": 1723,
+      "elapsed": 29.7
+    },
+    {
+      "vid": "h_fda9urHHk",
+      "title": "Diana and useful stories about good behavior from her life",
+      "channel": "✿ Kids Diana Show",
+      "human_grade": "A",
+      "ai_grade": "A",
+      "status": "ok",
+      "cover_len": 1756,
+      "elapsed": 22.7
+    },
+    {
+      "vid": "MecPLEqAhvw",
+      "title": "5 Youtubers Are Missing!",
+      "channel": "Zhong",
+      "human_grade": "A",
+      "ai_grade": "A",
+      "status": "ok",
+      "cover_len": 1728,
+      "elapsed": 31.8
+    },
+    {
+      "vid": "2eSeZmfKEM0",
+      "title": "Sobreviví 100 Días en un MUNDO X-RAY ⚠️ en Minecraft Hardcore",
+      "channel": "SoyCubo",
+      "human_grade": "A",
+      "ai_grade": "A",
+      "status": "ok",
+      "cover_len": 665,
+      "elapsed": 12.7
+    },
+    {
+      "vid": "I3ziIG737-s",
+      "title": "Diana and Roma pretend the floor is lava",
+      "channel": "✿ Kids Diana Show",
+      "human_grade": "A+",
+      "ai_grade": "A",
+      "status": "ok",
+      "cover_len": 1692,
+      "elapsed": 39.3
+    },
+    {
+      "vid": "y1Z-O_iGpMg",
+      "title": "IF YOU CHOOSE THE WRONG STAIR, YOU DIE! - Minecraft",
+      "channel": "Maizen",
+      "human_grade": "A+",
+      "ai_grade": "A+",
+      "status": "ok",
+      "cover_len": 562,
+      "elapsed": 16.9
+    },
+    {
+      "vid": "TcAk9XQmRRw",
+      "title": "99 Nights In The Gymnastics Gym IN REAL LIFE (Roblox)",
+      "channel": "Rebecca Zamolo",
+      "human_grade": "A+",
+      "ai_grade": "A+",
+      "status": "ok",
+      "cover_len": 660,
+      "elapsed": 27.4
+    }
+  ]
+}

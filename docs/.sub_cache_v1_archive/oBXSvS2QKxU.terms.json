@@ -1,0 +1,124 @@
+{
+  "vid": "oBXSvS2QKxU",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-25T22:58:11.191822",
+  "source_signature": {
+    "en_len": 29122,
+    "en_hash": "bfff708a36ca",
+    "zh_len": 11956
+  },
+  "dynamic_terms": [
+    {
+      "en": "jet pack",
+      "zh": "喷气背包",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "jet ski",
+      "zh": "水上摩托",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "jet suit",
+      "zh": "喷气衣",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "tug of war",
+      "zh": "拔河",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "strongest man",
+      "zh": "大力士",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "gold medals",
+      "zh": "金牌",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "aura",
+      "zh": "气场",
+      "domain": "generic",
+      "confidence": 0.85
+    },
+    {
+      "en": "Melissa",
+      "zh": "Melissa",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "DJ Khaled",
+      "zh": "DJ Khaled",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Issa",
+      "zh": "Issa",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Speed",
+      "zh": "Speed",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Ronaldo",
+      "zh": "Ronaldo",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Khalid",
+      "zh": "Khalid",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Miami",
+      "zh": "迈阿密",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "world championships",
+      "zh": "冠军",
+      "domain": "generic",
+      "confidence": 0.9
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

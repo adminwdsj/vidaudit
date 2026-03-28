@@ -1,0 +1,86 @@
+{
+  "vid": "2C6omXxIcyE",
+  "generated_at": "2026-03-28T02:02:28.549312",
+  "total_sec": 1058.79,
+  "stages": {
+    "step_00_01_translate": {
+      "sec": 209.942
+    },
+    "step_00_08_anchor_baseline": {
+      "sec": 0.0
+    },
+    "step_00_09_premise": {
+      "sec": 23.015,
+      "tokens": 1997,
+      "used_model": "nv-qwen-122b",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_03_cover_v10_5": {
+      "sec": 19.934,
+      "tokens": 18164,
+      "used_model": "Gemini-3-Flash",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_01_story": {
+      "sec": 73.888,
+      "tokens": 14837,
+      "used_model": "nv-qwen-122b",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_02_data": {
+      "sec": 49.874,
+      "tokens": 4883,
+      "used_model": "gpt-5.4",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_04_visual_precheck": {
+      "sec": 11.552,
+      "tokens": 2939,
+      "used_model": "Gemini-3-Flash-F",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_05_diagnosis": {
+      "sec": 133.64,
+      "tokens": 2707,
+      "used_model": "Gemini-3-Flash-F",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_06_scoring": {
+      "sec": 242.35,
+      "tokens": 4653,
+      "used_model": "Gemini-3-Flash-F",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_total": {
+      "sec": 461.439
+    },
+    "step_03_01_distill": {
+      "sec": 176.462,
+      "tokens": 3488,
+      "used_model": "Claude-S46-F",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_03_05_grade_fix": {
+      "sec": 0.001
+    },
+    "write_report": {
+      "sec": 0.001
+    }
+  }
+}

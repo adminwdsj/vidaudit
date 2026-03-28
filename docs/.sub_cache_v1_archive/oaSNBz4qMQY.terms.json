@@ -1,0 +1,124 @@
+{
+  "vid": "oaSNBz4qMQY",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-22T17:52:32.622337",
+  "source_signature": {
+    "en_len": 12070,
+    "en_hash": "45135ab29bfd",
+    "zh_len": 3809
+  },
+  "dynamic_terms": [
+    {
+      "en": "JJ",
+      "zh": "JJ",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Mikey",
+      "zh": "Mikey",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Sorcerer's Village",
+      "zh": "魔法师村庄",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Cursed Shrine",
+      "zh": "诅咒神龛",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Cursed Doll",
+      "zh": "被诅咒的人偶",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Curse Seals",
+      "zh": "咒印",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Nuclear Missile",
+      "zh": "核导弹",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Laser Rifle",
+      "zh": "激光步枪",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Secret Armory",
+      "zh": "秘密军火库",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Sorcerer Hero",
+      "zh": "魔法师英雄",
+      "domain": "minecraft",
+      "confidence": 0.8
+    },
+    {
+      "en": "Cursed Painting",
+      "zh": "被诅咒的画",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Heat Missile",
+      "zh": "放热导弹",
+      "domain": "minecraft",
+      "confidence": 0.8
+    },
+    {
+      "en": "Missile Launcher",
+      "zh": "导弹发射台",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Laser Gun",
+      "zh": "激光枪",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Sorcerer",
+      "zh": "魔法师",
+      "domain": "minecraft",
+      "confidence": 0.8
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

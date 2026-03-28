@@ -1,0 +1,52 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "81HYjxroLSM",
+  "generated_at": "2026-03-13T21:54:43.083923",
+  "score": "B+",
+  "audience": "6-12岁Minecraft剧情向儿童观众",
+  "title_zh": "黑暗超市大战安保系统",
+  "confidence": "高",
+  "improvement_count": "2",
+  "oneliner": "**B+**｜任务钩子和决战反转很强，中段施工冗长拖慢整体；按当前加权总分，对应 **B+ 级**。",
+  "cover_grade": "B+",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": []
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.9,
+    "d1a": 6.2,
+    "d1b": 7.8,
+    "d2": 9.0,
+    "d3": 8.5,
+    "d4": 8.0,
+    "d5": 5.5,
+    "d6": 7.2,
+    "weighted": 7.5
+  },
+  "weighted": 7.5,
+  "d2": 9.0,
+  "d3": 8.5,
+  "d6": 7.2,
+  "architecture": "triangle_v1",
+  "total_sec": 553.699,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

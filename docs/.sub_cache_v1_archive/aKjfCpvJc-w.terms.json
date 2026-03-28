@@ -1,0 +1,124 @@
+{
+  "vid": "aKjfCpvJc-w",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-26T00:12:28.843522",
+  "source_signature": {
+    "en_len": 29840,
+    "en_hash": "ec5a06b3b403",
+    "zh_len": 10157
+  },
+  "dynamic_terms": [
+    {
+      "en": "Vault",
+      "zh": "宝库",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Ominous Vault",
+      "zh": "不祥宝库",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Trial Spawner",
+      "zh": "试炼刷怪笼",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Ominous Trial Spawner",
+      "zh": "不祥试炼刷怪笼",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Ominous Bottle",
+      "zh": "不祥之瓶",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Wind Charge",
+      "zh": "风弹",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Bogged",
+      "zh": "沼骸",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Trial Chambers",
+      "zh": "试炼密室",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Breach",
+      "zh": "破甲",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Density",
+      "zh": "重击",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Wind Burst",
+      "zh": "扬风",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Trial Omen",
+      "zh": "试炼之兆",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Raid Omen",
+      "zh": "袭击之兆",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Pale Garden",
+      "zh": "苍白之园",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Creaking",
+      "zh": "哐啷者",
+      "domain": "minecraft",
+      "confidence": 1.0
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

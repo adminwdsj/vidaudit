@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pipeline 工作流（会议复盘版）</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    html,body{height:100%;overflow:hidden}
+
+    .topbar{position:fixed; left:0; right:0; top:0}
+
+    .canvas{
+      position:fixed;
+      top: var(--topbar-h);
+      left:0; right:0;
+      bottom: 58px;
+      overflow:hidden;
+      cursor:grab;
+      background:
+        radial-gradient(circle, rgba(148,163,184,.28) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(180deg, color-mix(in srgb, var(--bg) 92%, #1e293b 8%) 0%, var(--bg-2) 100%);
+    }
+    .canvas:active{cursor:grabbing}
+    .canvas-inner{position:absolute; top:0; left:0; transform-origin:0 0; will-change:transform;}
+
+    .canvas-svg{position:absolute; top:0; left:0; width:2200px; height:1300px; pointer-events:none;}
+    .edge{fill:none; stroke: color-mix(in srgb, var(--text) 30%, transparent); stroke-width:2; stroke-linecap:round; opacity:.65}
+    .edge.critical{stroke: color-mix(in srgb, var(--text) 42%, transparent); stroke-width: 2.5; opacity:.78}
+    .edge.dimmed{stroke: color-mix(in srgb, var(--text) 18%, transparent); stroke-dasharray:6 4; stroke-width:1.8; opacity:.55}
+    .edge.running{stroke: var(--primary); stroke-width: 2.8; stroke-dasharray:8 4; animation: edgeFlow .6s linear infinite; opacity:1}
+    .edge.done{stroke: var(--success); stroke-width: 2.8; opacity:1}
+    .edge.error{stroke: var(--danger); stroke-width: 2.6; opacity:1}
+    @keyframes edgeFlow{from{stroke-dashoffset:12}to{stroke-dashoffset:0}}
+
+    .edge-label{font-size:10px;font-weight:900;fill: color-mix(in srgb, var(--muted) 92%, transparent); font-family: var(--font-sans);}
+
+    .node{
+      position:absolute;
+      width: 192px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      box-shadow: var(--shadow);
+      user-select:none;
+      overflow:hidden;
+      transition: border-color .12s ease, transform .12s ease;
+    }
+    .node:hover{border-color: var(--border-strong); transform: translateY(-1px)}
+    .node.running{border-color: color-mix(in srgb, var(--primary) 48%, var(--border));}
+    .node.done{border-color: color-mix(in srgb, var(--success) 48%, var(--border));}
+    .node.error{border-color: color-mix(in srgb, var(--danger) 48%, var(--border));}
+    .node.orphan{opacity:.6}
+
+    .node-head{display:flex;align-items:center;gap:8px;padding:10px 10px 8px}
+    .node-icon{font-size:16px}
+    .node-name{font-size:12.5px;font-weight:950;letter-spacing:-0.01em;flex:1}
+    .node-badge{font-size:10px;font-weight:900;padding:3px 7px;border-radius:999px;background: var(--surface-2);color: var(--muted);border:1px solid var(--border)}
+    .node-badge.running{background: var(--primary-weak); color: var(--primary); border-color: color-mix(in srgb, var(--primary) 35%, var(--border));}
+    .node-badge.done{background: var(--success-weak); color: var(--success); border-color: color-mix(in srgb, var(--success) 35%, var(--border));}
+    .node-badge.error{background: var(--danger-weak); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, var(--border));}
+
+    .node-body{padding: 0 10px 10px}
+    .node-sel{width:100%; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 8px 10px; font-size: 12px; font-weight: 750;}
+
+    .node-foot{display:flex;align-items:center;gap:8px;padding:10px;border-top:1px solid var(--border);font-size:11px;font-weight:800;color: var(--muted)}
+    .status-dot{width:8px;height:8px;border-radius:999px;background: color-mix(in srgb, var(--text) 25%, transparent)}
+    .status-dot.running{background: var(--primary); animation: pulse 1s ease infinite}
+    .status-dot.done{background: var(--success)}
+    .status-dot.error{background: var(--danger)}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+    .port{position:absolute;width:10px;height:10px;border-radius:999px;background: color-mix(in srgb, var(--text) 25%, transparent); border:2px solid color-mix(in srgb, var(--surface) 85%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);}
+    .port-out{right:-6px}
+    .port-in{left:-6px}
+
+    .zoom-bar{position:fixed; right: 14px; bottom: 78px; z-index: 70; display:flex;flex-direction:column;gap:8px}
+    .zoom-bar .btn{width:40px; padding:0; justify-content:center}
+
+    .run-bar{
+      position:fixed;
+      left:0; right:0;
+      bottom:0;
+      height: 58px;
+      padding: 0 14px;
+      display:flex;
+      align-items:center;
+      gap: 12px;
+      background: color-mix(in srgb, var(--bg) 40%, var(--surface) 60%);
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      z-index: 80;
+    }
+    .progress-info{font-size:12px;font-weight:900;color: var(--muted)}
+    .progress-bar{width: 180px; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow:hidden}
+    .progress-fill{height:100%; width:0%; background: linear-gradient(90deg, var(--primary), var(--success)); transition: width .35s ease}
+
+    .log-drawer{position:fixed; left:0; right:0; bottom: 58px; max-height: 0; overflow:hidden; transition: max-height .28s ease; z-index: 78;
+      background: color-mix(in srgb, #020617 92%, transparent);
+      color: rgba(226,232,240,.92);
+      border-top: 1px solid rgba(148,163,184,.20);
+    }
+    .log-drawer.open{max-height: 280px}
+    .log-header{display:flex;align-items:center;justify-content:space-between;padding: 10px 14px;border-bottom: 1px solid rgba(148,163,184,.18)}
+    .log-title{font-size:11px;font-weight:950;letter-spacing:.16em;text-transform:uppercase;color: rgba(148,163,184,.92)}
+    .log-toggle{background:none;border:none;color: rgba(148,163,184,.92);font-weight:900;font-size:11px;cursor:pointer}
+    .log-toggle:hover{color: rgba(226,232,240,.92)}
+    .log-body{padding: 10px 14px; font-family: var(--font-mono); font-size: 11px; line-height: 1.9; overflow:auto; max-height: 220px}
+    .log-line{margin:0}
+    .log-line .time{color: rgba(148,163,184,.55); margin-right: 8px}
+    .log-line .info{color: rgba(56,189,248,.92)}
+    .log-line .success{color: rgba(74,222,128,.92)}
+    .log-line .warn{color: rgba(251,191,36,.92)}
+    .log-line .error{color: rgba(248,113,113,.92)}
+
+    .toast{bottom: 70px; right: 18px;}
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">AI 剧本审计</div>
+  <div class="nav">
+    <a href="index.html">首页</a>
+    <a href="report-list.html">报告</a>
+    <a href="patterns.html">桥段</a>
+    <a href="pipeline-workflow.html" class="active" aria-current="page">Pipeline</a>
+    <a href="settings.html">设置</a>
+  </div>
+  <div class="spacer"></div>
+
+  <div class="seg" role="group" aria-label="显示">
+    <button id="presentBtn" type="button" onclick="togglePresent()">演示</button>
+    <button id="themeBtn" type="button" onclick="toggleTheme()">主题</button>
+  </div>
+
+  <button class="btn" type="button" onclick="fitView()">适应画布</button>
+</div>
+
+<div class="canvas" id="canvas">
+  <div class="canvas-inner" id="canvasInner">
+    <svg class="canvas-svg" id="svgLayer"></svg>
+  </div>
+</div>
+
+<div class="zoom-bar">
+  <button class="btn" type="button" onclick="zoomIn()">+</button>
+  <button class="btn" type="button" onclick="zoomOut()">−</button>
+  <button class="btn" type="button" onclick="fitView()">⊞</button>
+</div>
+
+<div class="log-drawer" id="logDrawer">
+  <div class="log-header">
+    <span class="log-title">运行日志</span>
+    <button class="log-toggle" type="button" onclick="toggleLog()">收起 ▼</button>
+  </div>
+  <div class="log-body" id="logBody"></div>
+</div>
+
+<div class="run-bar">
+  <div class="progress-info" id="progressInfo">就绪</div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="spacer"></div>
+  <button class="btn danger" id="stopBtn" onclick="stopPipeline()" disabled>停止</button>
+  <button class="btn primary" id="runBtn" onclick="runPipeline()">开始运行</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="shared-ui.js"></script>
+<script src="model-registry.js"></script>
+<script>
+'use strict';
+const SharedUI = window.AuditUI || null;
+function withApiAuth(init){ return SharedUI && SharedUI.withApiAuth ? SharedUI.withApiAuth(init) : (init || {}); }
+function appendTokenQuery(url){ return SharedUI && SharedUI.appendTokenQuery ? SharedUI.appendTokenQuery(url) : url; }
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function cloneJson(v){ return JSON.parse(JSON.stringify(v||{})); }
+
+function applyThemeFromStorage(){
+  let t = localStorage.getItem('theme');
+  if(!t){
+    try{t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'}catch(_){t='light'}
+  }
+  document.documentElement.setAttribute('data-theme', t);
+}
+function applyPresentFromStorage(){
+  const p = localStorage.getItem('present');
+  document.documentElement.setAttribute('data-mode', p==='1' ? 'present' : '');
+  $('presentBtn')?.classList.toggle('active', p==='1');
+}
+function toggleTheme(){
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
+  const next = cur==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+  toast(next==='dark'?'已切换到暗色主题':'已切换到浅色主题');
+}
+function togglePresent(){
+  const cur = localStorage.getItem('present')==='1';
+  const next = !cur;
+  localStorage.setItem('present', next?'1':'0');
+  document.documentElement.setAttribute('data-mode', next?'present':'');
+  $('presentBtn')?.classList.toggle('active', next);
+  toast(next?'已开启演示模式':'已关闭演示模式');
+}
+
+function toast(msg,type){
+  const t=$('toast');
+  t.textContent=msg;
+  t.className='toast show '+(type||'');
+  clearTimeout(t._tid);
+  t._tid=setTimeout(()=>t.className='toast',2500);
+}
+
+/* ═══════════════════════════════════════════
+   Constants
+   ═══════════════════════════════════════════ */
+
+const NODE_W = 192;
+const NODE_H = 106;
+
+const STAGES = [
+  {key:'translate', name:'翻译',       icon:'🌐', color:'#3b82f6', x:60,   y:260, hasSelect:true,  desc:'翻译原始字幕'},
+  {key:'step1_a',   name:'Step1-A 编剧', icon:'📖', color:'#8b5cf6', x:350,  y:80,  hasSelect:true,  desc:'故事结构/情绪/段落'},
+  {key:'step1_b',   name:'Step1-B 数据', icon:'📊', color:'#a855f7', x:350,  y:410, hasSelect:true,  desc:'留存/冷区/热门片段'},
+  {key:'step2_a',   name:'Step2-A',    icon:'📊', color:'#f59e0b', x:620,  y:80,  hasSelect:true,  desc:'ROI·A路', orphan:true},
+  {key:'step2_b',   name:'Step2-B',    icon:'🎯', color:'#eab308', x:620,  y:410, hasSelect:true,  desc:'ROI·B路'},
+  {key:'step3',     name:'Step3 蒸馏',  icon:'📝', color:'#10b981', x:900,  y:220, hasSelect:true,  desc:'编剧+数据+运营→蒸馏'},
+  {key:'cover',     name:'封面分析',    icon:'🖼️', color:'#ec4899', x:350,  y:580, hasSelect:true,  desc:'缩略图视觉'},
+  {key:'report',    name:'输出报告',    icon:'📋', color:'#f59e0b', x:1180, y:260, hasSelect:false, desc:'Markdown'},
+];
+
+const EDGES = [
+  {from:'translate', to:'step1_a', critical:true},
+  {from:'translate', to:'step1_b', critical:true},
+  {from:'translate', to:'cover'},
+  {from:'step1_a',   to:'step2_a', dimmed:true},
+  {from:'step1_a',   to:'step3',   critical:true, label:'材料A'},
+  {from:'step1_b',   to:'step2_b', critical:true},
+  {from:'step2_b',   to:'step3',   critical:true, label:'材料B'},
+  {from:'step3',     to:'report',  critical:true},
+  {from:'cover',     to:'report'},
+];
+
+/* ═══════════════════════════════════════════
+   State
+   ═══════════════════════════════════════════ */
+
+let settings = {endpoints:[], current:{}, presets:[]};
+let modelRegistry = {};
+let lastSavedSettings = null;
+const SETTINGS_PATH = 'model-settings.json';
+const Registry = window.AuditModelRegistry;
+let isRunning = false, eventSource = null;
+let taskEventSource = null, taskPollTimer = null, activeTaskId = '';
+let scale = 1, panX = 0, panY = 0;
+let isPanning = false, panStartX = 0, panStartY = 0;
+const RUNTIME_STAGES = ['translate','step1_a','step1_b','step3','cover','report'];
+const STAGE_TO_ACTIVE_KEYS = {
+  queued: [], starting: ['translate'], step0:['translate'], 'step0.5':['translate'], 'step0.8':['translate'],
+  step1:['step1_a','step1_b','cover'], step1_ops:['step3'], step3:['step3'], 'step3.5':['step3'], 'step3.6':['step3'],
+  write_report:['report'], pipeline_done:['report'], sync_assets:['report'], sync_assets_retrying:['report'], completed:['report'], failed:[]
+};
+
+/* ═══════════════════════════════════════════
+   Init
+   ═══════════════════════════════════════════ */
+
+async function init(){
+  applyThemeFromStorage();
+  applyPresentFromStorage();
+
+  await loadSettings();
+  await buildModelRegistry();
+  renderNodes();
+  initNodeEvents();
+  renderConnections();
+  initZoomPan();
+  requestAnimationFrame(fitView);
+}
+
+async function loadSettings(){
+  settings = await Registry.loadSettings(SETTINGS_PATH);
+  lastSavedSettings = cloneJson(settings);
+}
+
+async function buildModelRegistry(){
+  var result = await Registry.refreshRegistry(settings, modelRegistry);
+  modelRegistry = result.registry;
+}
+
+/* ═══════════════════════════════════════════
+   Render Nodes
+   ═══════════════════════════════════════════ */
+
+function buildSelectHTML(stageKey){
+  return Registry.buildStageOptions(modelRegistry, settings.current[stageKey] || {});
+}
+
+function renderNodes(){
+  const inner = $('canvasInner');
+  document.querySelectorAll('.node').forEach(n=>n.remove());
+
+  for(const s of STAGES){
+    const div = document.createElement('div');
+    div.id = 'node_'+s.key;
+    div.className = 'node'+(s.orphan?' orphan':'');
+    div.style.left = s.x+'px';
+    div.style.top = s.y+'px';
+
+    let body = '';
+    if(s.hasSelect){
+      body = '<div class="node-body"><select class="node-sel" data-stage="'+s.key+'">'+buildSelectHTML(s.key)+'</select></div>';
+    }
+
+    div.innerHTML =
+      '<div class="node-head">'
+        + '<span class="node-icon">'+s.icon+'</span>'
+        + '<span class="node-name">'+esc(s.name)+'</span>'
+        + '<span class="node-badge" id="badge_'+s.key+'">'+esc(s.desc)+'</span>'
+      + '</div>'
+      + body
+      + '<div class="node-foot">'
+        + '<span class="status-dot" id="dot_'+s.key+'"></span>'
+        + '<span id="stat_'+s.key+'">就绪</span>'
+      + '</div>';
+
+    inner.appendChild(div);
+  }
+}
+
+function initNodeEvents(){
+  $('canvasInner').addEventListener('change', function(e){
+    if(!e.target.matches('.node-sel')) return;
+    const stage = e.target.dataset.stage;
+    const parsed = Registry.parseStageValue(e.target.value);
+    settings.current[stage] = {model:parsed.model, endpoint:parsed.endpoint};
+    saveSettings();
+  });
+}
+
+function buildSavePayload(){
+  return {endpoints: cloneJson(settings.endpoints || []), current: cloneJson(settings.current || {}), presets: cloneJson(settings.presets || [])};
+}
+
+async function validateSettingsPayload(payload){
+  return Registry.validateSettingsPayload(payload);
+}
+
+function restoreSavedSettings(){
+  if(!lastSavedSettings) return;
+  settings = cloneJson(lastSavedSettings);
+  modelRegistry = Registry.createRegistry(settings);
+  renderNodes();
+  renderConnections();
+  requestAnimationFrame(fitView);
+}
+
+async function saveSettings(){
+  const payload = buildSavePayload();
+  try{
+    await validateSettingsPayload(payload);
+    await Registry.saveSettingsPayload(payload, SETTINGS_PATH);
+    settings = cloneJson(payload);
+    lastSavedSettings = cloneJson(payload);
+    modelRegistry = Registry.createRegistry(settings);
+    renderNodes();
+    renderConnections();
+    requestAnimationFrame(fitView);
+    toast('设置已保存','success');
+  }catch(e){
+    restoreSavedSettings();
+    console.warn('save failed',e);
+    toast('保存失败：'+(e.message||e),'error');
+  }
+}
+
+/* ═══════════════════════════════════════════
+   Render SVG Connections
+   ═══════════════════════════════════════════ */
+
+function renderConnections(){
+  const svg = $('svgLayer');
+  svg.innerHTML = '';
+
+  const outCount = {}, inCount = {};
+  const outIdx = {}, inIdx = {};
+  for(const e of EDGES){
+    outCount[e.from] = (outCount[e.from]||0)+1;
+    inCount[e.to] = (inCount[e.to]||0)+1;
+  }
+  for(const e of EDGES){
+    if(!outIdx[e.from]) outIdx[e.from]=0;
+    e._oi = outIdx[e.from]++;
+    if(!inIdx[e.to]) inIdx[e.to]=0;
+    e._ii = inIdx[e.to]++;
+  }
+
+  for(const e of EDGES){
+    const fs = STAGES.find(s=>s.key===e.from);
+    const ts = STAGES.find(s=>s.key===e.to);
+    if(!fs||!ts) continue;
+
+    const fn = $('node_'+e.from);
+    const tn = $('node_'+e.to);
+    const fh = fn?fn.offsetHeight:NODE_H;
+    const th = tn?tn.offsetHeight:NODE_H;
+
+    const oc = outCount[e.from]||1;
+    const ic = inCount[e.to]||1;
+    const x1 = fs.x + NODE_W;
+    const y1 = fs.y + fh * (e._oi+1)/(oc+1);
+    const x2 = ts.x;
+    const y2 = ts.y + th * (e._ii+1)/(ic+1);
+
+    const dx = Math.abs(x2-x1);
+    const cp = Math.max(dx*0.45, 60);
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d','M '+x1+' '+y1+' C '+(x1+cp)+' '+y1+', '+(x2-cp)+' '+y2+', '+x2+' '+y2);
+    path.setAttribute('data-from',e.from);
+    path.setAttribute('data-to',e.to);
+
+    let cls = 'edge';
+    if(e.dimmed) cls += ' dimmed';
+    else if(e.critical) cls += ' critical';
+    path.setAttribute('class', cls);
+    svg.appendChild(path);
+
+    if(e.label){
+      const mx = (x1+x2)/2, my = (y1+y2)/2;
+      const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+      txt.setAttribute('x', mx);
+      txt.setAttribute('y', my-6);
+      txt.setAttribute('class','edge-label');
+      txt.textContent = e.label;
+      svg.appendChild(txt);
+    }
+  }
+
+  renderPorts();
+}
+
+function renderPorts(){
+  document.querySelectorAll('.port').forEach(p=>p.remove());
+
+  const outCount = {}, inCount = {};
+  const outDone = {}, inDone = {};
+  for(const e of EDGES){
+    outCount[e.from] = (outCount[e.from]||0)+1;
+    inCount[e.to] = (inCount[e.to]||0)+1;
+  }
+
+  for(const e of EDGES){
+    if(!outDone[e.from+':'+e._oi]){
+      outDone[e.from+':'+e._oi]=true;
+      const fn = $('node_'+e.from);
+      if(!fn) continue;
+      const fh = fn.offsetHeight;
+      const oc = outCount[e.from]||1;
+      const py = fh*(e._oi+1)/(oc+1);
+      const dot = document.createElement('div');
+      dot.className='port port-out';
+      dot.style.top = py+'px';
+      dot.style.transform = 'translateY(-50%)';
+      fn.appendChild(dot);
+    }
+    if(!inDone[e.to+':'+e._ii]){
+      inDone[e.to+':'+e._ii]=true;
+      const tn = $('node_'+e.to);
+      if(!tn) continue;
+      const th = tn.offsetHeight;
+      const ic = inCount[e.to]||1;
+      const py = th*(e._ii+1)/(ic+1);
+      const dot = document.createElement('div');
+      dot.className='port port-in';
+      dot.style.top = py+'px';
+      dot.style.transform = 'translateY(-50%)';
+      tn.appendChild(dot);
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════
+   Zoom & Pan
+   ═══════════════════════════════════════════ */
+
+function applyTransform(){
+  $('canvasInner').style.transform = 'translate('+panX+'px,'+panY+'px) scale('+scale+')';
+}
+
+function initZoomPan(){
+  const c = $('canvas');
+
+  c.addEventListener('wheel', function(e){
+    e.preventDefault();
+    const rect = c.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const oldScale = scale;
+    const factor = e.deltaY > 0 ? 0.92 : 1.08;
+    scale = Math.min(2.5, Math.max(0.25, scale * factor));
+    panX = mx - (mx - panX) * (scale / oldScale);
+    panY = my - (my - panY) * (scale / oldScale);
+    applyTransform();
+  }, {passive:false});
+
+  c.addEventListener('mousedown', function(e){
+    if(e.target.closest('.node-sel')) return;
+    if(e.button!==0) return;
+    isPanning = true;
+    panStartX = e.clientX - panX;
+    panStartY = e.clientY - panY;
+  });
+
+  window.addEventListener('mousemove', function(e){
+    if(!isPanning) return;
+    panX = e.clientX - panStartX;
+    panY = e.clientY - panStartY;
+    applyTransform();
+  });
+
+  window.addEventListener('mouseup', function(){ isPanning=false; });
+}
+
+function zoomIn(){ scale = Math.min(2.5, scale * 1.2); applyTransform(); }
+function zoomOut(){ scale = Math.max(0.25, scale / 1.2); applyTransform(); }
+
+function fitView(){
+  const c = $('canvas');
+  const cw = c.clientWidth, ch = c.clientHeight;
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  for(const s of STAGES){
+    minX = Math.min(minX, s.x);
+    minY = Math.min(minY, s.y);
+    maxX = Math.max(maxX, s.x + NODE_W);
+    const n = $('node_'+s.key);
+    const h = n ? n.offsetHeight : NODE_H;
+    maxY = Math.max(maxY, s.y + h);
+  }
+  const pad = 50;
+  minX -= pad; minY -= pad; maxX += pad; maxY += pad;
+  const gw = maxX - minX, gh = maxY - minY;
+  scale = Math.min(cw/gw, ch/gh, 1.3);
+  panX = (cw - gw*scale)/2 - minX*scale;
+  panY = (ch - gh*scale)/2 - minY*scale;
+  applyTransform();
+}
+
+/* ═══════════════════════════════════════════
+   Pipeline Execution
+   ═══════════════════════════════════════════ */
+
+function setNodeState(key, state, text){
+  const dot = $('dot_'+key);
+  const stat = $('stat_'+key);
+  const badge = $('badge_'+key);
+  const node = $('node_'+key);
+  if(!node) return;
+
+  node.classList.remove('running','done','error');
+  dot && dot.classList.remove('running','done','error');
+  badge && badge.classList.remove('running','done','error');
+
+  if(state){
+    node.classList.add(state);
+    dot && dot.classList.add(state);
+    badge && badge.classList.add(state);
+    badge && (badge.textContent = text || state);
+  } else {
+    const orig = STAGES.find(s=>s.key===key);
+    badge && (badge.textContent = orig ? orig.desc : '');
+  }
+  stat && (stat.textContent = text || '就绪');
+}
+
+function setEdgeState(from, to, state){
+  const paths = $('svgLayer').querySelectorAll('path[data-from="'+from+'"][data-to="'+to+'"]');
+  paths.forEach(p=>{
+    p.classList.remove('running','done','error');
+    if(state) p.classList.add(state);
+  });
+}
+
+function resetAllStates(){
+  for(const s of STAGES) setNodeState(s.key, null);
+  $('svgLayer').querySelectorAll('.edge').forEach(p=>p.classList.remove('running','done','error'));
+}
+
+function stopTaskStreams(){
+  if(eventSource){ eventSource.close(); eventSource = null; }
+  if(taskEventSource){ taskEventSource.close(); taskEventSource = null; }
+  if(taskPollTimer){ clearInterval(taskPollTimer); taskPollTimer = null; }
+}
+
+function stageLabel(stage){
+  const s = String(stage || '').toLowerCase();
+  const labels = {queued:'等待调度', starting:'启动中', step0:'字幕处理中', 'step0.5':'分镜处理中', 'step0.8':'锚点处理中', step1:'分析中', step1_ops:'汇总中', step3:'蒸馏中', 'step3.5':'评级修正中', 'step3.6':'修正中', write_report:'写入报告', pipeline_done:'主流程完成', sync_assets:'同步前端中', sync_assets_retrying:'重试同步中', completed:'任务完成', failed:'执行失败'};
+  return labels[s] || (stage || '处理中');
+}
+
+function setNodeGroupState(keys, state, text){ (keys || []).forEach(key => setNodeState(key, state, text)); }
+
+function markCompletedByStage(stage){
+  const s = String(stage || '').toLowerCase();
+  if(['step1','step1_ops','step3','step3.5','step3.6','write_report','pipeline_done','sync_assets','sync_assets_retrying','completed','failed'].includes(s)){
+    setNodeState('translate','done','完成');
+    setEdgeState('translate','step1_a','done');
+    setEdgeState('translate','step1_b','done');
+    setEdgeState('translate','cover','done');
+  }
+  if(['step1_ops','step3','step3.5','step3.6','write_report','pipeline_done','sync_assets','sync_assets_retrying','completed','failed'].includes(s)){
+    setNodeState('step1_a','done','完成');
+    setNodeState('step1_b','done','完成');
+    setNodeState('cover','done','完成');
+  }
+  if(['step3','step3.5','step3.6','write_report','pipeline_done','sync_assets','sync_assets_retrying','completed','failed'].includes(s)){
+    setNodeState('step3','done','完成');
+    setEdgeState('step1_a','step3','done');
+  }
+}
+
+function applyTaskEvent(data){
+  if(!data || (activeTaskId && data.task_id !== activeTaskId)) return;
+  const stage = String(data.stage || data.status || 'queued').toLowerCase();
+  const progress = Math.max(0, Math.min(100, parseInt(data.progress, 10) || 0));
+  const line = String(data.line || data.last_line || '');
+  const error = String(data.error || '');
+  setNodeGroupState(RUNTIME_STAGES, null, '');
+  $('svgLayer').querySelectorAll('.edge').forEach(p=>p.classList.remove('running','error'));
+  markCompletedByStage(stage);
+
+  const activeKeys = STAGE_TO_ACTIVE_KEYS[stage] || [];
+  if(stage === 'completed'){
+    RUNTIME_STAGES.forEach(key => setNodeState(key, 'done', '完成'));
+    EDGES.forEach(ed => setEdgeState(ed.from, ed.to, 'done'));
+  }else if(stage === 'failed'){
+    (activeKeys.length ? activeKeys : ['report']).forEach(key => setNodeState(key, 'error', '失败'));
+    setNodeState('report','error','失败');
+  }else{
+    activeKeys.forEach(key => setNodeState(key, 'running', stageLabel(stage)));
+  }
+
+  if(stage === 'step1'){
+    setEdgeState('translate','step1_a','running');
+    setEdgeState('translate','step1_b','running');
+    setEdgeState('translate','cover','running');
+  }
+  if(stage === 'step3'){
+    setEdgeState('step1_a','step3','running');
+  }
+  if(stage === 'write_report' || stage === 'pipeline_done' || stage === 'sync_assets' || stage === 'sync_assets_retrying'){
+    setEdgeState('step3','report','running');
+    setEdgeState('cover','report','running');
+  }
+
+  if(stage === 'completed'){
+    setProgress(100);
+    appendLog('success', line || 'Pipeline 完成');
+    stopTaskStreams();
+    isRunning = false;
+    updateRunUI();
+    return;
+  }
+  if(stage === 'failed'){
+    setProgress(progress || 100);
+    appendLog('error', error || line || '任务失败');
+    stopTaskStreams();
+    isRunning = false;
+    updateRunUI();
+    return;
+  }
+
+  setProgress(progress);
+  if(line) appendLog('info', line);
+}
+
+function startTaskPolling(){
+  if(taskPollTimer || !activeTaskId) return;
+  taskPollTimer = setInterval(async function(){
+    try{
+      const r = await fetch('/api/tasks/'+encodeURIComponent(activeTaskId)+'?_=' + Date.now(), withApiAuth({cache:'no-store'}));
+      if(!r.ok) return;
+      const data = await r.json();
+      if(data && data.task) applyTaskEvent(data.task);
+    }catch(_){ }
+  }, 2500);
+}
+
+function connectTaskEvents(){
+  if(!activeTaskId) return;
+  if(taskEventSource){ taskEventSource.close(); }
+  taskEventSource = new EventSource(appendTokenQuery('/api/tasks/events'));
+  taskEventSource.onmessage = function(e){
+    if(!e || !e.data) return;
+    try{
+      const data = JSON.parse(e.data);
+      if(data && data.type === 'snapshot' && Array.isArray(data.tasks)){
+        const task = data.tasks.find(item => item && item.task_id === activeTaskId);
+        if(task) applyTaskEvent(task);
+        return;
+      }
+      applyTaskEvent(data);
+    }catch(_){ }
+  };
+  taskEventSource.onerror = function(){
+    appendLog('warn','任务事件连接断开，改用轮询');
+    if(taskEventSource){ taskEventSource.close(); taskEventSource = null; }
+    startTaskPolling();
+  };
+}
+
+async function runPipeline(){
+  if(isRunning) return;
+  isRunning = true;
+  updateRunUI();
+  resetAllStates();
+  stopTaskStreams();
+  activeTaskId = '';
+
+  $('logDrawer').classList.add('open');
+  $('logBody').innerHTML = '';
+  appendLog('info','正在启动 Pipeline...');
+
+  try{
+    const r = await fetch('/api/pipeline-run',withApiAuth({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})}));
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const data = await r.json();
+    activeTaskId = String(data.task_id || '');
+    appendLog('info','任务已创建：'+activeTaskId);
+    connectTaskEvents();
+    startTaskPolling();
+  }catch(e){
+    appendLog('error','启动失败: '+e.message);
+    stopTaskStreams();
+    isRunning = false;
+    updateRunUI();
+  }
+}
+
+function stopPipeline(){
+  if(!isRunning) return;
+  fetch('/api/pipeline-stop',withApiAuth({method:'POST'})).catch(()=>{});
+  stopTaskStreams();
+  isRunning = false;
+  updateRunUI();
+}
+
+function updateRunUI(){
+  $('runBtn').disabled = isRunning;
+  $('stopBtn').disabled = !isRunning;
+  $('progressInfo').textContent = isRunning ? 'Pipeline 运行中…' : '就绪';
+  if(!isRunning) $('progressFill').style.width = '0%';
+}
+
+function setProgress(pct){
+  $('progressFill').style.width = pct+'%';
+  $('progressInfo').textContent = '进度 ' + pct + '%';
+}
+
+function toggleLog(){ $('logDrawer').classList.toggle('open'); }
+
+function appendLog(type, msg){
+  const time = new Date().toLocaleTimeString();
+  const line = document.createElement('div');
+  line.className='log-line';
+  line.innerHTML = '<span class="time">['+esc(time)+']</span><span class="'+esc(type)+'">'+esc(msg)+'</span>';
+  $('logBody').appendChild(line);
+  $('logBody').scrollTop = $('logBody').scrollHeight;
+}
+
+/* ═══════════════════════════════════════════
+   Boot
+   ═══════════════════════════════════════════ */
+
+init();
+
+window.addEventListener('keydown', e=>{
+  if(e.key==='p' || e.key==='P') togglePresent();
+  if(e.key==='t' || e.key==='T') toggleTheme();
+});
+</script>
+</body>
+</html>

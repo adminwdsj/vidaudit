@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>报告仪表盘（自动适配）</title>
+  <link rel="icon" href="data:," />
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    :root{
+      --bg:#f5f6fb;
+      --surface:#ffffff;
+      --surface-2:#f2f5fb;
+      --border:rgba(15,23,42,0.12);
+      --border-strong:rgba(15,23,42,0.18);
+      --text:#0b1220;
+      --muted:#526273;
+      --subtle:#74879a;
+      --primary:#2f4cff;
+      --primary-weak:rgba(47,76,255,0.10);
+      --success:#16a34a;
+      --warn:#d97706;
+      --danger:#dc2626;
+      --radius:14px;
+      --radius-sm:10px;
+      --shadow-sm:0 1px 2px rgba(15,23,42,0.06);
+      --shadow:0 10px 30px rgba(15,23,42,0.10);
+      --shadow-2:0 18px 55px rgba(15,23,42,0.12);
+      --ring:0 0 0 3px rgba(47,76,255,0.22);
+      --display-font:"Iowan Old Style","Palatino Linotype","Book Antiqua",Palatino,"Times New Roman",serif;
+      --body-font:"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+      --mono-font:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    }
+    *{box-sizing:border-box;}
+    body{
+      margin:0;
+      font-family:var(--body-font);
+      background:
+        radial-gradient(1100px 680px at 72% -18%, rgba(47,76,255,0.12), transparent 60%),
+        radial-gradient(900px 520px at 0% 0%, rgba(14,165,233,0.10), transparent 55%),
+        radial-gradient(900px 520px at 100% 110%, rgba(244,114,182,0.08), transparent 60%),
+        linear-gradient(180deg, #f7f8ff 0%, var(--bg) 55%, #f6f7fb 100%);
+      color:var(--text);
+      line-height:1.65;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    a{color:var(--primary);text-decoration:none}
+    a:hover{color:#1d4ed8}
+    button{font-family:inherit}
+    :focus{outline:none}
+    :focus-visible{outline:none; box-shadow: var(--ring); border-color: rgba(47,76,255,0.55) !important;}
+    @media (prefers-reduced-motion: reduce){
+      *{transition:none !important; animation:none !important; scroll-behavior:auto !important;}
+    }
+
+    header.topbar{
+      position:sticky;
+      top:0;
+      z-index:50;
+      background:rgba(255,255,255,0.86);
+      border-bottom:1px solid var(--border);
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      padding:12px 16px;
+      backdrop-filter: blur(14px);
+    }
+    .brand{display:flex;align-items:center;gap:12px;}
+    .brand-mark{
+      width:34px;height:34px;border-radius:10px;
+      background:linear-gradient(135deg, #2f4cff 0%, #1d4ed8 100%);
+      color:#fff;display:grid;place-items:center;
+      font-weight:900;font-size:14px;letter-spacing:.5px;
+      box-shadow: 0 10px 24px rgba(47,76,255,0.28);
+    }
+    .subtitle{font-size:11px;color:var(--muted);margin-top:2px;}
+    header .title{
+      font-weight:900;
+      font-size:14px;
+      margin-right:8px;
+      letter-spacing:.2px;
+      font-family:var(--display-font);
+    }
+    .controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+    .control{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);}
+
+    select, button{
+      font-size:12px;
+      padding:8px 12px;
+      border:1px solid var(--border);
+      border-radius:12px;
+      background:rgba(255,255,255,0.92);
+      color:var(--text);
+      cursor:pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+    }
+    select:hover, button:hover{border-color: var(--border-strong); box-shadow: var(--shadow);}
+    button:active{transform: scale(0.98);}
+
+    a.link-btn{
+      font-size:12px;
+      padding:8px 12px;
+      border:1px solid var(--border);
+      border-radius:12px;
+      background:rgba(255,255,255,0.92);
+      color:var(--text);
+      text-decoration:none;
+      box-shadow: var(--shadow-sm);
+      font-weight:800;
+    }
+    a.link-btn:hover{border-color: var(--border-strong); box-shadow: var(--shadow);}
+
+    button.active{
+      background:var(--primary);
+      color:#fff;
+      border-color:rgba(47,76,255,0.55);
+    }
+    button:disabled{opacity:.5;cursor:not-allowed;}
+
+    .bar{
+      background:rgba(255,255,255,0.78);
+      border-bottom:1px solid var(--border);
+      padding:10px 16px;
+      display:flex;
+      align-items:center;
+      gap:12px;
+      flex-wrap:wrap;
+      font-size:12px;
+      color:var(--muted);
+      backdrop-filter: blur(10px);
+    }
+    .chip{
+      background: var(--primary-weak);
+      color: var(--primary);
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(47,76,255,0.18);
+      font-weight:900;
+      letter-spacing:.2px;
+    }
+    .chip.pass{background:rgba(22,163,74,0.12);color:#065f46;border-color:rgba(22,163,74,0.22);}
+    .chip.error{background:rgba(220,38,38,0.12);color:#991b1b;border-color:rgba(220,38,38,0.22);}
+    .chip.unknown{background:rgba(15,23,42,0.04);color:var(--muted);border-color:var(--border);}
+
+    .layout{
+      display:grid;
+      grid-template-columns: 260px 1fr 320px;
+      gap:14px;
+      padding:14px;
+      max-width: 1560px;
+      margin: 0 auto;
+    }
+    .panel{
+      background: rgba(255,255,255,0.86);
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      padding:12px;
+      box-shadow: var(--shadow);
+    }
+
+    /* tabs */
+    .tabs{position: sticky; top: 122px; align-self: start; max-height: calc(100vh - 152px); overflow:auto;}
+    .tabs button{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      width:100%;
+      text-align:left;
+      margin-bottom:8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.92);
+      font-weight: 900;
+      padding: 10px 12px;
+      color: var(--text);
+    }
+    .tabs button:hover{border-color: var(--border-strong)}
+    .tabs button.active{
+      background: linear-gradient(135deg, rgba(47,76,255,0.16), rgba(47,76,255,0.06));
+      border-color: rgba(47,76,255,0.26);
+      color: var(--text);
+    }
+    .tabs button::before{
+      content:'';
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.18);
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,0.65);
+      flex: none;
+    }
+    .tabs button.active::before{ background: rgba(47,76,255,0.95); }
+
+    /* dashboard sections */
+    .section{
+      background: rgba(255,255,255,0.90);
+      border:1px solid rgba(15,23,42,0.10);
+      border-radius: var(--radius);
+      padding:16px;
+      margin-bottom:12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .section h2{
+      margin:0 0 10px;
+      font-size: 14px;
+      color: var(--text);
+      font-weight: 950;
+      letter-spacing:.2px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .section h2::before{
+      content:'';
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(47,76,255,0.85);
+      box-shadow: 0 8px 18px rgba(47,76,255,0.24);
+    }
+
+    .ts{color:var(--primary);text-decoration:underline;text-decoration-style:dotted;cursor:pointer;font-variant-numeric:tabular-nums;font-weight:900;}
+    .ts:hover{color:#1d4ed8;text-decoration-style:solid;}
+
+    .section p{margin: 8px 0;}
+    .section ul,.section ol{margin:8px 0 8px 18px}
+    .section li{margin:4px 0}
+    .section strong{color: var(--text)}
+    .section blockquote{border-left:3px solid rgba(47,76,255,0.55);padding:8px 12px;margin:10px 0;background: rgba(47,76,255,0.06);border-radius: 0 12px 12px 0}
+
+    /* section type accents */
+    .section-highlight{border-left:4px solid rgba(217,119,6,0.55);background:linear-gradient(90deg, rgba(217,119,6,0.06), rgba(255,255,255,0));}
+    .section-action{border-left:4px solid rgba(22,163,74,0.55);background:linear-gradient(90deg, rgba(22,163,74,0.07), rgba(255,255,255,0));}
+    .section-title{border-left:4px solid rgba(124,58,237,0.55);background:linear-gradient(90deg, rgba(124,58,237,0.06), rgba(255,255,255,0));}
+    .section-context{border-left:4px solid rgba(14,165,233,0.45);background:linear-gradient(90deg, rgba(14,165,233,0.06), rgba(255,255,255,0));}
+    .section-generic{border-left:4px solid rgba(100,116,139,0.30);}
+    .section-cover{border-left:4px solid rgba(244,114,182,0.45);}
+    .section-cover h2::before{ background: rgba(244,114,182,0.9); }
+
+    /* responsiveness */
+    @media(max-width:1100px){
+      .layout{grid-template-columns:1fr;}
+      .tabs{position:relative; top:0; max-height:none;}
+    }
+
+    .video-hero{
+      background: rgba(255,255,255,0.90);
+      border:1px solid rgba(15,23,42,0.10);
+      border-radius: var(--radius);
+      padding:14px;
+      box-shadow: var(--shadow-sm);
+      display:grid;
+      grid-template-columns: 260px 1fr;
+      gap:12px;
+      align-items:center;
+      margin-bottom:12px;
+    }
+    .video-cover{
+      background:var(--surface-2);
+      border:1px solid rgba(15,23,42,0.10);
+      border-radius: 12px;
+      overflow:hidden;
+      aspect-ratio:16/9;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:12px;
+      color:var(--muted);
+      box-shadow: var(--shadow-sm);
+    }
+    .video-cover img{width:100%;height:100%;object-fit:cover;display:block;}
+    .cover-placeholder{font-size:12px;color:var(--muted);}
+    .video-title{font-size:16px;font-weight:950;letter-spacing:.2px;margin:0 0 6px;font-family: var(--display-font);}
+    .video-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);}
+    .video-meta .chip{padding:6px 10px;}
+    @media(max-width:900px){
+      .video-hero{grid-template-columns:1fr;}
+    }
+
+    .raw{
+      white-space:pre-wrap;
+      font-family:var(--mono-font);
+      font-size:12px;
+      background: rgba(15,23,42,0.04);
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      padding:12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .status{
+      background: rgba(255,255,255,0.80);
+      border:1px dashed var(--border);
+      border-radius: var(--radius);
+      padding:12px;
+      font-size:12px;
+      color:var(--muted);
+      margin-bottom:12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .status.error{border-color:rgba(220,38,38,0.35);color:#991b1b;}
+
+    .hint{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      background: rgba(15,23,42,0.04);
+      border:1px dashed var(--border);
+      border-radius: 999px;
+      padding:6px 10px;
+      font-size:11px;
+      color:var(--muted);
+    }
+    .hint button{font-size:11px;padding:6px 10px;border-radius:999px}
+    .hint code{background: rgba(47,76,255,0.10);border-radius:8px;padding:1px 6px;border:1px solid rgba(47,76,255,0.18)}
+    .muted{color:var(--muted);}
+
+    .hidden{display:none;}
+
+    .drawer{
+      position:fixed;
+      top:0;right:0;bottom:0;
+      width:420px;
+      background: rgba(255,255,255,0.92);
+      border-left:1px solid var(--border);
+      transform:translateX(100%);
+      transition:transform .2s ease;
+      z-index:80;
+      padding:16px;
+      overflow:auto;
+      box-shadow: -12px 0 40px rgba(15,23,42,0.14);
+      backdrop-filter: blur(14px);
+    }
+    .drawer.open{transform:translateX(0);}
+    .drawer pre{background: rgba(15,23,42,0.04);padding:12px;border-radius: var(--radius);overflow:auto;font-size:12px;font-family:var(--mono-font);border:1px solid var(--border)}
+
+    .key-actions-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+    .key-actions h3{margin:0;font-size:12px;color:var(--subtle);text-transform:uppercase;letter-spacing:1px;font-weight:900;}
+    .key-actions .item{background: rgba(255,255,255,0.86);border:1px solid rgba(15,23,42,0.10);border-radius: var(--radius);padding:12px;margin-bottom:10px;box-shadow: var(--shadow-sm)}
+    .key-actions .content{white-space:pre-wrap;color: var(--text)}
+    .key-actions .item-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+    .task-output{margin-top:10px;border-top:1px dashed var(--border);padding-top:10px;}
+    .task-output-title{font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:900;}
+    .task-output-actions{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+    .task-output textarea{background: rgba(15,23,42,0.04);border:1px solid var(--border);border-radius: var(--radius);padding:10px;white-space:pre-wrap;font-size:11px;max-height:240px;overflow:auto;width:100%;min-height:120px;font-family:var(--mono-font);box-shadow: var(--shadow-sm)}
+
+    /* (旧定义保留为兼容，实际样式已在上方覆盖) */
+    .section-highlight{border-left:4px solid rgba(47,76,255,0.55);background:linear-gradient(90deg, rgba(47,76,255,0.06), rgba(47,76,255,0));}
+    .section-action{border-left:4px solid rgba(22,163,74,0.6);background:linear-gradient(90deg, rgba(22,163,74,0.08), rgba(22,163,74,0));}
+    .section-title{border-left:4px solid rgba(217,119,6,0.6);background:linear-gradient(90deg, rgba(217,119,6,0.08), rgba(217,119,6,0));}
+    .section-context{border-left:4px solid rgba(14,116,144,0.5);background:linear-gradient(90deg, rgba(14,116,144,0.07), rgba(14,116,144,0));}
+    .section-generic{border-left:4px solid rgba(100,116,139,0.35);}
+    .section-cover{border-left:4px solid rgba(244,114,182,0.5);}
+    .section-cover h2{color:#f472b6;}
+
+    .title-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;font-size:12px;font-weight:800;margin-right:4px;vertical-align:middle;flex-shrink:0;}
+
+    @media(max-width:1100px){
+      .layout{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">审</div>
+    <div>
+      <div class="title">报告仪表盘（自动适配）</div>
+      <div class="subtitle">Markdown → Dashboard · 自动结构化</div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="control">
+      报告文件
+      <select id="reportSelect"></select>
+    </div>
+    <div class="control">
+      语言模式
+      <select id="modeSelect">
+        <option value="auto">auto</option>
+        <option value="zh">zh</option>
+        <option value="source">source</option>
+      </select>
+    </div>
+    <div class="control">
+      视图
+      <button id="viewDash" class="active">仪表盘</button>
+      <button id="viewRaw">Raw</button>
+    </div>
+    <a class="link-btn" href="report-index.html" target="_blank">报告目录</a>
+    <a class="link-btn" href="settings.html" title="模型设置">⚙ 设置</a>
+    <a class="link-btn" href="prompts.html" title="提示词管理">📝 提示词</a>
+    <button id="metaBtn">诊断</button>
+    <div class="hint">
+      <span>新增报告/字幕后运行：<code>python3 scripts/build_frontend_assets.py</code></span>
+      <button id="copyBuildCmd" title="复制命令">复制命令</button>
+      <button id="refreshHint" title="刷新页面">刷新</button>
+    </div>
+  </div>
+</header>
+
+<div class="bar" id="provenanceBar">
+  <span class="chip unknown" id="sourceChip">Source: unknown</span>
+  <span>Mode: <strong id="modeValue">auto</strong></span>
+  <span>Guard: <span class="chip unknown" id="guardChip">unknown</span></span>
+  <span id="sourceFile">file: -</span>
+  <span class="chip unknown" id="langChip">Lang: -</span>
+  <span class="chip unknown" id="simplifyChip">简化:关</span>
+  <span class="chip unknown" id="blockedChip">Blocked: -</span>
+  <span id="reportStats">报告: 0 | 当前: -</span>
+</div>
+
+<div class="layout">
+  <div class="panel tabs" id="videoTabs"></div>
+  <div>
+    <div id="dashboardView"></div>
+    <div id="rawView" class="raw hidden"></div>
+  </div>
+  <div class="panel key-actions">
+    <div class="key-actions-header">
+      <h3>关键行动</h3>
+      <button id="exportAllTasks">导出全部任务</button>
+    </div>
+    <div id="keyActions"></div>
+    <div class="task-output" id="taskOutput" style="display:none;">
+      <div class="task-output-title">任务草稿（JSON）</div>
+      <div class="task-output-actions">
+        <button id="copyTaskJson">复制 JSON</button>
+        <button id="downloadTaskJson">下载 JSON</button>
+      </div>
+      <textarea id="taskOutputPre"></textarea>
+    </div>
+  </div>
+</div>
+
+<div class="drawer" id="metaDrawer">
+  <h3>字幕诊断（meta.json）</h3>
+  <div id="metaSummary"></div>
+  <pre id="metaRaw"></pre>
+</div>
+
+<script>
+const state = {
+  manifest: null,
+  metaManifest: null,
+  currentFile: null,
+  blocks: [],
+  currentBlock: 0,
+  view: 'dashboard',
+  mode: 'auto',
+  loadError: ''
+};
+
+function getQuery(name){
+  const u = new URL(location.href);
+  return u.searchParams.get(name);
+}
+function setQuery(name, value){
+  const u = new URL(location.href);
+  if(value) u.searchParams.set(name, value); else u.searchParams.delete(name);
+  history.replaceState({}, '', u);
+}
+
+async function loadManifest(){
+  try{
+    const r = await fetch('report-manifest.json');
+    state.manifest = await r.json();
+  }catch(e){
+    state.manifest = {reports:[]};
+  }
+}
+
+async function loadMetaManifest(){
+  try{
+    const r = await fetch('meta/manifest.json');
+    state.metaManifest = await r.json();
+  }catch(e){
+    state.metaManifest = {meta:{}};
+  }
+}
+
+function parseBlocks(text){
+  // 提取全局 pipeline-models（可能在第一个分隔线之前）
+  let globalPM = null;
+  const pmMatch = text.match(/<!--pipeline-models:(.*?)-->/);
+  if(pmMatch){
+    try{ globalPM = JSON.parse(pmMatch[1]); }catch(e){}
+  }
+
+  const blocks = text
+    .split(/(?:^|\n)(?:={10,}|-{3,})(?:\n|$)/g)
+    .map(b=>b.trim())
+    .filter(Boolean);
+  const parsed = blocks.map(b=>parseBlock(b));
+
+  // 如果第一个 block 没有 pipelineModels 但全局有，附加上去
+  if(parsed.length > 0 && !parsed[0].pipelineModels && globalPM){
+    parsed[0].pipelineModels = globalPM;
+  }
+  return parsed;
+}
+
+function parseBlock(blockText){
+  const h1 = blockText.match(/^#\s+(.+?)\s+\(`?([^`]+)`?\)/m);
+  const title = h1 ? h1[1].trim() : 'Untitled';
+  const vid = h1 ? h1[2].trim() : 'unknown';
+
+  // 解析 pipeline-models 注释
+  let pipelineModels = null;
+  const pmMatch = blockText.match(/<!--pipeline-models:(.*?)-->/);
+  if(pmMatch){
+    try{ pipelineModels = JSON.parse(pmMatch[1]); }catch(e){}
+  }
+
+  const sections = [];
+  const lines = blockText.split('\n');
+  let current = null;
+  for(let i=0;i<lines.length;i++){
+    const line = lines[i];
+    if(line.startsWith('## ')){
+      if(current){ sections.push(current); }
+      current = {title: line.replace(/^##\s+/, '').trim(), content: []};
+    }else if(current){
+      current.content.push(line);
+    }
+  }
+  if(current){ sections.push(current); }
+
+  const provenanceSection = sections.find(s=>s.title.includes('字幕来源'));
+  let source = 'unknown';
+  let file = '-';
+  let mode = null;
+  if(provenanceSection){
+    const text = provenanceSection.content.join('\n');
+    const sm = text.match(/来源:\s*([^\n]+)/);
+    const fm = text.match(/文件:\s*([^\n]+)/);
+    const mm = text.match(/模式:\s*([^\n]+)/);
+    if(sm) source = sm[1].trim();
+    if(fm) file = fm[1].trim();
+    if(mm) mode = mm[1].trim();
+  }
+
+  return {title, vid, sections, raw: blockText, provenance: {source, file, mode}, pipelineModels};
+}
+
+function sectionType(title){
+  const t = title.toLowerCase();
+  if(t.includes('精彩段落') || t.includes('别动')) return 'highlight';
+  if(t.includes('最佳改法') || t.includes('推荐组合') || t.includes('锦上添花')) return 'action';
+  if(t.includes('标题备选')) return 'title';
+  if(t.includes('目标观众') || t.includes('数据解读') || t.includes('内核路线') || t.includes('一句话结论')) return 'context';
+  if(t.includes('封面分析') || t.includes('封面评分') || t.includes('冲击力') || t.includes('信息缺口') || t.includes('改进建议')) return 'cover';
+  return 'generic';
+}
+
+function escapeHtml(str){
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+
+function getActionSections(block){
+  return block.sections.filter(s=>['最佳改法','推荐组合','锦上添花','行动建议','可执行建议'].some(k=>s.title.includes(k)));
+}
+
+function makeSummary(text){
+  const clean = text.replace(/\s+/g,' ').trim();
+  if(!clean) return '未命名任务';
+  return clean.length > 60 ? clean.slice(0,60) + '...' : clean;
+}
+
+function buildTaskDraft(block, sectionTitle, content){
+  const now = new Date().toISOString();
+  const summary = makeSummary(content);
+  const mode = block.provenance.mode || state.mode || 'auto';
+  const source = block.provenance.source || 'unknown';
+  const file = block.provenance.file || '-';
+  const reportFile = state.currentFile || '';
+  return {
+    title: `${sectionTitle}｜${summary}`,
+    status: 'todo',
+    priority: 'medium',
+    tags: ['report','action'],
+    created_at: now,
+    content: content,
+    notes: '',
+    source: {
+      type: 'report-auto',
+      report_file: reportFile,
+      video_id: block.vid,
+      section_title: sectionTitle,
+      subtitle_mode: mode,
+      subtitle_source: source,
+      subtitle_file: file
+    }
+  };
+}
+
+function showTaskOutput(data){
+  const output = document.getElementById('taskOutput');
+  const pre = document.getElementById('taskOutputPre');
+  const text = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+  pre.value = text;
+  output.style.display = 'block';
+}
+
+function getTaskOutputText(){
+  const pre = document.getElementById('taskOutputPre');
+  return pre ? pre.value : '';
+}
+
+function downloadTextFile(text, filename){
+  const blob = new Blob([text], {type: 'application/json;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function makeTaskFilename(block){
+  const vid = block && block.vid ? block.vid : 'tasks';
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth()+1).padStart(2,'0');
+  const dd = String(now.getDate()).padStart(2,'0');
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mi = String(now.getMinutes()).padStart(2,'0');
+  return `tasks-${vid}-${yyyy}${mm}${dd}-${hh}${mi}.json`;
+}
+
+function clearTaskOutput(){
+  const output = document.getElementById('taskOutput');
+  const pre = document.getElementById('taskOutputPre');
+  if(pre) pre.value = '';
+  if(output) output.style.display = 'none';
+}
+
+async function writeToClipboard(text){
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  }catch(e){}
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.top = '-9999px';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  let ok = false;
+  try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+function renderTabs(){
+  const el = document.getElementById('videoTabs');
+  el.innerHTML = state.blocks.map((b,i)=>{
+    const active = i === state.currentBlock ? 'active' : '';
+    return `<button class="${active}" data-idx="${i}">${b.title.slice(0,18)} (${b.vid})</button>`;
+  }).join('');
+  el.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      state.currentBlock = Number(btn.dataset.idx);
+      clearTaskOutput();
+      render();
+    });
+  });
+}
+
+function renderDashboard(block){
+  const wrap = document.getElementById('dashboardView');
+  if(!state.blocks || state.blocks.length === 0){
+    const msg = state.loadError || '未加载到任何报告块，请检查 report-manifest.json 或文件路径。';
+    wrap.innerHTML = `<div class="status error">${escapeHtml(msg)}</div>`;
+    return;
+  }
+  const sectionsHtml = block.sections.map(s=>{
+    const type = sectionType(s.title);
+    let content = marked.parse(s.content.join('\n').trim());
+    // 时间戳可点击：[MM:SS] 或 [MM:SS-MM:SS] → 带下划线的文本链接
+    content = content.replace(/\[(\d{1,3}:\d{2}(?::\d{2})?(?:\s*[-–]\s*\d{1,3}:\d{2}(?::\d{2})?)?)\]/g,
+      '<span class="ts" title="跳转到 $1">[$1]</span>');
+    // 裸时间戳 MM:SS-MM:SS（不在已有 [] 或 <span> 内的）
+    content = content.replace(/(?<![[\d:>])(\d{1,3}:\d{2}(?::\d{2})?\s*[-–]\s*\d{1,3}:\d{2}(?::\d{2})?)(?![]\d:<])/g,
+      '<span class="ts" title="跳转到 $1">[$1]</span>');
+    // 标题备选：序号替换为 ①②③ 圆圈数字
+    if(type === 'title'){
+      const circled = ['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
+      content = content.replace(/(\d+)\.\s+/g, (m, num) => {
+        const n = parseInt(num);
+        if(n >= 1 && n <= 10) return `<span class="title-num">${circled[n-1]}</span> `;
+        return m;
+      });
+    }
+    return `<div class="section section-${type}"><h2>${s.title}</h2>${content}</div>`;
+  }).join('');
+  const metaFile = findMetaByVid(block.vid);
+  loadMetaJson(metaFile).then(meta=>{
+    wrap.innerHTML = renderVideoHero(block, meta) + sectionsHtml;
+  });
+}
+
+function renderRaw(block){
+  const el = document.getElementById('rawView');
+  el.textContent = block.raw;
+}
+
+async function loadMetaJson(metaFile){
+  if(!metaFile) return null;
+  try{
+    const r = await fetch(metaFile);
+    return await r.json();
+  }catch(e){
+    return null;
+  }
+}
+
+function extractCoverFromMeta(meta){
+  if(!meta) return '';
+  const candidates = [
+    meta.thumbnail,
+    meta.thumbnail_url,
+    meta.thumb_url,
+    meta.thumb,
+    meta.cover,
+    meta.cover_url,
+    meta.cover_image,
+    meta.coverImage,
+    meta.poster,
+    meta.poster_url,
+    meta.posterImage,
+    meta.poster_image
+  ];
+  for(const c of candidates){
+    if(typeof c === 'string' && c.trim()) return c.trim();
+  }
+  if(Array.isArray(meta.thumbnails)){
+    const t = meta.thumbnails.find(x=>x && x.url) || meta.thumbnails[0];
+    if(t && t.url) return t.url;
+  }
+  return '';
+}
+
+function guessTitleFromBlock(block){
+  if(!block || !block.title) return '';
+  const t = String(block.title).trim();
+  if(!t) return '';
+  if(t.toLowerCase() === 'untitled') return '';
+  return t;
+}
+
+function getCoverUrl(vid, meta){
+  const fromMeta = extractCoverFromMeta(meta);
+  if(fromMeta) return fromMeta;
+  if(!vid || vid === 'unknown') return '';
+  return `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+}
+
+function renderVideoHero(block, meta){
+  const title = guessTitleFromBlock(block) || '未命名视频';
+  const vid = block?.vid || 'unknown';
+  const modeText = block?.provenance?.mode || state.mode || 'auto';
+  const sourceText = block?.provenance?.source || 'unknown';
+  const cover = getCoverUrl(vid, meta);
+
+  const coverHtml = cover
+    ? `<img src="${cover}" alt="cover" loading="lazy" onerror="this.onerror=null;this.parentNode.innerHTML='<div class=\"cover-placeholder\">无封面</div>';" />`
+    : `<div class="cover-placeholder">无封面</div>`;
+
+  const subLang = meta?.subtitle_lang || meta?.subtitle?.lang || meta?.lang || '';
+  const subKind = meta?.subtitle_kind || meta?.subtitle?.kind || meta?.subtitle_source || '';
+  const isSimplified = (meta && (meta.subtitle_simplified === true || meta.subtitle_simplified === 'true' || meta.subtitle?.simplified === true));
+  const simplifyLabel = isSimplified ? '简化:开' : '简化:关';
+
+  // 模型徽章
+  let modelChips = '';
+  if(block?.pipelineModels){
+    const pm = block.pipelineModels;
+    if(pm.preset) modelChips += `<span class="chip" style="background:#dbeafe;color:#1e40af">方案${escapeHtml(pm.preset)}</span>`;
+    if(pm.step1_a) modelChips += `<span class="chip" style="background:#ede9fe;color:#6d28d9">S1:${escapeHtml(pm.step1_a)}</span>`;
+    if(pm.step3) modelChips += `<span class="chip" style="background:#fef3c7;color:#92400e">S3:${escapeHtml(pm.step3)}</span>`;
+    if(pm.translate) modelChips += `<span class="chip" style="background:#ecfdf5;color:#065f46">翻译:${escapeHtml(pm.translate)}</span>`;
+  }
+
+  return `
+    <div class="video-hero">
+      <div class="video-cover">${coverHtml}</div>
+      <div>
+        <div class="video-title">${escapeHtml(title)}</div>
+        <div class="video-meta">
+          <span class="chip">${escapeHtml(vid)}</span>
+          <span class="chip">${escapeHtml(modeText)}</span>
+          <span class="chip">${escapeHtml(sourceText)}</span>
+          ${subLang ? `<span class="chip">字幕:${escapeHtml(subLang)}</span>` : ''}
+          ${subKind ? `<span class="chip">字幕源:${escapeHtml(subKind)}</span>` : ''}
+          <span class="chip">${simplifyLabel}</span>
+          ${modelChips}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderKeyActions(block){
+  const el = document.getElementById('keyActions');
+  el.innerHTML = '';
+  const actions = getActionSections(block);
+  if(actions.length===0){
+    el.innerHTML = '<div class="item">无可用行动段落</div>';
+    clearTaskOutput();
+    return;
+  }
+  actions.forEach(a=>{
+    const div = document.createElement('div');
+    div.className = 'item';
+    const content = a.content.join('\n').trim();
+    div.innerHTML = `<div class="muted">${escapeHtml(a.title)}</div><div class="content">${escapeHtml(content)}</div>`;
+    const actionsRow = document.createElement('div');
+    actionsRow.className = 'item-actions';
+
+    const btn = document.createElement('button');
+    btn.textContent = '生成任务';
+    btn.addEventListener('click',()=>{
+      const task = buildTaskDraft(block, a.title, content);
+      showTaskOutput(task);
+      writeToClipboard(JSON.stringify(task, null, 2));
+    });
+
+    const btnCopy = document.createElement('button');
+    btnCopy.textContent = '复制文本';
+    btnCopy.addEventListener('click',()=>{
+      writeToClipboard(content);
+    });
+
+    actionsRow.appendChild(btn);
+    actionsRow.appendChild(btnCopy);
+    div.appendChild(actionsRow);
+    el.appendChild(div);
+  });
+}
+
+function renderProvenance(block, meta){
+  const src = block.provenance.source || 'unknown';
+  const file = block.provenance.file || '-';
+  const modeText = block.provenance.mode || state.mode || 'auto';
+  document.getElementById('modeValue').textContent = modeText;
+  const bar = document.getElementById('provenanceBar');
+  const sourceChip = document.getElementById('sourceChip');
+  sourceChip.textContent = `Source: ${src}`;
+  document.getElementById('sourceFile').textContent = `file: ${file}`;
+
+  const reportStats = document.getElementById('reportStats');
+  const totalBlocks = state.blocks ? state.blocks.length : 0;
+  const currentIndex = totalBlocks ? state.currentBlock + 1 : 0;
+  const currentTitle = block.title || '-';
+  reportStats.textContent = `报告: ${totalBlocks} | 当前: ${currentIndex}/${totalBlocks} ${currentTitle}`;
+
+  const guardChip = document.getElementById('guardChip');
+  let guard = 'unknown';
+  if(meta){
+    guard = meta.ok === true ? 'pass' : 'error';
+  }
+  guardChip.textContent = guard;
+  guardChip.className = `chip ${guard}`;
+
+  const langChip = document.getElementById('langChip');
+  const blockedChip = document.getElementById('blockedChip');
+  const simplifyChip = document.getElementById('simplifyChip');
+  if(meta){
+    const langText = meta.selected_lang || meta.default_lang || meta.subtitle_lang || meta.lang || '-';
+    langChip.textContent = `Lang: ${langText}`;
+    langChip.className = `chip ${langText === '-' ? 'unknown' : 'pass'}`;
+
+    const blockedReason = meta.blocked_reason || 'none';
+    blockedChip.textContent = `Blocked: ${blockedReason}`;
+    blockedChip.className = `chip ${blockedReason === 'none' ? 'pass' : 'error'}`;
+
+    if (simplifyChip) {
+      const simplifyText = (meta.subtitle_simplified === true || meta.subtitle_simplified === 'true' || meta.subtitle?.simplified === true)
+        ? '简化:开'
+        : '简化:关';
+      simplifyChip.textContent = simplifyText;
+      simplifyChip.className = `chip ${simplifyText.includes('开') ? 'pass' : 'unknown'}`;
+    }
+  }else{
+    langChip.textContent = 'Lang: -';
+    langChip.className = 'chip unknown';
+    blockedChip.textContent = 'Blocked: -';
+    blockedChip.className = 'chip unknown';
+    if (simplifyChip) {
+      simplifyChip.textContent = '简化:关';
+      simplifyChip.className = 'chip unknown';
+    }
+  }
+
+  const metaBtn = document.getElementById('metaBtn');
+  if(meta){
+    metaBtn.disabled = false;
+    metaBtn.title = '';
+  }else{
+    metaBtn.disabled = true;
+    metaBtn.title = '未找到 meta.json';
+  }
+}
+
+function findMetaByVid(vid){
+  if(!state.metaManifest || !state.metaManifest.meta) return null;
+  return state.metaManifest.meta[vid] || null;
+}
+
+function renderMeta(meta){
+  const summary = document.getElementById('metaSummary');
+  if(!meta){
+    summary.innerHTML = '<div>未找到 meta.json</div>';
+    document.getElementById('metaRaw').textContent = '';
+    return;
+  }
+  summary.innerHTML = `
+    <div>ok: ${meta.ok}</div>
+    <div>blocked_reason: ${meta.blocked_reason || 'none'}</div>
+    <div>default_lang: ${meta.default_lang || '-'}</div>
+    <div>selected_lang: ${meta.selected_lang || '-'}</div>
+    <div>strategy: ${(meta.strategy||[]).join(', ')}</div>
+  `;
+  document.getElementById('metaRaw').textContent = JSON.stringify(meta, null, 2);
+}
+
+async function render(){
+  renderTabs();
+  const block = state.blocks[state.currentBlock];
+  if(!block) return;
+
+  if(state.view === 'dashboard'){
+    document.getElementById('dashboardView').classList.remove('hidden');
+    document.getElementById('rawView').classList.add('hidden');
+    renderDashboard(block);
+  }else{
+    document.getElementById('dashboardView').classList.add('hidden');
+    document.getElementById('rawView').classList.remove('hidden');
+    renderRaw(block);
+  }
+
+  renderKeyActions(block);
+  const metaFile = findMetaByVid(block.vid);
+  const meta = await loadMetaJson(metaFile);
+  renderProvenance(block, meta);
+  renderMeta(meta);
+}
+
+async function loadReport(file){
+  state.loadError = '';
+  try{
+    const r = await fetch(file);
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    const text = await r.text();
+    state.blocks = parseBlocks(text);
+    if(state.blocks.length === 0){
+      state.loadError = '当前报告无可解析的块（缺少 H1 或分隔线）。';
+    }
+  }catch(e){
+    state.blocks = [];
+    state.loadError = `报告加载失败：${file}`;
+  }
+  state.currentBlock = 0;
+  clearTaskOutput();
+  if(state.loadError){
+    showTaskOutput(state.loadError);
+  }
+  await render();
+}
+
+function setupControls(){
+  const modeSelect = document.getElementById('modeSelect');
+  const detectedMode = getQuery('mode') || localStorage.getItem('SUB_LANG_MODE') || 'auto';
+  modeSelect.value = detectedMode;
+  modeSelect.addEventListener('change',()=>{
+    state.mode = modeSelect.value;
+    localStorage.setItem('SUB_LANG_MODE', state.mode);
+    setQuery('mode', state.mode);
+    render();
+  });
+
+  document.getElementById('viewDash').addEventListener('click',()=>{
+    state.view='dashboard';
+    document.getElementById('viewDash').classList.add('active');
+    document.getElementById('viewRaw').classList.remove('active');
+    render();
+  });
+  document.getElementById('viewRaw').addEventListener('click',()=>{
+    state.view='raw';
+    document.getElementById('viewRaw').classList.add('active');
+    document.getElementById('viewDash').classList.remove('active');
+    render();
+  });
+
+  const drawer = document.getElementById('metaDrawer');
+  document.getElementById('metaBtn').addEventListener('click',()=>{
+    drawer.classList.toggle('open');
+  });
+
+  const exportAll = document.getElementById('exportAllTasks');
+  exportAll.addEventListener('click',()=>{
+    const block = state.blocks[state.currentBlock];
+    if(!block) return;
+    const actions = getActionSections(block);
+    if(actions.length===0){
+      showTaskOutput('无可用行动段落');
+      return;
+    }
+    const tasks = actions.map(a=>{
+      const content = a.content.join('\n').trim();
+      return buildTaskDraft(block, a.title, content);
+    });
+    showTaskOutput(tasks);
+    writeToClipboard(JSON.stringify(tasks, null, 2));
+  });
+
+  const refreshHint = document.getElementById('refreshHint');
+  refreshHint.addEventListener('click',()=>location.reload());
+
+  const copyBuildCmd = document.getElementById('copyBuildCmd');
+  copyBuildCmd.addEventListener('click',()=>{
+    writeToClipboard('python3 scripts/build_frontend_assets.py');
+  });
+
+  const copyJson = document.getElementById('copyTaskJson');
+  const downloadJson = document.getElementById('downloadTaskJson');
+  copyJson.addEventListener('click',()=>{
+    const text = getTaskOutputText();
+    if(text) writeToClipboard(text);
+  });
+  downloadJson.addEventListener('click',()=>{
+    const text = getTaskOutputText();
+    if(!text) return;
+    const block = state.blocks[state.currentBlock];
+    downloadTextFile(text, makeTaskFilename(block));
+  });
+}
+
+async function init(){
+  await loadManifest();
+  await loadMetaManifest();
+
+  const select = document.getElementById('reportSelect');
+  const reports = (state.manifest && state.manifest.reports) ? state.manifest.reports : [];
+  if(reports.length === 0){
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = '无可用报告';
+    select.appendChild(opt);
+  }else{
+    reports.forEach(r=>{
+      const opt = document.createElement('option');
+      opt.value = r.file;
+      opt.textContent = r.label || r.file;
+      select.appendChild(opt);
+    });
+  }
+
+  const qFile = getQuery('file');
+  state.currentFile = qFile || (reports[0] && reports[0].file);
+  select.value = state.currentFile || '';
+  select.addEventListener('change',()=>{
+    state.currentFile = select.value;
+    setQuery('file', state.currentFile);
+    if(state.currentFile){
+      loadReport(state.currentFile);
+    }
+  });
+
+  state.mode = getQuery('mode') || localStorage.getItem('SUB_LANG_MODE') || 'auto';
+  setupControls();
+
+  if(state.currentFile){
+    await loadReport(state.currentFile);
+  }else{
+    state.blocks = [];
+    await render();
+  }
+}
+
+init();
+</script>
+</body>
+</html>

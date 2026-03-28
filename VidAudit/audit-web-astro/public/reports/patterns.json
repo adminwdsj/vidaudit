@@ -1,0 +1,19 @@
+[
+  {
+    "vid": "txt_5b0026a1525f_192504",
+    "timestamp": "S01-S01",
+    "emotion": "期待 → 惊吓",
+    "emotion_group": "惊吓",
+    "emotion_tags": [
+      "惊吓",
+      "期待"
+    ],
+    "pattern": "故障艺术转场",
+    "scene": "在代码滚动中突然插入红色的 Error 报错闪烁。",
+    "reuse": "用于打破平淡的视觉节奏，强行拉回观众注意力。",
+    "raw": "#### 故障艺术转场\n- 时间: [S01-S01]\n- 情绪: 期待 → 惊吓\n- 情绪主类: 猎奇\n- 场景: 在代码滚动中突然插入红色的 Error 报错闪烁。\n- 复用法: 用于打破平淡的视觉节奏，强行拉回观众注意力。",
+    "title": "release-check-text-v10",
+    "title_zh": "release-check-text-v10",
+    "channel": "文本输入"
+  }
+]

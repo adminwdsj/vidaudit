@@ -1,0 +1,65 @@
+- generic [ref=e2]:
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5]: VA
+      - generic [ref=e6]:
+        - heading "VideoAudit 核心闭环" [level=1] [ref=e7]
+        - generic [ref=e8]:
+          - text: "后端:"
+          - strong [ref=e63]: http://127.0.0.1:10001
+          - text: · Real API
+    - generic [ref=e10]:
+      - button "模式：mock" [ref=e11] [cursor=pointer]
+      - button "设置后端" [active] [ref=e12] [cursor=pointer]
+      - button "刷新数据" [ref=e13]
+  - main [ref=e14]:
+    - generic [ref=e15]:
+      - button "批量导入" [ref=e16] [cursor=pointer]
+      - button "文本审计" [ref=e17] [cursor=pointer]
+      - button "任务看板" [ref=e18] [cursor=pointer]
+      - button "报告列表" [ref=e19] [cursor=pointer]
+      - button "报告详情" [ref=e20] [cursor=pointer]
+      - button "审核队列" [ref=e21] [cursor=pointer]
+      - button "日志观测" [ref=e22] [cursor=pointer]
+    - generic [ref=e24]:
+      - generic [ref=e25]:
+        - heading "报告列表" [level=3] [ref=e26]
+        - generic [ref=e27]:
+          - combobox [ref=e28]:
+            - option "全部决策" [selected]
+            - option "auto_approved"
+            - option "needs_review"
+            - option "approved"
+            - option "rejected"
+          - button "刷新" [ref=e29] [cursor=pointer]
+      - generic [ref=e30]:
+        - generic [ref=e31]:
+          - generic [ref=e32]:
+            - generic [ref=e33]:
+              - generic [ref=e34]: Q1 产品功能演示脚本 - 初版
+              - generic [ref=e35]: 2602101358 · YouTube
+            - generic [ref=e36]: auto_approved
+          - generic [ref=e37]:
+            - generic [ref=e38]: 总评 B+
+            - generic [ref=e39]: 置信 0.82
+          - button "查看详情" [ref=e40]
+        - generic [ref=e41]:
+          - generic [ref=e42]:
+            - generic [ref=e43]:
+              - generic [ref=e44]: 竞品对比分析 - 深度测评
+              - generic [ref=e45]: 2602101228 · YouTube
+            - generic [ref=e46]: needs_review
+          - generic [ref=e47]:
+            - generic [ref=e48]: 总评 A-
+            - generic [ref=e49]: 置信 0.90
+          - button "查看详情" [ref=e50]
+        - generic [ref=e51]:
+          - generic [ref=e52]:
+            - generic [ref=e53]:
+              - generic [ref=e54]: 文本审计：双十一预热脚本
+              - generic [ref=e55]: 2602101018 · 文本
+            - generic [ref=e56]: needs_review
+          - generic [ref=e57]:
+            - generic [ref=e58]: 总评 B
+            - generic [ref=e59]: 置信 0.70
+          - button "查看详情" [ref=e60]

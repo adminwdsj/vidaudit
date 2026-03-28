@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="always">
+  <title>技术分享 - 热门文章推荐</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, "Segoe UI", sans-serif;
+      background: #f5f6fa;
+      padding: 32px 16px;
+    }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    h1 { font-size: 21px; color: #2d3436; margin-bottom: 20px; text-align: center; }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+      overflow: hidden;
+    }
+    .card a {
+      display: block;
+      padding: 18px 22px;
+      text-decoration: none;
+      color: inherit;
+      transition: background 0.15s;
+    }
+    .card a:hover { background: #f8f9fa; }
+    .card h2 { font-size: 16px; color: #2d3436; margin-bottom: 6px; }
+    .card p { font-size: 13px; color: #636e72; line-height: 1.5; }
+    .card .meta { font-size: 11px; color: #b2bec3; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>热门技术文章</h1>
+    <div id="list"></div>
+  </div>
+
+  <script>
+    (function () {
+      // ===== 配置区 =====
+      var POSTS = [
+        {
+          title: "两个Claude Max 20x，根本用不完了",
+          desc: "恰好碰上了Claude双倍用量活动，Cursor也送用量，用不完根本用不完",
+          url: "https://linux.do/t/topic/1785577?u=itianbao"
+        }
+        // 多加几个帖子分散流量：
+        // ,{
+        //   title: "另一个帖子标题",
+        //   desc: "帖子简介...",
+        //   url: "https://linux.do/t/topic/帖子ID?u=itianbao"
+        // }
+      ];
+      // ===== 配置结束 =====
+
+      // 随机打乱顺序
+      for (var i = POSTS.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = POSTS[i]; POSTS[i] = POSTS[j]; POSTS[j] = t;
+      }
+
+      var list = document.getElementById("list");
+      var tags = ["热门", "推荐", "精选", "必读", "干货"];
+
+      for (var k = 0; k < POSTS.length; k++) {
+        var p = POSTS[k];
+        var card = document.createElement("div");
+        card.className = "card";
+        var tag = tags[Math.floor(Math.random() * tags.length)];
+        card.innerHTML =
+          '<a href="' + p.url + '">' +
+            '<h2>' + p.title + '</h2>' +
+            '<p>' + p.desc + '</p>' +
+            '<div class="meta">' + tag + ' · 阅读原文</div>' +
+          '</a>';
+        list.appendChild(card);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "txt_523054f255b5_232632",
+  "generated_at": "2026-03-10T03:51:21.472696",
+  "score": "B-",
+  "audience": "内部QA/视频工程同事",
+  "title_zh": "v5 同步重试与最小长度校验测试",
+  "confidence": "低（纯文本分镜推断，锚点置信度0.30）",
+  "improvement_count": "0",
+  "oneliner": "- **B-**｜这是“工程联调口令”级脚本：信息极直给，但按内容标准几乎不提供情绪与价值回报。（按当前加权总分 **5.7**，对应 **B-** 级）",
+  "cover_grade": "",
+  "cover_model": "free-gpt-5.4@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": []
+  },
+  "pipeline_models": {
+    "translate": "free-grok-4.1-thinking@mcfan",
+    "step1_a": "free-grok-4.1-thinking@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "step3": "free-grok-4.1-thinking@mcfan",
+    "cover": "free-gpt-5.4@mcfan",
+    "audit": "free-gpt-5.4@mcfan",
+    "ops": "Gemini-31-Flash-Lite@mcfan",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.6,
+    "d1a": 4.0,
+    "d1b": 9.0,
+    "d2": 6.5,
+    "d3": 8.5,
+    "d4": 6.5,
+    "d5": 5.0,
+    "d6": 2.5,
+    "weighted": 5.7
+  },
+  "weighted": 5.7,
+  "d2": 6.5,
+  "d3": 8.5,
+  "d6": 2.5,
+  "architecture": "triangle_v1",
+  "total_sec": 186.034
+}

@@ -1,0 +1,68 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "FvzxWINRNp4",
+  "generated_at": "2026-03-13T22:30:34.067459",
+  "score": "B+",
+  "audience": "8-12岁Minecraft剧情向观众",
+  "title_zh": "Aphmau和Aaron在Minecraft里共用一条命！",
+  "confidence": "高",
+  "improvement_count": "2",
+  "oneliner": "**B+｜机制喜剧很能打，中段追责拖慢回报；按当前加权总分，对应 B+ 级。**",
+  "cover_grade": "B+",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "scores",
+        "severity": "中等",
+        "detail": "正文“故事/片段走向”7.6与评分标签中的8.4不一致"
+      },
+      {
+        "field": "evidence",
+        "severity": "轻微",
+        "detail": "19:51-20:05原始数据标注为可能跳转驱动，报告却直接作为内容回升证据"
+      },
+      {
+        "field": "cover_packaging",
+        "severity": "轻微",
+        "detail": "封面/包装评分与数据分析师给出的高穿透判断存在解释张力"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.3,
+    "d1a": 5.0,
+    "d1b": 7.8,
+    "d2": 9.0,
+    "d3": 8.4,
+    "d4": 8.0,
+    "d5": 4.5,
+    "d6": 7.6,
+    "weighted": 7.4
+  },
+  "weighted": 7.4,
+  "d2": 9.0,
+  "d3": 8.4,
+  "d6": 7.6,
+  "architecture": "triangle_v1",
+  "total_sec": 706.672,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

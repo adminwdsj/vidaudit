@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&amp;family=JetBrains+Mono:wght@400;700&amp;family=Space+Grotesk:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "surface": "#101010",
+              "surface-dark": "#0a0a0a",
+              "accent-cyan": "#00F2FF",
+              "accent-yellow": "#feb700",
+              "border-subtle": "#3a3a3a",
+              "border-dim": "#404040",
+              "text-primary": "#F0F0F0",
+              "text-secondary": "#AAAAAA",
+              "surface-variant": "#161616",
+            },
+            fontFamily: {
+              "headline": ["Inter"],
+              "body": ["Inter"],
+              "label": ["Space Grotesk"],
+              "mono": ["JetBrains Mono"]
+            },
+            borderRadius: {"DEFAULT": "0px", "lg": "0px", "xl": "0px", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style type="text/tailwindcss">
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #3a3a3a; }
+        ::-webkit-scrollbar-thumb:hover { background: #00F2FF; }.prose-custom h1, .prose-custom h2, .prose-custom h3 { color: #F0F0F0; }
+        .prose-custom p, .prose-custom li { color: #AAAAAA; }
+        .prose-custom strong { color: #F0F0F0; }
+    </style>
+</head>
+<body class="bg-surface text-text-primary font-body antialiased">
+<header class="fixed top-0 w-full bg-surface-dark text-accent-cyan flex justify-between items-center px-6 h-14 z-50 border-b border-border-subtle">
+<div class="flex items-center gap-8">
+<span class="text-xl font-black text-accent-cyan tracking-tighter">KINETIC_AUDIT_v1.0</span>
+<nav class="hidden md:flex items-center gap-6 font-['Inter'] font-extrabold uppercase tracking-tight text-sm">
+<a class="text-text-secondary hover:text-white transition-colors" href="#">TERMINAL</a>
+<a class="text-accent-cyan border-b-2 border-accent-cyan pb-1" href="#">REPORTS</a>
+<a class="text-text-secondary hover:text-white transition-colors" href="#">QUEUE</a>
+<a class="text-text-secondary hover:text-white transition-colors" href="#">ARCHIVE</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<div class="bg-surface-variant px-3 py-1 flex items-center gap-2 border border-border-subtle">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'opsz' 18;">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-xs font-mono uppercase tracking-widest text-accent-cyan w-32 placeholder:text-border-dim" placeholder="QUERY_ID..." type="text"/>
+</div>
+<button class="p-1 text-text-secondary hover:text-white transition-all duration-150 active:scale-90">
+<span class="material-symbols-outlined">settings_input_component</span>
+</button>
+<button class="p-1 text-text-secondary hover:text-white transition-all duration-150 active:scale-90">
+<span class="material-symbols-outlined">sensors</span>
+</button>
+<button class="p-1 text-text-secondary hover:text-white transition-all duration-150 active:scale-90">
+<span class="material-symbols-outlined">power_settings_new</span>
+</button>
+</div>
+</header>
+<aside class="fixed left-0 h-full w-64 bg-surface-dark border-r border-border-subtle flex flex-col pt-14 pb-4 hidden lg:flex z-40">
+<div class="p-6 border-b border-border-subtle mb-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 bg-surface-variant flex items-center justify-center border border-accent-cyan">
+<span class="material-symbols-outlined text-accent-cyan">account_circle</span>
+</div>
+<div>
+<div class="text-accent-cyan font-bold font-mono text-[10px] tracking-[0.05em] uppercase">CMD_CENTER</div>
+<div class="text-text-secondary font-mono text-[8px] uppercase">STATUS: OPTIMAL</div>
+</div>
+</div>
+</div>
+<nav class="flex-1 px-2 space-y-1">
+<a class="flex items-center gap-3 px-4 py-3 text-text-secondary hover:bg-surface-variant hover:text-accent-cyan transition-transform duration-75 active:translate-x-1 font-mono text-[10px] tracking-[0.05em] uppercase" href="#">
+<span class="material-symbols-outlined text-lg">memory</span> CORE_SYSTEM
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 text-text-secondary hover:bg-surface-variant hover:text-accent-cyan transition-transform duration-75 active:translate-x-1 font-mono text-[10px] tracking-[0.05em] uppercase" href="#">
+<span class="material-symbols-outlined text-lg">hub</span> NEURAL_MAP
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 bg-surface-variant text-accent-cyan border-l-4 border-accent-cyan font-bold transition-transform duration-75 active:translate-x-1 font-mono text-[10px] tracking-[0.05em] uppercase" href="#">
+<span class="material-symbols-outlined text-lg">lan</span> DATA_STREAM
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 text-text-secondary hover:bg-surface-variant hover:text-accent-cyan transition-transform duration-75 active:translate-x-1 font-mono text-[10px] tracking-[0.05em] uppercase" href="#">
+<span class="material-symbols-outlined text-lg">code</span> SCRIPT_DEBUG
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 text-text-secondary hover:bg-surface-variant hover:text-accent-cyan transition-transform duration-75 active:translate-x-1 font-mono text-[10px] tracking-[0.05em] uppercase" href="#">
+<span class="material-symbols-outlined text-lg">security</span> THREAT_LOG
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 text-text-secondary hover:bg-surface-variant hover:text-accent-cyan transition-transform duration-75 active:translate-x-1 font-mono text-[10px] tracking-[0.05em] uppercase" href="#">
+<span class="material-symbols-outlined text-lg">tune</span> SYSTEM_PREFS
+            </a>
+</nav>
+<div class="px-4 mt-auto space-y-4">
+<button class="w-full bg-accent-cyan text-[#004145] font-bold py-2 text-[10px] uppercase tracking-tighter hover:brightness-110 transition-colors">
+                DEPLOY_AUDIT
+            </button>
+<div class="pt-4 border-t border-border-subtle space-y-1">
+<a class="flex items-center gap-3 px-4 py-2 text-text-secondary hover:text-accent-cyan font-mono text-[10px] uppercase" href="#">
+<span class="material-symbols-outlined text-sm">help_outline</span> HELP
+                </a>
+<a class="flex items-center gap-3 px-4 py-2 text-text-secondary hover:text-accent-cyan font-mono text-[10px] uppercase" href="#">
+<span class="material-symbols-outlined text-sm">logout</span> LOGOUT
+                </a>
+</div>
+</div>
+</aside>
+<main class="lg:ml-64 pt-14 min-h-screen flex flex-col md:flex-row gap-0">
+<section class="w-full md:w-[400px] bg-surface-dark border-r border-border-subtle flex flex-col h-[calc(100vh-3.5rem)] sticky top-14 overflow-hidden">
+<div class="relative aspect-video bg-black group">
+<img alt="Tactical drone thermal camera view" class="w-full h-full object-cover opacity-60 grayscale brightness-75" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDpgb32ym4EAVHu_CWns_WdcKsKlOn7x5CqlmYmtMPl7QkMwbFsmP04bu-1XuP6w04IVKdINmbzi3JUKVZvmPtFDmi9xeOiRyajvuYFRZRfGddMXebRF0eFC87z1RRBVeRgxbVrsM2xsd6TklBRhqeNZK5zL7SJEqdl-ygDa0Dfcr4xqu6Zh1gPoWaKJES9PQ_Qudq8Y_m67OTs9KTVzAHr1X_g3l9D3Uhavu2hMv8tRqzJ-GcTIHW9Qs295IzINJvcoatIsqUMVg"/>
+<div class="absolute inset-0 p-3 flex flex-col justify-between font-mono text-[9px] pointer-events-none">
+<div class="flex justify-between items-start text-accent-cyan">
+<div>REC [●] 00:42:19:12<br/>AZIMUTH: 182.4°</div>
+<div class="text-right">45.3348° N<br/>122.6714° W</div>
+</div>
+<div class="flex justify-center">
+<div class="border border-accent-cyan/40 w-12 h-12 flex items-center justify-center">
+<div class="w-1 h-1 bg-accent-cyan"></div>
+</div>
+</div>
+<div class="flex justify-between items-end text-accent-cyan">
+<div>SIG_STRENGTH: |||||| 98%</div>
+<div class="text-right">ALT: 42M AGL<br/>SPD: 12.4KTS</div>
+</div>
+</div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-border-dim">
+<div class="h-full bg-accent-cyan w-[65%] shadow-[0_0_8px_rgba(0,242,255,0.4)]"></div>
+</div>
+</div>
+<div class="p-4 border-b border-border-subtle bg-surface-dark">
+<div class="flex justify-between items-center mb-2">
+<span class="text-[10px] font-mono text-text-secondary uppercase tracking-widest">Neural_Activity_Heatmap</span>
+<span class="text-[10px] font-mono text-accent-cyan uppercase">Active</span>
+</div>
+<div class="grid grid-cols-20 gap-[1px] h-16">
+<div class="bg-accent-cyan/20"></div><div class="bg-accent-cyan/40"></div><div class="bg-accent-cyan/10"></div><div class="bg-accent-cyan/60"></div><div class="bg-accent-cyan/30"></div>
+<div class="bg-accent-cyan/80"></div><div class="bg-accent-cyan/40"></div><div class="bg-accent-cyan/20"></div><div class="bg-accent-cyan/10"></div><div class="bg-accent-cyan/90"></div>
+<div class="bg-accent-cyan/40"></div><div class="bg-accent-cyan/10"></div><div class="bg-accent-cyan/60"></div><div class="bg-accent-cyan/30"></div><div class="bg-accent-cyan/80"></div>
+<div class="bg-accent-cyan/20"></div><div class="bg-accent-cyan/40"></div><div class="bg-accent-cyan/10"></div><div class="bg-accent-cyan/60"></div><div class="bg-accent-cyan/30"></div>
+<div class="bg-accent-cyan/10"></div><div class="bg-accent-cyan/20"></div><div class="bg-accent-cyan/80"></div><div class="bg-accent-cyan/40"></div><div class="bg-accent-cyan/10"></div>
+<div class="bg-accent-cyan/60"></div><div class="bg-accent-cyan/30"></div><div class="bg-accent-cyan/80"></div><div class="bg-accent-cyan/20"></div><div class="bg-accent-cyan/40"></div>
+<div class="bg-accent-cyan/10"></div><div class="bg-accent-cyan/60"></div><div class="bg-accent-cyan/30"></div><div class="bg-accent-cyan/80"></div><div class="bg-accent-cyan/20"></div>
+<div class="bg-accent-cyan/40"></div><div class="bg-accent-cyan/10"></div><div class="bg-accent-cyan/60"></div><div class="bg-accent-cyan/30"></div><div class="bg-accent-cyan/80"></div>
+</div>
+<div class="flex justify-between mt-2 font-mono text-[8px] text-text-secondary uppercase">
+<span>Freq: 2.4ghz - 5.8ghz</span>
+<span>Lat: 12ms</span>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto p-4 font-mono text-[11px] leading-relaxed text-text-secondary bg-surface-dark/50">
+<div class="space-y-3">
+<p><span class="text-accent-cyan">[00:01:04]</span> INITIALIZING_HANDSHAKE: Protocol v2.1 encryption verified.</p>
+<p><span class="text-accent-cyan">[00:01:12]</span> SENSOR_CALIBRATION: Gyroscope delta detected at 0.04%.</p>
+<p><span class="text-accent-yellow">[00:01:45]</span> WARNING: Thermal spike in core B. Temp: 84C.</p>
+<p><span class="text-accent-cyan">[00:02:10]</span> LOG: Visual confirmation of target structural anomaly.</p>
+<p><span class="text-accent-cyan">[00:02:55]</span> DATA_DUMP: Uploading 4.2GB spectral imaging data.</p>
+<p><span class="text-accent-cyan">[00:03:30]</span> STANDBY: Entering low-power surveillance mode.</p>
+<p><span class="text-accent-cyan">[00:03:45]</span> RE-ENGAGEMENT: Unit movement detected. Restoring power.</p>
+<p><span class="text-accent-yellow">[00:04:12]</span> ALERT: Signal interference increasing in sectors 4 and 9.</p>
+<p><span class="text-accent-cyan">[00:04:30]</span> LOG: Diagnostic routine complete. Hardware nominal.</p>
+</div>
+</div>
+</section>
+<section class="flex-1 min-w-0 bg-surface flex flex-col">
+<div class="sticky top-14 z-30 bg-surface border-b border-border-subtle px-8 py-3 flex flex-wrap gap-8 items-center overflow-x-auto no-scrollbar">
+<div class="flex flex-col">
+<span class="text-[9px] font-mono text-text-secondary uppercase tracking-[0.1em]">Compliance_Score</span>
+<span class="text-lg font-mono font-bold text-accent-cyan">98.42%</span>
+</div>
+<div class="h-8 w-px bg-border-subtle"></div>
+<div class="flex flex-col">
+<span class="text-[9px] font-mono text-text-secondary uppercase tracking-[0.1em]">Vulnerability_Index</span>
+<span class="text-lg font-mono font-bold text-accent-yellow">0.04</span>
+</div>
+<div class="h-8 w-px bg-border-subtle"></div>
+<div class="flex flex-col">
+<span class="text-[9px] font-mono text-text-secondary uppercase tracking-[0.1em]">Data_Density</span>
+<span class="text-lg font-mono font-bold text-text-primary">14.2 GB/S</span>
+</div>
+<div class="h-8 w-px bg-border-subtle"></div>
+<div class="flex flex-col">
+<span class="text-[9px] font-mono text-text-secondary uppercase tracking-[0.1em]">Audit_Time</span>
+<span class="text-lg font-mono font-bold text-text-primary">04:12:00</span>
+</div>
+<div class="ml-auto flex gap-2">
+<button class="bg-surface-variant border border-border-subtle px-4 py-1.5 font-label text-[10px] uppercase font-bold tracking-widest text-text-primary hover:bg-border-dim transition-colors">EXPORT_MD</button>
+<button class="bg-accent-cyan px-4 py-1.5 font-label text-[10px] uppercase font-bold tracking-widest text-[#004145] hover:brightness-110 transition-colors">ARCHIVE_REPORT</button>
+</div>
+</div>
+<article class="p-8 md:p-16 max-w-4xl mx-auto w-full prose-custom">
+<div class="mb-12">
+<div class="text-[10px] font-mono text-accent-cyan mb-2 tracking-[0.2em] uppercase">SYSTEM_AUDIT_LOG // REF: #KINETIC-7742-B</div>
+<h1 class="text-4xl md:text-5xl font-black font-headline tracking-tighter uppercase mb-4 leading-none text-text-primary">Droid Engineering Performance Deep-Dive</h1>
+<p class="text-text-secondary text-lg font-body leading-relaxed max-w-2xl">
+                        Comprehensive structural analysis and neural throughput evaluation of the D-7442 autonomous series during high-stress operational parameters in Sector 4.
+                    </p>
+</div>
+<div class="space-y-12">
+<section id="executive-summary">
+<h2 class="text-xl font-extrabold font-headline border-l-4 border-accent-cyan pl-4 mb-6 uppercase tracking-tight text-text-primary">1. Executive Summary</h2>
+<div class="bg-surface-dark p-6 border border-border-subtle">
+<p class="text-text-primary mb-4">
+                                The audit indicates a <span class="text-accent-cyan font-bold">98.4% efficiency rating</span> across the primary locomotion and data capture modules.
+                            </p>
+<ul class="space-y-2 list-none p-0">
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-accent-cyan text-lg">check_circle</span>
+<span class="text-sm text-text-secondary">Neural network stability confirmed at 99.9% uptime.</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-accent-cyan text-lg">check_circle</span>
+<span class="text-sm text-text-secondary">Power consumption optimization reduced parasitic draw by 12%.</span>
+</li>
+<li class="flex items-start gap-3 text-accent-yellow">
+<span class="material-symbols-outlined text-lg">warning</span>
+<span class="text-sm">Mechanical stress fatigue identified in front-right dampener.</span>
+</li>
+</ul>
+</div>
+</section>
+<section id="neural-throughput">
+<h2 class="text-xl font-extrabold font-headline border-l-4 border-accent-cyan pl-4 mb-6 uppercase tracking-tight text-text-primary">2. Neural Throughput &amp; Decision Logic</h2>
+<p class="text-text-secondary leading-relaxed mb-6">
+                            Decision-making latency was measured under simulated interference. The unit demonstrated high adaptability in route recalculation.
+                        </p>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="bg-surface-dark border border-border-subtle p-4">
+<div class="text-[10px] font-mono text-text-secondary uppercase mb-2">Inference Speed</div>
+<div class="text-2xl font-mono text-accent-cyan">12ms <span class="text-xs text-text-secondary">AVG</span></div>
+</div>
+<div class="bg-surface-dark border border-border-subtle p-4">
+<div class="text-[10px] font-mono text-text-secondary uppercase mb-2">Memory Overhead</div>
+<div class="text-2xl font-mono text-accent-cyan">4.2GB <span class="text-xs text-text-secondary">USED</span></div>
+</div>
+</div>
+<p class="mt-6 text-text-secondary">
+                            Further investigation into the <code class="bg-surface-dark border border-border-subtle px-1.5 py-0.5 font-mono text-accent-cyan text-sm">neural_map_v4.bin</code> revealed prioritization of energy conservation.
+                        </p>
+</section>
+<section id="thermal-dynamics">
+<h2 class="text-xl font-extrabold font-headline border-l-4 border-accent-cyan pl-4 mb-6 uppercase tracking-tight text-text-primary">3. Thermal Dynamics Report</h2>
+<div class="mt-8 border border-border-subtle">
+<table class="w-full text-left font-mono text-xs">
+<thead class="bg-surface-dark border-b border-border-subtle">
+<tr>
+<th class="px-4 py-2 uppercase tracking-widest text-text-secondary">Component</th>
+<th class="px-4 py-2 uppercase tracking-widest text-text-secondary">Temp_Avg</th>
+<th class="px-4 py-2 uppercase tracking-widest text-text-secondary">Status</th>
+</tr>
+</thead>
+<tbody class="text-text-secondary">
+<tr class="border-b border-border-dim/50">
+<td class="px-4 py-3">Core_Processor</td>
+<td class="px-4 py-3">42°C</td>
+<td class="px-4 py-3 text-accent-cyan">NOMINAL</td>
+</tr>
+<tr class="border-b border-border-dim/50">
+<td class="px-4 py-3">Actuator_Alpha</td>
+<td class="px-4 py-3">68°C</td>
+<td class="px-4 py-3 text-accent-yellow">CAUTION</td>
+</tr>
+<tr class="border-b border-border-dim/50">
+<td class="px-4 py-3">Battery_Array</td>
+<td class="px-4 py-3">35°C</td>
+<td class="px-4 py-3 text-accent-cyan">NOMINAL</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="conclusion">
+<h2 class="text-xl font-extrabold font-headline border-l-4 border-accent-cyan pl-4 mb-6 uppercase tracking-tight text-text-primary">4. Final Recommendation</h2>
+<p class="text-text-secondary leading-relaxed italic">
+                            Unit D-7442 is cleared for immediate redeployment following the replacement of the front-right hydraulic dampener and a firmware update.
+                        </p>
+</section>
+</div>
+</article>
+<nav class="fixed bottom-6 right-6 z-50 bg-surface-dark border border-border-dim p-4 shadow-2xl">
+<div class="text-[9px] font-mono text-text-secondary uppercase tracking-[0.2em] mb-3 border-b border-border-subtle pb-2">On This Page</div>
+<ul class="space-y-2 text-[10px] font-mono uppercase tracking-widest">
+<li><a class="text-accent-cyan hover:text-white transition-colors flex items-center gap-2" href="#executive-summary"><div class="w-1 h-1 bg-accent-cyan"></div> Executive Summary</a></li>
+<li><a class="text-text-secondary hover:text-accent-cyan transition-colors flex items-center gap-2" href="#neural-throughput"><div class="w-1 h-1 bg-border-dim"></div> Neural Throughput</a></li>
+<li><a class="text-text-secondary hover:text-accent-cyan transition-colors flex items-center gap-2" href="#thermal-dynamics"><div class="w-1 h-1 bg-border-dim"></div> Thermal Dynamics</a></li>
+<li><a class="text-text-secondary hover:text-accent-cyan transition-colors flex items-center gap-2" href="#conclusion"><div class="w-1 h-1 bg-border-dim"></div> Final Verdict</a></li>
+</ul>
+</nav>
+</section>
+</main>
+<nav class="md:hidden fixed bottom-0 left-0 w-full bg-surface-dark border-t border-border-subtle flex justify-around items-center h-16 z-50">
+<a class="flex flex-col items-center gap-1 text-accent-cyan" href="#">
+<span class="material-symbols-outlined">analytics</span>
+<span class="text-[8px] font-mono uppercase">Report</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-text-secondary" href="#">
+<span class="material-symbols-outlined">videocam</span>
+<span class="text-[8px] font-mono uppercase">Feed</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-text-secondary" href="#">
+<span class="material-symbols-outlined">lan</span>
+<span class="text-[8px] font-mono uppercase">System</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-text-secondary" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="text-[8px] font-mono uppercase">Config</span>
+</a>
+</nav>
+
+</body></html>

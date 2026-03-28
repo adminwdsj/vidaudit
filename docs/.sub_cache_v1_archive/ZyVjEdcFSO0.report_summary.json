@@ -1,0 +1,73 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "ZyVjEdcFSO0",
+  "generated_at": "2026-03-13T23:03:11.955611",
+  "score": "B",
+  "audience": "6-12岁乐高与经典游戏IP兴趣人群，兼顾亲子共看",
+  "title_zh": "我搭了一座乐高电子游戏街机厅……",
+  "confidence": "高",
+  "improvement_count": "2",
+  "oneliner": "**B｜搭建壳子里塞进冒险主线，单点爆段很强，中段掉速明显。**按当前加权总分，对应 **B级**。",
+  "cover_grade": "C",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "cold_zone",
+        "severity": "中等",
+        "detail": "把06:35-08:14写成最长冷段，与原始数据06:20-07:50、89秒不一致"
+      },
+      {
+        "field": "objective_claim",
+        "severity": "中等",
+        "detail": "写了“与编剧预测吻合”，但材料里没有可复核的编剧预测依据"
+      },
+      {
+        "field": "d5_reward",
+        "severity": "轻微",
+        "detail": "回报密度5.0虽在锚点容差内，但相对32%冷区占比略偏乐观"
+      },
+      {
+        "field": "score_explanation",
+        "severity": "轻微",
+        "detail": "加权与评级正确，但包装总项由封面与承诺拆分合成的说明可再直白些"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 5.2,
+    "d1a": 4.5,
+    "d1b": 6.0,
+    "d2": 6.5,
+    "d3": 8.5,
+    "d4": 6.5,
+    "d5": 5.0,
+    "d6": 7.5,
+    "weighted": 6.4
+  },
+  "weighted": 6.4,
+  "d2": 6.5,
+  "d3": 8.5,
+  "d6": 7.5,
+  "architecture": "triangle_v1",
+  "total_sec": 476.023,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

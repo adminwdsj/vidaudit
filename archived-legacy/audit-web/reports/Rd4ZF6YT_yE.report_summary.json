@@ -1,0 +1,68 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "Rd4ZF6YT_yE",
+  "generated_at": "2026-03-13T22:48:40.110457",
+  "score": "B",
+  "audience": "6-12岁、喜欢迷你世界/PVZ整活的儿童观众",
+  "title_zh": "木鱼迷你世界联机模式：趣味小游戏，迷你版植物大战僵尸",
+  "confidence": "高",
+  "improvement_count": "3",
+  "oneliner": "**B｜双人嘴炮和后段对轰很能打，中后段施工感拖慢整体；按当前加权总分，对应 B 级。**",
+  "cover_grade": "A-",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "tail_highlight",
+        "severity": "中等",
+        "detail": "将09:29-10:52整体当作内容高光，但09:29-09:45峰值被数据分析师标为跳转驱动，且09:53-13:14为最长冷区"
+      },
+      {
+        "field": "tail_coldzone",
+        "severity": "轻微",
+        "detail": "收尾问题诊断未完整覆盖09:53-13:14这段200秒结构性冷区"
+      },
+      {
+        "field": "scoring_and_completeness",
+        "severity": "轻微",
+        "detail": "评分计算、评级映射和内容完整性核查通过，仅需修正数据引用口径"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.8,
+    "d1a": 6.3,
+    "d1b": 7.4,
+    "d2": 6.4,
+    "d3": 6.0,
+    "d4": 8.4,
+    "d5": 4.5,
+    "d6": 5.6,
+    "weighted": 6.4
+  },
+  "weighted": 6.4,
+  "d2": 6.4,
+  "d3": 6.0,
+  "d6": 5.6,
+  "architecture": "triangle_v1",
+  "total_sec": 639.517,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

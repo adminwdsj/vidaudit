@@ -1,0 +1,70 @@
+{
+  "vid": "i1jiyxTsyxo",
+  "generated_at": "2026-03-25T23:27:51.183797",
+  "total_sec": 912.741,
+  "stages": {
+    "step0_translate": {
+      "sec": 225.947
+    },
+    "step0_8": {
+      "sec": 0.001
+    },
+    "step1_story": {
+      "sec": 69.773,
+      "tokens": 6987,
+      "used_model": "nv-qwen-122b",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step1_data": {
+      "sec": 30.159,
+      "tokens": 3787,
+      "used_model": "gpt-5.4",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step1_cover": {
+      "sec": 197.828,
+      "tokens": 14962,
+      "used_model": "Gemini-CS-46",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 1
+    },
+    "step1_ops_pre": {
+      "sec": 22.499,
+      "tokens": 2576,
+      "used_model": "Gemini-3-Flash-F",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step1_ops": {
+      "sec": 227.91,
+      "tokens": 4076,
+      "used_model": "Gemini-3-Flash-F",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step1_total": {
+      "sec": 468.949
+    },
+    "step3": {
+      "sec": 217.838,
+      "tokens": 5059,
+      "used_model": "Claude-S46-F",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step3_5": {
+      "sec": 0.0
+    },
+    "write_report": {
+      "sec": 0.001
+    }
+  }
+}

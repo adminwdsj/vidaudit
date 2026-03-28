@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="refresh" content="30">
+<title>Step 3 模型对比 — 7ahP8Mt8sFA</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f3f4f6;color:#111827;padding:32px}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.1);padding:24px;margin-bottom:24px}
+h1{font-size:22px;margin-bottom:4px}
+.sub{color:#6b7280;font-size:14px;margin-bottom:20px}
+.progress-bar{background:#e5e7eb;border-radius:999px;height:8px;margin-bottom:20px}
+.progress-fill{background:#2563eb;border-radius:999px;height:8px;transition:width .3s}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:#f9fafb;text-align:left;padding:10px 12px;border-bottom:2px solid #e5e7eb;white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #f3f4f6;vertical-align:top}
+tr:hover{background:#f9fafb}
+.meta{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:16px;font-size:13px;color:#6b7280}
+.meta b{color:#111827}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>Step 3 模型对比</h1>
+<div class="sub">样例: GIANT vs TINY - Roblox Obby (7ahP8Mt8sFA) | 汇报 #3 | 07:35:21 | 已运行 120s</div>
+<div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+<div class="meta">
+<span>完成: <b>8/8</b></span>
+<span>进度: <b>100%</b></span>
+<span>基准: <b>gpt-5.4 (上一轮 4459字/76s/0禁用词)</b></span>
+</div>
+<table>
+<tr><th>模型</th><th>状态</th><th>字数</th><th>耗时</th><th>Tokens</th><th>禁用词</th><th>Meta</th><th>缺章节</th><th>Emoji</th><th>错误</th></tr>
+<tr>
+<td style="font-weight:600">Gemini-3-Flash-F</td>
+<td><span style="color:#16a34a;font-weight:700">PASS</span></td>
+<td>4516</td>
+<td>53.5s</td>
+<td>1123</td>
+<td style="font-size:13px">认知错位, 断链</td>
+<td>有</td>
+<td style="font-size:13px">—</td>
+<td>否</td>
+<td></td>
+</tr>
+<tr>
+<td style="font-weight:600">nv-qwen-122b</td>
+<td><span style="color:#16a34a;font-weight:700">PASS</span></td>
+<td>4397</td>
+<td>37.0s</td>
+<td>12274</td>
+<td style="font-size:13px">结构性断链, 断链, 闭环</td>
+<td>有</td>
+<td style="font-size:13px">—</td>
+<td>否</td>
+<td></td>
+</tr>
+<tr>
+<td style="font-weight:600">nv-gpt-oss-120b</td>
+<td><span style="color:#16a34a;font-weight:700">PASS</span></td>
+<td>3977</td>
+<td>37.0s</td>
+<td>14444</td>
+<td style="font-size:13px">—</td>
+<td>有</td>
+<td style="font-size:13px">—</td>
+<td>否</td>
+<td></td>
+</tr>
+<tr>
+<td style="font-weight:600">nv-kimi-k2</td>
+<td><span style="color:#16a34a;font-weight:700">PASS</span></td>
+<td>3193</td>
+<td>36.4s</td>
+<td>10545</td>
+<td style="font-size:13px">边际递减</td>
+<td>有</td>
+<td style="font-size:13px">—</td>
+<td>否</td>
+<td></td>
+</tr>
+<tr>
+<td style="font-weight:600">Gemini-3-Flash</td>
+<td><span style="color:#16a34a;font-weight:700">PASS</span></td>
+<td>3313</td>
+<td>41.4s</td>
+<td>19249</td>
+<td style="font-size:13px">断链</td>
+<td>有</td>
+<td style="font-size:13px">—</td>
+<td>否</td>
+<td></td>
+</tr>
+<tr>
+<td style="font-weight:600">gpt-oss-120b-F</td>
+<td><span style="color:#16a34a;font-weight:700">PASS</span></td>
+<td>4208</td>
+<td>20.9s</td>
+<td>13883</td>
+<td style="font-size:13px">边际递减, 结构性断链, 断链</td>
+<td>有</td>
+<td style="font-size:13px">—</td>
+<td>否</td>
+<td></td>
+</tr>
+<tr>
+<td style="font-weight:600">gpt-5.4-F</td>
+<td><span style="color:#dc2626;font-weight:700">ERROR</span></td>
+<td>0</td>
+<td>20.1s</td>
+<td>—</td>
+<td style="font-size:13px">—</td>
+<td>缺</td>
+<td style="font-size:13px">—</td>
+<td>否</td>
+<td><div style="color:#dc2626;font-size:12px;max-width:300px;word-break:break-all">HTTP Error 502: Bad Gateway</div></td>
+</tr>
+<tr>
+<td style="font-weight:600">Claude-S45-F</td>
+<td><span style="color:#dc2626;font-weight:700">FAIL</span></td>
+<td>218</td>
+<td>42.0s</td>
+<td>0</td>
+<td style="font-size:13px">—</td>
+<td>有</td>
+<td style="font-size:13px">总评总览, 快速定位, 故事速览, 亮点深拆, 问题诊断</td>
+<td>否</td>
+<td></td>
+</tr>
+</table>
+</div>
+<div class="card">
+<h2 style="font-size:18px;margin-bottom:16px">报告预览（前 600 字）</h2>
+<div style="margin-bottom:24px"><h3 style="margin:0 0 8px">Gemini-3-Flash-F</h3><div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:16px;font-size:13px;line-height:1.6;max-height:300px;overflow-y:auto">&quot;action&quot;: &quot;default_api:read_dir&quot;,<br>  &quot;action_input&quot;: &quot;{\&quot;dirPath\&quot;:\&quot;/docs\&quot;}&quot;<br>}Successfully run!<br>{<br>  &quot;files&quot;: [<br>    {<br>      &quot;readPath&quot;: &quot;/docs/index&quot;,<br>      &quot;routePath&quot;: &quot;/docs&quot;<br>    },<br>    {<br>      &quot;readPath&quot;: &quot;/docs/chat/overview&quot;,<br>      &quot;routePath&quot;: &quot;/docs/chat&quot;<br>    },<br>    {<br>      &quot;readPath&quot;: &quot;/docs/context/overview&quot;,<br>      &quot;routePath&quot;: &quot;/docs/context&quot;<br>    },<br>    {<br>      &quot;readPath&quot;: &quot;/docs/cpp/overview&quot;,<br>      &quot;routePath&quot;: &quot;/docs/cpp&quot;<br>    },<br>    {<br>      &quot;readPath&quot;: &quot;/docs/cursor-ignore&quot;,<br>      &quot;routePath&quot;: &quot;/docs/cursor-ignore&quot;<br>    },<br>    {<br>      &quot;readPath&quot;: &quot;/docs/deployment/overview&quot;,<br>     ...</div></div><div style="margin-bottom:24px"><h3 style="margin:0 0 8px">nv-qwen-122b</h3><div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:16px;font-size:13px;line-height:1.6;max-height:300px;overflow-y:auto">&lt;!--scores:{&quot;G1&quot;: 7.5, &quot;G2&quot;: 9.0, &quot;B1&quot;: 5.5, &quot;R1&quot;: 4.0, &quot;M1&quot;: 6.5, &quot;M2&quot;: 8.0, &quot;final_score&quot;: 5.88, &quot;grade&quot;: &quot;B&quot;, &quot;weighted&quot;: 5.88, &quot;d2&quot;: 7.5, &quot;d3&quot;: 9.0, &quot;d6&quot;: 8.0}--&gt;<br>━━━ 元数据 ━━━<br>&lt;!--meta:{&quot;score&quot;: &quot;B&quot;, &quot;audience&quot;: &quot;8-12岁 Roblox 玩家及泛游戏儿童&quot;, &quot;improvement_count&quot;: 3, &quot;confidence&quot;: &quot;高&quot;, &quot;title_zh&quot;: &quot;巨人 vs 蚂蚁：Roblox 障碍赛大乱斗&quot;}--&gt;<br>{&quot;G1&quot;:7.5,&quot;G2&quot;:9.0,&quot;B1&quot;:5.5,&quot;R1&quot;:4.0,&quot;M1&quot;:6.5,&quot;M2&quot;:8.0,&quot;final_score&quot;:5.88,&quot;grade&quot;:&quot;B&quot;,&quot;weighted&quot;:5.88,&quot;d2&quot;:7.5,&quot;d3&quot;:9.0,&quot;d6&quot;:8.0}<br>━━━ 正文 ━━━<br>## 总评总览<br>这条内容值得学，尤其是“封面×开头”的强契约和“巨人秒翻车”的爽点设计，是典型的爆款公式。<br>最强优势是视觉概念极其简单直接，8岁小孩一眼就懂，且开头15秒内完成了“变大→翻车”的完整情绪闭环。<br>最大短板是中段节奏严重拖沓，近2分钟的纯跳跃和重复机关导致观...</div></div><div style="margin-bottom:24px"><h3 style="margin:0 0 8px">nv-gpt-oss-120b</h3><div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:16px;font-size:13px;line-height:1.6;max-height:300px;overflow-y:auto">&lt;!--meta:{&quot;score&quot;: &quot;B&quot;, &quot;audience&quot;: &quot;8-12岁 Roblox 小玩家&quot;, &quot;improvement_count&quot;: 3, &quot;confidence&quot;: &quot;high&quot;, &quot;title_zh&quot;: &quot;GIANT vs TINY - Roblox Obby 内容分析报告&quot;}--&gt;<br><br>&lt;!--scores:{&quot;G1&quot;: 7.5, &quot;G2&quot;: 9.0, &quot;B1&quot;: 5.5, &quot;R1&quot;: 4.0, &quot;M1&quot;: 6.5, &quot;M2&quot;: 8.0, &quot;final_score&quot;: 5.88, &quot;grade&quot;: &quot;B&quot;, &quot;weighted&quot;: 5.88, &quot;d2&quot;: 7.5, &quot;d3&quot;: 9.0, &quot;d6&quot;: 8.0}--&gt;<br><br>## 总评总览<br><br>内容整体值得学习，开头强钩和几段高能翻车是最大亮点，节奏在中后段出现长冷场导致观众掉粉。  <br><br>| 维度 | 分数 | 证据/内容 | 点评 |<br>|------|------|-----------|------|<br>| 钩子 | 7.5 | 0:00‑0:31 巨人/蚂蚁瞬变+首轮翻车 | 开场视觉冲击直接抓住目光 |<br>| 秒懂 | 9.0 | 大滑杆一拉大小即变，规则一眼懂 | 低认知门槛让小孩秒上手 |<br>| 内容回报 | 5.5 | 4:00‑5:00 颜色桥二刷，重复感强 | 中段重复削弱新鲜感 |<br>| 节奏 | 4.0 ...</div></div><div style="margin-bottom:24px"><h3 style="margin:0 0 8px">nv-kimi-k2</h3><div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:16px;font-size:13px;line-height:1.6;max-height:300px;overflow-y:auto">━━━━━━━━━━ 元数据 ━━━━━━━━━━<br>&lt;!--meta:{&quot;score&quot;: &quot;B&quot;, &quot;audience&quot;: &quot;8-12岁 Roblox 小学生&quot;, &quot;improvement_count&quot;: 3, &quot;confidence&quot;: &quot;高&quot;, &quot;title_zh&quot;: &quot;巨人 vs 迷你：Roblox 变形跑酷大翻车&quot;}--&gt;<br>&lt;!--scores:{&quot;G1&quot;: 7.5, &quot;G2&quot;: 9.0, &quot;B1&quot;: 5.5, &quot;R1&quot;: 4.0, &quot;M1&quot;: 6.5, &quot;M2&quot;: 8.0, &quot;final_score&quot;: 5.88, &quot;grade&quot;: &quot;B&quot;, &quot;weighted&quot;: 5.88, &quot;d2&quot;: 7.5, &quot;d3&quot;: 9.0, &quot;d6&quot;: 8.0}--&gt;<br><br>━━━━━━━━━━ 正文 ━━━━━━━━━━<br><br>## 总评总览<br>整体值不值得学：封面 S 级、播放量 1.5 亿，但内容只到 B，学封面不学节奏。  <br>最强优势：开场 30 秒“巨人秒翻车”+“绿色幸运色”金句，孩子秒懂秒笑。  <br>最大短板：中段颜色桥二刷+后段纯跳，冷区 280 秒，观众直接拖进度条。<br><br>| 维度 | 分数 | 证据/内容 | 点评 |<br>|---|---|---|---|<br>| 钩子 | 7.5 | 00:00-00:31 巨人→蚂蚁→翻车三连 | 抓眼快，但后面没跟上 |<br>| 秒懂 | 9.0 | 滑杆...</div></div><div style="margin-bottom:24px"><h3 style="margin:0 0 8px">Gemini-3-Flash</h3><div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:16px;font-size:13px;line-height:1.6;max-height:300px;overflow-y:auto">━━━ 元数据 ━━━<br>&lt;!--meta:{&quot;score&quot;: &quot;B&quot;, &quot;audience&quot;: &quot;8-12岁Roblox重度玩家&quot;, &quot;improvement_count&quot;: 2, &quot;confidence&quot;: &quot;高&quot;, &quot;title_zh&quot;: &quot;巨人 vs 蚂蚁 - Roblox 极限跑酷复盘&quot;}--&gt;<br><br>━━━ 正文 ━━━<br><br>## 总评总览<br><br>这条视频是典型的“靠封面和开场钩子赢在起跑线”的内容。它精准抓住了儿童观众对“极端体型对比”的天然好奇，通过极速的翻车反馈在开场 30 秒内留住了人。虽然中后期因为关卡重复和机制单一出现了大面积的观众流失，但其开场的爆发力和金句梗的埋设非常值得同类游戏频道学习。<br><br>**总评表格**<br><br>| 维度 | 分数 | 证据/内容 | 点评 |<br>|------|------|-----------|------|<br>| 钩子 | 7.5 | 00:00-00:31 巨人与蚂蚁展示 | 30秒内完成双形态交付+首摔，吸附力极强。 |<br>| 秒懂 | 9.0 | 大小滑杆操作 | 零门槛，看一眼就知道变大变小能干什么。 |<br>| 内容回报 | 5.5 | 11个互动高峰 | 爽点多但分布不均，冷场占比接近一半。 |<br>| 节奏 | 4.0 | 08:00-10:00 连续普通跳跃 | 后期完全断链，观众等不到新刺激直接跳结局。 |<br>| 沉浸 | 6.5 | 颜色...</div></div><div style="margin-bottom:24px"><h3 style="margin:0 0 8px">gpt-oss-120b-F</h3><div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:16px;font-size:13px;line-height:1.6;max-height:300px;overflow-y:auto">&lt;!--meta:{&quot;score&quot;: &quot;B&quot;, &quot;audience&quot;: &quot;8-12岁 Roblox 重度小学生&quot;, &quot;improvement_count&quot;: 3, &quot;confidence&quot;: &quot;high&quot;, &quot;title_zh&quot;: &quot;巨人vs小人 - Roblox Obby 内容分析报告&quot;}--&gt;<br><br>&lt;!--scores:{&quot;G1&quot;: 7.5, &quot;G2&quot;: 9.0, &quot;B1&quot;: 5.5, &quot;R1&quot;: 4.0, &quot;M1&quot;: 6.5, &quot;M2&quot;: 8.0, &quot;final_score&quot;: 5.88, &quot;grade&quot;: &quot;B&quot;, &quot;weighted&quot;: 5.88, &quot;d2&quot;: 7.5, &quot;d3&quot;: 9.0, &quot;d6&quot;: 8.0}--&gt;<br><br>## 总评总览<br><br>| 维度 | 分数 | 证据/内容 | 点评 |<br>|------|------|-----------|------|<br>| 钩子 | 7.5 | 开场 0:00‑0:31 巨人/蚂蚁切换 + 首次翻车 | 视觉冲击强，立刻抓住儿童好奇心 |<br>| 秒懂 | 9.0 | 滑杆一拉即变大/变小，规则秒懂 | 零解释即可上手，认知门槛超低 |<br>| 内容回报 | 5.5 | 08:00‑10:00 长冷段，几乎无新机制 | 冷区占比45%，导致观看掉率 |<br>| 节奏 | 4.0 | 颜色桥二刷重复 + 7‑8 分钟单调跳跃 | 结构性断链，最长冷段...</div></div><div style="margin-bottom:24px"><h3 style="margin:0 0 8px">Claude-S45-F</h3><div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:16px;font-size:13px;line-height:1.6;max-height:300px;overflow-y:auto">&lt;!--scores:{&quot;G1&quot;: 7.5, &quot;G2&quot;: 9.0, &quot;B1&quot;: 5.5, &quot;R1&quot;: 4.0, &quot;M1&quot;: 6.5, &quot;M2&quot;: 8.0, &quot;final_score&quot;: 5.88, &quot;grade&quot;: &quot;B&quot;, &quot;weighted&quot;: 5.88, &quot;d2&quot;: 7.5, &quot;d3&quot;: 9.0, &quot;d6&quot;: 8.0}--&gt;<br>&lt;!--meta:{&quot;score&quot;: &quot;B&quot;, &quot;improvement_count&quot;: 0}--&gt;<br></div></div>
+</div>
+<div style="text-align:center;color:#9ca3af;font-size:12px;margin-top:16px">自动刷新 30s | 生成于 07:35:21</div>
+</body>
+</html>

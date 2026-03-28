@@ -1,0 +1,140 @@
+{
+  "vid": "oaSNBz4qMQY",
+  "generated_at": "2026-03-22T17:52:32.625017",
+  "source_signature": {
+    "en_len": 12070,
+    "zh_len": 3787
+  },
+  "used_model": "Gemini-3-Flash-F",
+  "used_endpoint": "mcfan",
+  "term_consistency": 0.9167,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 10.98,
+  "fragment_ratio": 0.0119,
+  "line_count": 168,
+  "timestamp_line_count": 168,
+  "short_line_count": 15,
+  "long_line_count": 0,
+  "fragment_line_count": 2,
+  "term_expected_count": 48,
+  "term_matched_count": 44,
+  "term_count": 12,
+  "term_details": [
+    {
+      "en": "JJ",
+      "zh": "JJ",
+      "expected": 15,
+      "matched": 14,
+      "coverage": 0.9333
+    },
+    {
+      "en": "Mikey",
+      "zh": "Mikey",
+      "expected": 9,
+      "matched": 9,
+      "coverage": 1.0
+    },
+    {
+      "en": "Sorcerer's Village",
+      "zh": "魔法师村庄",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Cursed Shrine",
+      "zh": "诅咒神龛",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Cursed Doll",
+      "zh": "被诅咒的人偶",
+      "expected": 1,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Curse Seals",
+      "zh": "咒印",
+      "expected": 1,
+      "matched": 3,
+      "coverage": 1.0
+    },
+    {
+      "en": "Nuclear Missile",
+      "zh": "核导弹",
+      "expected": 3,
+      "matched": 3,
+      "coverage": 1.0
+    },
+    {
+      "en": "Laser Rifle",
+      "zh": "激光步枪",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Sorcerer Hero",
+      "zh": "魔法师英雄",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Cursed Painting",
+      "zh": "被诅咒的画",
+      "expected": 1,
+      "matched": 0,
+      "coverage": 0.0
+    },
+    {
+      "en": "Laser Gun",
+      "zh": "激光枪",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Sorcerer",
+      "zh": "魔法师",
+      "expected": 12,
+      "matched": 10,
+      "coverage": 0.8333
+    }
+  ],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15,
+    "term_consistency_min": 0.85
+  },
+  "rework_triggered": false,
+  "rework_reasons": [],
+  "rework_rounds": [],
+  "before_after": {
+    "before": {
+      "term_consistency": 0.9167,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0119,
+      "avg_line_length": 10.98
+    },
+    "final": {
+      "term_consistency": 0.9167,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0119,
+      "avg_line_length": 10.98
+    },
+    "selected": "baseline",
+    "best_round": 0,
+    "stop_reason": "not_triggered",
+    "trigger_thresholds": {
+      "fragment_ratio_warn_gt": 0.15,
+      "timestamp_validity_min": 0.9,
+      "term_consistency_min": 0.85
+    }
+  }
+}

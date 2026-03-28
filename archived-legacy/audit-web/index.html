@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI 剧本审计（会议复盘版）</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="tailwind.css">
+  <link rel="stylesheet" href="shared.css">
+
+  <style>
+    /* Remove old hero/cards specific css as we use tailwind now */
+    .toast{right: 18px; bottom: 18px;}
+  </style>
+</head>
+<body>
+
+<div class="topbar app-topbar">
+  <div class="brand app-brand">
+    <img src="assets/icons/logo.svg" alt="" class="w-8 h-8 rounded-lg shadow-sm" />
+    <span class="bg-gradient-to-br from-primary to-primary-2 bg-clip-text text-transparent">AI剧本审计</span>
+  </div>
+  <div class="nav app-nav ml-4">
+    <a href="index.html" class="flex items-center gap-2 h-9 px-3.5 rounded-xl border border-transparent text-[13px] font-bold text-muted hover:text-foreground hover:bg-card hover:border-border transition-all" aria-current="page">首页</a>
+    <a href="report-list.html" class="flex items-center gap-2 h-9 px-3.5 rounded-xl border border-transparent text-[13px] font-bold text-muted hover:text-foreground hover:bg-card hover:border-border transition-all">报告</a>
+    <a href="compare.html" class="flex items-center gap-2 h-9 px-3.5 rounded-xl border border-transparent text-[13px] font-bold text-muted hover:text-foreground hover:bg-card hover:border-border transition-all">A/B 对比</a>
+    <a href="patterns.html" class="flex items-center gap-2 h-9 px-3.5 rounded-xl border border-transparent text-[13px] font-bold text-muted hover:text-foreground hover:bg-card hover:border-border transition-all">桥段</a>
+    <a href="pipeline-workflow.html" class="flex items-center gap-2 h-9 px-3.5 rounded-xl border border-transparent text-[12px] font-bold text-muted/60 hover:text-muted/90 transition-all">Pipeline</a>
+    <a href="settings.html" class="flex items-center gap-2 h-9 px-3.5 rounded-xl border border-transparent text-[12px] font-bold text-muted/60 hover:text-muted/90 transition-all">设置</a>
+  </div>
+  <div class="flex-1"></div>
+  <div class="flex bg-secondary border border-border/50 rounded-xl overflow-hidden p-0.5" role="group" aria-label="显示">
+    <button id="presentBtn" type="button" onclick="togglePresent()" class="h-8 px-3.5 text-xs font-black text-muted hover:text-foreground rounded-lg transition-colors aria-[pressed=true]:bg-card aria-[pressed=true]:text-foreground aria-[pressed=true]:shadow-sm">演示</button>
+    <button id="themeBtn" type="button" onclick="toggleTheme()" class="h-8 px-3.5 text-xs font-black text-muted hover:text-foreground rounded-lg transition-colors">主题</button>
+  </div>
+  <div class="user-auth" id="userAuth">
+    <button class="flex items-center justify-center gap-2 h-9 px-3.5 rounded-xl border border-border bg-card text-[13px] font-bold text-foreground hover:border-border-strong hover:bg-secondary transition-all" id="userBtn" type="button" onclick="toggleAuthModal()">
+      <span id="userIcon" class="text-muted">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M4 20a8 8 0 0 1 16 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </span>
+      <span id="userName">未登录</span>
+    </button>
+  </div>
+</div>
+
+<div class="fixed inset-0 bg-background/80 backdrop-blur-sm z-[900] hidden" id="authMask" onclick="closeAuthModal(event)"></div>
+<div class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[400px] bg-card border border-border/50 rounded-3xl shadow-bento dark:shadow-bento-dark z-[910] hidden flex flex-col overflow-hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="flex items-center justify-between p-5 border-b border-border/50 bg-secondary/30">
+    <div class="font-display text-[17px] font-black tracking-tight" id="authTitle">登录 / 切换账号</div>
+    <button class="w-8 h-8 rounded-xl flex items-center justify-center text-muted hover:text-foreground hover:bg-secondary transition-colors" type="button" onclick="closeAuthModal()">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="p-6 flex flex-col gap-5">
+    <div class="flex flex-col gap-2">
+      <span class="text-[13px] font-black text-muted">用户名</span>
+      <input class="h-11 px-4 rounded-xl border border-border/60 bg-surface text-foreground text-[14px] font-medium focus:border-primary focus:ring-4 focus:ring-primary/20 transition-all placeholder:text-muted/50" id="authUsername" type="text" placeholder="输入用户名" />
+    </div>
+    <div class="flex flex-col gap-2">
+      <span class="text-[13px] font-black text-muted">角色</span>
+      <select class="h-11 px-4 rounded-xl border border-border/60 bg-surface text-foreground text-[14px] font-medium focus:border-primary focus:ring-4 focus:ring-primary/20 transition-all" id="authRole">
+        <option value="user">普通用户</option>
+        <option value="manager">主管</option>
+        <option value="admin">管理员</option>
+      </select>
+    </div>
+    <div class="mt-2 text-center text-xs font-bold text-muted/70 bg-secondary/50 rounded-lg py-2 border border-border/40">注意：本地 Demo，无真实安全性</div>
+  </div>
+  <div class="flex items-center justify-end gap-3 p-5 border-t border-border/50 bg-secondary/20">
+    <button class="h-10 px-5 rounded-xl border border-border bg-card text-[13px] font-bold text-foreground hover:border-border-strong hover:bg-secondary transition-all" type="button" onclick="logoutAuth()">退出登录</button>
+    <button class="h-10 px-6 rounded-xl bg-gradient-to-br from-primary to-primary-2 text-white font-bold text-[13px] shadow-md shadow-primary/20 hover:opacity-90 active:translate-y-[1px] transition-all" type="button" onclick="confirmAuth()">确认</button>
+  </div>
+</div>
+
+<div class="max-w-[1200px] mx-auto px-5 py-8 pb-20">
+  <div class="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-4 mt-2">
+    
+    <!-- Left Hero Card -->
+    <div class="bg-card border border-border/40 rounded-3xl p-8 shadow-bento dark:shadow-bento-dark transition-all duration-300">
+      <div class="font-display text-3xl font-black tracking-tight leading-tight">分析视频内容，生成结构化审计报告</div>
+      <div class="mt-3 text-muted font-bold text-[15px]">粘贴 YouTube 链接即可开始。也支持上传或粘贴剧本文本直接分析。</div>
+
+      <!-- Custom Tab Segment -->
+      <div class="mt-8 flex bg-secondary/80 border border-border/50 rounded-2xl p-1" role="tablist">
+        <button id="tabUrl" class="flex-1 h-10 rounded-xl text-sm font-black text-muted transition-all data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm" type="button" role="tab" data-state="active" onclick="switchTab('url')">YouTube 链接</button>
+        <button id="tabUpload" class="flex-1 h-10 rounded-xl text-sm font-black text-muted transition-all data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm" type="button" role="tab" data-state="inactive" onclick="switchTab('upload')">上传剧本</button>
+        <button id="tabPaste" class="flex-1 h-10 rounded-xl text-sm font-black text-muted transition-all data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm" type="button" role="tab" data-state="inactive" onclick="switchTab('paste')">粘贴内容</button>
+      </div>
+
+      <!-- URL Panel -->
+      <div class="mt-6" id="panelUrl">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input class="flex-1 h-12 bg-surface text-foreground px-4 rounded-xl border border-border/60 focus:border-primary focus:ring-4 focus:ring-primary/20 transition-all font-medium placeholder:text-muted/60" type="text" id="urlInput" placeholder="粘贴 YouTube 视频链接或 vid（11位）" autocomplete="off">
+          <button class="h-12 px-6 rounded-xl bg-gradient-to-br from-primary to-primary-2 text-white font-bold shadow-lg shadow-primary/25 hover:opacity-90 active:translate-y-[1px] transition-all whitespace-nowrap" id="analyzeBtn" type="button" onclick="startAnalysis()">开始分析</button>
+        </div>
+        <div class="mt-3 text-xs font-bold text-muted/70">仅支持 YouTube（避免歧义）。</div>
+      </div>
+
+      <!-- Upload Panel -->
+      <div class="mt-6 hidden" id="panelUpload">
+        <div class="border-2 border-dashed border-border-strong rounded-2xl p-10 bg-secondary/30 text-center cursor-pointer hover:border-primary hover:bg-primary/5 transition-all group" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <div class="w-12 h-12 mx-auto mb-4 rounded-full bg-card shadow-sm border border-border flex items-center justify-center text-muted group-hover:text-primary transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="17 8 12 3 7 8" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="3" x2="12" y2="15" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="font-black tracking-tight text-[15px]">点击或拖拽上传剧本文件</div>
+          <div class="mt-2 text-muted font-bold text-[13px]">支持 .txt .srt .vtt .md（将作为文本分析提交）</div>
+        </div>
+        <input type="file" id="fileInput" accept=".txt,.srt,.vtt,.md" class="hidden" onchange="handleFileSelect(event)">
+        <div id="uploadPreview" class="hidden mt-4 p-4 rounded-xl border border-border bg-card">
+          <div class="text-[13px] font-black font-mono break-all" id="fileName"></div>
+          <div class="mt-4 flex justify-end">
+            <button class="h-9 px-5 rounded-lg bg-gradient-to-br from-primary to-primary-2 text-white font-bold text-sm shadow-md shadow-primary/20 hover:opacity-90 active:translate-y-[1px] transition-all" type="button" onclick="startTextAnalysis()">分析此文件</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Paste Panel -->
+      <div class="mt-6 hidden" id="panelPaste">
+        <textarea class="w-full min-h-[200px] bg-surface text-foreground p-4 rounded-xl border border-border/60 focus:border-primary focus:ring-4 focus:ring-primary/20 transition-all font-mono text-[13px] leading-relaxed placeholder:text-muted/50 resize-y" id="scriptInput" placeholder="粘贴剧本/字幕内容…"></textarea>
+        <div class="mt-4 flex flex-col sm:flex-row gap-3 justify-end items-center">
+          <input class="w-full sm:w-[260px] h-10 bg-surface text-foreground px-4 rounded-lg border border-border/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-sm font-medium placeholder:text-muted/60" id="scriptTitle" type="text" placeholder="可选：标题">
+          <button class="w-full sm:w-auto h-10 px-6 rounded-lg bg-gradient-to-br from-primary to-primary-2 text-white font-bold text-sm shadow-md shadow-primary/20 hover:opacity-90 active:translate-y-[1px] transition-all" type="button" onclick="startTextAnalysis()">分析内容</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Workflow Card -->
+    <div class="bg-card border border-border/40 rounded-3xl p-8 shadow-bento dark:shadow-bento-dark flex flex-col">
+      <div class="font-black tracking-tight text-lg">提交后会发生什么</div>
+      <div class="mt-2 text-muted font-bold text-[14px] leading-relaxed">你只需要把链接或文本交进来，系统会自动排队分析，并把结果送到报告工作台继续筛选、复盘和对比。</div>
+
+      <div class="mt-6 flex flex-col gap-3">
+        <div class="flex items-start gap-3 rounded-2xl border border-border/50 bg-secondary/35 p-4">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-primary-weak text-[13px] font-black text-primary">1</div>
+          <div>
+            <div class="text-[14px] font-black tracking-tight">自动进入任务队列</div>
+            <div class="mt-1 text-[12px] font-bold leading-6 text-muted">提交后先进入排队与分析流程，不需要你盯着命令行。</div>
+          </div>
+        </div>
+        <div class="flex items-start gap-3 rounded-2xl border border-border/50 bg-secondary/35 p-4">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-success-weak text-[13px] font-black text-success">2</div>
+          <div>
+            <div class="text-[14px] font-black tracking-tight">生成结构化审计结果</div>
+            <div class="mt-1 text-[12px] font-bold leading-6 text-muted">系统会汇总评分、受众、改进点和章节化结论，方便直接复盘。</div>
+          </div>
+        </div>
+        <div class="flex items-start gap-3 rounded-2xl border border-border/50 bg-secondary/35 p-4">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-warning-weak text-[13px] font-black text-warning">3</div>
+          <div>
+            <div class="text-[14px] font-black tracking-tight">去报告页继续判断</div>
+            <div class="mt-1 text-[12px] font-bold leading-6 text-muted">在报告工作台里继续筛选、打开详情、复制结论，或者直接发起 A/B 对比。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 border-t border-border/50 pt-6">
+        <div class="text-[12px] font-black text-muted tracking-wide">常用入口</div>
+        <div class="mt-3 grid grid-cols-2 gap-3">
+          <a href="report-list.html" class="flex items-center justify-between rounded-2xl border border-border/50 bg-secondary/35 px-4 py-3 text-[13px] font-black text-foreground hover:border-primary/40 hover:bg-primary-weak/30 transition-all">
+            <span>报告工作台</span>
+            <img src="assets/icons/arrow-right.svg" alt="" class="w-4 h-4 text-primary" />
+          </a>
+          <a href="compare.html" class="flex items-center justify-between rounded-2xl border border-border/50 bg-secondary/35 px-4 py-3 text-[13px] font-black text-foreground hover:border-primary/40 hover:bg-primary-weak/30 transition-all">
+            <span>A/B 对比</span>
+            <img src="assets/icons/arrow-right.svg" alt="" class="w-4 h-4 text-primary" />
+          </a>
+          <a href="patterns.html" class="flex items-center justify-between rounded-2xl border border-border/50 bg-secondary/35 px-4 py-3 text-[13px] font-black text-foreground hover:border-primary/40 hover:bg-primary-weak/30 transition-all">
+            <span>桥段知识库</span>
+            <img src="assets/icons/arrow-right.svg" alt="" class="w-4 h-4 text-primary" />
+          </a>
+          <a href="pipeline-workflow.html" class="flex items-center justify-between rounded-2xl border border-border/50 bg-secondary/35 px-4 py-3 text-[13px] font-black text-foreground hover:border-primary/40 hover:bg-primary-weak/30 transition-all">
+            <span>高级控制台</span>
+            <img src="assets/icons/arrow-right.svg" alt="" class="w-4 h-4 text-primary" />
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex items-end gap-3 mt-12 mb-4">
+    <h2 class="text-[17px] font-black tracking-tight">最近报告</h2>
+    <div class="text-[13px] font-black text-muted" id="recentCount">0 个</div>
+    <div class="flex-1"></div>
+    <a class="flex items-center gap-2 h-9 px-4 rounded-xl border border-border bg-card text-[13px] font-bold text-foreground hover:border-border-strong hover:bg-secondary transition-all" href="report-list.html">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+      打开报告列表
+    </a>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" id="recentList">
+    <div class="p-8 text-center text-sm font-bold text-muted border border-dashed border-border rounded-2xl col-span-full">加载中…</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="shared-ui.js"></script>
+<script>
+'use strict';
+
+const UI = window.AuditUI;
+function $(id){return document.getElementById(id)}
+function applyThemeFromStorage(){ return UI.applyThemeFromStorage(); }
+function applyPresentFromStorage(){ return UI.applyPresentFromStorage(); }
+function toggleTheme(){ return UI.toggleTheme(); }
+function togglePresent(){ return UI.togglePresent(); }
+function toast(msg,type){ return UI.toast(msg,type); }
+function setHidden(target, hidden){ return UI.setHidden ? UI.setHidden(target, hidden) : null; }
+function getCurrentUser(){ return UI.getCurrentUser ? UI.getCurrentUser() : null; }
+function saveCurrentUser(user){ return UI.saveCurrentUser ? UI.saveCurrentUser(user) : null; }
+function saveReportMeta(vid,meta){ return UI.saveReportMeta ? UI.saveReportMeta(vid, meta) : null; }
+function getReportMeta(vid){ return UI.getReportMeta ? UI.getReportMeta(vid) : null; }
+function withApiAuth(init){ return UI.withApiAuth ? UI.withApiAuth(init) : (init || {}); }
+function scoreGrade(s){ return UI.scoreGrade ? UI.scoreGrade(s) : '—'; }
+function scoreLetter(s){ return UI.scoreLetter ? UI.scoreLetter(s) : '—'; }
+function scoreSemanticLabel(s){ return UI.scoreSemanticLabel ? UI.scoreSemanticLabel(s) : ''; }
+function scoreClass(s){ return UI.scoreClass ? UI.scoreClass(s) : 'score-B'; }
+function fmtN(n){ return UI.formatNumber ? UI.formatNumber(n) : '—'; }
+function fmtDur(s){ return UI.formatDuration ? UI.formatDuration(s) : '—'; }
+function thumbUrl(vid){ return UI.thumbUrl ? UI.thumbUrl(vid) : ''; }
+function splitAudience(raw){ return UI.splitAudience ? UI.splitAudience(raw) : []; }
+function isTextVid(vid){ return UI.isTextVid ? UI.isTextVid(vid) : false; }
+
+function updateAuthUI(){
+  var user = getCurrentUser();
+  var nameEl = $('userName');
+  var iconEl = $('userIcon');
+  if(nameEl) nameEl.textContent = user && user.username ? user.username : '未登录';
+  if(iconEl && user && user.role === 'admin'){
+    iconEl.innerHTML = '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 7l4.5 4L12 5l4.5 6L21 7l-2 12H5L3 7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 17h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  } else if(iconEl && user && user.role === 'manager'){
+    iconEl.innerHTML = '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="7" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18" stroke="currentColor" stroke-width="1.8"/></svg>';
+  } else if(iconEl){
+    iconEl.innerHTML = '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M4 20a8 8 0 0 1 16 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  }
+}
+
+function toggleAuthModal(){
+  const modal = $('authModal');
+  const mask = $('authMask');
+  if(!modal || !mask) return;
+  const isOpen = !modal.hidden && !modal.classList.contains('hidden');
+  if(isOpen){
+    setHidden(modal, true);
+    setHidden(mask, true);
+    return;
+  }
+  const user = getCurrentUser();
+  $('authUsername').value = user && user.username ? user.username : '';
+  $('authRole').value = user && user.role ? user.role : 'user';
+  setHidden(mask, false);
+  setHidden(modal, false);
+}
+
+function closeAuthModal(event){
+  if(event && event.target !== event.currentTarget) return;
+  setHidden('authModal', true);
+  setHidden('authMask', true);
+}
+
+function confirmAuth(){
+  const username = $('authUsername').value.trim();
+  const role = $('authRole').value;
+  if(!username){toast('请输入用户名','error');return;}
+  saveCurrentUser({ username, role });
+  updateAuthUI();
+  closeAuthModal();
+  toast('已切换为：' + username, 'success');
+}
+
+function logoutAuth(){
+  saveCurrentUser(null);
+  updateAuthUI();
+  closeAuthModal();
+  toast('已退出登录','success');
+}
+
+let currentTab = 'url';
+function switchTab(tab){
+  currentTab = tab;
+  ['url', 'upload', 'paste'].forEach(t => {
+    $(t === 'url' ? 'tabUrl' : t === 'upload' ? 'tabUpload' : 'tabPaste').setAttribute('data-state', tab === t ? 'active' : 'inactive');
+  });
+
+  $('panelUrl').classList.toggle('hidden', tab!=='url');
+  $('panelUpload').classList.toggle('hidden', tab!=='upload');
+  $('panelPaste').classList.toggle('hidden', tab!=='paste');
+}
+
+function parseYouTubeUrl(url) {
+  let match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+  if (match) return match[1];
+  if (/^[a-zA-Z0-9_-]{11}$/.test(url)) return url;
+  return null;
+}
+
+let uploadedText = '';
+const dropZone = $('dropZone');
+dropZone.addEventListener('dragover', e=>{e.preventDefault(); dropZone.style.borderColor='var(--primary)';});
+dropZone.addEventListener('dragleave', ()=>{dropZone.style.borderColor='var(--border-strong)';});
+dropZone.addEventListener('drop', e=>{e.preventDefault(); dropZone.style.borderColor='var(--border-strong)'; if(e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);});
+
+function handleFileSelect(e){ if(e.target.files.length) handleFile(e.target.files[0]); }
+function handleFile(file){
+  const ext = file.name.split('.').pop().toLowerCase();
+  if(!['txt','srt','vtt','md'].includes(ext)){toast('不支持的文件格式','error');return;}
+  const r = new FileReader();
+  r.onload = e=>{
+    uploadedText = e.target.result;
+    $('fileName').textContent = file.name;
+    $('uploadPreview').classList.remove('hidden');
+    toast('文件已加载，可开始分析','success');
+  };
+  r.readAsText(file);
+}
+
+async function startTextAnalysis(){
+  let text='', title='';
+  if(currentTab==='upload'){ text = uploadedText; title = $('fileName').textContent; }
+  else if(currentTab==='paste'){ text = $('scriptInput').value.trim(); title = $('scriptTitle').value.trim(); }
+
+  if(!text){toast('请输入或上传内容','error');return;}
+  if(text.length<50){toast('内容太短，至少 50 个字符','error');return;}
+
+  try{
+    const r = await fetch('/api/analyze-text', withApiAuth({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,title,source_type:currentTab})}));
+    if(!r.ok) throw new Error('提交失败');
+    const data = await r.json();
+
+    // Record submission metadata for "added time" sorting
+    if(data && data.vid){
+      var user = getCurrentUser();
+      saveReportMeta(data.vid, {
+        created_by: user && user.username ? user.username : 'anonymous',
+        submitted_at: new Date().toISOString()
+      });
+    }
+
+    toast('已提交分析','success');
+    // 跳转报告页并携带 taskId，确保提交即见
+    if(data && data.vid){
+      var next = 'report-list.html?vid=' + encodeURIComponent(data.vid);
+      if(data.task_id){ next += '&taskId=' + encodeURIComponent(data.task_id); }
+      location.href = next;
+    }
+  }catch(e){ toast('提交失败: '+(e.message||e),'error'); }
+}
+
+async function startAnalysis(){
+  const raw = $('urlInput').value.trim();
+  if(!raw){toast('请输入 YouTube 链接','error');return;}
+  const vid = parseYouTubeUrl(raw);
+  if(!vid){toast('无效的 YouTube 链接/vid','error');return;}
+
+  // Record submission metadata for "added time" sorting
+  var user = getCurrentUser();
+  saveReportMeta(vid, {
+    created_by: user && user.username ? user.username : 'anonymous',
+    submitted_at: new Date().toISOString()
+  });
+
+  const btn = $('analyzeBtn');
+  btn.disabled = true;
+  btn.textContent = '提交中…';
+  try{
+    const r = await fetch('/api/analyze', withApiAuth({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vid, url: raw})}));
+    if(!r.ok) throw new Error('提交失败');
+    const data = await r.json();
+    toast('已加入队列，跳转到报告页…','success');
+    var targetVid = (data && data.vid) ? data.vid : vid;
+    var next = 'report-list.html?vid=' + encodeURIComponent(targetVid);
+    if(data && data.task_id){ next += '&taskId=' + encodeURIComponent(data.task_id); }
+    location.href = next;
+  }catch(e){toast('提交失败: '+(e.message||e),'error');}
+  finally{btn.disabled=false;btn.textContent='开始分析';}
+}
+
+function esc(s){return UI.escapeHtml ? UI.escapeHtml(s) : String(s||'');}
+function reportTimestamp(v){
+  if(!v) return 0;
+  const meta = getReportMeta(v.vid) || {};
+  if(meta && meta.submitted_at){
+    const t = Date.parse(meta.submitted_at);
+    if(Number.isFinite(t)) return t;
+  }
+  const upload = v.upload_date || v.uploadDate || '';
+  if(/^\d{8}$/.test(String(upload))){
+    const d = new Date(String(upload).slice(0,4)+'-'+String(upload).slice(4,6)+'-'+String(upload).slice(6,8));
+    return Number.isFinite(d.getTime()) ? d.getTime() : 0;
+  }
+  const fallback = Date.parse(upload);
+  return Number.isFinite(fallback) ? fallback : 0;
+}
+
+async function loadRecent(){
+  const wrap = $('recentList');
+  try{
+    const r = await fetch('reports/manifest.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const data = await r.json();
+    const list = (data.videos||[])
+      .slice()
+      .sort((a,b)=>reportTimestamp(b)-reportTimestamp(a))
+      .slice(0, 6);
+    $('recentCount').textContent = list.length + ' 个';
+    if(!list.length){ wrap.innerHTML = '<div class="empty col-span-full">暂无报告</div>'; return; }
+
+    wrap.innerHTML = list.map(v=>{
+      const vid = v.vid;
+      const score = v.score || '—';
+      const audienceTags = splitAudience(v.audience || '').slice(0,2);
+      const improvementCount = v.report_improvement_count ?? v.issues ?? 0;
+      const one = v.oneliner || '暂无一句话结论';
+      const meta = getReportMeta(vid) || {};
+      const submittedAt = meta && meta.submitted_at ? new Date(meta.submitted_at) : null;
+      const submittedText = submittedAt && Number.isFinite(submittedAt.getTime())
+        ? submittedAt.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })
+        : '';
+      const isText = isTextVid(vid);
+      return `
+        <div class="group flex flex-col bg-card border border-border/50 rounded-3xl overflow-hidden hover:border-primary/40 hover:shadow-bento cursor-pointer transition-all duration-300 r-card" role="button" tabindex="0" data-vid="${esc(vid)}">
+          <div class="relative aspect-video bg-secondary overflow-hidden border-b border-border/30">
+            <img src="${esc(thumbUrl(vid))}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${isText ? 'p-10 object-contain opacity-90' : ''}">
+            <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+            <div class="absolute bottom-3 left-4 right-4 flex justify-between items-end gap-3">
+              <div class="flex items-center gap-1.5 bg-black/40 backdrop-blur-md border border-white/10 px-2.5 py-1 rounded-lg text-white font-mono text-xs font-bold">
+                ${fmtDur(v.duration)}
+              </div>
+              <div class="text-[42px] font-black leading-none tracking-tighter text-white drop-shadow-md flex items-end gap-1.5">
+                <span>${esc(scoreGrade(score))}</span><span class="text-sm font-bold opacity-80 tracking-normal mb-1">${esc(scoreSemanticLabel(score))}</span>
+              </div>
+            </div>
+          </div>
+          <div class="p-5 flex flex-col flex-1">
+            <div class="text-[15px] font-black tracking-tight leading-snug line-clamp-2 group-hover:text-primary transition-colors">${esc(v.title_zh || v.title || vid)}</div>
+            <div class="mt-2 flex items-center gap-3 text-[12px] font-bold text-muted/80 flex-wrap">
+              <span class="truncate">${esc(v.channel || (isText ? '文本输入' : '未知来源'))}</span>
+              <span class="flex items-center gap-1"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>${fmtN(v.view_count)}</span>
+              ${submittedText ? `<span>· ${esc(submittedText)} 入库</span>` : ''}
+            </div>
+            <div class="mt-4 mb-3 flex flex-wrap gap-2">
+              ${audienceTags.map(a=>`<span class="tag aud">${esc(a)}</span>`).join('')}
+              <span class="tag issues">${esc(String(improvementCount))} 个改进点</span>
+            </div>
+            <div class="mt-auto pt-3 border-t border-border/40 text-[13px] font-bold text-muted leading-relaxed line-clamp-2">
+              ${esc(one)}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    wrap.querySelectorAll('.r-card').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        location.href = 'report-list.html?vid=' + encodeURIComponent(el.getAttribute('data-vid') || '');
+      });
+      el.addEventListener('keydown', e=>{
+        if(e.key==='Enter' || e.key===' '){
+          e.preventDefault();
+          el.click();
+        }
+      });
+    });
+
+  }catch(e){
+    wrap.innerHTML = '<div class="empty col-span-full">加载失败：'+esc(e.message||e)+'</div>';
+  }
+}
+
+UI.initPage();
+updateAuthUI();
+loadRecent();
+</script>
+
+</body>
+</html>

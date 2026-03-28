@@ -1,0 +1,124 @@
+{
+  "vid": "JdH5rdmY_Hw",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-25T23:11:05.289892",
+  "source_signature": {
+    "en_len": 28021,
+    "en_hash": "08bd4703f1af",
+    "zh_len": 8741
+  },
+  "dynamic_terms": [
+    {
+      "en": "Pigsley",
+      "zh": "Pigsley",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Dirt Dollar",
+      "zh": "土钱",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Penny Mine",
+      "zh": "便士矿坑",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Cobblestone Village",
+      "zh": "圆石村",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Ender Chest",
+      "zh": "末影箱",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Villager Investor",
+      "zh": "村民投资者",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Copper Village",
+      "zh": "红铜村",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Cash TNT",
+      "zh": "现金炸药",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Money Printer",
+      "zh": "印钞机",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Iron Village",
+      "zh": "铁之村",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Cash Cow",
+      "zh": "摇钱牛",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Gold Village",
+      "zh": "黄金村",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Lucky Money Block",
+      "zh": "幸运钱币方块",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Money Moon",
+      "zh": "金钱月球",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Money Nuke",
+      "zh": "金钱核弹",
+      "domain": "minecraft",
+      "confidence": 1.0
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

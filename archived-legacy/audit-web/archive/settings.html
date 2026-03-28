@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>模型设置 — Pipeline</title>
+  <link rel="icon" href="data:,"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shared.css">
+  <style>
+:root{
+  --bg:#fafafa;
+  --surface:#ffffff;
+  --surface-2:#f8f8f8;
+  --border:#e5e5e5;
+  --text:#171717;
+  --muted:#737373;
+  --subtle:#a3a3a3;
+  --primary:#2563eb;
+  --success:#16a34a;
+  --danger:#dc2626;
+  --ring:0 0 0 2px rgba(37,99,235,0.2);
+}
+*{box-sizing:border-box;margin:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  font-size:14px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--primary);text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+:focus{outline:none}
+:focus-visible{box-shadow:var(--ring)}
+
+.container{max-width:1000px;margin:0 auto;padding:40px 24px 56px}
+.card{background:var(--surface);border:1px solid var(--border);padding:20px;margin-bottom:16px}
+.card-title{font-size:16px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.muted{color:var(--muted);font-size:13px}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.btn:hover{border-color:var(--text)}
+.btn:active{background:var(--surface-2)}
+.btn-sm{padding:6px 10px;font-size:12px}
+.btn-primary{background:var(--text);color:var(--surface);border-color:var(--text)}
+.btn-primary:hover{background:#000}
+.btn-danger{color:var(--danger);border-color:var(--danger)}
+.btn-danger:hover{background:var(--danger);color:var(--surface)}
+.btn-success{color:var(--success);border-color:var(--success)}
+.btn-success:hover{background:var(--success);color:var(--surface)}
+
+select,input[type=text],input[type=password]{padding:10px 12px;border:1px solid var(--border);font-size:13px;background:var(--surface);color:var(--text);width:100%}
+select:focus,input:focus{border-color:var(--text)}
+label{font-size:12px;font-weight:500;color:var(--muted);display:block;margin-bottom:6px}
+
+.ep-table{width:100%;border-collapse:collapse;font-size:13px;border:1px solid var(--border)}
+.ep-table th{text-align:left;font-weight:600;padding:10px 12px;border-bottom:1px solid var(--border);font-size:12px;color:var(--subtle);background:var(--surface-2)}
+.ep-table td{padding:10px 12px;border-bottom:1px solid var(--border)}
+.key-wrap{display:flex;gap:8px;align-items:center}
+.key-wrap input{flex:1}
+.eye-btn{background:none;border:none;cursor:pointer;font-size:14px;color:var(--muted)}
+
+.pipeline{display:grid;grid-template-columns:1fr 24px 1fr 24px 1fr 24px 1fr;gap:8px;align-items:center;max-width:900px;margin:0 auto}
+.pipe-arrow{color:var(--subtle);font-size:16px}
+.pipe-arrow-down{color:var(--subtle);font-size:14px}
+.stage-card{border:1px solid var(--border);padding:12px;width:100%;background:var(--surface)}
+.stage-card:hover{border-color:var(--primary)}
+.stage-card .stage-name{font-size:13px;font-weight:600;margin-bottom:4px}
+.stage-card .stage-desc{font-size:12px;color:var(--muted);margin-bottom:10px}
+.stage-card .field{margin-bottom:8px}
+
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.preset-card{border:1px solid var(--border);padding:16px;background:var(--surface);position:relative}
+.preset-card:hover{border-color:var(--primary)}
+.preset-card .preset-name{font-size:15px;font-weight:600}
+.preset-card .preset-label{font-size:12px;font-weight:600;color:var(--primary)}
+.preset-card .preset-desc{font-size:12px;color:var(--muted);margin:8px 0 12px}
+.preset-card .preset-actions{display:flex;gap:6px}
+.preset-card.active{border-color:var(--primary);background:rgba(37,99,235,0.05)}
+.preset-del{position:absolute;top:12px;right:12px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px}
+
+.toast{position:fixed;bottom:20px;right:20px;padding:12px 16px;background:var(--text);color:var(--surface);font-size:13px;z-index:9999;opacity:0;transition:.2s;pointer-events:none}
+.toast.show{opacity:1}
+.toast.success{background:var(--success)}
+.toast.error{background:var(--danger)}
+
+@media(max-width:900px){.pipeline{grid-template-columns:1fr;gap:8px}.pipe-arrow,.pipe-arrow-down{display:none}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">AI 剧本审计</div>
+  <div class="spacer"></div>
+  <a href="index.html">首页</a>
+  <a href="report-list.html">报告</a>
+  <a href="patterns.html">桥段</a>
+  <a href="pipeline-workflow.html">Pipeline</a>
+  <a href="settings.html" class="active" aria-current="page">设置</a>
+</div>
+<div class="container">
+  <!-- Endpoints -->
+  <div class="card" id="epCard">
+    <div class="card-title">
+      API Endpoints
+      <button class="btn btn-sm" onclick="toggleEpTable()">展开/收起</button>
+    </div>
+    <div id="epBody" style="display:none">
+      <table class="ep-table">
+        <thead><tr><th>名称</th><th>Base URL</th><th>API Key</th><th></th><th></th></tr></thead>
+        <tbody id="epRows"></tbody>
+      </table>
+      <button class="btn btn-sm" style="margin-top:8px" onclick="addEndpoint()">+ 添加</button>
+    </div>
+  </div>
+
+  <!-- Pipeline Flow -->
+  <div class="card">
+    <div class="card-title">流水线配置</div>
+    <p class="muted" style="margin-bottom:14px">按流水线顺序为每个环节选择模型和 API 端点</p>
+    <div class="pipeline" id="pipelineFlow"></div>
+    <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-sm" onclick="refreshModels().then(()=>toast('模型列表已刷新','success'))">🔄 刷新可用模型</button>
+      <button class="btn btn-primary" onclick="saveSettings()">💾 保存设置</button>
+    </div>
+  </div>
+
+  <!-- Presets -->
+  <div class="card">
+    <div class="card-title">推荐预设方案</div>
+    <p class="muted" style="margin-bottom:14px">点击「应用」一键填充上方所有环节配置</p>
+    <div class="presets" id="presetGrid"></div>
+    <button class="btn btn-sm" style="margin-top:12px" onclick="saveAsPreset()">+ 保存当前配置为新预设</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../model-registry.js"></script>
+<script>
+'use strict';
+
+/* ── Stage definitions ── */
+const STAGES = [
+  {key:'translate', name:'字幕翻译',   desc:'翻译原始字幕为中文'},
+  {key:'step1_a',   name:'Step1-A',    desc:'发散分析·画像/数据'},
+  {key:'step1_b',   name:'Step1-B',    desc:'发散分析·精彩段落/改法'},
+  {key:'step2_a',   name:'Step2-A',    desc:'ROI决策·材料A'},
+  {key:'step2_b',   name:'Step2-B',    desc:'ROI决策·材料B'},
+  {key:'step3',     name:'Step3 蒸馏',  desc:'蒸馏最终报告'},
+  {key:'cover',     name:'封面分析',    desc:'封面缩略图运营分析（视觉模型）'},
+];
+
+let settings = {endpoints:[],current:{},presets:[]};
+let modelRegistry = {};
+let lastSavedSettings = null;
+const SETTINGS_PATH = '../model-settings.json';
+const Registry = window.AuditModelRegistry;
+function cloneJson(v){ return JSON.parse(JSON.stringify(v||{})); }
+
+/* ── Load / Save ── */
+async function loadSettings(){
+  settings = await Registry.loadSettings(SETTINGS_PATH);
+  lastSavedSettings = cloneJson(settings);
+  initRegistry();
+  render();
+  refreshModels();
+}
+
+function initRegistry(){
+  modelRegistry = Registry.createRegistry(settings);
+}
+
+async function refreshModels(){
+  const result = await Registry.refreshRegistry(settings, modelRegistry);
+  modelRegistry = result.registry;
+  if(result.changed) renderPipeline();
+}
+
+function buildSavePayload(){
+  return {
+    endpoints: collectEndpoints(),
+    current: collectStages(),
+    presets: cloneJson(settings.presets || []),
+  };
+}
+
+async function validateSettingsPayload(payload){
+  return Registry.validateSettingsPayload(payload);
+}
+
+function restoreSavedSettings(){
+  if(!lastSavedSettings) return;
+  settings = cloneJson(lastSavedSettings);
+  initRegistry();
+  render();
+}
+
+async function saveSettings(){
+  const payload = buildSavePayload();
+  try{
+    await validateSettingsPayload(payload);
+    await Registry.saveSettingsPayload(payload, SETTINGS_PATH);
+    settings = cloneJson(payload);
+    lastSavedSettings = cloneJson(payload);
+    initRegistry();
+    render();
+    toast('设置已保存','success');
+  }catch(e){
+    restoreSavedSettings();
+    toast('保存失败: '+(e.message||e),'error');
+  }
+}
+
+/* ── Collect from UI ── */
+function collectStages(){
+  const cur = {};
+  for(const s of STAGES){
+    const val = document.getElementById('model_'+s.key)?.value||'';
+    const parsed = Registry.parseStageValue(val);
+    cur[s.key] = {model:parsed.model, endpoint:parsed.endpoint};
+  }
+  return cur;
+}
+
+function collectEndpoints(){
+  const rows = document.querySelectorAll('#epRows tr');
+  const eps = [];
+  rows.forEach(tr=>{
+    const name = tr.querySelector('.ep-name')?.value?.trim();
+    const url = tr.querySelector('.ep-url')?.value?.trim();
+    const key = tr.querySelector('.ep-key')?.value?.trim();
+    if(name && url) eps.push({name, base_url:url, api_key:key||''});
+  });
+  return eps;
+}
+
+/* ── Render ── */
+function render(){
+  renderEndpoints();
+  renderPipeline();
+  renderPresets();
+}
+
+/* -- Endpoints -- */
+function renderEndpoints(){
+  const tbody = document.getElementById('epRows');
+  tbody.innerHTML = '';
+  settings.endpoints.forEach((ep,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input class="ep-name" type="text" value="${esc(ep.name)}"/></td>
+      <td><input class="ep-url" type="text" value="${esc(ep.base_url)}"/></td>
+      <td>
+        <div class="key-wrap">
+          <input class="ep-key" type="password" value="${esc(ep.api_key)}"/>
+          <button class="eye-btn" onclick="toggleKey(this)">👁</button>
+        </div>
+      </td>
+      <td><button class="btn btn-sm btn-success" onclick="testEndpoint(${i})">测试</button></td>
+      <td><button class="btn btn-sm btn-danger" onclick="removeEndpoint(${i})">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function toggleEpTable(){
+  const b = document.getElementById('epBody');
+  b.style.display = b.style.display==='none'?'block':'none';
+}
+function toggleKey(btn){
+  const inp = btn.parentElement.querySelector('input');
+  inp.type = inp.type==='password'?'text':'password';
+}
+function addEndpoint(){
+  settings.endpoints.push({name:'',base_url:'',api_key:''});
+  renderEndpoints();
+  document.getElementById('epBody').style.display='block';
+}
+function removeEndpoint(i){
+  settings.endpoints.splice(i,1);
+  renderEndpoints();
+}
+async function testEndpoint(i){
+  settings.endpoints = collectEndpoints();
+  const ep = settings.endpoints[i];
+  if(!ep) return;
+  try{
+    const data = await Registry.testEndpoint(ep);
+    const models = (data.data||[]).map(m=>m.id).join(', ');
+    toast(ep.name+' 可用模型: '+(models||'(空)'),'success');
+  }catch(e){
+    toast(ep.name+' 连接失败: '+(e.message||e),'error');
+  }
+}
+
+/* -- Pipeline -- */
+function renderPipeline(){
+  const flow = document.getElementById('pipelineFlow');
+  flow.innerHTML = '';
+
+  // Grid layout:
+  // Row 1: [translate] [→] [step1_a] [→] [step2_a] [→] [step3]
+  // Row 2:                  [↕]           [↕]
+  // Row 3:             [step1_b] [→] [step2_b]
+
+  // Row 1 — main pipeline
+  place(flow, mkStageCard('translate'), 1, 1);
+  place(flow, mkArrowSpan('→'), 1, 2);
+  place(flow, mkStageCard('step1_a'),   1, 3);
+  place(flow, mkArrowSpan('→'), 1, 4);
+  place(flow, mkStageCard('step2_a'),   1, 5);
+  place(flow, mkArrowSpan('→'), 1, 6);
+  place(flow, mkStageCard('step3'),     1, 7);
+
+  // Row 2 — down arrows
+  place(flow, mkArrowSpan('↕', 'pipe-arrow-down'), 2, 3);
+  place(flow, mkArrowSpan('↕', 'pipe-arrow-down'), 2, 5);
+
+  // Row 3 — branch B
+  place(flow, mkStageCard('step1_b'), 3, 3);
+  place(flow, mkArrowSpan('→'), 3, 4);
+  place(flow, mkStageCard('step2_b'), 3, 5);
+
+  // Row 4 — down arrow for cover
+  place(flow, mkArrowSpan('↕', 'pipe-arrow-down'), 4, 1);
+
+  // Row 5 — cover
+  place(flow, mkStageCard('cover'), 5, 1);
+}
+
+function place(parent, el, row, col){
+  el.style.gridRow = row;
+  el.style.gridColumn = col;
+  parent.appendChild(el);
+}
+
+function mkArrowSpan(ch, cls){
+  const d = document.createElement('div');
+  d.className = cls || 'pipe-arrow';
+  d.textContent = ch;
+  return d;
+}
+
+function mkStageCard(key){
+  const info = STAGES.find(s=>s.key===key)||{name:key,desc:''};
+  const cur = settings.current[key]||{model:'',endpoint:''};
+  const opts = Registry.buildStageOptions(modelRegistry, cur);
+
+  const card = document.createElement('div');
+  card.className='stage-card';
+  card.innerHTML = `
+    <div class="stage-name">${esc(info.name)}</div>
+    <div class="stage-desc">${esc(info.desc)}</div>
+    <div class="field">
+      <label>模型</label>
+      <select id="model_${key}">${opts}</select>
+    </div>
+  `;
+  return card;
+}
+
+/* -- Presets -- */
+function renderPresets(){
+  const grid = document.getElementById('presetGrid');
+  grid.innerHTML = '';
+  settings.presets.forEach((p,i)=>{
+    const card = document.createElement('div');
+    card.className='preset-card';
+    card.innerHTML = `
+      <div class="preset-label">方案 ${esc(p.name)}</div>
+      <div class="preset-name">${esc(p.label)}</div>
+      <div class="preset-desc">${esc(p.desc)}</div>
+      <div class="preset-actions">
+        <button class="btn btn-sm btn-primary" onclick="applyPreset(${i})">应用</button>
+      </div>
+      ${i>=3?`<button class="preset-del" onclick="deletePreset(${i})" title="删除">✕</button>`:''}
+    `;
+    grid.appendChild(card);
+  });
+}
+
+async function applyPreset(i){
+  const p = settings.presets[i];
+  if(!p||!p.stages) return;
+  const nextSettings = cloneJson(settings);
+  nextSettings.current = cloneJson(p.stages);
+  try{
+    await validateSettingsPayload(nextSettings);
+    settings.current = cloneJson(p.stages);
+    renderPipeline();
+    toast('已应用方案 '+p.name+': '+p.label,'success');
+  }catch(e){
+    toast('应用失败: '+e.message,'error');
+  }
+}
+
+function deletePreset(i){
+  if(!confirm('确定删除预设 '+settings.presets[i]?.name+'?')) return;
+  settings.presets.splice(i,1);
+  renderPresets();
+}
+
+function saveAsPreset(){
+  const name = prompt('预设名称 (如 D):');
+  if(!name) return;
+  const label = prompt('预设标签 (如 GPT-5.3 主力):');
+  if(!label) return;
+  const desc = prompt('简短描述:') || '';
+  const stages = collectStages();
+  settings.presets.push({name, label, desc, stages});
+  renderPresets();
+  toast('已添加预设 '+name,'success');
+}
+
+/* ── Util ── */
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function toast(msg,type){
+  const t = document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast show '+(type||'');
+  clearTimeout(t._tid);
+  t._tid=setTimeout(()=>t.className='toast',3000);
+}
+
+/* ── Init ── */
+loadSettings();
+</script>
+</body>
+</html>

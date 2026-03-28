@@ -1,0 +1,52 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "sEXJWhEIPk4",
+  "generated_at": "2026-03-13T23:29:54.500107",
+  "score": "B+",
+  "audience": "6-12岁Minecraft剧情整蛊观众，以女孩向角色关系受众为主",
+  "title_zh": "我的世界，但我能变成任何人……",
+  "confidence": "高",
+  "improvement_count": "3",
+  "oneliner": "**B+**｜机制够强、高潮够准，但中段施工感偏重；按当前加权总分，对应 **B+ 级**。",
+  "cover_grade": "B+",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": []
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.8,
+    "d1a": 5.0,
+    "d1b": 8.8,
+    "d2": 9.0,
+    "d3": 8.5,
+    "d4": 8.0,
+    "d5": 5.0,
+    "d6": 7.8,
+    "weighted": 7.6
+  },
+  "weighted": 7.6,
+  "d2": 9.0,
+  "d3": 8.5,
+  "d6": 7.8,
+  "architecture": "triangle_v1",
+  "total_sec": 417.849,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

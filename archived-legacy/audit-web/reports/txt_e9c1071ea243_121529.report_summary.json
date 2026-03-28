@@ -1,0 +1,50 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "txt_e9c1071ea243_121529",
+  "generated_at": "2026-03-10T04:15:56.019769",
+  "score": "B-",
+  "audience": "6-12岁少儿（亲子陪看）｜趣味自然科普/安全避坑",
+  "title_zh": "曼陀罗VS牵牛花：一招别认错的危险对比",
+  "confidence": "0.55",
+  "improvement_count": "0",
+  "oneliner": "- **B-｜加权总分6.2对应B-级**：戏剧化科普好看，但中段信息“上课感”和规则打架拖回报。",
+  "cover_grade": "",
+  "cover_model": "free-gpt-5.4@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "内容完整性-亮点深拆",
+        "severity": "轻微",
+        "detail": "已列出“亮点深拆”但正文写明不做逐条深拆，导致该板块实际缺失/不可用"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "free-grok-4.1-thinking@mcfan",
+    "step1_a": "free-grok-4.1-thinking@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "step3": "free-grok-4.1-thinking@mcfan",
+    "cover": "free-gpt-5.4@mcfan",
+    "audit": "free-gpt-5.4@mcfan",
+    "ops": "Gemini-31-Flash-Lite@mcfan",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.7,
+    "d1a": 5.8,
+    "d1b": 7.8,
+    "d2": 6.5,
+    "d3": 6.3,
+    "d4": 6.5,
+    "d5": 6.0,
+    "d6": 5.5,
+    "weighted": 6.2
+  },
+  "weighted": 6.2,
+  "d2": 6.5,
+  "d3": 6.3,
+  "d6": 5.5,
+  "architecture": "triangle_v1",
+  "total_sec": 962.822
+}

@@ -1,0 +1,82 @@
+{
+  "vid": "Rd4ZF6YT_yE",
+  "model": "gpt-5.2",
+  "generated_at": "2026-03-10T02:46:05.665996",
+  "source_signature": {
+    "en_len": 3754,
+    "en_hash": "98284a48c56e",
+    "zh_len": 2441
+  },
+  "dynamic_terms": [
+    {
+      "en": "Coconut Cannon",
+      "zh": "椰子加农炮",
+      "domain": "generic",
+      "confidence": 0.46
+    },
+    {
+      "en": "Corn Cannon",
+      "zh": "玉米加农炮",
+      "domain": "generic",
+      "confidence": 0.42
+    },
+    {
+      "en": "Giant Zombie",
+      "zh": "巨人僵尸",
+      "domain": "generic",
+      "confidence": 0.64
+    },
+    {
+      "en": "Captain Zombie",
+      "zh": "船长僵尸",
+      "domain": "generic",
+      "confidence": 0.63
+    },
+    {
+      "en": "Cannon Zombie",
+      "zh": "大炮僵尸",
+      "domain": "generic",
+      "confidence": 0.61
+    },
+    {
+      "en": "Little Zombie",
+      "zh": "小僵尸",
+      "domain": "generic",
+      "confidence": 0.6
+    },
+    {
+      "en": "Big Apple",
+      "zh": "大苹果",
+      "domain": "generic",
+      "confidence": 0.72
+    },
+    {
+      "en": "Noah",
+      "zh": "Noi",
+      "domain": "generic",
+      "confidence": 0.48
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

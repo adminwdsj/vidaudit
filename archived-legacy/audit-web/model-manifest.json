@@ -1,0 +1,19 @@
+{
+  "generated_at": "2026-03-27T01:29:28.355247+00:00",
+  "models": [],
+  "sources": {
+    "translate": [
+      "coder-model",
+      "gemini-3.0-pro",
+      "gpt-5.2",
+      "kimi"
+    ],
+    "step1": [],
+    "step2": []
+  },
+  "aliases": {
+    "gemini-3-pro-high": "gemini-3-pro",
+    "Gemini-CS-4-5": "kimi-thinking",
+    "gemini-cs-4-5": "kimi-thinking"
+  }
+}

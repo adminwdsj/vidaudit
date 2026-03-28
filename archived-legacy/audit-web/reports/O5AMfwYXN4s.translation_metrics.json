@@ -1,0 +1,311 @@
+{
+  "vid": "O5AMfwYXN4s",
+  "generated_at": "2026-03-22T17:40:49.435085",
+  "source_signature": {
+    "en_len": 20822,
+    "zh_len": 6635
+  },
+  "used_model": "Gemini-3-Flash-F",
+  "used_endpoint": "mcfan",
+  "term_consistency": 0.8721,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 11.47,
+  "fragment_ratio": 0.0,
+  "line_count": 275,
+  "timestamp_line_count": 275,
+  "short_line_count": 19,
+  "long_line_count": 7,
+  "fragment_line_count": 0,
+  "term_expected_count": 86,
+  "term_matched_count": 75,
+  "term_count": 14,
+  "term_details": [
+    {
+      "en": "Dark JJ",
+      "zh": "Dark JJ",
+      "expected": 47,
+      "matched": 43,
+      "coverage": 0.9149
+    },
+    {
+      "en": "Mikey",
+      "zh": "Mikey",
+      "expected": 3,
+      "matched": 3,
+      "coverage": 1.0
+    },
+    {
+      "en": "Obsidian",
+      "zh": "黑曜石",
+      "expected": 1,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Command block",
+      "zh": "命令方块",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Trip wire hook",
+      "zh": "绊线钩",
+      "expected": 6,
+      "matched": 6,
+      "coverage": 1.0
+    },
+    {
+      "en": "Pressure plates",
+      "zh": "感应板",
+      "expected": 1,
+      "matched": 3,
+      "coverage": 1.0
+    },
+    {
+      "en": "Dispenser",
+      "zh": "发射器",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Redstone dust",
+      "zh": "红石粉",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Piston",
+      "zh": "活塞",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Observer",
+      "zh": "侦测器",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Saw blade wall",
+      "zh": "锯片墙",
+      "expected": 3,
+      "matched": 4,
+      "coverage": 1.0
+    },
+    {
+      "en": "Pitfall trap",
+      "zh": "落穴陷阱",
+      "expected": 8,
+      "matched": 3,
+      "coverage": 0.375
+    },
+    {
+      "en": "Blocks of iron",
+      "zh": "铁块",
+      "expected": 1,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Trip wire",
+      "zh": "绊线",
+      "expected": 9,
+      "matched": 7,
+      "coverage": 0.7778
+    }
+  ],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15,
+    "term_consistency_min": 0.85
+  },
+  "rework_triggered": true,
+  "rework_reasons": [
+    "term_consistency<0.85"
+  ],
+  "rework_rounds": [
+    {
+      "round": 1,
+      "trigger_reasons": [
+        "term_consistency<0.85"
+      ],
+      "failed_segment_count": 11,
+      "failed_segments": [
+        {
+          "start": 1,
+          "end": 10,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Dark JJ->Dark JJ 未统一"
+          ]
+        },
+        {
+          "start": 27,
+          "end": 31,
+          "issue_count": 1,
+          "reasons": [
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 57,
+          "end": 61,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Pitfall trap->落穴陷阱 未统一"
+          ]
+        },
+        {
+          "start": 97,
+          "end": 106,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Dark JJ->Dark JJ 未统一"
+          ]
+        },
+        {
+          "start": 123,
+          "end": 127,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Dark JJ->Dark JJ 未统一"
+          ]
+        },
+        {
+          "start": 144,
+          "end": 148,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Dark JJ->Dark JJ 未统一"
+          ]
+        },
+        {
+          "start": 155,
+          "end": 159,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Dark JJ->Dark JJ 未统一"
+          ]
+        },
+        {
+          "start": 169,
+          "end": 176,
+          "issue_count": 3,
+          "reasons": [
+            "术语 Dark JJ->Dark JJ 未统一",
+            "术语 Pitfall trap->落穴陷阱 未统一"
+          ]
+        },
+        {
+          "start": 180,
+          "end": 184,
+          "issue_count": 1,
+          "reasons": [
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 190,
+          "end": 198,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Dark JJ->Dark JJ 未统一",
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 215,
+          "end": 236,
+          "issue_count": 5,
+          "reasons": [
+            "术语 Dark JJ->Dark JJ 未统一",
+            "术语 Saw blade wall->锯片墙 未统一"
+          ]
+        }
+      ],
+      "applied_segment_count": 10,
+      "skipped_segments": [
+        {
+          "start": 215,
+          "end": 236,
+          "status": "行数不一致"
+        }
+      ],
+      "before": {
+        "term_consistency": 0.686,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0109,
+        "avg_line_length": 11.45
+      },
+      "after": {
+        "term_consistency": 0.8256,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 11.48
+      },
+      "improved": true
+    },
+    {
+      "round": 2,
+      "trigger_reasons": [
+        "term_consistency<0.85"
+      ],
+      "failed_segment_count": 1,
+      "failed_segments": [
+        {
+          "start": 215,
+          "end": 236,
+          "issue_count": 5,
+          "reasons": [
+            "术语 Dark JJ->Dark JJ 未统一",
+            "术语 Saw blade wall->锯片墙 未统一"
+          ]
+        }
+      ],
+      "applied_segment_count": 1,
+      "skipped_segments": [],
+      "before": {
+        "term_consistency": 0.8256,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 11.48
+      },
+      "after": {
+        "term_consistency": 0.8721,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 11.47
+      },
+      "improved": true
+    }
+  ],
+  "before_after": {
+    "before": {
+      "term_consistency": 0.686,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0109,
+      "avg_line_length": 11.45
+    },
+    "final": {
+      "term_consistency": 0.8721,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0,
+      "avg_line_length": 11.47
+    },
+    "selected": "round_2",
+    "best_round": 2,
+    "stop_reason": "max_rounds_reached",
+    "trigger_thresholds": {
+      "fragment_ratio_warn_gt": 0.15,
+      "timestamp_validity_min": 0.9,
+      "term_consistency_min": 0.85
+    }
+  }
+}

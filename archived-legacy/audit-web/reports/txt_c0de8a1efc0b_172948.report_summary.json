@@ -1,0 +1,44 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "txt_c0de8a1efc0b_172948",
+  "generated_at": "2026-03-10T03:59:50.827923",
+  "score": "B-",
+  "audience": "8-14岁 Minecraft跑酷/剧情爽文受众",
+  "title_zh": "跑酷神殿：终点前被黏液暗算",
+  "confidence": "低（纯文本推断，无heatmap校准）",
+  "improvement_count": "0",
+  "oneliner": "- **B-｜加权总分约 5.65，对应 B- 级**：故事爽点在线，但**包装（标题/封面）几乎失效**，开头钩子后又接了较长设定段，容易把人劝退。",
+  "cover_grade": "",
+  "cover_model": "free-gpt-5.4@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": []
+  },
+  "pipeline_models": {
+    "translate": "free-grok-4.1-thinking@mcfan",
+    "step1_a": "free-grok-4.1-thinking@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "step3": "free-grok-4.1-thinking@mcfan",
+    "cover": "free-gpt-5.4@mcfan",
+    "audit": "free-gpt-5.4@mcfan",
+    "ops": "Gemini-31-Flash-Lite@mcfan",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 3.9,
+    "d1a": 2.5,
+    "d1b": 5.5,
+    "d2": 6.5,
+    "d3": 6.5,
+    "d4": 6.3,
+    "d5": 6.0,
+    "d6": 4.8,
+    "weighted": 5.65
+  },
+  "weighted": 5.65,
+  "d2": 6.5,
+  "d3": 6.5,
+  "d6": 4.8,
+  "architecture": "triangle_v1",
+  "total_sec": 289.069
+}

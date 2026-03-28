@@ -1,0 +1,70 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "txt_3ae4ab654051_181459",
+  "generated_at": "2026-03-10T03:45:05.407406",
+  "score": "B-",
+  "audience": "研发/测试/联调工程师（需要快速定位阶段映射/状态机异常）",
+  "title_zh": "阶段映射复核",
+  "confidence": "低（纯文本分镜，无heatmap；以下分数为基于材料的主观评估）",
+  "improvement_count": "0",
+  "oneliner": "- **B-｜加权总分≈6.0，对应B-级**：逻辑链路清楚，但“异常点”来得偏晚，整体更像会议纪要。",
+  "cover_grade": "",
+  "cover_model": "free-gpt-5.4@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "rating",
+        "severity": "严重",
+        "detail": "加权总分与字母评级不一致，约5.9-6.0均不对应B-"
+      },
+      {
+        "field": "data_conclusion",
+        "severity": "中等",
+        "detail": "纯文本无heatmap的低置信场景下，正文存在偏客观验证口吻"
+      },
+      {
+        "field": "d5_reward",
+        "severity": "中等",
+        "detail": "冷区占比40%，但每分钟回报密度给到6.7，支撑理由偏弱"
+      },
+      {
+        "field": "highlight_section",
+        "severity": "轻微",
+        "detail": "亮点深拆板块名存在，但实际未展开"
+      },
+      {
+        "field": "high_base_check",
+        "severity": "轻微",
+        "detail": "未明确吸收播放量为0时的非高基数结论"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "free-grok-4.1-thinking@mcfan",
+    "step1_a": "free-grok-4.1-thinking@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "step3": "free-grok-4.1-thinking@mcfan",
+    "cover": "free-gpt-5.4@mcfan",
+    "audit": "free-gpt-5.4@mcfan",
+    "ops": "Gemini-31-Flash-Lite@mcfan",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 5.9,
+    "d1a": 5.0,
+    "d1b": 7.0,
+    "d2": 6.5,
+    "d3": 6.8,
+    "d4": 6.5,
+    "d5": 6.7,
+    "d6": 4.3,
+    "weighted": 6.0
+  },
+  "weighted": 6.0,
+  "d2": 6.5,
+  "d3": 6.8,
+  "d6": 4.3,
+  "architecture": "triangle_v1",
+  "total_sec": 234.589
+}

@@ -1,0 +1,157 @@
+---
+import ThemeToggle from '../islands/ThemeToggle.svelte';
+
+const pathname = Astro.url.pathname;
+
+const navItems = [
+  { href: '/', label: '报告列表' },
+  { href: '/compare', label: '横向对比' },
+  { href: '/settings', label: '系统设置' },
+];
+---
+
+<header class="topbar">
+  <div class="topbar__left">
+    <a href="/" class="topbar__brand">
+      <div class="topbar__logo">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+        </svg>
+      </div>
+      <span class="topbar__brand-text">AI 剧本审计</span>
+    </a>
+
+    <nav class="topbar__nav">
+      {navItems.map((item) => {
+        const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
+        return (
+          <a href={item.href} class:list={['topbar__link', active && 'is-active']}>
+            {item.label}
+          </a>
+        );
+      })}
+    </nav>
+  </div>
+
+  <div class="topbar__right">
+    <ThemeToggle client:idle />
+    <button type="button" class="topbar__task-btn" data-task-drawer-trigger>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+      </svg>
+      任务面板
+    </button>
+  </div>
+</header>
+
+<style>
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: var(--topbar-height);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1.5rem;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 80%, transparent);
+    backdrop-filter: blur(12px);
+  }
+
+  .topbar__left {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+  }
+
+  .topbar__brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .topbar__logo {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: var(--radius-sm);
+    background: var(--text-primary);
+    color: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .topbar__brand-text {
+    white-space: nowrap;
+  }
+
+  .topbar__nav {
+    display: none;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .topbar__link {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--radius-md);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: color 150ms, background-color 150ms;
+  }
+
+  .topbar__link:hover {
+    color: var(--text-primary);
+    background: rgba(39, 39, 42, 0.5);
+  }
+
+  .topbar__link.is-active {
+    color: var(--text-primary);
+    background: rgba(39, 39, 42, 1);
+  }
+
+  .topbar__right {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .topbar__task-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 1.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: rgba(24, 24, 27, 0.5);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    transition: color 150ms, background-color 150ms, border-color 150ms;
+  }
+
+  .topbar__task-btn svg {
+    color: var(--accent);
+  }
+
+  .topbar__task-btn:hover {
+    color: var(--text-primary);
+    background: rgba(39, 39, 42, 0.8);
+    border-color: rgba(63, 63, 70, 1);
+  }
+
+  @media (min-width: 768px) {
+    .topbar__nav {
+      display: flex;
+    }
+  }
+</style>

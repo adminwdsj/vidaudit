@@ -1,0 +1,63 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "pGndNqqQbaI",
+  "generated_at": "2026-03-13T23:29:11.774913",
+  "score": "A-",
+  "audience": "8-12岁、爱看Roblox剧情逆袭片的儿童观众",
+  "title_zh": "他们因为他很穷而霸凌他……结果他成了亿万富翁！（Roblox电影）",
+  "confidence": "高",
+  "improvement_count": "2",
+  "oneliner": "**A-**｜仇恨值建立极快，后段打脸回收漂亮；按当前加权总分，对应 **A- 级**",
+  "cover_grade": "C",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "ending_heat_interpretation",
+        "severity": "中等",
+        "detail": "结尾高热被直接解释为内容验证，但原始数据标注末段两个峰值可能为跳转驱动"
+      },
+      {
+        "field": "emotion_promise_label",
+        "severity": "轻微",
+        "detail": "报告将8.0写为情绪拉扯单项，锚点实际对应情绪拉扯×承诺兑现合项"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.1,
+    "d1a": 4.0,
+    "d1b": 8.5,
+    "d2": 9.0,
+    "d3": 7.5,
+    "d4": 8.0,
+    "d5": 9.0,
+    "d6": 7.0,
+    "weighted": 7.8
+  },
+  "weighted": 7.8,
+  "d2": 9.0,
+  "d3": 7.5,
+  "d6": 7.0,
+  "architecture": "triangle_v1",
+  "total_sec": 758.84,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

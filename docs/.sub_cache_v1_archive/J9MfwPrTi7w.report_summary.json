@@ -1,0 +1,63 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "J9MfwPrTi7w",
+  "generated_at": "2026-03-13T22:38:00.373716",
+  "score": "B+",
+  "audience": "6-12岁Minecraft剧情闯关观众",
+  "title_zh": "我的世界：菜鸟VS高手，最安全金库建造挑战",
+  "confidence": "高",
+  "improvement_count": "2",
+  "oneliner": "**B+**｜低幼向对抗题面很稳，后段反转密度强，前段建造拖累明显。按当前加权总分，对应 **B+ 级**。",
+  "cover_grade": "B+",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "scores_mapping",
+        "severity": "中等",
+        "detail": "正文六维表与评分标签未完全对齐，正文为“故事/片段走向7.0”，但评分标签出现d3=8.3，维度来源不清"
+      },
+      {
+        "field": "dimension_clarity",
+        "severity": "轻微",
+        "detail": "正文分数与评分字段对应关系未说明清楚，影响复核可读性"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.1,
+    "d1a": 5.0,
+    "d1b": 7.3,
+    "d2": 7.2,
+    "d3": 8.3,
+    "d4": 8.2,
+    "d5": 4.4,
+    "d6": 8.6,
+    "weighted": 7.2
+  },
+  "weighted": 7.2,
+  "d2": 7.2,
+  "d3": 8.3,
+  "d6": 8.6,
+  "architecture": "triangle_v1",
+  "total_sec": 446.098,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

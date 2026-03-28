@@ -1,0 +1,110 @@
+[
+  {
+    "vid": "eMekNbFFTdI",
+    "model": "gemini-3.0-pro",
+    "endpoint": "czyd",
+    "score": "?",
+    "oneliner": "",
+    "elapsed": 4.261168956756592,
+    "tokens": 0
+  },
+  {
+    "vid": "eMekNbFFTdI",
+    "model": "MiniMax-M2.5-highspeed",
+    "endpoint": "mcfan",
+    "score": "B+",
+    "oneliner": "69M爆款无需大改，前半段施工段落节奏偏慢是唯一问题；优先压缩红石接线段（04:40-06:55），每装一个防御就演示一次效果，可将整体流畅度提升一个档次。",
+    "elapsed": 29.356651782989502,
+    "tokens": 10936
+  },
+  {
+    "vid": "eMekNbFFTdI",
+    "model": "gpt-5.2",
+    "endpoint": "mcfan",
+    "score": "A",
+    "oneliner": "值得做小改：先快剪红石接线段并插“1秒试机”，立刻提升前半段回报密度。",
+    "elapsed": 67.0001118183136,
+    "tokens": 13812
+  },
+  {
+    "vid": "eMekNbFFTdI",
+    "model": "kimi",
+    "endpoint": "czyd",
+    "score": "A",
+    "oneliner": "69M爆款底子扎实，优先压缩红石接线段+加即时试机，2天内可从A提至A+。",
+    "elapsed": 68.22935891151428,
+    "tokens": 0
+  },
+  {
+    "vid": "eMekNbFFTdI",
+    "model": "gpt-5.3-codex",
+    "endpoint": "mcfan",
+    "score": "A",
+    "oneliner": "值得做成复盘样板，先改前半段施工与接线回报慢的问题，再保留后半段主战场优势。",
+    "elapsed": 69.56949973106384,
+    "tokens": 14326
+  },
+  {
+    "vid": "eMekNbFFTdI",
+    "model": "coder-model",
+    "endpoint": "mcfan",
+    "score": "A",
+    "oneliner": "值得保留核心结构，优先压缩前 7 分钟拖沓段，目标是从 A 提至 A+。",
+    "elapsed": 75.21641707420349,
+    "tokens": 15019
+  },
+  {
+    "vid": "dEQRn7XrT-0",
+    "model": "gpt-5.2",
+    "endpoint": "mcfan",
+    "score": "A",
+    "oneliner": "值得做，小改就能更上头：先把00:19卖货段挪走/剧情化，立刻抬起留存。",
+    "elapsed": 75.2737832069397,
+    "tokens": 13896
+  },
+  {
+    "vid": "dEQRn7XrT-0",
+    "model": "gemini-3.0-pro",
+    "endpoint": "czyd",
+    "score": "?",
+    "oneliner": "",
+    "elapsed": 12.901868104934692,
+    "tokens": 0
+  },
+  {
+    "vid": "dEQRn7XrT-0",
+    "model": "gpt-5.3-codex",
+    "endpoint": "mcfan",
+    "score": "A",
+    "oneliner": "值得做，先把开头[00:19-00:27]口播后移或剧情化，几乎不伤结构就能把这条优秀片再抬一档。",
+    "elapsed": 67.6748559474945,
+    "tokens": 13777
+  },
+  {
+    "vid": "dEQRn7XrT-0",
+    "model": "MiniMax-M2.5-highspeed",
+    "endpoint": "mcfan",
+    "score": "B+",
+    "oneliner": "这是已被市场验证的优质内容（2.5M播放），最大问题是开场00:19-00:27的广告太直白导致观众早期流失。优先把这8秒口播后移或重构，其他问题按ROI依次处理，整体可从88分提至93分。",
+    "elapsed": 38.075090169906616,
+    "tokens": 10984
+  },
+  {
+    "vid": "dEQRn7XrT-0",
+    "model": "coder-model",
+    "endpoint": "mcfan",
+    "score": "A",
+    "oneliner": "市场已验证成功，无需大改结构，优先调整开头广告位以防流失，其次精简中段设定解释。",
+    "elapsed": 60.12362599372864,
+    "tokens": 14375
+  },
+  {
+    "vid": "dEQRn7XrT-0",
+    "model": "kimi",
+    "endpoint": "czyd",
+    "score": "B+",
+    "oneliner": "已有爆款底子，优先把开头卖货挪走，2-3天微调可冲A级。",
+    "elapsed": 81.95365691184998,
+    "tokens": 0
+  }
+]

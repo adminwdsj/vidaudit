@@ -1,0 +1,70 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "txt_41a0d521bf1b_054027",
+  "generated_at": "2026-03-10T03:51:47.693188",
+  "score": "C",
+  "audience": "内部工程/测试/工具链同事（需要验证pipeline、task stages、asset sync的人）",
+  "title_zh": "v4 端到端测试-3",
+  "confidence": "低（0.30，纯文本无heatmap）",
+  "improvement_count": "0",
+  "oneliner": "- **C 级（weighted=3.6）**：定位清晰的管线测试脚本，但“内容回报”几乎为零。",
+  "cover_grade": "",
+  "cover_model": "free-gpt-5.4@mcfan",
+  "audit_verdict": {
+    "verdict": "FAIL",
+    "issues": [
+      {
+        "field": "data_conclusion_consistency",
+        "severity": "严重",
+        "detail": "低置信纯文本无heatmap场景下，报告将结构推断写成了类似客观验证的曲线/冷区/回弹结论"
+      },
+      {
+        "field": "weighted",
+        "severity": "严重",
+        "detail": "按给定六维分数重算加权总分约为3.5，报告写为3.6"
+      },
+      {
+        "field": "d4_d5_anchor_usage",
+        "severity": "中等",
+        "detail": "低置信锚点下情绪拉扯与回报密度比分默认锚点低3分以上，但缺少足够强证据支撑"
+      },
+      {
+        "field": "highlight_coverage",
+        "severity": "中等",
+        "detail": "数据分析师标出的精彩段落是S05-S06，正文未完整收录，主要只强调了S06"
+      },
+      {
+        "field": "cover_title_basis",
+        "severity": "轻微",
+        "detail": "封面信息缺失下的评分依据提及较弱，读者不易快速理解来源"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "free-grok-4.1-thinking@mcfan",
+    "step1_a": "free-grok-4.1-thinking@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "step3": "free-grok-4.1-thinking@mcfan",
+    "cover": "free-gpt-5.4@mcfan",
+    "audit": "free-gpt-5.4@mcfan",
+    "ops": "Gemini-31-Flash-Lite@mcfan",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 4.3,
+    "d1a": 5.0,
+    "d1b": 3.5,
+    "d2": 5.5,
+    "d3": 8.5,
+    "d4": 2.8,
+    "d5": 2.2,
+    "d6": 1.0,
+    "weighted": 3.6
+  },
+  "weighted": 3.6,
+  "d2": 5.5,
+  "d3": 8.5,
+  "d6": 1.0,
+  "architecture": "triangle_v1",
+  "total_sec": 426.075
+}

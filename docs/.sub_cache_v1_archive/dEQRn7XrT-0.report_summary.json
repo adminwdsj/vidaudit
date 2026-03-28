@@ -1,0 +1,52 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "dEQRn7XrT-0",
+  "generated_at": "2026-03-13T23:10:00.630553",
+  "score": "B",
+  "audience": "6-12岁Minecraft/奇幻家庭喜剧观众",
+  "title_zh": "与恶魔王组建家庭！",
+  "confidence": "高",
+  "improvement_count": "3",
+  "oneliner": "**B级**｜坏蛋带娃设定很稳，结尾反转和救场炸裂，中段拖沓拖低整体；按当前加权总分，对应 **B 级**。",
+  "cover_grade": "B+",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": []
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.5,
+    "d1a": 4.8,
+    "d1b": 8.5,
+    "d2": 7.8,
+    "d3": 7.5,
+    "d4": 8.0,
+    "d5": 2.8,
+    "d6": 7.1,
+    "weighted": 6.7
+  },
+  "weighted": 6.7,
+  "d2": 7.8,
+  "d3": 7.5,
+  "d6": 7.1,
+  "architecture": "triangle_v1",
+  "total_sec": 408.456,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

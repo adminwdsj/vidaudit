@@ -1,0 +1,88 @@
+{
+  "vid": "RH7U1bEGrY0",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-25T23:52:32.097175",
+  "source_signature": {
+    "en_len": 31319,
+    "en_hash": "fe4979448566",
+    "zh_len": 7950
+  },
+  "dynamic_terms": [
+    {
+      "en": "Nintendo Switch",
+      "zh": "任天堂Switch",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Xbox One",
+      "zh": "Xbox One",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Zombie",
+      "zh": "僵尸",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Enderman",
+      "zh": "末影人",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Steve",
+      "zh": "史蒂夫",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Alex",
+      "zh": "亚历克斯",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Baby Max",
+      "zh": "小麦克斯",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Lego",
+      "zh": "乐高",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Pokemon",
+      "zh": "宝可梦",
+      "domain": "generic",
+      "confidence": 0.9
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

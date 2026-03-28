@@ -1,0 +1,713 @@
+[00:00] Bad news. Soon the blood rain will start
+[00:03] falling and it'll keep raining for 10
+[00:05] years.
+[00:07] &gt;&gt; Blood rain? And for 10 whole years?
+[00:10] &gt;&gt; That's right. The blood rain corrupts
+[00:13] everything it touches. So, we have to
+[00:15] quickly prepare for it so we can keep
+[00:17] our family safe.
+[00:20] &gt;&gt; This is bad. But, okay. I'm definitely
+[00:23] going to protect you two from the blood
+[00:25] rain. So, don't worry. I'm going to get
+[00:27] started right away. Good luck, JJ. Let's
+[00:30] make sure we both keep our families
+[00:32] safe.
+[00:32] &gt;&gt; Good luck to you, too. Okay, let's
+[00:35] prepare for the blood rain, too. H I
+[00:38] think we can avoid the blood rain's
+[00:39] influence by building a shelter that we
+[00:42] can flee to underground beneath our
+[00:43] house. It's going to be raining for 10
+[00:46] whole years. So, that shelter needs to
+[00:48] be able to house us for that long. So,
+[00:51] now over here, is this a good size for
+[00:54] the hole? I guess I'll keep digging
+[00:56] until it reaches deep below. I want to
+[00:58] make the shelter deep underground to
+[01:00] keep the blood rain from getting inside.
+[01:03] This should be good. Oh, I'm really deep
+[01:06] down. So, next up, I'll dig out the
+[01:08] tunnel that leads off from here. And I'd
+[01:11] like that to be pretty long.
+[01:15] Hm. So, as you can see, I've made a
+[01:17] tunnel that leads underground. Next up
+[01:20] over here, I'd like to set up double
+[01:22] layered ladders and hatches. So, I'll
+[01:24] set up the ladders just like this all
+[01:27] the way up. Then, I'll attach a hatch
+[01:30] like so. Now, I imagine there's a high
+[01:33] chance that the blood ring could leak
+[01:35] inside. So, I'm doubling up the hatches
+[01:37] to try to prevent it from doing so. The
+[01:40] double layers are just to be extra
+[01:42] careful. I'll place another hatch close
+[01:45] up to wrap that up. Then, when we're on
+[01:48] our way down.
+[01:50] Wo! I want it to be safe when someone
+[01:53] lands down here. So, I'll place some
+[01:55] slime blocks to nullify the fall damage.
+[01:57] Next up, I want to make a huge open
+[02:00] space at the end of this tunnel.
+[02:02] So, I think I'll use a command here to
+[02:04] instantly make that.
+[02:07] Hm. Perfect. Now, I have a huge open
+[02:09] space.
+[02:11] But currently, it's just surrounded with
+[02:13] stone and such. So, it's possible the
+[02:15] corrupting blood rain will be able to
+[02:17] leak inside. So, let's coat the interior
+[02:20] of the shelter with layers of blocks
+[02:22] that can resist the corruption. I think
+[02:25] blocks of gold would be the best choice.
+[02:27] They'll be able to resist both the
+[02:29] corruption and the rusting caused by the
+[02:31] blood rain. I'll add a layer of them
+[02:33] right away.
+[02:38] [Music]
+[02:45] H. Okay, I've coated the interior of the
+[02:48] shelter with blocks of gold. This is
+[02:50] turning into quite the sturdy shelter.
+[02:52] So, for the next step, we'll want to
+[02:54] know if the blood rain has caused
+[02:56] anything strange in the tunnel. So, I'll
+[02:58] set up an entrance with strong glass and
+[03:00] a sturdy door to let us observe what's
+[03:02] on the other side. So, first I'll use
+[03:05] glass blocks like this. Hm. I've
+[03:08] extended the glass a bit. And then I'll
+[03:10] finish up by installing a sturdy door.
+[03:14] Now the entrance to the shelter is
+[03:16] complete. H it looks like the outer
+[03:19] shell of my shelter is all set. So the
+[03:21] next thing we'll do is bring the
+[03:23] furniture down from the house so we can
+[03:25] make the shelter into a much nicer place
+[03:27] to live. Okay, let's grab all the
+[03:30] furniture.
+[03:37] Now we'll set it all up.
+[03:51] All done. Let's take a brief tour of the
+[03:53] shelter so far. Over here is the
+[03:56] kitchen. We have a stove and a fridge,
+[03:58] so we're all set in terms of cooking.
+[04:01] And here's the dining table. This is
+[04:03] where we'll eat our meals. We've also
+[04:05] placed enough beds for the three of us.
+[04:08] And over here we have our bathtub and
+[04:10] shower and of course a toilet. We also
+[04:14] brought our gaming computers down to use
+[04:16] when we're bored. That way we'll still
+[04:19] be able to entertain ourselves while
+[04:20] we're down here. All right. How about we
+[04:23] coat the house above ground with gold,
+[04:25] too? Yeah, that's a good idea. I'll
+[04:29] quickly do that.
+[04:40] All right, I finished coating the above
+[04:43] ground house with blocks of gold. Now it
+[04:45] will be protected from the blood rain.
+[04:48] Next up, let's build a source of water
+[04:50] and a farm. The blood rain will be
+[04:53] falling for 10 years, and we'll need to
+[04:55] be self-sufficient for that long. So,
+[04:57] let's make them on the large side. First
+[04:59] up, I'll build an infinite water source.
+[05:06] Perfect. Now we'll never run out of
+[05:08] water. I'll also build the farm right
+[05:11] next to it. We'll need to be
+[05:12] self-sufficient for 10 whole years. So,
+[05:15] I need to build an extremely large farm.
+[05:23] I want to make it so the farm can
+[05:25] automatically harvest its own crops. So
+[05:28] that's why I'm setting up this redstone
+[05:30] circuit.
+[05:31] H I guess that should do that. Next up,
+[05:35] I'll build the farm itself.
+[05:40] [Applause]
+[05:42] H. And now I'll put lights up around
+[05:45] here. Then I'll fill this in with water
+[05:48] over here. Place this chest down here.
+[05:51] And I'll set up the hoppers.
+[05:54] Now for the last step, I'll put water
+[05:57] inside these dispensers.
+[06:01] Well, I think that'll do it. Now, if I
+[06:03] push this button,
+[06:05] hey, the water trickles down like that
+[06:08] and the crops are harvested
+[06:09] automatically. All right. Now, to till
+[06:12] the soil,
+[06:14] I'll plant some carrots, beetroot, and
+[06:17] maybe wheat on the top layer. The farm
+[06:20] is now complete. I guess that means our
+[06:22] food problem inside the shelter is taken
+[06:24] care of. Next up, I'd like to upgrade
+[06:28] our security system. Creatures that come
+[06:30] in contact with the blood ring will
+[06:32] become corrupted and go berserk
+[06:34] attacking the survivors. So, I'd like to
+[06:37] add security turrets to the entrance to
+[06:39] fight off the corrupted monsters. So,
+[06:42] let's start by making the entrance a bit
+[06:44] bigger.
+[06:50] That should be large enough. Now I'll
+[06:53] install the security turrets. I'll do so
+[06:55] up here in the ceiling.
+[07:01] I'll attach the turrets.
+[07:04] Then I'll install the laser rifles and
+[07:07] ammo into each of them.
+[07:12] H. Okay. And finally, a lever. Here
+[07:16] should be good. The security turrets are
+[07:18] now complete. If the monsters happen to
+[07:20] get down here, we can flip this lever
+[07:22] from inside the shelter to activate the
+[07:24] security turrets and take out the
+[07:26] intruders. Okay, I've set up a farm and
+[07:30] some security turrets, but I've
+[07:32] forgotten one final super important
+[07:34] thing. If the blood rain does somehow
+[07:37] make it inside the shelter and floods
+[07:38] it, it'll be all over for us. So, to
+[07:42] prevent that, I need to build a drainage
+[07:44] device. Okay, first I'll take some
+[07:47] hoppers and I'll put them into the floor
+[07:49] like this.
+[07:51] If the blood rain does seep inside, most
+[07:54] likely from the ceiling or something,
+[07:56] these hoppers should be able to drain it
+[07:58] all from the shelter. Without these, the
+[08:01] blood ring would end up touching us and
+[08:03] we become corrupted and turn into
+[08:05] monsters. I'll place some extra ones
+[08:07] just in case. And I'll finish that up by
+[08:10] putting a lever here. The drainage
+[08:12] system is complete. Now, if the blood
+[08:15] rain does happen to get inside the
+[08:17] shelter, we can flip this lever to drain
+[08:20] the blood rain through the hoppers that
+[08:21] I've installed all over the floor. Oh,
+[08:24] that's right. These beds will be a
+[08:26] problem if the shelter does flood. So,
+[08:29] I'll raise these up a level.
+[08:32] And I'll place the beds on top of this.
+[08:34] Ha. Now, the beds will be fine even if
+[08:36] it does flood. Also, if we do have an
+[08:40] emergency, I think I'll set up an alarm
+[08:42] to let us know. I guess I'll put one
+[08:44] above ground as well, just in case. Now,
+[08:48] there's one up here, too. That should be
+[08:50] it for our anti-blood rain security
+[08:52] system. Now, we'll be safe even if it
+[08:55] does rain for 10 years. Huh. I wonder
+[08:58] how Mikey and his family are doing. I'm
+[09:00] a bit worried, so I'll go take a look. I
+[09:02] hope they're doing well.
+[09:06] Uh, hold up. There's something on the
+[09:08] roof of Mikey's house. Is that an
+[09:11] umbrella? There's no way they plan to
+[09:14] get through 10 years of the blood rain
+[09:16] with nothing but an umbrella, right?
+[09:20] I guess I'll go ask Mikey.
+[09:24] Mikey, how are your blood rain
+[09:26] preparations coming?
+[09:28] &gt;&gt; Oh, hi JJ. I've been finished for a
+[09:31] while now, actually. Come out here. I'll
+[09:34] show you. Look, I put a big umbrella
+[09:37] over my house. That's sure to keep us
+[09:40] safe from the blood rain. It won't be
+[09:42] able to get into the house with the
+[09:44] umbrella there after all.
+[09:46] &gt;&gt; Well, maybe not. But is that all you
+[09:48] prepared?
+[09:50] &gt;&gt; What? Of course not. Look over here. I
+[09:54] have this, too.
+[09:55] &gt;&gt; Wait, is that a sponge?
+[09:58] &gt;&gt; Yeah. We have the umbrella over the
+[10:00] house, so I think we'll be fine when the
+[10:02] blood rain is coming down. But if any
+[10:04] happens to leak inside the house, these
+[10:07] sponges will soak it up. Still, the
+[10:09] sponges are more of a last resort
+[10:11] security measure, so I doubt I'll even
+[10:13] need to use them.
+[10:14] &gt;&gt; So, all you have is an umbrella and some
+[10:17] sponges. The blood rain is extremely
+[10:19] dangerous. Will that be enough?
+[10:21] &gt;&gt; Huh?
+[10:22] &gt;&gt; Then it's going to be raining for 10
+[10:24] whole years.
+[10:25] &gt;&gt; Don't worry, it'll be fine. I'm good at
+[10:27] making things last. Here, I'll show you.
+[10:32] See this umbrella? I bought it 10 years
+[10:34] ago and it's still in perfect condition.
+[10:38] Plus, take a look over here. I made sure
+[10:40] we had a source of water and there's a
+[10:42] farm so we can be self-sufficient. We're
+[10:45] growing enough carrots for our whole
+[10:46] family. 10 years will be a piece of
+[10:49] cake.
+[10:50] &gt;&gt; But is that really enough?
+[10:52] &gt;&gt; Of course it is. Anyways, JJ, are you
+[10:55] all done getting ready? Don't just stand
+[10:57] around here doing nothing. Go finish up
+[10:59] your own security system. It's only a
+[11:02] matter of time before the blood rain
+[11:03] starts falling. So, go on then. Good
+[11:07] luck, JJ. Let's make sure we protect our
+[11:10] families.
+[11:11] &gt;&gt; H Mikey only has an umbrella, some
+[11:14] sponges, and a tiny farm. I can't
+[11:17] imagine that's going to hold up for 10
+[11:19] non-stop years of blood rain. In the
+[11:21] worst case scenario, Mikey's family will
+[11:23] probably end up being corrupted by the
+[11:25] blood rain and turning into monsters.
+[11:28] So, I think I'll make a place inside my
+[11:30] shelter to treat them, just in case that
+[11:32] does happen. Okay, I'll build the
+[11:35] treatment room in this space over here
+[11:37] so it's ready in case Mikey's family
+[11:39] does become corrupted. I guess I'll use
+[11:41] iron bars and build it like this. I'll
+[11:44] make the entrance really sturdy. And
+[11:46] then I'll place even more iron bars over
+[11:48] here.
+[11:53] Okay, I think that should be good
+[11:55] enough. Then I'll place a chest here and
+[11:58] put some splash potions and golden
+[12:00] apples inside of it. And with that, the
+[12:04] treatment room is complete. If Mikey's
+[12:06] family becomes corrupted, I'll lure them
+[12:08] into this treatment room and trap them
+[12:10] inside. Once they're in there, my plan
+[12:13] is to treat them by taking splash
+[12:15] potions and golden apples from this
+[12:18] chest and tossing them through this gap.
+[12:21] Once the corruption starts, I'll only
+[12:24] have 10 minutes to treat it. So, I'll
+[12:26] need to do this really quickly. I'll
+[12:28] have to keep that in mind and be really
+[12:30] careful about that. Also, if Mikey's
+[12:33] family comes, they'll need to hide out
+[12:35] in the shelter. So, I'll prepare beds
+[12:37] for them, too. Is that enough? Thanks
+[12:40] for waiting. You two, the blood rain
+[12:42] shelter is finished. Now, let me show
+[12:45] you around inside. So, this is the hatch
+[12:48] to the shelter. We can enter the shelter
+[12:50] through here. Just open it up like this.
+[12:54] As you can see, there are two hatches to
+[12:56] prevent the blood rain from getting
+[12:58] inside.
+[12:59] Okay, let's head right down. Here's the
+[13:02] second hatch. We'll open that one up as
+[13:04] well.
+[13:07] From there, we can drop down into the
+[13:09] shelter.
+[13:10] There are slime blocks here to cushion
+[13:12] our landing, so it's safe to jump down.
+[13:16] If we continue through the tunnel, we'll
+[13:18] get to these security turrets. So, if
+[13:20] any blood rain infected zombies invade
+[13:23] through the hatches, these security
+[13:25] turrets should be able to deal with
+[13:27] them.
+[13:29] Now, to open this sturdy door and go
+[13:35] Here's the inside of the shelter. Over
+[13:38] here, we've got an infinite water
+[13:39] source. And next to it is a farm, so we
+[13:43] won't be lacking food. We'll definitely
+[13:45] have more than enough to be
+[13:46] self-sufficient for 10 long years. Then
+[13:49] here we have the kitchen and the living
+[13:51] room. And here are the beds. And since
+[13:54] we'll be in here for 10 years, we have
+[13:56] gaming computers to help us pass the
+[13:58] time.
+[13:59] Also, there's a treatment room over
+[14:02] here. If anyone touches the blood rain
+[14:04] and becomes infected, we can treat them
+[14:08] Also, I think we may have to deal with
+[14:10] blood rain flooding the shelter at some
+[14:12] point. So, if that happens, there's a
+[14:15] drainage system in the floor. If we flip
+[14:18] this lever, the drainage system will
+[14:20] activate and expel the blood rain
+[14:22] through these hoppers on the floor. Now,
+[14:24] the blood rain could start at any
+[14:26] moment, so you both should stay here in
+[14:28] the shelter while I take a look outside.
+[14:30] I'll be right back.
+[14:36] It looks like the blood rain hasn't
+[14:37] started falling yet.
+[14:40] H It's not raining on this side either.
+[14:44] Oh, Mikey's outside for some reason. I
+[14:47] guess I'll go see what he's doing.
+[14:50] Mikey.
+[14:51] &gt;&gt; Huh? Oh, JJ,
+[14:53] &gt;&gt; you should head inside before the blood
+[14:55] rain starts.
+[14:57] &gt;&gt; But it's so boring waiting around inside
+[14:59] the house. And there's no sign that the
+[15:01] blood rain is going to fall soon. Maybe
+[15:04] it isn't even going to happen.
+[15:07] &gt;&gt; I think it could start any time now.
+[15:10] &gt;&gt; H or maybe it's not going to rain at
+[15:13] all.
+[15:16] &gt;&gt; Huh? What? Did the sky just get dark all
+[15:19] of a sudden?
+[15:20] &gt;&gt; Yeah.
+[15:21] &gt;&gt; This might be a sign that the blood rain
+[15:23] is about to start. I think we should
+[15:25] both head back inside.
+[15:27] Okay, let's both do our best to protect
+[15:30] our families.
+[15:31] &gt;&gt; Well, good luck, Mikey.
+[15:33] &gt;&gt; Thanks. H
+[15:34] &gt;&gt; Okay,
+[15:36] &gt;&gt; now shut the doors.
+[15:40] &gt;&gt; Hold up. It sounds like it's raining.
+[15:43] Huh? Wa! The blood rain has finally
+[15:46] started. Oh, it's raining really hard.
+[15:49] That's not good. The animals are getting
+[15:51] drenched by the blood rain. Huh? Hang on
+[15:54] a second. The animals have turned into
+[15:56] some kind of corrupted monsters. Oh,
+[15:58] that's right. What about Mikey and his
+[16:00] family?
+[16:02] Oh, good. Mikey's family's taking
+[16:05] &gt;&gt; The blood rain has started falling. But
+[16:07] don't worry, there's an umbrella over
+[16:09] our house, so we're totally fine.
+[16:12] &gt;&gt; That umbrella is more impressive than I
+[16:14] thought. It's actually keeping the blood
+[16:16] rain off. Well, Mikey and his family
+[16:19] seem fine, so I guess I'll head back to
+[16:21] my shelter to my family.
+[16:26] Okay, I'm back inside my shelter. Bad
+[16:29] news, the blood rain has started. We're
+[16:31] going to be spending a long 10 years
+[16:33] inside this shelter, but we'll get
+[16:35] through it together.
+[16:41] It's been a while since the blood rain
+[16:42] has started, and I'm getting really
+[16:44] worried about Mikey and his family. I
+[16:47] don't think an umbrella and the sponges
+[16:49] will be enough.
+[16:52] I'm going to go check on Mikey and his
+[16:53] family. They'll be back soon. I hope
+[16:56] they're okay. I'll head back up to the
+[16:58] surface to take a look.
+[17:01] Okay,
+[17:05] I'm on the surface now. H Well, the
+[17:08] blood rain still falling. I wonder if
+[17:10] they're doing okay. Wo, that umbrella is
+[17:14] way better than I thought. The blood
+[17:16] rain causes things to become corrupted,
+[17:18] but it's holding up well. I'm so glad
+[17:20] they're safe.
+[17:24] H what? Oh, hold up. The umbrella is
+[17:28] starting to decay all of a sudden. And
+[17:30] Mikey and his family have no idea. This
+[17:32] is terrible.
+[17:34] The umbrella is completely wrecked.
+[17:38] Hang on. Mikey's dirt house is starting
+[17:40] to decay, too. This is bad. The blood
+[17:43] rain is leaking inside. Mikey's house is
+[17:46] falling apart. Huh? Oh, he's trying to
+[17:50] fix it by using sponges.
+[17:52] Oh no, the house is completely ruined.
+[17:55] Mikey's family's going to get hit by the
+[17:57] blood rain. This is awful. And I can't
+[18:00] go help them with the blood rain falling
+[18:05] Uh, hang on. Mikey and his family have
+[18:07] stopped moving. But why?
+[18:10] Huh? No way. It looks like the blood
+[18:14] rain has caused Mikey and his family to
+[18:16] become corrupted. This is terrible. They
+[18:19] all look so terrifying now.
+[18:27] I think Mikey just made eye contact with
+[18:29] me. Oh, they're heading outside. Hang
+[18:32] on. It looks like they saw me and are
+[18:34] heading over here. Well, at least Mikey
+[18:37] and his family aren't dead, so I can
+[18:38] still cure them. They've lost their
+[18:41] senses when they became corrupted and
+[18:43] are now coming after living humans. I
+[18:46] can use this to my advantage to lure
+[18:47] them into the shelter.
+[18:50] All right, I'll lure them over to the
+[18:51] entrance. Over here, Mikey. Okay, here
+[18:55] they come. Now to open the doors.
+[19:00] Nice. I managed to lure them into the
+[19:02] house. Now to close the doors and I'll
+[19:05] bring them down into the shelter.
+[19:07] Excellent.
+[19:09] They're doing a great job of following
+[19:11] me. Come on down here.
+[19:14] Let's see.
+[19:17] Wa! The whole family's coming. All
+[19:19] right. Now, I'll lead them into the
+[19:21] shelter. Okay. Now, to open this door, I
+[19:25] just have to trap them in the treatment
+[19:26] room.
+[19:30] All right, they're coming inside.
+[19:33] It's just the baby left.
+[19:36] All right, everyone's inside. Now, I'll
+[19:38] head out.
+[19:41] Yes, I managed to trap them inside the
+[19:43] treatment room. So now, if I give them
+[19:46] these potions and golden apples, they
+[19:48] should change back to their normal
+[19:49] selves. First, I'll toss a potion
+[19:51] inside, and then I'll give each of them
+[19:53] a golden apple. Eat these, everyone.
+[19:56] Okay, I hope this works. Come on.
+[20:01] Yes, they're back to normal.
+[20:04] &gt;&gt; The blood ring hit us. What do we do?
+[20:08] &gt;&gt; Relax, Mikey.
+[20:13] JJ. Huh? But why are you here? Huh? And
+[20:18] where are we?
+[20:20] &gt;&gt; This is the shelter beneath my house.
+[20:24] &gt;&gt; I'll open the door for you.
+[20:25] &gt;&gt; Oh,
+[20:26] &gt;&gt; come on out.
+[20:27] &gt;&gt; Thanks, JJ. Wo, nice shelter.
+[20:31] &gt;&gt; Mikey, you were all corrupted by the
+[20:33] blood rain, but I brought you down here
+[20:35] and managed to turn you back to normal.
+[20:37] H.
+[20:39] Thank you so much, JJ. If it weren't for
+[20:41] you, it would have been the end for me
+[20:43] and my family.
+[20:46] &gt;&gt; Your house was completely destroyed by
+[20:48] the blood rain, too. So, why don't you
+[20:50] and your family live in our shelter?
+[20:53] &gt;&gt; Are you sure?
+[20:55] &gt;&gt; Yeah. Let's all live in here until the
+[20:57] blood rain stops.
+[20:58] &gt;&gt; We've got this, everyone. Thanks, JJ.
+[21:06] Oh wow, you really do have the best
+[21:08] shelter ever, JJ. Right, everyone? And
+[21:12] there's so much food in here. Oh, it
+[21:14] looks like there's already more ready to
+[21:16] harvest. Okay, I'll just push this. And
+[21:20] just like that. Wo!
+[21:23] It's so convenient.
+[21:25] &gt;&gt; Mhm.
+[21:26] &gt;&gt; Wo! All right, it's chow time.
+[21:32] It's so safe in your shelter, JJ.
+[21:34] There's no way the blood rain will be
+[21:36] able to affect us down here.
+[21:38] &gt;&gt; Well, we can't let our guards down,
+[21:40] &gt;&gt; Huh? Why not?
+[21:44] &gt;&gt; Huh? H
+[21:45] &gt;&gt; What's that noise?
+[21:47] &gt;&gt; Uh
+[21:47] &gt;&gt; huh.
+[21:48] &gt;&gt; That's the alarm, Mikey. It means that
+[21:50] something's wrong in either the house or
+[21:52] the shelter.
+[21:54] &gt;&gt; What's happening?
+[21:56] I'm scared.
+[21:58] &gt;&gt; Well, let's take a look around the
+[21:59] shelter. Nothing seems to be wrong in
+[22:01] there.
+[22:02] &gt;&gt; Nothing over here either.
+[22:04] &gt;&gt; Did something happen in the house above
+[22:06] us?
+[22:08] &gt;&gt; we should go take a look.
+[22:11] &gt;&gt; you coming?
+[22:12] &gt;&gt; You want me to come with you?
+[22:16] &gt;&gt; Fine. I hope it's safe.
+[22:19] &gt;&gt; Let's climb up carefully.
+[22:22] &gt;&gt; Okay.
+[22:23] &gt;&gt; I wonder what it's like.
+[22:25] &gt;&gt; Yeah, me too.
+[22:27] Let's open the first hatch. Okay.
+[22:33] &gt;&gt; Are you ready?
+[22:35] &gt;&gt; The alarm is still going off. Huh?
+[22:44] &gt;&gt; H. There doesn't seem to be anything
+[22:45] wrong on the inside of the house. Maybe
+[22:48] it's because of the gold coating.
+[22:50] &gt;&gt; I'll turn the alarm off. Yeah, I'm sure
+[22:54] it was just a false alarm. JJ,
+[22:57] &gt;&gt; alarm off.
+[23:00] &gt;&gt; Look outside.
+[23:02] &gt;&gt; Uh, what is it, Mikey? Hang on. It looks
+[23:05] like the blood rain has caused
+[23:07] everything outside to become corrupted.
+[23:09] This is really bad.
+[23:11] &gt;&gt; Oh, my house has been corrupted, too.
+[23:14] It's messed up.
+[23:16] &gt;&gt; It looks scary out there.
+[23:19] &gt;&gt; What's that?
+[23:20] &gt;&gt; What's that sound? Something's coming.
+[23:24] &gt;&gt; What is it?
+[23:26] &gt;&gt; hold up.
+[23:28] &gt;&gt; They've all been corrupted.
+[23:30] &gt;&gt; No,
+[23:31] &gt;&gt; this is bad.
+[23:32] &gt;&gt; Oh no,
+[23:33] &gt;&gt; there's so many.
+[23:35] &gt;&gt; Oh no.
+[23:37] &gt;&gt; They're breaking in.
+[23:39] &gt;&gt; No way.
+[23:40] &gt;&gt; We need to get to safety.
+[23:42] &gt;&gt; Get back down.
+[23:44] &gt;&gt; Hurry.
+[23:45] &gt;&gt; Now to close the hatch. Okay.
+[23:47] &gt;&gt; Hurry up. There are two hatches, so it's
+[23:50] possible they won't be able to reach the
+[23:51] bottom.
+[23:53] &gt;&gt; I'll hop down.
+[23:54] &gt;&gt; All right, let's get inside the shelter.
+[24:00] &gt;&gt; Okay, now I'll close the door.
+[24:03] &gt;&gt; That was close.
+[24:05] &gt;&gt; At least we managed to get back inside.
+[24:08] &gt;&gt; Huh? Yeah, but are we safe from the
+[24:11] monsters down here?
+[24:12] &gt;&gt; Well, let's keep a look out through this
+[24:14] glass.
+[24:18] They're here.
+[24:20] &gt;&gt; They broke through the double layered
+[24:21] hatches.
+[24:23] &gt;&gt; Let's flip this.
+[24:25] &gt;&gt; Activating security turrets.
+[24:27] &gt;&gt; Wo!
+[24:28] &gt;&gt; All right.
+[24:29] &gt;&gt; Yes. Go, go, go.
+[24:31] &gt;&gt; There's so many of them.
+[24:33] &gt;&gt; I'm glad it's working.
+[24:35] &gt;&gt; Me, too. All right. Go, go, go.
+[24:39] &gt;&gt; Excellent.
+[24:40] &gt;&gt; Nice. It's taking them all out.
+[24:43] &gt;&gt; Almost.
+[24:44] &gt;&gt; Just a few more. Yes, we did it.
+[24:48] &gt;&gt; The security turrets defeated the
+[24:49] corrupted monsters.
+[24:51] &gt;&gt; That's incredible.
+[24:53] &gt;&gt; If we had discovered them sooner, we
+[24:54] could have treated them. But it's too
+[24:56] late now. Sorry, everyone.
+[24:59] &gt;&gt; There was nothing we could do. We just
+[25:01] have to survive for those we couldn't
+[25:03] save.
+[25:04] &gt;&gt; Yeah, let's survive the blood rain for
+[25:06] their sake. Hm.
+[25:14] Playing games with everyone is seriously
+[25:16] the best. This shelter is amazing, JJ.
+[25:20] And nothing else has gone wrong, so
+[25:22] every day has been peaceful.
+[25:24] &gt;&gt; Mikey, we're pretty tired. We've been
+[25:26] playing games all day. Why don't we call
+[25:28] it a night?
+[25:30] &gt;&gt; H Well, I guess that's true. I am a bit
+[25:33] sleepy. Okay, everyone. It's time for
+[25:36] bed. We can play more games tomorrow.
+[25:39] Good night.
+[25:40] &gt;&gt; Good night. Let's all go to bed.
+[25:49] Huh? What? What? Why is the alarm going
+[25:53] off? Has something else happened? Hold
+[25:58] up. Is that blood ring? Did our shelter
+[26:01] somehow flood with blood ring while we
+[26:03] were sleeping? What? The door is wide
+[26:06] open.
+[26:06] &gt;&gt; Huh? Why is the alarm going off? And
+[26:10] what is all of this?
+[26:12] &gt;&gt; Nobody move.
+[26:13] &gt;&gt; Is that blood rain?
+[26:15] &gt;&gt; It looks like it.
+[26:17] &gt;&gt; No way. We've been slaughtered with
+[26:18] blood rain. We're done for. It's only a
+[26:22] matter of time before the entire shelter
+[26:24] fills up with blood rain.
+[26:28] &gt;&gt; It'll be fine, Mikey. I prepared a
+[26:30] drainage system inside the shelter for
+[26:33] that very reason. Huh? A drainage
+[26:36] system?
+[26:37] &gt;&gt; Yep. But the lever to activate the
+[26:38] drainage system is over by the farm. I
+[26:41] need to get there without touching the
+[26:42] blood rain.
+[26:44] &gt;&gt; Who?
+[26:45] &gt;&gt; Well, I'm going to try to make my way
+[26:47] over there now.
+[26:48] &gt;&gt; Be careful, JJ.
+[26:50] &gt;&gt; Leave it to me. Okay, I'm going to hop
+[26:52] over to the table. Yes.
+[26:55] &gt;&gt; Wa.
+[26:55] &gt;&gt; Then I'll head over to the next. Go.
+[26:58] That was close.
+[27:00] &gt;&gt; Good job, Gigi.
+[27:01] &gt;&gt; Now I'm up here. This is dangerous. I'm
+[27:04] done for if I slip. Okay. Nice.
+[27:07] &gt;&gt; I've reached the farm. All right. I'll
+[27:09] cross up here just to be safe. Okay. I'm
+[27:12] almost there. Now to jump across here.
+[27:15] All right. Wo.
+[27:17] &gt;&gt; Now flip this lever to activate the
+[27:19] drainage system. Go.
+[27:21] &gt;&gt; I really hope this works.
+[27:23] &gt;&gt; I'll have a better view over here. Well,
+[27:26] &gt;&gt; wo. The blood rain is draining.
+[27:30] &gt;&gt; Yeah, it's working.
+[27:32] &gt;&gt; Wo. Wow.
+[27:34] &gt;&gt; Wow. We completely drained out all the
+[27:38] &gt;&gt; I'm so glad all the blood rain is gone.
+[27:40] Nice drainage system, JJ.
+[27:42] &gt;&gt; I'm glad I had the alarm and the
+[27:44] drainage system.
+[27:45] &gt;&gt; I'm so glad we're all safe.
+[27:53] Yes. Looking good. Just a little more to
+[27:55] defeat them. All right. Yes, we did it.
+[28:00] Yeah, but I've played this game so much.
+[28:03] I'm starting to get tired of it.
+[28:05] &gt;&gt; Well, we have been living in this
+[28:06] shelter for a long time. We're bound to
+[28:09] get bored.
+[28:10] &gt;&gt; Yep.
+[28:10] &gt;&gt; Mikey, I just realized something. It's
+[28:13] been 10 years.
+[28:15] &gt;&gt; Really? Then does that mean the blood
+[28:18] rain will have stopped by now? Let's try
+[28:21] going outside.
+[28:23] &gt;&gt; Yeah, it's about time we took a look.
+[28:25] &gt;&gt; We did it, everyone.
+[28:27] &gt;&gt; But we still don't know if it's safe
+[28:28] outside. So, let's be careful.
+[28:30] &gt;&gt; Got it.
+[28:31] &gt;&gt; Everyone, follow me.
+[28:33] &gt;&gt; Let's go.
+[28:34] &gt;&gt; We're heading back to the surface for
+[28:35] the first time in 10 years.
+[28:37] &gt;&gt; Let's do it.
+[28:38] &gt;&gt; Okay, here we go. It's been 10 years. I
+[28:41] wonder what it's like up there.
+[28:43] &gt;&gt; What's the surface going to be like? Is
+[28:46] it safe?
+[28:47] &gt;&gt; Looks like both the hatches I installed
+[28:49] were destroyed by the monsters.
+[28:52] &gt;&gt; we're almost at the surface.
+[28:54] &gt;&gt; Wow, we're almost there. What's it going
+[28:57] to be like?
+[28:59] All right.
+[29:01] &gt;&gt; Wa, Mikey.
+[29:03] &gt;&gt; Yeah,
+[29:03] &gt;&gt; it stopped raining.
+[29:05] &gt;&gt; Wa! No kidding. Wow.
+[29:08] &gt;&gt; It looks like the blood rain has
+[29:09] stopped.
+[29:10] &gt;&gt; That's great.
+[29:11] &gt;&gt; But it looks like everything in my house
+[29:13] that wasn't gold was destroyed.
+[29:16] &gt;&gt; No kidding,
+[29:18] JJ. My house has almost completely
+[29:20] disappeared.
+[29:22] &gt;&gt; You're right.
+[29:23] &gt;&gt; No way. Well, at least we survived 10
+[29:27] years of the blood rain. I'm so glad
+[29:29] everyone's safe.
+[29:31] &gt;&gt; If you enjoyed today's adventure, make
+[29:34] sure to like and subscribe. Plus, you
+[29:36] can check us out on Twitter, Instagram,
+[29:38] and Tik Tok whenever you want with the
+[29:40] links in the corner.
+[29:41] &gt;&gt; Thanks for watching. See you next time.

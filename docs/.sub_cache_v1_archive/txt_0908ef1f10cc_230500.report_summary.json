@@ -1,0 +1,73 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "txt_0908ef1f10cc_230500",
+  "generated_at": "2026-03-11T23:08:39.785378",
+  "score": "B",
+  "audience": "内容团队/QA测试",
+  "title_zh": "计划执行文本小样",
+  "confidence": "低",
+  "improvement_count": "2",
+  "oneliner": "评级 B。结构清晰的纯文本功能演示，痛点抓得准，但中段有无效凑字数拉低密度。（按当前加权总分 6.5，对应 B 级）",
+  "cover_grade": "",
+  "cover_model": "gemini-3-free@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "storyline_segmentation",
+        "severity": "中等",
+        "detail": "在无heatmap且数据分析师明确说无法逐段判定的情况下，仍直接断定S05冷场、S06承诺兑现，证据链不足"
+      },
+      {
+        "field": "data_conclusion_consistency",
+        "severity": "中等",
+        "detail": "原始分析称无法可靠标注具体分镜类型，但报告给出完整分镜定性，超过数据支持范围"
+      },
+      {
+        "field": "problem_diagnosis_s01",
+        "severity": "轻微",
+        "detail": "引用了当前材料中无法核验的具体术语，削弱诊断可信度"
+      },
+      {
+        "field": "weighted_rounding",
+        "severity": "轻微",
+        "detail": "复算加权总分约6.48，报告写6.5，虽不影响B级，但应明确为四舍五入"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "Gemini-3-Flash@mcfan",
+    "step1_a": "nv-gpt-oss-120b@mcfan",
+    "step1_b": "gpt-5.4@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "Gemini-31-Pro@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "gemini-3-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.47,
+    "d1a": 6.0,
+    "d1b": 7.0,
+    "d2": 7.0,
+    "d3": 8.0,
+    "d4": 7.0,
+    "d5": 5.5,
+    "d6": 5.5,
+    "weighted": 6.5
+  },
+  "weighted": 6.5,
+  "d2": 7.0,
+  "d3": 8.0,
+  "d6": 5.5,
+  "architecture": "triangle_v1",
+  "total_sec": 219.592,
+  "content_kind": "text",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "cursor",
+  "submitted_at": "2026-03-11T15:05:00Z",
+  "source_type": "paste",
+  "text_length": 197
+}

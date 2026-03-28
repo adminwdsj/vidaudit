@@ -1,0 +1,315 @@
+{
+  "endpoints": [
+    {
+      "name": "mcfan",
+      "base_url": "https://api.mcfan.tv/v1",
+      "api_key": "sk-cursor"
+    },
+    {
+      "name": "cursor2api",
+      "base_url": "http://mcfan.tv:8322/v1",
+      "api_key": "sk-cursor"
+    },
+    {
+      "name": "czyd",
+      "base_url": "http://czyd.mcfun.tv:25301/v1",
+      "api_key": "sk-macmini25301"
+    }
+  ],
+  "current": {
+    "translate": {
+      "model": "Gemini-3-Flash-F",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "Gemini-3-Flash",
+          "endpoint": "mcfan"
+        },
+        {
+          "model": "gpt-5.4",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "step1_a": {
+      "model": "nv-qwen-122b",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "nv-qwen-397b",
+          "endpoint": "mcfan"
+        },
+        {
+          "model": "nv-kimi-k2-instruct",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "step1_b": {
+      "model": "gpt-5.4",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "nv-gpt-oss-120b",
+          "endpoint": "mcfan"
+        },
+        {
+          "model": "Gemini-3-Flash",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "ops": {
+      "model": "Gemini-3-Flash-F",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "nv-kimi-k2-instruct",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "step3": {
+      "model": "Claude-S46-F",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "Claude-S-46",
+          "endpoint": "mcfan"
+        },
+        {
+          "model": "Gemini-3-Flash-F",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "audit": {
+      "model": "gpt-5.4",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "Gemini-3-Flash",
+          "endpoint": "mcfan"
+        },
+        {
+          "model": "Gemini-31-Pro",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "cover": {
+      "model": "Gemini-3-Flash",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "Gemini-CS-46",
+          "endpoint": "mcfan"
+        },
+        {
+          "model": "gpt-5.4",
+          "endpoint": "mcfan"
+        }
+      ]
+    }
+  },
+  "presets": [
+    {
+      "name": "A",
+      "label": "续写感知主链路",
+      "desc": "翻译 Gemini-3-Flash-F，编剧 nv-qwen-122b（Peak F1=80.7%，替补 nv-qwen-397b / nv-kimi-k2-instruct），数据 gpt-5.4（v3 prompt 主力）/ nv-gpt-oss-120b（替补），运营 Gemini-3-Flash-F（2026-03-22 / 88样本综合最优：评级一致97.7%、结构完整58.6%、冷区命中75.7%，替补 nv-kimi-k2-instruct），主编顾问 Claude-S46-F（主力）/ Claude-S-46 / Gemini-3-Flash-F（兜底），封面 Gemini-3-Flash / Gemini-CS-46（替补），自审 gpt-5.4 / Gemini-31-Pro（替补）。",
+      "stages": {
+        "translate": {
+          "model": "Gemini-3-Flash-F",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "Gemini-3-Flash",
+              "endpoint": "mcfan"
+            },
+            {
+              "model": "gpt-5.4",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "step1_a": {
+          "model": "nv-qwen-122b",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "nv-qwen-397b",
+              "endpoint": "mcfan"
+            },
+            {
+              "model": "nv-kimi-k2-instruct",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "step1_b": {
+          "model": "gpt-5.4",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "nv-gpt-oss-120b",
+              "endpoint": "mcfan"
+            },
+            {
+              "model": "Gemini-3-Flash",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "ops": {
+          "model": "Gemini-3-Flash-F",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "nv-kimi-k2-instruct",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "step3": {
+          "model": "Claude-S46-F",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "Claude-S-46",
+              "endpoint": "mcfan"
+            },
+            {
+              "model": "Gemini-3-Flash-F",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "audit": {
+          "model": "gpt-5.4",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "Gemini-3-Flash",
+              "endpoint": "mcfan"
+            },
+            {
+              "model": "Gemini-31-Pro",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "cover": {
+          "model": "Gemini-3-Flash",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "Gemini-CS-46",
+              "endpoint": "mcfan"
+            },
+            {
+              "model": "gpt-5.4",
+              "endpoint": "mcfan"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "B",
+      "label": "旧方案（claude 主编顾问）",
+      "desc": "主编顾问与运营用 Claude-S-46，翻译与封面用 Gemini-3-Flash。仅作历史参考。",
+      "stages": {
+        "translate": {
+          "model": "Gemini-3-Flash",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "Gemini-3-Flash",
+              "endpoint": "mcfan"
+            },
+            {
+              "model": "gpt-5.4",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "step1_a": {
+          "model": "nv-gpt-oss-120b",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "Gemini-3-Flash",
+              "endpoint": "mcfan"
+            },
+            {
+              "model": "gpt-5.4",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "step1_b": {
+          "model": "Claude-S-46",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "Gemini-3-Flash",
+              "endpoint": "mcfan"
+            },
+            {
+              "model": "gpt-5.4",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "ops": {
+          "model": "Claude-S-46",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "Gemini-3-Flash",
+              "endpoint": "mcfan"
+            },
+            {
+              "model": "gpt-5.4",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "step3": {
+          "model": "Claude-S-46",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "Gemini-3-Flash",
+              "endpoint": "mcfan"
+            },
+            {
+              "model": "gpt-5.4",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "audit": {
+          "model": "gpt-5.4",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "Gemini-3-Flash",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "cover": {
+          "model": "Gemini-3-Flash",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "gpt-5.4",
+              "endpoint": "mcfan"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

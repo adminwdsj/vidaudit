@@ -1,0 +1,222 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { extractMarkdownHeadings } from './markdown';
+import { findReportListItem, getReportAssetUrls, getReportsDir } from './manifest';
+import { toBoolean, toNullableNumber, toNumber } from './format';
+import type {
+  PipelineMetricsData,
+  ReportDetailData,
+  ReportDetailOverview,
+  ReportMetaData,
+  ReportSummaryData,
+  StageResultEntry,
+  StageResultKey,
+} from './report-types';
+import { STAGE_RESULT_KEYS } from './report-types';
+
+const STAGE_RESULT_LABELS: Record<StageResultKey, string> = {
+  step1_story: '编剧分析',
+  step1_data: '数据分析',
+  step1_cover: '封面分析',
+  step1_ops: '运营综合',
+  step3: '主编顾问',
+  step3_5: '评级修正',
+  step3_retry: '主编重试',
+  step3_5_retry: '评级修正重试',
+};
+
+function readJsonFile<T>(filePath: string, fallback: T): T {
+  if (!fs.existsSync(filePath)) return fallback;
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf-8')) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function readTextFile(filePath: string): string {
+  if (!fs.existsSync(filePath)) return '';
+  try {
+    return fs.readFileSync(filePath, 'utf-8');
+  } catch {
+    return '';
+  }
+}
+
+function createReportFilePath(vid: string, suffix: string): string {
+  return path.join(getReportsDir(), `${vid}.${suffix}`);
+}
+
+function normalizeMeta(data: ReportMetaData): ReportMetaData {
+  return {
+    ...data,
+    duration: toNumber(data.duration ?? data.duration_sec, 0) || undefined,
+    duration_sec: toNumber(data.duration_sec ?? data.duration, 0) || undefined,
+    view_count: toNumber(data.view_count, 0) || undefined,
+    like_count: toNumber(data.like_count, 0) || undefined,
+    comment_count: toNumber(data.comment_count, 0) || undefined,
+    text_length: toNumber(data.text_length, 0) || undefined,
+  };
+}
+
+function normalizeSummary(data: ReportSummaryData): ReportSummaryData {
+  return {
+    ...data,
+    improvement_count: toNumber(data.improvement_count, 0) || undefined,
+    weighted: toNullableNumber(data.weighted),
+    d2: toNullableNumber(data.d2),
+    d3: toNullableNumber(data.d3),
+    d6: toNullableNumber(data.d6),
+    total_sec: toNullableNumber(data.total_sec),
+    text_length: toNullableNumber(data.text_length),
+    step3_5_changed: toBoolean(data.step3_5_changed),
+    step3_7_supplemented: toBoolean(data.step3_7_supplemented),
+    step3_include_ops: toBoolean(data.step3_include_ops),
+  };
+}
+
+export function loadReportStaticPaths() {
+  const files = fs.existsSync(getReportsDir()) ? fs.readdirSync(getReportsDir()) : [];
+  const vids = new Set<string>();
+
+  files.forEach((file) => {
+    const matched = /^(.+)\.report\.md$/.exec(file);
+    if (matched?.[1]) vids.add(matched[1]);
+  });
+
+  return Array.from(vids).map((vid) => ({ params: { vid } }));
+}
+
+export function loadReportMeta(vid: string): ReportMetaData {
+  return normalizeMeta(readJsonFile<ReportMetaData>(createReportFilePath(vid, 'meta.json'), {}));
+}
+
+export function loadReportSummary(vid: string): ReportSummaryData {
+  return normalizeSummary(readJsonFile<ReportSummaryData>(createReportFilePath(vid, 'report_summary.json'), {}));
+}
+
+export function loadReportMarkdown(vid: string): string {
+  return readTextFile(createReportFilePath(vid, 'report.md'));
+}
+
+export function loadSubtitleText(vid: string, language: 'zh' | 'en'): string {
+  return readTextFile(createReportFilePath(vid, `${language}.txt`));
+}
+
+export function loadPipelineMetrics(vid: string): PipelineMetricsData | null {
+  return readJsonFile<PipelineMetricsData | null>(createReportFilePath(vid, 'pipeline_metrics.json'), null);
+}
+
+export function loadTranslationMetrics(vid: string): Record<string, unknown> | null {
+  return readJsonFile<Record<string, unknown> | null>(createReportFilePath(vid, 'translation_metrics.json'), null);
+}
+
+export function loadAlertMetrics(vid: string): Record<string, unknown> | null {
+  return readJsonFile<Record<string, unknown> | null>(createReportFilePath(vid, 'alert.json'), null);
+}
+
+export function loadStageResults(vid: string): Partial<Record<StageResultKey, string>> {
+  return Object.fromEntries(
+    STAGE_RESULT_KEYS.map((key) => [key, readTextFile(createReportFilePath(vid, `${key}.md`))]),
+  ) as Partial<Record<StageResultKey, string>>;
+}
+
+export function buildStageResultEntries(
+  vid: string,
+  stageResults: Partial<Record<StageResultKey, string>>,
+  pipelineMetrics: PipelineMetricsData | null = null,
+): StageResultEntry[] {
+  const assetUrls = getReportAssetUrls(vid);
+  const stageMetrics = pipelineMetrics?.stages || {};
+
+  return STAGE_RESULT_KEYS.map((key) => {
+    const metric = stageMetrics[key];
+    return {
+      key,
+      label: STAGE_RESULT_LABELS[key],
+      markdown: stageResults[key] || '',
+      available: Boolean(stageResults[key]?.trim()),
+      url: assetUrls.stageResults[key] || '',
+      usedModel: metric?.used_model,
+      usedEndpoint: metric?.used_endpoint,
+      candidateIndex: typeof metric?.candidate_index === 'number' ? metric.candidate_index : undefined,
+    };
+  });
+}
+
+export function loadReportDetail(vid: string): ReportDetailData | null {
+  const entry = findReportListItem(vid) ?? { vid };
+  const reportMarkdown = loadReportMarkdown(vid);
+
+  if (!reportMarkdown.trim()) return null;
+
+  const stageResults = loadStageResults(vid);
+  const pipelineMetrics = loadPipelineMetrics(vid);
+  return {
+    entry,
+    meta: loadReportMeta(vid),
+    summary: loadReportSummary(vid),
+    reportMarkdown,
+    subtitleZh: loadSubtitleText(vid, 'zh'),
+    subtitleEn: loadSubtitleText(vid, 'en'),
+    pipelineMetrics,
+    translationMetrics: loadTranslationMetrics(vid),
+    alert: loadAlertMetrics(vid),
+    stageResults,
+    stageResultEntries: buildStageResultEntries(vid, stageResults, pipelineMetrics),
+    assetUrls: getReportAssetUrls(vid),
+    headings: extractMarkdownHeadings(reportMarkdown),
+  };
+}
+
+export function countAvailableStageResults(stageResults: Partial<Record<StageResultKey, string>>): number {
+  return Object.values(stageResults).filter((value) => Boolean(value && value.trim())).length;
+}
+
+export function formatReportTitle(data: ReportDetailData): string {
+  return (
+    data.summary.title_zh ||
+    data.meta.title_zh ||
+    data.entry.title_zh ||
+    data.meta.title ||
+    data.entry.title ||
+    data.entry.vid
+  );
+}
+
+export function formatReportSubtitle(data: ReportDetailData): string {
+  const english = data.meta.title || data.entry.title || '';
+  const chinese = data.summary.title_zh || data.meta.title_zh || data.entry.title_zh || '';
+  if (!english || !chinese || english === chinese) return '';
+  return english;
+}
+
+export function formatReportDescription(data: ReportDetailData): string {
+  return data.summary.oneliner || data.entry.oneliner || 'AI 剧本审计报告详情';
+}
+
+export function getPrimaryScore(data: ReportDetailData): string {
+  return data.summary.score || data.entry.score || '—';
+}
+
+export function buildReportDetailOverview(data: ReportDetailData): ReportDetailOverview {
+  return {
+    title: formatReportTitle(data),
+    subtitle: formatReportSubtitle(data),
+    description: formatReportDescription(data),
+    score: getPrimaryScore(data),
+    coverGrade: data.summary.cover_grade || data.entry.cover_grade || '—',
+    audience: data.summary.audience || data.entry.audience || '—',
+    duration: data.meta.duration || data.entry.duration || 0,
+    viewCount: data.meta.view_count || data.entry.view_count || 0,
+    totalSec: data.summary.total_sec ?? data.pipelineMetrics?.total_sec ?? null,
+    issueCount: data.summary.improvement_count ?? data.entry.report_improvement_count ?? data.entry.issues ?? 0,
+    stageResultCount: countAvailableStageResults(data.stageResults),
+    confidence: data.summary.confidence || data.entry.confidence || '—',
+    riskLevel: String(data.entry.risk_level || 'low'),
+    learningValue: String(data.entry.learning_value || 'medium'),
+    architecture: data.summary.architecture || 'triangle_v1',
+    hasSubtitles: Boolean(data.entry.has_subs) || Boolean(data.assetUrls.zhSubtitle),
+    hasHotspotSupplement: data.reportMarkdown.includes('重播热点校准补充'),
+  };
+}

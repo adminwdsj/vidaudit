@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>好桥段知识库</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="shared.css">
+<style>
+:root{
+  --bg:#fafafa;
+  --surface:#ffffff;
+  --surface-2:#f8f8f8;
+  --border:#e5e5e5;
+  --text:#171717;
+  --muted:#737373;
+  --subtle:#a3a3a3;
+  --primary:#2563eb;
+  --ring:0 0 0 2px rgba(37,99,235,0.2);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.5;
+  font-size:14px;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--primary);text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+:focus{outline:none}
+:focus-visible{box-shadow:var(--ring)}
+
+.main{max-width:1000px;margin:0 auto;padding:32px 24px 56px}
+.page-head{margin:0 0 20px}
+.page-head h1{font-size:20px;font-weight:600;margin-bottom:4px}
+.page-head p{color:var(--muted);font-size:13px;line-height:1.6}
+
+.stats-bar{display:flex;gap:8px;margin:16px 0;flex-wrap:wrap}
+.stat-chip{padding:6px 10px;font-size:12px;font-weight:500;background:var(--surface);color:var(--muted);border:1px solid var(--border)}
+.stat-chip b{font-weight:600}
+
+.toolbar{background:var(--surface);border:1px solid var(--border);padding:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.search-box{flex:1;min-width:200px;padding:10px 12px;border:1px solid var(--border);font-size:13px;background:var(--surface);color:var(--text)}
+.search-box:focus{border-color:var(--text)}
+.view-btns{display:flex;gap:0;border:1px solid var(--border);background:var(--surface)}
+.view-btn{padding:8px 12px;font-size:12px;font-weight:500;cursor:pointer;background:transparent;color:var(--muted);border:none;border-right:1px solid var(--border)}
+.view-btn:last-child{border-right:none}
+.view-btn.active{background:var(--text);color:var(--surface)}
+.view-btn:hover:not(.active){color:var(--text)}
+
+.emo-filters{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.emo-tag{padding:6px 10px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--muted)}
+.emo-tag:hover,.emo-tag.active{border-color:var(--text);color:var(--text)}
+
+.pattern-grid{display:flex;flex-direction:column;gap:1px;background:var(--border);border:1px solid var(--border)}
+.p-card{background:var(--surface);padding:16px;transition:background 0.15s}
+.p-card:hover{background:var(--surface-2)}
+.p-card-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.p-name{font-size:15px;font-weight:600}
+.p-emo{font-size:11px;font-weight:500;padding:3px 6px;background:var(--surface-2);color:var(--muted)}
+.p-body{font-size:13px;color:var(--muted);line-height:1.6}
+.p-tags{margin-top:10px}
+.p-tag{font-size:11px;padding:4px 8px;background:var(--surface-2);color:var(--muted);margin:0 4px 4px 0;display:inline-block}
+.p-ts{font-size:12px;color:var(--primary);font-weight:500;font-variant-numeric:tabular-nums;text-decoration:underline dotted;cursor:default}
+.p-source{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:var(--subtle);flex-wrap:wrap}
+
+.emo-震惊,.emo-惊吓,.emo-震撼{background:rgba(220,38,38,0.08);color:#991b1b;border-color:rgba(220,38,38,0.2)}
+.emo-紧张,.emo-急促,.emo-警觉{background:rgba(217,119,6,0.08);color:#92400e;border-color:rgba(217,119,6,0.2)}
+.emo-安全,.emo-释然,.emo-满足{background:rgba(22,163,74,0.08);color:#065f46;border-color:rgba(22,163,74,0.2)}
+.emo-兴奋,.emo-爽快,.emo-爆笑{background:rgba(234,179,8,0.1);color:#854d0e;border-color:rgba(234,179,8,0.2)}
+.emo-期待{background:rgba(37,99,235,0.08);color:var(--primary);border-color:rgba(37,99,235,0.2)}
+
+.group-title{font-size:14px;font-weight:600;margin:20px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.group-title .count{font-size:12px;color:var(--muted);font-weight:500}
+.group-title:first-child{margin-top:0}
+
+.empty{text-align:center;padding:48px 20px;color:var(--muted);background:var(--surface);border:1px solid var(--border)}
+.empty h3{font-size:15px;margin-bottom:6px;color:var(--text);font-weight:600}
+.empty p{font-size:13px}
+
+@media(max-width:640px){.main{padding:24px 16px}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">AI 剧本审计</div>
+  <div class="spacer"></div>
+  <a href="index.html">首页</a>
+  <a href="report-list.html">报告</a>
+  <a href="patterns.html" class="active" aria-current="page">桥段</a>
+  <a href="pipeline-workflow.html">Pipeline</a>
+  <a href="settings.html">设置</a>
+</div>
+<div class="main">
+  <div class="page-head">
+    <h1>好桥段知识库</h1>
+    <p>收录各类短视频的精彩叙事桥段，按情绪标签分类检索</p>
+  </div>
+  <div class="stats-bar" id="statsBar"></div>
+  <div class="toolbar">
+    <input type="text" class="search-box" id="searchInput" placeholder="搜索桥段...">
+    <div class="view-btns">
+      <button class="view-btn active" data-view="list" onclick="setView('list')">列表</button>
+      <button class="view-btn" data-view="grid" onclick="setView('grid')">网格</button>
+    </div>
+  </div>
+  <div class="emo-filters" id="emoFilters"></div>
+  <div class="pattern-grid" id="patternGrid"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+let patterns = [];
+let currentView = 'list', currentEmo = null, searchText = '';
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function normalizeText(s){return String(s||'').toLowerCase();}
+function renderStats(){
+  document.getElementById('statsBar').innerHTML = `<span class="stat-chip"><b>${patterns.length}</b> 个桥段</span>`;
+}
+function renderEmoFilters(){
+  const emos = [...new Set(patterns.map(p=>p.emo).filter(Boolean))];
+  document.getElementById('emoFilters').innerHTML = `<span class="emo-tag ${!currentEmo?'active':''}" onclick="setEmo(null)">全部</span>` +
+    emos.map(e=>`<span class="emo-tag ${currentEmo===e?'active':''}" onclick="setEmo('${e}')">${e}</span>`).join('');
+}
+function renderPatterns(){
+  let list = patterns.filter(p=>{
+    if(currentEmo && p.emo!==currentEmo) return false;
+    if(searchText && !normalizeText(p.name + p.desc + p.pattern + p.scene + p.reuse).includes(searchText)) return false;
+    return true;
+  });
+  document.getElementById('patternGrid').innerHTML = list.length?list.map(p=>`
+    <div class="p-card">
+      <div class="p-card-head">
+        <span class="p-name">${esc(p.name)}</span>
+        ${p.emo?`<span class="p-emo emo-${p.emo}">${esc(p.emo)}</span>`:''}
+        ${p.ts?`<span class="p-ts">${esc(p.ts)}</span>`:''}
+      </div>
+      ${p.desc?`<div class="p-body">${esc(p.desc)}</div>`:''}
+      ${p.tags && p.tags.length?`<div class="p-tags">${p.tags.map(t=>`<span class="p-tag">${esc(t)}</span>`).join('')}</div>`:''}
+      ${(p.title || p.channel)?`<div class="p-source">${p.title?`<span>📺 ${esc(p.title)}</span>`:''}${p.channel?`<span>· ${esc(p.channel)}</span>`:''}</div>`:''}
+    </div>
+  `).join(''):'<div class="empty"><h3>暂无数据</h3><p>搜索或筛选条件无结果</p></div>';
+}
+function setView(v){currentView=v;document.querySelectorAll('.view-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===v);renderPatterns();}
+function setEmo(e){currentEmo=e;renderEmoFilters();renderPatterns();}
+document.getElementById('searchInput').addEventListener('input',e=>{searchText=normalizeText(e.target.value);renderPatterns();});
+function showToast(msg,type){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show '+(type||'');setTimeout(()=>t.className='toast',3000);}
+async function loadPatterns(){
+  try {
+    const res = await fetch('reports/patterns.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    patterns = (data || []).map((p, idx) => ({
+      id: idx + 1,
+      name: p.pattern || p.name || '未命名桥段',
+      emo: p.emotion || '',
+      ts: p.timestamp || '',
+      desc: p.scene || '',
+      reuse: p.reuse || '',
+      tags: p.pattern ? p.pattern.split(/\s*[→→>\-]+\s*/).filter(Boolean) : [],
+      title: p.title_zh || p.title || '',
+      channel: p.channel || ''
+    }));
+  } catch (err) {
+    showToast('加载失败：' + (err.message || err), 'error');
+    patterns = [];
+  }
+  renderStats();
+  renderEmoFilters();
+  renderPatterns();
+}
+loadPatterns();
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+---
+import { formatCompactCount, formatDuration, formatDurationShort } from '../lib/format';
+import type { ReportDetailOverview } from '../lib/report-types';
+import GradeBadge from './GradeBadge.astro';
+
+interface Props {
+  overview: ReportDetailOverview;
+}
+
+const { overview } = Astro.props;
+---
+
+<div class="kpi-grid">
+  <div class="kpi-cell">
+    <div class="kpi-label">综合评分</div>
+    <div class="kpi-value-wrap"><GradeBadge value={overview.score} size="lg" /></div>
+  </div>
+  <div class="kpi-cell">
+    <div class="kpi-label">封面评级</div>
+    <div class="kpi-value-wrap"><GradeBadge value={overview.coverGrade} size="lg" /></div>
+  </div>
+  <div class="kpi-cell">
+    <div class="kpi-label">核心受众</div>
+    <div class="kpi-value">{overview.audience || '—'}</div>
+  </div>
+  <div class="kpi-cell">
+    <div class="kpi-label">发现问题</div>
+    <div class="kpi-value" style={overview.issueCount > 0 ? 'color: var(--warning);' : ''}>{overview.issueCount} 个</div>
+  </div>
+</div>
+
+<style>
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    background: var(--border-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .kpi-cell {
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: rgba(24, 24, 27, 0.8);
+    transition: background-color 150ms;
+  }
+
+  .kpi-cell:hover {
+    background: rgba(39, 39, 42, 0.8);
+  }
+
+  .kpi-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .kpi-value-wrap {
+    margin-top: auto;
+  }
+
+  .kpi-value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+    margin-top: auto;
+  }
+
+  @media (min-width: 1024px) {
+    .kpi-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+</style>

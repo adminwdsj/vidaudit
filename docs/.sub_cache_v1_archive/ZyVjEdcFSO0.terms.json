@@ -1,0 +1,124 @@
+{
+  "vid": "ZyVjEdcFSO0",
+  "model": "gpt-5.2",
+  "generated_at": "2026-03-05T20:07:39.450352",
+  "source_signature": {
+    "en_len": 16624,
+    "en_hash": "53a88c18abb6",
+    "zh_len": 5071
+  },
+  "dynamic_terms": [
+    {
+      "en": "Valerie",
+      "zh": "Valerie",
+      "domain": "generic",
+      "confidence": 0.93
+    },
+    {
+      "en": "Donovan",
+      "zh": "Donovan",
+      "domain": "generic",
+      "confidence": 0.93
+    },
+    {
+      "en": "Cornelius",
+      "zh": "Cornelius",
+      "domain": "generic",
+      "confidence": 0.93
+    },
+    {
+      "en": "Axel",
+      "zh": "Axel",
+      "domain": "generic",
+      "confidence": 0.93
+    },
+    {
+      "en": "Benny",
+      "zh": "Benny",
+      "domain": "generic",
+      "confidence": 0.93
+    },
+    {
+      "en": "Weird Cat Girl",
+      "zh": "怪猫女孩",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "Frogger",
+      "zh": "青蛙过马路",
+      "domain": "generic",
+      "confidence": 0.72
+    },
+    {
+      "en": "Tetris",
+      "zh": "俄罗斯方块",
+      "domain": "generic",
+      "confidence": 0.96
+    },
+    {
+      "en": "Q*Bert",
+      "zh": "Q*Bert",
+      "domain": "generic",
+      "confidence": 0.94
+    },
+    {
+      "en": "Pac-Man",
+      "zh": "Pac-Man",
+      "domain": "generic",
+      "confidence": 0.94
+    },
+    {
+      "en": "Defender",
+      "zh": "Defender",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Donkey Kong",
+      "zh": "Donkey Kong",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "Valorant",
+      "zh": "Valorant",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Valheim",
+      "zh": "Valheim",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "25-Ville",
+      "zh": "25-Ville",
+      "domain": "generic",
+      "confidence": 0.86
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

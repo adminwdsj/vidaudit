@@ -1,0 +1,112 @@
+{
+  "vid": "-7AhPzV6yi8",
+  "model": "gpt-5.2",
+  "generated_at": "2026-03-06T01:45:42.750839",
+  "source_signature": {
+    "en_len": 8587,
+    "en_hash": "e07e9a5e7d2a",
+    "zh_len": 4183
+  },
+  "dynamic_terms": [
+    {
+      "en": "Ancient City",
+      "zh": "古城",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Netherrack",
+      "zh": "地狱岩",
+      "domain": "minecraft",
+      "confidence": 0.95
+    },
+    {
+      "en": "Iron Golem",
+      "zh": "铁傀儡",
+      "domain": "minecraft",
+      "confidence": 0.95
+    },
+    {
+      "en": "dispenser",
+      "zh": "发射器",
+      "domain": "minecraft",
+      "confidence": 0.85
+    },
+    {
+      "en": "redstone circuit",
+      "zh": "红石电路",
+      "domain": "minecraft",
+      "confidence": 0.85
+    },
+    {
+      "en": "lever",
+      "zh": "拉杆",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "command block",
+      "zh": "命令方块",
+      "domain": "minecraft",
+      "confidence": 0.95
+    },
+    {
+      "en": "TNT",
+      "zh": "TNT",
+      "domain": "minecraft",
+      "confidence": 0.95
+    },
+    {
+      "en": "water elevator",
+      "zh": "水电梯",
+      "domain": "minecraft",
+      "confidence": 0.7
+    },
+    {
+      "en": "pumpkin",
+      "zh": "南瓜",
+      "domain": "minecraft",
+      "confidence": 0.7
+    },
+    {
+      "en": "Mikey",
+      "zh": "Mikey",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "JJ",
+      "zh": "JJ",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "banana kid",
+      "zh": "banana kid",
+      "domain": "generic",
+      "confidence": 0.85
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

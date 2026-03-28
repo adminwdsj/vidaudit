@@ -1,0 +1,124 @@
+{
+  "vid": "3yDRChcJfao",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-22T18:04:22.178181",
+  "source_signature": {
+    "en_len": 11628,
+    "en_hash": "9a5b56cd71f7",
+    "zh_len": 3932
+  },
+  "dynamic_terms": [
+    {
+      "en": "JJ",
+      "zh": "JJ",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Mikey",
+      "zh": "Mikey",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Snow Mountain",
+      "zh": "雪山",
+      "domain": "generic",
+      "confidence": 0.8
+    },
+    {
+      "en": "Inventory",
+      "zh": "背包",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "TNT",
+      "zh": "炸药",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Redstone",
+      "zh": "红石",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Blaze Rod",
+      "zh": "烈焰棒",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Crafting Table",
+      "zh": "工作台",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Brewing Stand",
+      "zh": "酿造台",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Healing Potion",
+      "zh": "治疗药水",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Gunpowder",
+      "zh": "火药",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Splash Potion of Healing",
+      "zh": "喷溅型治疗药水",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Leather Set",
+      "zh": "皮革套装",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Zombie",
+      "zh": "僵尸",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Fishing rod",
+      "zh": "鱼竿",
+      "domain": "generic",
+      "confidence": 0.9
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

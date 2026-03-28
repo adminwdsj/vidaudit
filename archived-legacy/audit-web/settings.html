@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>设置（会议复盘版）</title>
+  <link rel="icon" href="data:,"/>
+  <link rel="stylesheet" href="tailwind.css">
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .toast{right: 18px; bottom: 18px}
+    .settings-shell{display:grid;gap:24px}
+    .settings-status{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;border:1px solid rgb(var(--border-rgb) / .85);background:rgb(var(--surface-rgb));font-size:12px;font-weight:900;color:rgb(var(--muted-rgb))}
+    .settings-status.dirty{border-color:rgb(var(--warning-rgb) / .18);background:rgb(var(--warning-weak-rgb) / .88);color:rgb(var(--warning-rgb))}
+    .settings-status.saved{border-color:rgb(var(--success-rgb) / .18);background:rgb(var(--success-weak-rgb) / .88);color:rgb(var(--success-rgb))}
+    .settings-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,380px);gap:24px;align-items:start}
+    .settings-grid > *, .settings-stack, .settings-stack .card{min-width:0}
+    .settings-stack{display:grid;gap:24px}
+    .settings-note{font-size:12px;font-weight:800;color:rgb(var(--muted-rgb));line-height:1.65}
+    .settings-flow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .settings-flow-card{display:grid;gap:12px;padding:18px;border-radius:20px;border:1px solid rgb(var(--border-rgb) / .82);background:linear-gradient(180deg,rgb(var(--surface-rgb) / .98),rgb(var(--surface-2-rgb) / .9));box-shadow:0 12px 28px rgba(15,23,42,.06)}
+    .settings-flow-card.full{grid-column:1 / -1}
+    .settings-flow-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .settings-flow-title{font-size:15px;font-weight:950;letter-spacing:-.02em;color:rgb(var(--text-rgb))}
+    .settings-flow-desc{margin-top:4px;font-size:12px;font-weight:760;color:rgb(var(--muted-rgb));line-height:1.6}
+    .settings-fallbacks{display:grid;gap:8px}
+    .settings-fallback-item{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:8px;align-items:center}
+    .settings-flow-note{font-size:11px;font-weight:800;color:rgb(var(--muted-rgb));line-height:1.5}
+    .preset-modal{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(520px, calc(100vw - 24px));z-index:910}
+    @media(max-width: 1280px){.settings-grid{grid-template-columns:1fr}}
+    @media(max-width: 960px){.settings-flow-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body class="bg-background text-foreground">
+<div class="topbar app-topbar">
+  <div class="brand app-brand">
+    <img src="assets/icons/logo.svg" alt="" class="w-8 h-8 rounded-lg shadow-sm" />
+    <span class="bg-gradient-to-br from-primary to-primary-2 bg-clip-text text-transparent">AI剧本审计</span>
+  </div>
+  <div class="nav app-nav ml-4">
+    <a href="index.html">首页</a>
+    <a href="report-list.html">报告</a>
+    <a href="compare.html">A/B 对比</a>
+    <a href="patterns.html">桥段</a>
+    <a href="pipeline-workflow.html">Pipeline</a>
+    <a href="settings.html" aria-current="page">设置</a>
+  </div>
+  <div class="flex-1"></div>
+  <div class="seg" role="group" aria-label="显示">
+    <button id="presentBtn" type="button" onclick="togglePresent()">演示</button>
+    <button id="themeBtn" type="button" onclick="toggleTheme()">主题</button>
+  </div>
+</div>
+
+<div class="page-shell wide">
+  <div class="settings-shell">
+    <div class="page-head">
+      <div>
+        <div class="page-kicker">配置中心</div>
+        <h1 class="page-title">把正式配置留在这里，不和运行控制台混在一起</h1>
+        <div class="page-subtitle">这里统一管理 Endpoint、主模型、备用模型和推荐预设。保存后，新任务会读取同一份正式配置；Pipeline 页只负责运行、观察和日志。</div>
+      </div>
+      <div class="row wrap">
+        <span class="settings-status" id="saveStatus">未检测到修改</span>
+        <button class="btn" type="button" id="refreshModelsBtn">刷新可用模型</button>
+        <button class="btn primary" type="button" id="saveSettingsBtn">保存设置</button>
+      </div>
+    </div>
+
+    <div class="settings-grid">
+      <div class="settings-stack">
+        <div class="card pad soft" id="epCard">
+          <div class="card-head">
+            <div>
+              <div class="card-title">API Endpoints</div>
+              <div class="card-subtitle">这里是正式可用的 Endpoint 清单。设置页负责维护，Pipeline 页只读取结果，不再当成另一套配置入口。</div>
+            </div>
+            <button class="btn sm" id="toggleEndpointBtn" type="button">收起 Endpoint</button>
+          </div>
+
+          <div id="epBody">
+            <div class="border border-border/50 rounded-2xl overflow-hidden bg-surface overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[600px]">
+                <thead>
+                  <tr class="bg-secondary/40 border-b border-border/50">
+                    <th class="px-4 py-3 text-[12px] font-black text-muted w-[160px]">名称</th>
+                    <th class="px-4 py-3 text-[12px] font-black text-muted">Base URL</th>
+                    <th class="px-4 py-3 text-[12px] font-black text-muted">API Key</th>
+                    <th class="w-[88px] px-4 py-3"></th>
+                    <th class="w-[72px] px-4 py-3"></th>
+                  </tr>
+                </thead>
+                <tbody id="epRows" class="divide-y divide-border/50"></tbody>
+              </table>
+            </div>
+            <div class="mt-4 flex justify-between items-center gap-3 flex-wrap">
+              <div class="settings-note">提示：保存后，设置页与 Pipeline 页都会读取最新 endpoint 和模型注册结果。</div>
+              <button class="btn sm" type="button" id="addEndpointBtn">添加 Endpoint</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card pad soft">
+          <div class="card-head">
+            <div>
+              <div class="card-title">流水线正式配置</div>
+              <div class="card-subtitle">这里展示的是正式保存版，不再用隐式列撑爆卡片。桌面端双列，窄屏自动单列堆叠。</div>
+            </div>
+          </div>
+          <div class="settings-flow-grid" id="pipelineFlow"></div>
+        </div>
+      </div>
+
+      <div class="settings-stack">
+        <div class="card pad">
+          <div class="card-head">
+            <div>
+              <div class="card-title">页面边界说明</div>
+              <div class="card-subtitle">为了避免“我到底该在哪改配置”这种混乱，这里明确两页职责。</div>
+            </div>
+          </div>
+          <div class="settings-note">1. 设置页负责正式保存 Endpoint、主模型和备用模型。<br>2. Pipeline 页负责运行、观察和日志，不再默默承担第二套正式配置入口。<br>3. 如果后续保留 Pipeline 快调能力，也只应视为临时草稿，而不是直接替代设置页。</div>
+        </div>
+
+        <div class="card pad soft">
+          <div class="card-head">
+            <div>
+              <div class="card-title">推荐预设方案</div>
+              <div class="card-subtitle">点击“应用”一键填充正式配置，再按保存按钮统一落盘。</div>
+            </div>
+            <button class="btn sm" type="button" id="newPresetBtn">保存当前为新预设</button>
+          </div>
+          <div id="presetGrid" class="grid grid-cols-1 gap-4"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="fixed inset-0 hidden" id="presetMask"></div>
+<div class="preset-modal hidden" id="presetModal">
+  <div class="card pad">
+    <div class="card-head">
+      <div>
+        <div class="card-title">保存新预设</div>
+        <div class="card-subtitle">给这套正式配置起一个内部可识别的名字和说明。</div>
+      </div>
+      <button class="btn sm" type="button" id="closePresetBtn">关闭</button>
+    </div>
+    <div class="grid gap-4">
+      <label class="field">
+        <span>预设名称</span>
+        <input class="input" id="presetNameInput" type="text" placeholder="例如：D" />
+      </label>
+      <label class="field">
+        <span>预设标签</span>
+        <input class="input" id="presetLabelInput" type="text" placeholder="例如：Kimi 主力" />
+      </label>
+      <label class="field">
+        <span>简短描述</span>
+        <textarea class="input" id="presetDescInput" placeholder="例如：高性价比主力，适合日常批量跑任务"></textarea>
+      </label>
+    </div>
+    <div class="row wrap" style="justify-content:flex-end;margin-top:16px">
+      <button class="btn" type="button" id="cancelPresetBtn">取消</button>
+      <button class="btn primary" type="button" id="confirmPresetBtn">保存预设</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="shared-ui.js"></script>
+<script src="model-registry.js"></script>
+<script>
+'use strict';
+
+const UI = window.AuditUI;
+const STAGES = [
+  {key:'translate', name:'字幕翻译', desc:'翻译原始字幕为中文', full:true},
+  {key:'step1_a', name:'Step1-A', desc:'编剧分析（故事结构/情绪/段落）'},
+  {key:'step1_b', name:'Step1-B', desc:'数据分析（留存/冷区/热门片段）'},
+  {key:'cover', name:'封面分析', desc:'封面缩略图运营分析（视觉模型）'},
+  {key:'ops', name:'运营综合', desc:'内容运营策略分析'},
+  {key:'step3', name:'Step3 蒸馏', desc:'蒸馏最终报告'},
+  {key:'audit', name:'自审模型（备用）', desc:'不参与当前主流程，仅供训练脚本和对比实验使用', full:true},
+];
+
+let settings = {endpoints:[],current:{},presets:[]};
+let modelRegistry = {};
+let lastSavedSettings = null;
+let hasUnsavedChanges = false;
+let endpointExpanded = true;
+const SETTINGS_PATH = 'model-settings.json';
+const Registry = window.AuditModelRegistry;
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function cloneJson(v){return JSON.parse(JSON.stringify(v||{}))}
+function toast(msg,type){return UI.toast(msg,type)}
+function toggleTheme(){return UI.toggleTheme()}
+function togglePresent(){return UI.togglePresent()}
+function setHidden(target, hidden){ return UI.setHidden ? UI.setHidden(target, hidden) : null; }
+
+function markDirty(dirty){
+  hasUnsavedChanges = !!dirty;
+  var status = $('saveStatus');
+  if(!status) return;
+  status.className = 'settings-status ' + (dirty ? 'dirty' : 'saved');
+  status.textContent = dirty ? '有未保存修改' : '正式配置已同步';
+}
+
+async function loadSettings(){
+  settings = await Registry.loadSettings(SETTINGS_PATH);
+  lastSavedSettings = cloneJson(settings);
+  markDirty(false);
+  initRegistry();
+  render();
+}
+function initRegistry(){ modelRegistry = Registry.createRegistry(settings); }
+async function refreshModels(showToast){
+  const btn = $('refreshModelsBtn');
+  if(btn){ btn.disabled = true; btn.textContent = '刷新中…'; }
+  try{
+    const result = await Registry.refreshRegistry(settings, modelRegistry);
+    modelRegistry = result.registry;
+    if(result.changed) renderPipeline();
+    if(showToast !== false) toast('模型列表已刷新','success');
+  }catch(e){
+    if(showToast !== false) toast('刷新失败：'+(e.message||e),'error');
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = '刷新可用模型'; }
+  }
+}
+function buildSavePayload(){ return { endpoints: collectEndpoints(), current: collectStages(), presets: cloneJson(settings.presets || []) }; }
+async function validateSettingsPayload(payload){ return Registry.validateSettingsPayload(payload); }
+function restoreSavedSettings(){ if(!lastSavedSettings) return; settings = cloneJson(lastSavedSettings); initRegistry(); render(); markDirty(false); }
+async function saveSettings(){
+  const btn = $('saveSettingsBtn');
+  const payload = buildSavePayload();
+  if(btn){ btn.disabled = true; btn.textContent = '保存中…'; }
+  try{
+    await validateSettingsPayload(payload);
+    await Registry.saveSettingsPayload(payload, SETTINGS_PATH);
+    settings = cloneJson(payload);
+    lastSavedSettings = cloneJson(payload);
+    initRegistry();
+    render();
+    markDirty(false);
+    toast('设置已保存，新任务会读取这份正式配置','success');
+  }catch(e){
+    restoreSavedSettings();
+    toast('保存失败：'+(e.message||e),'error');
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = '保存设置'; }
+  }
+}
+function readStageConfigFromDom(stageKey){
+  const primaryVal = document.getElementById('model_'+stageKey)?.value || '';
+  const primary = Registry.parseStageValue(primaryVal);
+  const fallbacks = [];
+  document.querySelectorAll('[data-stage-fallback="'+stageKey+'"]').forEach(function(sel){
+    const parsed = Registry.parseStageValue(sel.value || '');
+    if(parsed.model && parsed.endpoint) fallbacks.push({model: parsed.model, endpoint: parsed.endpoint});
+  });
+  const next = Registry.normalizeStageConfig({ model: primary.model, endpoint: primary.endpoint, fallbacks: fallbacks });
+  settings.current[stageKey] = cloneJson(next);
+  return next;
+}
+function collectStages(){ const cur = {}; for(const s of STAGES){ cur[s.key] = readStageConfigFromDom(s.key); } return cur; }
+function collectEndpoints(){
+  const rows = document.querySelectorAll('#epRows tr'); const eps = [];
+  rows.forEach(tr=>{ const name = tr.querySelector('.ep-name')?.value?.trim(); const url = tr.querySelector('.ep-url')?.value?.trim(); const key = tr.querySelector('.ep-key')?.value?.trim(); if(name && url) eps.push({name, base_url:url, api_key:key||''}); });
+  return eps;
+}
+function render(){ renderEndpoints(); renderPipeline(); renderPresets(); renderEndpointVisibility(); }
+function renderEndpointVisibility(){ setHidden('epBody', !endpointExpanded); $('toggleEndpointBtn').textContent = endpointExpanded ? '收起 Endpoint' : '展开 Endpoint'; }
+function renderEndpoints(){
+  const tbody = $('epRows'); tbody.innerHTML = '';
+  settings.endpoints.forEach((ep,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="px-4 py-3"><input class="w-full h-9 px-3 rounded-lg border border-border/60 bg-card text-[13px] font-medium focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all ep-name" type="text" value="${esc(ep.name)}"/></td>
+      <td class="px-4 py-3"><input class="w-full h-9 px-3 rounded-lg border border-border/60 bg-card text-[13px] font-medium focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all ep-url" type="text" value="${esc(ep.base_url)}"/></td>
+      <td class="px-4 py-3"><div class="flex gap-2 items-center"><input class="flex-1 h-9 px-3 rounded-lg border border-border/60 bg-card text-[13px] font-medium focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all ep-key" type="password" value="${esc(ep.api_key)}"/><button class="btn sm" type="button" onclick="toggleKey(this)">显示</button></div></td>
+      <td class="px-4 py-3"><button class="btn sm" type="button" onclick="testEndpoint(${i})">测试</button></td>
+      <td class="px-4 py-3"><button class="btn sm danger" type="button" onclick="removeEndpoint(${i})">删除</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+function toggleEpTable(){ endpointExpanded = !endpointExpanded; renderEndpointVisibility(); }
+function toggleKey(btn){ const inp = btn.parentElement.querySelector('input'); inp.type = inp.type==='password' ? 'text' : 'password'; btn.textContent = inp.type==='password' ? '显示' : '隐藏'; }
+function addEndpoint(){ settings.endpoints.push({name:'',base_url:'',api_key:''}); endpointExpanded = true; renderEndpoints(); renderEndpointVisibility(); markDirty(true); }
+function removeEndpoint(i){ settings.endpoints.splice(i,1); renderEndpoints(); markDirty(true); }
+async function testEndpoint(i){ settings.endpoints = collectEndpoints(); const ep = settings.endpoints[i]; if(!ep) return; try{ const data = await Registry.testEndpoint(ep); const models = (data.data||[]).map(m=>m.id).join(', '); toast(ep.name+' 可用模型: '+(models||'(空)'),'success'); }catch(e){ toast(ep.name+' 连接失败: '+(e.message||e),'error'); } }
+function buildFallbackRows(stageKey, cfg){
+  const current = cfg && typeof cfg === 'object' ? cloneJson(cfg) : {fallbacks:[]};
+  const rows = Array.isArray(current.fallbacks) ? current.fallbacks : [];
+  if(!rows.length) return '<div class="settings-note">暂无备用模型。建议至少加 1 个，避免上游波动导致任务失败。</div>';
+  return rows.map(function(item, idx){
+    const normalizedItem = Registry.normalizeStageConfig({model:item.model, endpoint:item.endpoint, fallbacks:[]});
+    const opts = Registry.buildStageOptions(modelRegistry, normalizedItem);
+    return `
+      <div class="settings-fallback-item">
+        <div class="text-[11px] font-black text-muted/70">备用 ${idx+1}</div>
+        <select class="h-9 pl-3 pr-8 rounded-xl border border-border/60 bg-card text-[12px] font-bold focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all appearance-none cursor-pointer" data-stage-fallback="${esc(stageKey)}" data-fallback-index="${idx}">${opts}</select>
+        <button class="btn sm danger" type="button" onclick="removeFallback('${esc(stageKey)}',${idx})">删除</button>
+      </div>
+    `;
+  }).join('');
+}
+function mkStageCard(key){
+  const info = STAGES.find(s=>s.key===key)||{name:key,desc:'',full:false};
+  const raw = settings.current[key] && typeof settings.current[key] === 'object' ? cloneJson(settings.current[key]) : {model:'', endpoint:'', fallbacks:[]};
+  if(!Array.isArray(raw.fallbacks)) raw.fallbacks = [];
+  const cur = Registry.normalizeStageConfig({model: raw.model, endpoint: raw.endpoint, fallbacks: []});
+  const opts = Registry.buildStageOptions(modelRegistry, cur);
+  const card = document.createElement('div');
+  card.className = 'settings-flow-card' + (info.full ? ' full' : '');
+  card.innerHTML = `
+    <div class="settings-flow-head">
+      <div>
+        <div class="settings-flow-title">${esc(info.name)}</div>
+        <div class="settings-flow-desc">${esc(info.desc)}</div>
+      </div>
+    </div>
+    <div class="grid gap-3">
+      <label class="field">
+        <span>主模型</span>
+        <select id="model_${key}" class="input">${opts}</select>
+      </label>
+      <div class="settings-fallbacks" id="fallbacks_${key}">${buildFallbackRows(key, raw)}</div>
+      <div class="settings-flow-note">正式保存一律走设置页，不再靠隐式列和固定列号硬摆布局。</div>
+      <div class="row wrap" style="justify-content:flex-end"><button class="btn sm" type="button" onclick="addFallback('${esc(key)}')">添加备用</button></div>
+    </div>
+  `;
+  return card;
+}
+function addFallback(stageKey){ const stage = settings.current[stageKey] && typeof settings.current[stageKey] === 'object' ? cloneJson(settings.current[stageKey]) : {model:'', endpoint:'', fallbacks:[]}; stage.fallbacks = Array.isArray(stage.fallbacks) ? stage.fallbacks.slice() : []; stage.fallbacks.push({model:'', endpoint:''}); settings.current[stageKey] = stage; renderPipeline(); markDirty(true); }
+function removeFallback(stageKey, index){ const stage = settings.current[stageKey] && typeof settings.current[stageKey] === 'object' ? cloneJson(settings.current[stageKey]) : {model:'', endpoint:'', fallbacks:[]}; stage.fallbacks = (stage.fallbacks || []).filter(function(_, idx){ return idx !== index; }); settings.current[stageKey] = stage; renderPipeline(); markDirty(true); }
+function renderPipeline(){ const flow = $('pipelineFlow'); flow.innerHTML = ''; STAGES.forEach(stage => flow.appendChild(mkStageCard(stage.key))); }
+function renderPresets(){
+  const grid = $('presetGrid'); grid.innerHTML = '';
+  settings.presets.forEach((p,i)=>{ const card = document.createElement('div'); card.className='bg-surface border border-border/60 rounded-2xl p-5 hover:border-primary/40 transition-colors shadow-sm flex flex-col'; card.innerHTML = `<div class="text-[11px] font-black text-primary bg-primary-weak border border-primary/20 px-2 py-0.5 rounded w-fit mb-3">方案 ${esc(p.name||String(i+1))}</div><div class="text-[15px] font-black tracking-tight text-foreground">${esc(p.label||'未命名')}</div><div class="mt-2 text-[12.5px] font-bold text-muted leading-relaxed flex-1">${esc(p.desc||'')}</div><div class="mt-5 flex justify-end"><button class="btn sm" type="button" onclick="applyPreset(${i})">应用此方案</button></div>`; grid.appendChild(card); });
+  if(!settings.presets.length) grid.innerHTML = '<div class="empty-state">暂无预设</div>';
+}
+async function applyPreset(i){ const p = settings.presets[i]; if(!p||!p.stages) return; const nextSettings = cloneJson(settings); nextSettings.current = cloneJson(p.stages); try{ await validateSettingsPayload(nextSettings); settings.current = cloneJson(p.stages); renderPipeline(); markDirty(true); toast('已应用方案 '+(p.name||''),'success'); }catch(e){ toast('应用失败: '+(e.message||e),'error'); } }
+function openPresetModal(){ $('presetNameInput').value = ''; $('presetLabelInput').value = ''; $('presetDescInput').value = ''; setHidden('presetMask', false); setHidden('presetModal', false); }
+function closePresetModal(){ setHidden('presetMask', true); setHidden('presetModal', true); }
+function saveAsPreset(){ const name = $('presetNameInput').value.trim(); const label = $('presetLabelInput').value.trim(); const desc = $('presetDescInput').value.trim(); if(!name || !label){ toast('请先填写预设名称和标签','error'); return; } const stages = collectStages(); settings.presets.push({name, label, desc, stages}); renderPresets(); markDirty(true); closePresetModal(); toast('已添加预设 '+name,'success'); }
+function bindDomEvents(){ $('refreshModelsBtn').addEventListener('click', function(){ refreshModels(true); }); $('saveSettingsBtn').addEventListener('click', saveSettings); $('toggleEndpointBtn').addEventListener('click', toggleEpTable); $('addEndpointBtn').addEventListener('click', addEndpoint); $('newPresetBtn').addEventListener('click', openPresetModal); $('closePresetBtn').addEventListener('click', closePresetModal); $('cancelPresetBtn').addEventListener('click', closePresetModal); $('confirmPresetBtn').addEventListener('click', saveAsPreset); $('presetMask').addEventListener('click', closePresetModal); document.addEventListener('input', function(e){ if(e.target.closest('#epRows') || e.target.closest('#pipelineFlow') || e.target.closest('#presetModal')) markDirty(true); }); document.addEventListener('change', function(e){ if(e.target.closest('#epRows') || e.target.closest('#pipelineFlow')) markDirty(true); }); }
+UI.initPage();
+bindDomEvents();
+loadSettings();
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "9bZkp7q19f0",
+  "generated_at": "2026-03-13T22:08:53.575708",
+  "score": "A-",
+  "audience": "15-35岁，爱音乐梗/舞蹈梗/轻松娱乐内容的人群；常见于碎片刷视频、朋友互相分享、聚会模仿场景",
+  "title_zh": "PSY《江南Style》MV拆解",
+  "confidence": "高",
+  "improvement_count": "2",
+  "oneliner": "**A- | 视觉符号和模仿性碾压同类，情绪层次单一、片尾略拖；按当前加权总分，对应 A- 级。**",
+  "cover_grade": "B+",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": [
+      {
+        "field": "scores_mapping",
+        "severity": "轻微",
+        "detail": "正文展示分与评分标签的维度对应关系不够清楚，可能影响读者理解总分来源"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 7.2,
+    "d1a": 6.3,
+    "d1b": 8.2,
+    "d2": 9.0,
+    "d3": 8.8,
+    "d4": 6.5,
+    "d5": 8.5,
+    "d6": 9.5,
+    "weighted": 8.2
+  },
+  "weighted": 8.2,
+  "d2": 9.0,
+  "d3": 8.8,
+  "d6": 9.5,
+  "architecture": "triangle_v1",
+  "total_sec": 280.201,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

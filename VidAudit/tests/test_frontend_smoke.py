@@ -1,0 +1,103 @@
+"""前端构建产物冒烟测试。"""
+from __future__ import annotations
+
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = ROOT / "audit-web-astro"
+BASE_URL = "http://127.0.0.1:4321"
+
+pytestmark = pytest.mark.smoke
+
+
+
+def _is_port_open(host: str, port: int) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=1):
+            return True
+    except OSError:
+        return False
+
+
+
+def _wait_for_port(host: str, port: int, timeout: float = 30.0) -> None:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            with socket.create_connection((host, port), timeout=1):
+                return
+        except OSError:
+            time.sleep(0.5)
+    raise TimeoutError(f"预览服务未在 {timeout:.0f}s 内启动: {host}:{port}")
+
+
+
+@pytest.fixture(scope="module")
+def preview_server():
+    if _is_port_open("127.0.0.1", 4321):
+        yield None
+        return
+
+    process = subprocess.Popen(
+        ["npm", "run", "preview", "--", "--host", "127.0.0.1", "--port", "4321"],
+        cwd=FRONTEND_DIR,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    try:
+        _wait_for_port("127.0.0.1", 4321, timeout=30)
+        yield process
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+
+
+
+def test_frontend_smoke(preview_server):
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+
+        page.goto(BASE_URL)
+        page.wait_for_load_state("domcontentloaded")
+
+        report_links = page.locator('a[href^="/r/"]')
+        expect(report_links.first).to_be_visible(timeout=10000)
+        assert report_links.count() >= 1, "首页没有报告列表项"
+
+        first_href = report_links.first.get_attribute("href")
+        assert first_href, "首页第一条报告缺少链接"
+
+        page.goto(f"{BASE_URL}{first_href}")
+        page.wait_for_load_state("domcontentloaded")
+
+        expect(page.get_by_text("评分与预测").first).to_be_visible(timeout=10000)
+        detail_text = page.locator("body")
+        expect(detail_text).to_contain_text("V7 参考评级")
+
+        stage_area = page.locator(".detail-stage-results")
+        expect(stage_area).to_be_visible(timeout=10000)
+        expect(stage_area).to_contain_text("前提解剖")
+        expect(stage_area).to_contain_text("诊断阶段")
+        expect(stage_area).to_contain_text("评分阶段")
+
+        stage_buttons = stage_area.locator("button")
+        assert stage_buttons.count() >= 5, f"StageResults 阶段标签不足 5 个，实际 {stage_buttons.count()} 个"
+
+        browser.close()
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__]))

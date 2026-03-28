@@ -1,0 +1,206 @@
+<script lang="ts">
+  import type { Attachment } from 'svelte/attachments';
+  import type { MarkdownHeading } from '../lib/report-types';
+
+  interface Props {
+    headings: MarkdownHeading[];
+  }
+
+  const MAX_DEPTH = 3;
+  const ACTIVE_OFFSET = 132;
+  const observerOptions: IntersectionObserverInit = {
+    root: null,
+    rootMargin: '-18% 0% -64% 0%',
+    threshold: [0, 0.25, 1],
+  };
+
+  let { headings }: Props = $props();
+  const uid = $props.id();
+
+  let activeId = $state('');
+
+  let visibleHeadings = $derived(
+    headings.filter(
+      (heading) =>
+        heading.depth <= MAX_DEPTH && heading.id.trim().length > 0 && heading.text.trim().length > 0,
+    ),
+  );
+
+  function getHeadingElement(id: string): HTMLElement | null {
+    const element = document.getElementById(id);
+    return element instanceof HTMLElement ? element : null;
+  }
+
+  function getCurrentHash(): string {
+    const rawHash = window.location.hash.replace(/^#/, '');
+    try {
+      return decodeURIComponent(rawHash);
+    } catch {
+      return rawHash;
+    }
+  }
+
+  function pickActiveHeading(elements: HTMLElement[], knownIds: Set<string>): string {
+    const currentHash = getCurrentHash();
+    if (currentHash && knownIds.has(currentHash)) return currentHash;
+
+    const passedHeadings = elements.filter((el) => el.getBoundingClientRect().top <= ACTIVE_OFFSET);
+    if (passedHeadings.length > 0) return passedHeadings[passedHeadings.length - 1].id;
+    return elements[0]?.id ?? '';
+  }
+
+  function handleLinkClick(id: string) {
+    activeId = id;
+  }
+
+  function observeHeadings(items: MarkdownHeading[]): Attachment<HTMLElement> {
+    return (_node) => {
+      const elements = items
+        .map((h) => getHeadingElement(h.id))
+        .filter((el): el is HTMLElement => el !== null);
+      const knownIds = new Set(items.map((h) => h.id));
+
+      if (elements.length === 0) { activeId = ''; return; }
+
+      const sync = () => { activeId = pickActiveHeading(elements, knownIds); };
+      sync();
+
+      const observer = new IntersectionObserver(() => sync(), observerOptions);
+      for (const el of elements) observer.observe(el);
+      window.addEventListener('hashchange', sync);
+
+      return () => {
+        observer.disconnect();
+        window.removeEventListener('hashchange', sync);
+        activeId = '';
+      };
+    };
+  }
+</script>
+
+<div class="toc" aria-labelledby={`${uid}-title`}>
+  <h3 class="toc__heading" id={`${uid}-title`}>目录导航</h3>
+
+  {#if visibleHeadings.length > 0}
+    <nav class="toc__list" aria-label="报告章节导航" {@attach observeHeadings(visibleHeadings)}>
+      <div class="toc__line" aria-hidden="true"></div>
+      {#each visibleHeadings as heading (heading.id)}
+        <a
+          href={`#${heading.id}`}
+          class="toc__item"
+          class:is-active={activeId === heading.id}
+          class:is-sub={heading.depth >= 3}
+          aria-current={activeId === heading.id ? 'location' : undefined}
+          onclick={() => handleLinkClick(heading.id)}
+        >
+          <span class="toc__dot" aria-hidden="true"></span>
+          <span class="toc__text">{heading.text}</span>
+        </a>
+      {/each}
+    </nav>
+  {:else}
+    <p class="toc__empty">暂无可导航章节</p>
+  {/if}
+</div>
+
+<style>
+  .toc {
+    border: 1px solid var(--border-subtle, rgba(39,39,42,0.5));
+    border-radius: var(--radius-2xl, 20px);
+    background: rgba(24, 24, 27, 0.4);
+    backdrop-filter: blur(8px);
+    padding: 1.25rem;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  }
+
+  .toc__heading {
+    margin: 0 0 0.85rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary, #fafafa);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .toc__list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    position: relative;
+  }
+
+  .toc__line {
+    position: absolute;
+    left: 5px;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    width: 1px;
+    background: var(--border, rgba(39,39,42,1));
+  }
+
+  .toc__item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.4rem 0.6rem 0.4rem 0;
+    border-radius: var(--radius-md, 8px);
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--text-muted, #71717a);
+    text-decoration: none;
+    transition: color 150ms, background-color 150ms;
+    position: relative;
+  }
+
+  .toc__item:hover {
+    color: var(--text-secondary, #a1a1aa);
+    background: rgba(39, 39, 42, 0.3);
+  }
+
+  .toc__item.is-active {
+    color: var(--text-primary, #fafafa);
+    font-weight: 500;
+    background: rgba(39, 39, 42, 0.5);
+  }
+
+  .toc__item.is-sub {
+    padding-left: 1.2rem;
+    font-size: 0.75rem;
+  }
+
+  .toc__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(63, 63, 70, 1);
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+    transition: background-color 150ms, transform 150ms;
+  }
+
+  .toc__item:hover .toc__dot {
+    background: rgba(113, 113, 122, 1);
+  }
+
+  .toc__item.is-active .toc__dot {
+    background: rgba(167, 139, 250, 1);
+    transform: scale(1.3);
+  }
+
+  .toc__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .toc__empty {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--text-dim, #52525b);
+  }
+</style>

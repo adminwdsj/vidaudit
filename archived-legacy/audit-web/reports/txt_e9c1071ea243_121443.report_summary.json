@@ -1,0 +1,60 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "txt_e9c1071ea243_121443",
+  "generated_at": "2026-03-10T04:16:15.224912",
+  "score": "B",
+  "audience": "6-12岁少儿科普+亲子陪看",
+  "title_zh": "曼陀罗VS牵牛花",
+  "confidence": "0.55",
+  "improvement_count": "3",
+  "oneliner": "- **B｜加权总分6.5对应B级**：主线清楚、定锤记忆点强，但中段讲解感偏重让节奏变平。",
+  "cover_grade": "",
+  "cover_model": "free-gpt-5.4@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "d4_情绪拉扯x承诺兑现",
+        "severity": "中等",
+        "detail": "数据分析师建议5.0且判海底型，报告给7.0，缺少足够理由解释为何不受冷区/断链影响"
+      },
+      {
+        "field": "冷区与断链点定位",
+        "severity": "中等",
+        "detail": "数据分析师断链点S23-S26、冷区含S07-S09；报告主要冷场落在S28-S33且分镜功能标注与之冲突"
+      },
+      {
+        "field": "措辞客观性",
+        "severity": "轻微",
+        "detail": "低置信（无heatmap）下仍出现“留存支点/回弹可能”等易被误读为曲线验证的措辞，建议改为明确主观预测口径"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "free-grok-4.1-thinking@mcfan",
+    "step1_a": "free-grok-4.1-thinking@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "step3": "free-grok-4.1-thinking@mcfan",
+    "cover": "free-gpt-5.4@mcfan",
+    "audit": "free-gpt-5.4@mcfan",
+    "ops": "Gemini-31-Flash-Lite@mcfan",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.6,
+    "d1a": 5.0,
+    "d1b": 8.5,
+    "d2": 6.5,
+    "d3": 7.0,
+    "d4": 7.0,
+    "d5": 6.0,
+    "d6": 6.0,
+    "weighted": 6.5
+  },
+  "weighted": 6.5,
+  "d2": 6.5,
+  "d3": 7.0,
+  "d6": 6.0,
+  "architecture": "triangle_v1",
+  "total_sec": 984.389
+}

@@ -1,0 +1,124 @@
+{
+  "vid": "V7fjH21LoUo",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-25T23:01:04.665565",
+  "source_signature": {
+    "en_len": 22281,
+    "en_hash": "4604e99bc854",
+    "zh_len": 8177
+  },
+  "dynamic_terms": [
+    {
+      "en": "Shiloh",
+      "zh": "Shiloh",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Lindsay",
+      "zh": "Lindsay",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Micah",
+      "zh": "Micah",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Talia",
+      "zh": "Talia",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Judah",
+      "zh": "Judah",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Alex",
+      "zh": "Alex",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Roscoe",
+      "zh": "Roscoe",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Magic Forest",
+      "zh": "魔法森林",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "99 Nights",
+      "zh": "99天",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Monster Factory",
+      "zh": "怪物工厂",
+      "domain": "generic",
+      "confidence": 0.8
+    },
+    {
+      "en": "Park Ranger Logs",
+      "zh": "护林员日志",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Fur Merchant",
+      "zh": "皮毛商人",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Forest Child",
+      "zh": "森林之子",
+      "domain": "generic",
+      "confidence": 0.8
+    },
+    {
+      "en": "Campfire",
+      "zh": "营火",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "HQ",
+      "zh": "总部",
+      "domain": "generic",
+      "confidence": 0.9
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

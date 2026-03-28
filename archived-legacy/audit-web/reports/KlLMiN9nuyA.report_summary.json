@@ -1,0 +1,63 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "KlLMiN9nuyA",
+  "generated_at": "2026-03-13T22:42:13.120316",
+  "score": "B",
+  "audience": "8-12岁Minecraft恐怖冒险观众",
+  "title_zh": "Mikey和JJ在Minecraft里发现了最长最恐怖的巨型楼梯",
+  "confidence": "高",
+  "improvement_count": "2",
+  "oneliner": "**B级**｜恐怖钩子和结尾反转能打，中段施工冗长明显拖累；按当前加权总分，对应 **B 级**。",
+  "cover_grade": "A-",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "亮点深拆/09:46-09:57峰值解读",
+        "severity": "中等",
+        "detail": "原始数据将该峰值判定为跳转驱动，报告却将其作为内容吸引力证据"
+      },
+      {
+        "field": "情绪拉扯与回报密度评分口径",
+        "severity": "轻微",
+        "detail": "报告分数与数据分析师建议调整值不一致，但仍落在预计算锚点允许范围内"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.8,
+    "d1a": 7.0,
+    "d1b": 6.6,
+    "d2": 7.2,
+    "d3": 8.0,
+    "d4": 6.0,
+    "d5": 4.2,
+    "d6": 6.6,
+    "weighted": 6.4
+  },
+  "weighted": 6.4,
+  "d2": 7.2,
+  "d3": 8.0,
+  "d6": 6.6,
+  "architecture": "triangle_v1",
+  "total_sec": 616.91,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

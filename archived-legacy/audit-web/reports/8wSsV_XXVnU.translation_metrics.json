@@ -1,0 +1,396 @@
+{
+  "vid": "8wSsV_XXVnU",
+  "generated_at": "2026-03-10T02:23:46.371248",
+  "source_signature": {
+    "en_len": 24136,
+    "zh_len": 9686
+  },
+  "term_consistency": 0.9722,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 7.29,
+  "fragment_ratio": 0.0038,
+  "line_count": 523,
+  "timestamp_line_count": 523,
+  "short_line_count": 24,
+  "long_line_count": 0,
+  "fragment_line_count": 2,
+  "term_expected_count": 108,
+  "term_matched_count": 105,
+  "term_count": 14,
+  "term_details": [
+    {
+      "en": "Mikey",
+      "zh": "Mikey",
+      "expected": 12,
+      "matched": 15,
+      "coverage": 1.0
+    },
+    {
+      "en": "JJ",
+      "zh": "JJ",
+      "expected": 12,
+      "matched": 14,
+      "coverage": 1.0
+    },
+    {
+      "en": "Border",
+      "zh": "边界墙",
+      "expected": 38,
+      "matched": 35,
+      "coverage": 0.9211
+    },
+    {
+      "en": "advancements",
+      "zh": "进度",
+      "expected": 11,
+      "matched": 33,
+      "coverage": 1.0
+    },
+    {
+      "en": "crafting table",
+      "zh": "工作台",
+      "expected": 2,
+      "matched": 6,
+      "coverage": 1.0
+    },
+    {
+      "en": "stone pickaxe",
+      "zh": "石镐",
+      "expected": 1,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "cobblestone",
+      "zh": "圆石",
+      "expected": 1,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "saplings",
+      "zh": "树苗",
+      "expected": 1,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "iron ore",
+      "zh": "铁矿",
+      "expected": 1,
+      "matched": 3,
+      "coverage": 1.0
+    },
+    {
+      "en": "furnace",
+      "zh": "熔炉",
+      "expected": 3,
+      "matched": 5,
+      "coverage": 1.0
+    },
+    {
+      "en": "iron ingot",
+      "zh": "铁锭",
+      "expected": 4,
+      "matched": 6,
+      "coverage": 1.0
+    },
+    {
+      "en": "iron armor",
+      "zh": "铁护甲",
+      "expected": 3,
+      "matched": 4,
+      "coverage": 1.0
+    },
+    {
+      "en": "shield",
+      "zh": "盾牌",
+      "expected": 8,
+      "matched": 8,
+      "coverage": 1.0
+    },
+    {
+      "en": "Ender Dragon",
+      "zh": "末影龙",
+      "expected": 11,
+      "matched": 12,
+      "coverage": 1.0
+    }
+  ],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15,
+    "term_consistency_min": 0.85
+  },
+  "rework_triggered": true,
+  "rework_reasons": [
+    "term_consistency<0.85"
+  ],
+  "rework_rounds": [
+    {
+      "round": 1,
+      "trigger_reasons": [
+        "term_consistency<0.85"
+      ],
+      "failed_segment_count": 23,
+      "failed_segments": [
+        {
+          "start": 5,
+          "end": 9,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Border->边界墙 未统一"
+          ]
+        },
+        {
+          "start": 17,
+          "end": 30,
+          "issue_count": 6,
+          "reasons": [
+            "术语 Border->边界墙 未统一",
+            "术语 Ender Dragon->末影龙 未统一",
+            "术语 advancements->进度 未统一"
+          ]
+        },
+        {
+          "start": 36,
+          "end": 40,
+          "issue_count": 1,
+          "reasons": [
+            "术语 crafting table->工作台 未统一"
+          ]
+        },
+        {
+          "start": 46,
+          "end": 85,
+          "issue_count": 12,
+          "reasons": [
+            "术语 Border->边界墙 未统一",
+            "术语 cobblestone->圆石 未统一",
+            "术语 crafting table->工作台 未统一",
+            "术语 furnace->熔炉 未统一",
+            "术语 iron armor->铁护甲 未统一",
+            "术语 iron ingot->铁锭 未统一",
+            "术语 iron ore->铁矿 未统一",
+            "术语 saplings->树苗 未统一"
+          ]
+        },
+        {
+          "start": 86,
+          "end": 87,
+          "issue_count": 0,
+          "reasons": []
+        },
+        {
+          "start": 98,
+          "end": 106,
+          "issue_count": 4,
+          "reasons": [
+            "术语 Border->边界墙 未统一",
+            "术语 Mikey->Mikey 未统一",
+            "术语 furnace->熔炉 未统一"
+          ]
+        },
+        {
+          "start": 114,
+          "end": 128,
+          "issue_count": 4,
+          "reasons": [
+            "术语 Mikey->Mikey 未统一",
+            "术语 iron armor->铁护甲 未统一",
+            "术语 iron ingot->铁锭 未统一",
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 132,
+          "end": 158,
+          "issue_count": 8,
+          "reasons": [
+            "术语 Border->边界墙 未统一",
+            "术语 JJ->JJ 未统一",
+            "术语 iron ingot->铁锭 未统一",
+            "术语 shield->盾牌 未统一"
+          ]
+        },
+        {
+          "start": 189,
+          "end": 193,
+          "issue_count": 1,
+          "reasons": [
+            "术语 JJ->JJ 未统一"
+          ]
+        },
+        {
+          "start": 203,
+          "end": 220,
+          "issue_count": 4,
+          "reasons": [
+            "术语 Border->边界墙 未统一",
+            "术语 JJ->JJ 未统一",
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 227,
+          "end": 231,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Border->边界墙 未统一"
+          ]
+        },
+        {
+          "start": 237,
+          "end": 241,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Border->边界墙 未统一"
+          ]
+        },
+        {
+          "start": 248,
+          "end": 255,
+          "issue_count": 3,
+          "reasons": [
+            "术语 Border->边界墙 未统一",
+            "术语 advancements->进度 未统一"
+          ]
+        },
+        {
+          "start": 270,
+          "end": 274,
+          "issue_count": 1,
+          "reasons": [
+            "术语 JJ->JJ 未统一"
+          ]
+        },
+        {
+          "start": 291,
+          "end": 299,
+          "issue_count": 2,
+          "reasons": [
+            "术语 JJ->JJ 未统一",
+            "术语 shield->盾牌 未统一"
+          ]
+        },
+        {
+          "start": 344,
+          "end": 352,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Border->边界墙 未统一"
+          ]
+        },
+        {
+          "start": 369,
+          "end": 396,
+          "issue_count": 6,
+          "reasons": [
+            "术语 Border->边界墙 未统一",
+            "术语 advancements->进度 未统一",
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 414,
+          "end": 419,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Border->边界墙 未统一"
+          ]
+        },
+        {
+          "start": 426,
+          "end": 430,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Border->边界墙 未统一"
+          ]
+        },
+        {
+          "start": 449,
+          "end": 469,
+          "issue_count": 5,
+          "reasons": [
+            "术语 Border->边界墙 未统一",
+            "术语 Ender Dragon->末影龙 未统一"
+          ]
+        },
+        {
+          "start": 473,
+          "end": 479,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Ender Dragon->末影龙 未统一",
+            "术语 Mikey->Mikey 未统一"
+          ]
+        },
+        {
+          "start": 487,
+          "end": 497,
+          "issue_count": 3,
+          "reasons": [
+            "术语 Border->边界墙 未统一",
+            "术语 Ender Dragon->末影龙 未统一",
+            "术语 Mikey->Mikey 未统一"
+          ]
+        },
+        {
+          "start": 508,
+          "end": 519,
+          "issue_count": 4,
+          "reasons": [
+            "术语 Border->边界墙 未统一",
+            "术语 Ender Dragon->末影龙 未统一",
+            "碎片行（<=3字且无标点）"
+          ]
+        }
+      ],
+      "applied_segment_count": 22,
+      "skipped_segments": [
+        {
+          "start": 508,
+          "end": 519,
+          "status": "行数不一致"
+        }
+      ],
+      "before": {
+        "term_consistency": 0.5463,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0076,
+        "avg_line_length": 6.8
+      },
+      "after": {
+        "term_consistency": 0.9722,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0038,
+        "avg_line_length": 7.29
+      },
+      "improved": true
+    }
+  ],
+  "before_after": {
+    "before": {
+      "term_consistency": 0.5463,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0076,
+      "avg_line_length": 6.8
+    },
+    "final": {
+      "term_consistency": 0.9722,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0038,
+      "avg_line_length": 7.29
+    },
+    "selected": "round_1",
+    "best_round": 1,
+    "stop_reason": "thresholds_met",
+    "trigger_thresholds": {
+      "fragment_ratio_warn_gt": 0.15,
+      "timestamp_validity_min": 0.9,
+      "term_consistency_min": 0.85
+    }
+  }
+}

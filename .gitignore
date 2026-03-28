@@ -1,0 +1,39 @@
+# 环境变量与敏感信息
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+.venv*/
+venv/
+
+# 运行数据与本地数据库
+data/
+*.db
+
+# macOS
+.DS_Store
+
+# Frontend build / deps
+audit-web-astro/dist/
+audit-web-astro/node_modules/
+audit-web/node_modules/
+
+# Logs
+*.log
+
+# V1 遗留（已清理，防回流）
+.playwright-mcp/
+.sub_cache/
+.venv-transcript/
+docs/.sub_tmp/
+docs/.tmp/
+docs/.cover_training/
+docs/.replay_training/
+docs/.step35_training/
+docs/.step37_training/

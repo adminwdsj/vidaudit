@@ -1,0 +1,23 @@
+{
+  "video_id": "ZyVjEdcFSO0",
+  "default_lang": "en",
+  "default_lang_source": "youtube-api",
+  "default_detect_error": "",
+  "browser_error": "",
+  "browser_available_langs": [],
+  "api_error": "",
+  "ytdlp_error": "",
+  "proxy": "",
+  "blocked_reason": "unknown",
+  "selected_lang": "en",
+  "langs_priority": [
+    "en"
+  ],
+  "strategy": [
+    "ytdlp-default"
+  ],
+  "output": "/Users/mac/Code/001-Web/ai剧本审计/docs/.sub_cache/ZyVjEdcFSO0.default-only.txt",
+  "ok": true,
+  "yta_version": "1.2.4",
+  "yta_update_status": "disabled"
+}

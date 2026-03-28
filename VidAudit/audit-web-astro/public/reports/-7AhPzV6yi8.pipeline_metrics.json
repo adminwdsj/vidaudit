@@ -1,0 +1,81 @@
+{
+  "vid": "-7AhPzV6yi8",
+  "generated_at": "2026-03-28T19:34:16.089697",
+  "total_sec": 551.906,
+  "stages": {
+    "step_00_01_translate": {
+      "sec": 0.0
+    },
+    "step_00_09_premise": {
+      "sec": 0.0
+    },
+    "step_00_08_anchor_baseline": {
+      "sec": 0.0
+    },
+    "step_01_03_cover_v10_5": {
+      "sec": 21.304,
+      "tokens": 14380,
+      "used_model": "Gemini-3-Flash",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_01_story": {
+      "sec": 41.865,
+      "tokens": 8029,
+      "used_model": "nv-qwen-122b",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_02_data": {
+      "sec": 48.381,
+      "tokens": 4857,
+      "used_model": "gpt-5.4",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_04_visual_precheck": {
+      "sec": 12.169,
+      "tokens": 2703,
+      "used_model": "Gemini-3-Flash-F",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_05_diagnosis": {
+      "sec": 64.665,
+      "tokens": 2321,
+      "used_model": "Gemini-3-Flash-F",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_06_scoring": {
+      "sec": 110.564,
+      "tokens": 4696,
+      "used_model": "Gemini-3-Flash-F",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_total": {
+      "sec": 236.82
+    },
+    "step_03_01_distill": {
+      "sec": 228.717,
+      "tokens": 3757,
+      "used_model": "Claude-S46-F",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_03_05_grade_fix": {
+      "sec": 0.0
+    },
+    "write_report": {
+      "sec": 0.0
+    }
+  }
+}

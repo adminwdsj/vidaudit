@@ -1,0 +1,548 @@
+[00:00] today we're having a Maximum Security
+[00:02] Vault building competition I'm going to
+[00:05] build a vault that no one can steal
+[00:07] money from I'll build one right here
+[00:11] then I'll build mine somewhere
+[00:14] else I think I'll build mine over here
+[00:17] this is where my Maximum Security Vault
+[00:19] will go first up I think I need to make
+[00:21] the
+[00:22] entrance uh I'll use these
+[00:26] commands to make a really long tunnel
+[00:28] here for the vault
+[00:30] next I'll install lots of security
+[00:33] systems to try to keep Mikey from
+[00:35] breaking into the
+[00:37] Vault for my first security system I'll
+[00:40] make a pond of security
+[00:42] Guardians now I'll use a command here to
+[00:45] make a lake appear here all
+[00:47] right something like
+[00:50] this nice I made a
+[00:54] lake next I'll place blocks of stone on
+[00:57] the side so it's easy to get out
+[01:00] then I'll use trip wire hooks on the
+[01:02] sides like
+[01:06] this when someone gets caught in one of
+[01:08] these trip wires a swarm of Guardians
+[01:11] will appear in the lake I'll go around
+[01:14] back like
+[01:18] so and hook up a redstone circuit just
+[01:22] like
+[01:23] that I'll set up the Redstone
+[01:26] [Music]
+[01:27] Dust then I'll hook up the circuit to a
+[01:33] comparator and place the dispenser
+[01:36] here and finally once I fill it with
+[01:39] Guardian spawn
+[01:41] eggs it's complete so now once the trip
+[01:45] wire is
+[01:46] touched a swarm of Guardians will fall
+[01:49] into the pond and the Guardians will
+[01:52] attack to avoid the security system all
+[01:55] you need to do is swim underwater to
+[01:57] avoid the trip wire and you'll be okay
+[02:00] I wonder if Mikey will be able to get
+[02:02] through my security system without
+[02:04] setting off the
+[02:05] Trap if Mikey makes it through this my
+[02:08] second security system will be a pop
+[02:11] quiz so now over
+[02:14] here is where I'll set up my security
+[02:18] system I'll write a question on the sign
+[02:21] huh what kind of question should I
+[02:24] use what kind of question is likely to
+[02:27] trip Mikey up hm
+[02:30] what's good oh I know I'll use this 1 +
+[02:34] 2 * 2 equals what yeah I'll have him
+[02:40] solve 1 + 2 * 2 you need to multiply
+[02:43] before doing addition so he'll need to
+[02:45] do the 2 * 2 first therefore the answer
+[02:48] to 1 + 4 is 5 then I'll put a button
+[02:53] beneath it
+[02:54] there and on this side I'll put six here
+[02:58] for the wrong answer
+[03:02] and then I'll add some
+[03:04] doors if you press the button for the
+[03:06] correct answer the door opens like this
+[03:09] but if you press the button for the
+[03:11] wrong answer the door won't
+[03:15] open and to top that off I think I'll
+[03:18] have the button for the wrong answer set
+[03:20] off the security
+[03:22] system next up I'll install turrets into
+[03:26] walls I'll move this wall back
+[03:31] and place the power source down
+[03:36] there I'll place the turrets right here
+[03:39] Place laser rifles on them and fill them
+[03:42] up with ammo now as you can see I'm
+[03:46] placing the rest of the
+[03:48] turrets and on the other side I've set
+[03:51] up more
+[03:52] turrets for the next step I'll close up
+[03:55] the walls with
+[03:58] stone now when the the button is pushed
+[04:01] I want the turrets to activate so I'll
+[04:03] use
+[04:06] commands with this command I can spawn
+[04:09] command
+[04:10] blocks which I'll use with more commands
+[04:13] to remove the stone
+[04:15] walls with the commands
+[04:19] inputed it's finished when the button
+[04:22] for the wrong answer is
+[04:24] pushed the door won't open the turrets
+[04:27] will appear and proceed to fire I wonder
+[04:31] if Mikey will be able to make it past
+[04:33] this pop quiz security
+[04:36] system okay moving on over here I'll
+[04:40] make the ultimate choose a path security
+[04:43] system
+[04:46] ha a little of
+[04:48] this and in an instance I've made an
+[04:51] empty pit next up I want to fill this
+[04:55] pit with lava I'll use a
+[04:58] command just type it in like
+[05:02] this and now it's a lava pit and now
+[05:07] I'll place two
+[05:09] blocks and I'll leave a pile of diamonds
+[05:12] on the left
+[05:15] side then on the right
+[05:18] side
+[05:20] W I'm leaving a monster for my next step
+[05:24] I'll leave a chest here too and inside
+[05:26] that chest I'll put a pickaxe and three
+[05:29] blocks of
+[05:31] stone Mikey will need to choose between
+[05:34] the diamonds and the monster if he
+[05:37] chooses the correct one he can continue
+[05:39] on the next thing I'll do over
+[05:45] here is place a door and lock it I'll
+[05:49] give the key to the monster I'll hand it
+[05:52] over there now if Mikey chooses the
+[05:55] monster it will hand over the key and he
+[05:57] can move on but but if he chooses the
+[06:00] Diamonds the monster will get angry and
+[06:03] it probably won't go well for Mikey
+[06:05] after
+[06:06] that next up beyond the locked door I
+[06:10] want to make an attack zombie security
+[06:12] system now I prepared pressure plates
+[06:15] and stuff for a redstone
+[06:17] circuit and I'll leave the Piston right
+[06:25] here next up I'll place the pressure
+[06:28] plates here
+[06:38] and I'll hook it all up with a redstone
+[06:44] circuit now when someone steps on a
+[06:47] pressure plate booah it's set up so you
+[06:50] won't be able to go
+[06:52] back now to cover this
+[06:58] up
+[07:01] I will hook up another Redstone
+[07:07] circuit I've dug it up this far so over
+[07:11] here I'll Place stone blocks I'm placing
+[07:14] a door in the wall and locking
+[07:18] it next I'll set up a dispenser over
+[07:22] here and connect it to the Redstone
+[07:25] circuit putting a comparator here
+[07:32] now to close this
+[07:38] up inside the dispenser I'll Place five
+[07:42] zombie spawn eggs by placing these
+[07:44] inside I can make this an attack zombie
+[07:47] security system will Mikey be able to
+[07:50] fight the zombies and Escape the Room
+[07:52] safely once the zombies are taken care
+[07:54] of a key will pop out for them so we can
+[07:56] move on and to wrap it up I'll leave it
+[07:59] chest and inside I'll place a single
+[08:02] Golden
+[08:04] Apple moving on I'll build my vault at
+[08:07] the end of this tunnel I'll open this
+[08:12] up and place some sturdy blocks of iron
+[08:18] here I'll put some behind this
+[08:23] too just like
+[08:26] this I'll place these blocks of iron
+[08:30] and here I'll use sticky
+[08:33] pistons and connect it with a redstone
+[08:38] circuit this is what it looks like when
+[08:40] it's closed that's the entrance to the
+[08:43] Vault now to set up the Vault itself on
+[08:46] the other side I'll use a command like
+[08:53] this hey hey I've safely Built My Vault
+[08:56] with that it's complete next to make my
+[08:59] Security even stronger I'll leave a
+[09:01] gatekeeper here H yeah I choose a mutant
+[09:07] zombie I'll have this massive mutant
+[09:10] zombie act as the protector of My Vault
+[09:13] yeah you can't enter the Vault without
+[09:16] beating the mutant zombie first so my
+[09:18] security system is much stronger now
+[09:21] next I'll fill up the Vault with
+[09:24] treasure just like
+[09:28] this I prepared lots and lots of cash
+[09:32] then on this side I want to fill up the
+[09:35] wall with gold
+[09:37] coins I'll place these all over the
+[09:40] wall just like
+[09:44] this all
+[09:47] right next I'll leave some very
+[09:49] expensive clothes in
+[09:53] here wo the inside of my vault is
+[09:57] finished now in addition to the treasure
+[09:59] in My Vault I'll set up an explosive
+[10:02] security measure I'll make the door here
+[10:06] and use a command to make another
+[10:10] tunnel and like
+[10:13] so I made a
+[10:15] tunnel now on the far
+[10:18] side I'm going to build my explosive
+[10:21] security
+[10:22] area little of
+[10:26] this good this will be my explosive
+[10:30] measure right here I'm placing
+[10:34] observers and then I'll start placing
+[10:36] diamond
+[10:39] ore next I'll set up the
+[10:42] TNT it's set up so that if someone digs
+[10:44] up these diamonds The Observers will
+[10:47] cause the TNT to
+[10:57] explode okay that should do it
+[11:00] I've covered the TNT with plenty of
+[11:03] ore if someone mindes the diamond ore a
+[11:06] massive amount of TNT will activate and
+[11:10] explode all right
+[11:12] then oh that's right I should make the
+[11:15] entrance to the explosive security Zone
+[11:17] set to be off limits I'll place the
+[11:20] doors here and then surround them with
+[11:22] iron
+[11:23] bars next up I'll mark it with do not
+[11:26] enter symbols and the
+[11:31] signs we'll read keep
+[11:36] out when Mikey sees that the area is off
+[11:39] limits he'll get curious and definitely
+[11:41] try to enter
+[11:43] here and with that my vault security is
+[11:47] complete let's go see how Mikey's
+[11:54] doing Mikey did you finish your Maximum
+[11:57] Security Vault check it out it's so full
+[12:00] of amazing security systems that I think
+[12:03] it's absolutely impossible to steal the
+[12:05] treasure wo I can't wait to see it let's
+[12:08] get started all right give it a shot the
+[12:12] vault is beyond this tunnel I wonder if
+[12:14] you'll even be able to reach it JJ
+[12:17] there's a pond in the way though there's
+[12:19] a treasure chest too uh something
+[12:23] suspicious about this chest it might be
+[12:25] part of the security system of course
+[12:28] not open it there might be something
+[12:30] good inside H it's pretty sus but well I
+[12:34] might as well open it here I go 3 2 1
+[12:38] open go out what was that wao all right
+[12:43] puffer fish popped
+[12:45] out you fell for it when you open the
+[12:48] chest it activated the security puffer
+[12:50] fish touching puffer fish makes you take
+[12:53] poison damage uh-huh huh what should I
+[12:56] do do you give up already AJ no way I'll
+[13:00] force my way through that's impossible
+[13:03] the next time you touch a puffer fish
+[13:05] your health will bottom out you should
+[13:07] just give up I don't have any other
+[13:10] options impossible you can't do it okay
+[13:14] get a running start and
+[13:17] go yes made it wo wow you actually
+[13:22] defeated the puffer fish Lake yes I made
+[13:25] it through without taking any damage wow
+[13:28] what's inside of this chest time to find
+[13:31] out open up wo woohoo bread great you
+[13:37] got bread I'll eat this to recover my
+[13:40] health all right on to the next room
+[13:42] here's the door open up huh there are a
+[13:46] lot of chests in here and also the
+[13:50] door's locked on the other side that's
+[13:52] right you have to search this room for
+[13:54] the key before you can continue on wow
+[13:57] this looks like it'll be tough huh I
+[14:00] guess I'll start searching for that key
+[14:02] oh not in that chest what about here h
+[14:06] no keys in here not over here either
+[14:10] difficult isn't it there's no key here
+[14:12] either I don't think you'll ever find it
+[14:16] what about this chest nope H uh hang on
+[14:22] H there's something sus about this chest
+[14:26] of course not it's just a regular chest
+[14:28] chest no Mikey on closer look the block
+[14:32] underneath this chest is different from
+[14:34] the others no it's normal this is an
+[14:37] extremely suspicious chest I'm curious
+[14:39] about it though so I guess I'll see
+[14:42] open a zombie popped out yes yes yes
+[14:46] woohoo that chest released a security
+[14:50] zombie still if there's only one zombie
+[14:53] I can probably defeat It Go zombie if I
+[14:57] punch it like this can you you beat it
+[14:59] all right no I fought off the zombie I
+[15:02] can't believe you beat it yeah that's
+[15:05] true but but finding the key is harder
+[15:08] than you thought it would be right mhm
+[15:11] there are too many chests so searching
+[15:13] for the key is tough can I maybe have a
+[15:15] hint H H it's a tough one hey there's a
+[15:20] raised ledge over there and there's a
+[15:22] chest on it the key might be in there
+[15:25] let's check it out no way no way okay up
+[15:28] the ladder and yep something's
+[15:31] definitely up with this chest really
+[15:34] time to open it up 3 2 1 huh there's no
+[15:37] key in this chest either oh too
+[15:42] bad this is really hard H there's a
+[15:48] bridge huh h Huh there's something on
+[15:53] the other side of this bridge let's
+[15:55] check it out huh you're going over there
+[15:58] here
+[16:00] uh huh huh a hidden chest I bet the key
+[16:04] in
+[16:06] there I'm opening it 3 2 1 open
+[16:11] wao woohoo the key all right I defeated
+[16:15] Mikey's security lock no I'll use this
+[16:18] key to move on and steal whatever's in
+[16:20] Mikey's Vault you saw through my secret
+[16:22] chest security system now to use the key
+[16:25] to open this door open up
+[16:31] huh wow this is
+[16:34] duh d there's a huge pit keeping me from
+[16:38] going forward that's right it goes all
+[16:41] the way into the void it's a giant
+[16:44] pitball trap I wonder if you can make it
+[16:47] across uh but still I might be able to
+[16:51] cross using that slime I'm going to try
+[16:53] can you make it okay all right
+[16:57] jump I made it woohoo wow amazing hey
+[17:03] hold up Mikey there's another hidden
+[17:05] chest what could be inside you saw that
+[17:08] okay I'm jumping onto the chest to check
+[17:10] it out I'm going to look inside now H
+[17:13] here I go open wo a weapon and some
+[17:18] armor oh all right I'm equipping a full
+[17:21] set of Iron Equipment hey hey all right
+[17:25] back on the
+[17:27] ladder now finally The Vault but there's
+[17:31] a wither skeleton in front of the Vault
+[17:34] that's right it's the vault's gatekeeper
+[17:36] you won't get in the vault that easily
+[17:39] that's okay though I'll use my new
+[17:41] weapon and armor to beat it all right
+[17:44] I'm taking out the Wither Skeleton come
+[17:46] on let's
+[17:48] go
+[17:50] wow oh it dropped something huh a lever
+[17:55] could this be the key to opening the
+[17:56] Vault wo let's find out I'll put it here
+[18:01] oh open up yes the vault is open you
+[18:06] opened it all right what an amazing
+[18:09] treasure so many diamonds here amazing
+[18:12] JJ I might as well admit defeat why
+[18:15] don't you try mining the diamonds right
+[18:17] away huh hurry see that there's even a
+[18:21] pickaxe for you I lost H I totally lost
+[18:26] h i see that Mikey there is a pickaxe
+[18:29] here yep H I'll just grab it yep yep yep
+[18:33] and mine those diamonds you might as
+[18:36] well unless huh there's something
+[18:40] bothering me what is it nothing to be
+[18:43] suspicious about in here hurry and get
+[18:45] those diamonds Mikey there are pressure
+[18:48] plates down there no there's not no
+[18:51] there really are this isn't right I'm
+[18:53] going to check
+[18:56] it huh huh hm a a a see there was TNT
+[19:04] all
+[19:05] along which means if I were to try to
+[19:08] get those diamonds and step on the
+[19:10] pressure plates your TNT system would
+[19:12] have activated H you figured it out huh
+[19:16] and that was my last resort security
+[19:19] measure all right that's better H I've
+[19:22] deactivated the security system so now I
+[19:25] can safely mine the Diamonds oh my
+[19:27] diamond Diamond you broke through my TNT
+[19:31] security system woohoo I got the
+[19:34] treasures from Mikey's Vault it's all
+[19:42] gone now it's my turn to go against your
+[19:45] Security Vault I'll definitely steal the
+[19:47] treasure I set up an extremely strong
+[19:50] security system first there's a lake mhm
+[19:56] H there doesn't seem to be any anything
+[19:58] dangerous in the water this will be easy
+[20:02] all I have to do is swim across right
+[20:05] that's way too easy all right here I go
+[20:08] woohoo
+[20:11] oh huh what there's some kind of weird
+[20:14] fish raining
+[20:16] down uh those fish are called Guardians
+[20:19] and they are extremely
+[20:21] dangerous Mikey died what just happened
+[20:25] look carefully Mikey there's a trip wire
+[20:28] just over the water no kidding I never
+[20:31] noticed I set off the security when I
+[20:34] touched the trip wire H do you give up
+[20:37] hang on hang on there must be a way past
+[20:41] this oh I know I should dive and swim
+[20:45] under the trp wire all right I'll just
+[20:47] swim underwater wo impressive Mikey wao
+[20:53] oh I did it I crossed the lake without
+[20:56] tripping the wire you defeated my first
+[20:59] security measure
+[21:00] woohoo what do we have here is that a
+[21:04] math problem huh 1 + 2 * 2 oh JJ this
+[21:10] math problem is way too easy who could
+[21:12] ever get this
+[21:14] wrong you sure seem confident first 1 +
+[21:18] 2 must equal 3 then 3 * 2 = 6 so the
+[21:22] answer is six easy all right if that's
+[21:25] the answer then I'll push the button for
+[21:27] six
+[21:28] ready for it
+[21:31] cck what ouch it what's going on no why
+[21:39] why ow a Mikey got flash fried isn't it
+[21:44] six Mikey the answer is five five you
+[21:49] need to multiply before you can do the
+[21:52] addition now I understand six wasn't the
+[21:55] answer five was so if if I push the
+[21:58] button for five okay woohoo I can move
+[22:02] on I know what this is there's a monster
+[22:06] and a pile of diamonds over The Lava and
+[22:08] I need to choose which one to save and
+[22:10] which one to drop into the lava right
+[22:13] yeah Mikey save one and drop the other
+[22:15] into the lava H oh there's a chest all
+[22:19] right what could be inside huh there's a
+[22:23] pickaxe and some Stone yep Mikey
+[22:26] diamonds are the monster which do you
+[22:28] save and which do you drop into the lava
+[22:32] that's not even a choice JJ I got to
+[22:34] save the diamonds which means sorry Mr
+[22:37] monster
+[22:39] sorry no
+[22:42] okay next I'll use stone blocks to reach
+[22:45] there okay woohoo I got the diamonds all
+[22:50] right no the monster came back out of
+[22:53] the lava what's it going to do diamonds
+[22:56] are so cool
+[22:58] Mikey behind you huh what was
+[23:07] that a the monster took its revenge on
+[23:11] Mikey so I wasn't supposed to choose the
+[23:14] diamonds mm-m I don't want to lose the
+[23:17] diamonds but I guess I'll save the
+[23:19] monster okay then goodbye diamond oh a
+[23:25] and now to save the
+[23:31] okay huh what
+[23:36] wo oh hey Mr Monster's happy
+[23:40] oh huh what's this I got a key for
+[23:45] something Mikey look at the door on the
+[23:47] far end that door needs a key no kidding
+[23:51] I know it needs this key thank you Mr
+[23:55] monster I'm moving on here here I go
+[23:59] yeah all right all right I'm coming too
+[24:03] now use this key here it goes 3 2 1 wo
+[24:09] it opened yay ho all right
+[24:14] okay huh what's with this place there's
+[24:17] no security here is this okay I'm moving
+[24:26] on I'm trapped in
+[24:30] here Mikey you're trapped inside this
+[24:34] room what
+[24:37] now huh what those are my security
+[24:41] zombies ah zombies can you survive them
+[24:45] Mikey what do I
+[24:48] do ouch huh what's happening huh wo huh
+[24:54] huh what wow the monster I saved earlier
+[24:58] rescued me you're really strong I never
+[25:01] expected the monster to take your side
+[25:04] you defeated my security zombies thank
+[25:07] you huh oh a zombie dropped the key
+[25:11] woohoo I got it oh and there's a
+[25:14] treasure chest what could be
+[25:16] inside wow there's a golden apple inside
+[25:21] woohoo and now using the key I just got
+[25:24] I'm opening this door 3 2 1 open all
+[25:29] right I'm moving on Mikey got through my
+[25:32] security I see the Vault JJ it's over
+[25:35] there yep the vault is where my treasure
+[25:38] is you've done well to come this far
+[25:40] Mikey H however I have a super powerful
+[25:44] gatekeeper watching my Vault so unless
+[25:46] you can beat the mutant zombie you won't
+[25:48] be able to open it mutant zombies are
+[25:51] really strong but JJ I have a powerful
+[25:54] Ally of my own so I'll be okay huh hey
+[25:57] Mr monster go fight that mutant zombie
+[26:00] for me real quick oh wow that monster is
+[26:04] heading for the mutant zombie it's so
+[26:07] strong that I'm sure it'll be easy
+[26:10] attack
+[26:12] huh what is
+[26:14] it hey why did you run away Mr monster
+[26:18] is so scared of the mutant zombie that
+[26:20] it lost its nerve and ran
+[26:23] off no way oh I know I know I know huh
+[26:29] maybe if Mr Monster eats a golden apple
+[26:32] it might power up eat this Mr monster
+[26:37] here it ate
+[26:41] it wow Mr monster looks golden now did
+[26:46] Mr monster actually eat a golden apple
+[26:48] and transform huh huh huh oh it's going
+[26:52] back to fight the mutant zombie wo go Mr
+[26:58] wo wo you took out the mutant zombie
+[27:01] thanks seriously you broke right through
+[27:04] my vault security which means JJ that I
+[27:07] win I'm stealing the treasure from your
+[27:10] Vault a all right oh there's a lever
+[27:14] this must be it you made it all the way
+[27:17] to my vault's
+[27:19] entrance yes well I'll be taking all the
+[27:23] treasure you broke into my Vault oh wow
+[27:26] you have this much treasure expensive
+[27:29] clothes too and stacks of cash oh and so
+[27:32] many gold coins yay this is all thanks
+[27:36] to you Mr monster let's take as much as
+[27:38] we can impressive Mikey grab the
+[27:41] expensive clothes all right you actually
+[27:43] made it through all my security oh yeah
+[27:46] let's grab it
+[27:47] [Applause]
+[27:53] all wow what an amazing treasure you
+[27:57] actually emptied my entire Vault all
+[28:01] right but you haven't taken everything
+[28:04] yet huh what do you mean there's even
+[28:08] more treasure I don't see it anywhere
+[28:11] are you hiding it somewhere there's
+[28:13] nothing left huh huh what's
+[28:18] this it says to keep out I feel like it
+[28:22] must be Beyond this door oh huh could it
+[28:26] be there must be more treasure through
+[28:29] here let's go in you can come with me
+[28:32] I'll use that pickaxe from earlier oh
+[28:36] no all right the door may be blocked off
+[28:39] but I can break through to get in all
+[28:42] that treasure will be
+[28:46] mine all right you can come with me
+[28:51] booya let's
+[28:56] go yes I tricked Mikey right into my
+[29:00] final security measure uh Mikey wait it
+[29:03] said that this place is off limits you
+[29:06] were hiding more treasure in here all
+[29:08] those diamonds belong to me you can
+[29:11] steal them if you want to but you'll
+[29:13] regret it Mikey that'll never happen
+[29:16] right Mr
+[29:17] monster all right all right I'll be
+[29:19] taking these I've got the D
+[29:25] what wao if you enjoyed today's
+[29:28] adventure make sure to like And
+[29:31] subscribe plus you can check us out on
+[29:33] Twitter Instagram and Tik Tok whenever
+[29:35] you want with the links in the corner
+[29:37] thanks for watching see you next
+[29:40] time

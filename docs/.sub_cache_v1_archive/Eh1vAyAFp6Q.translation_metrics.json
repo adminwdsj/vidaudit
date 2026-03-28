@@ -1,0 +1,55 @@
+{
+  "vid": "Eh1vAyAFp6Q",
+  "generated_at": "2026-03-22T17:55:38.048573",
+  "source_signature": {
+    "en_len": 18872,
+    "zh_len": 6536
+  },
+  "used_model": "Gemini-3-Flash-F",
+  "used_endpoint": "mcfan",
+  "term_consistency": 1.0,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 11.44,
+  "fragment_ratio": 0.0182,
+  "line_count": 274,
+  "timestamp_line_count": 274,
+  "short_line_count": 23,
+  "long_line_count": 5,
+  "fragment_line_count": 5,
+  "term_expected_count": 0,
+  "term_matched_count": 0,
+  "term_count": 0,
+  "term_details": [],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15,
+    "term_consistency_min": 0.85
+  },
+  "rework_triggered": false,
+  "rework_reasons": [],
+  "rework_rounds": [],
+  "before_after": {
+    "before": {
+      "term_consistency": 1.0,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0182,
+      "avg_line_length": 11.44
+    },
+    "final": {
+      "term_consistency": 1.0,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0182,
+      "avg_line_length": 11.44
+    },
+    "selected": "baseline",
+    "best_round": 0,
+    "stop_reason": "not_triggered",
+    "trigger_thresholds": {
+      "fragment_ratio_warn_gt": 0.15,
+      "timestamp_validity_min": 0.9,
+      "term_consistency_min": 0.85
+    }
+  }
+}

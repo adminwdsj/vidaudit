@@ -1,0 +1,270 @@
+{
+  "vid": "eK2uxHnhgOw",
+  "generated_at": "2026-03-22T17:35:09.943779",
+  "source_signature": {
+    "en_len": 33811,
+    "zh_len": 9467
+  },
+  "used_model": "Gemini-3-Flash-F",
+  "used_endpoint": "mcfan",
+  "term_consistency": 0.8485,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 13.96,
+  "fragment_ratio": 0.0,
+  "line_count": 353,
+  "timestamp_line_count": 353,
+  "short_line_count": 13,
+  "long_line_count": 14,
+  "fragment_line_count": 0,
+  "term_expected_count": 132,
+  "term_matched_count": 112,
+  "term_count": 14,
+  "term_details": [
+    {
+      "en": "Jurassic World",
+      "zh": "侏罗纪世界",
+      "expected": 4,
+      "matched": 3,
+      "coverage": 0.75
+    },
+    {
+      "en": "KJ",
+      "zh": "KJ",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Mikey",
+      "zh": "Mikey",
+      "expected": 40,
+      "matched": 36,
+      "coverage": 0.9
+    },
+    {
+      "en": "JJ",
+      "zh": "JJ",
+      "expected": 12,
+      "matched": 11,
+      "coverage": 0.9167
+    },
+    {
+      "en": "Raptor",
+      "zh": "迅猛龙",
+      "expected": 42,
+      "matched": 40,
+      "coverage": 0.9524
+    },
+    {
+      "en": "Tyrannosaurus Rex",
+      "zh": "霸王龙",
+      "expected": 2,
+      "matched": 5,
+      "coverage": 1.0
+    },
+    {
+      "en": "Mosasaurus",
+      "zh": "沧龙",
+      "expected": 2,
+      "matched": 3,
+      "coverage": 1.0
+    },
+    {
+      "en": "Command block",
+      "zh": "命令方块",
+      "expected": 4,
+      "matched": 4,
+      "coverage": 1.0
+    },
+    {
+      "en": "Redstone circuit",
+      "zh": "红石电路",
+      "expected": 3,
+      "matched": 4,
+      "coverage": 1.0
+    },
+    {
+      "en": "Dispenser",
+      "zh": "发射器",
+      "expected": 2,
+      "matched": 3,
+      "coverage": 1.0
+    },
+    {
+      "en": "Slime block",
+      "zh": "粘液块",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Rocket launcher",
+      "zh": "火箭筒",
+      "expected": 7,
+      "matched": 4,
+      "coverage": 0.5714
+    },
+    {
+      "en": "Security lasers",
+      "zh": "安保激光",
+      "expected": 9,
+      "matched": 0,
+      "coverage": 0.0
+    },
+    {
+      "en": "Grenade",
+      "zh": "手榴弹",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    }
+  ],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15,
+    "term_consistency_min": 0.85
+  },
+  "rework_triggered": true,
+  "rework_reasons": [
+    "term_consistency<0.85"
+  ],
+  "rework_rounds": [
+    {
+      "round": 1,
+      "trigger_reasons": [
+        "term_consistency<0.85"
+      ],
+      "failed_segment_count": 11,
+      "failed_segments": [
+        {
+          "start": 16,
+          "end": 20,
+          "issue_count": 1,
+          "reasons": [
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 50,
+          "end": 63,
+          "issue_count": 3,
+          "reasons": [
+            "术语 Mikey->Mikey 未统一",
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 103,
+          "end": 107,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Redstone circuit->红石电路 未统一"
+          ]
+        },
+        {
+          "start": 112,
+          "end": 117,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Command block->命令方块 未统一"
+          ]
+        },
+        {
+          "start": 135,
+          "end": 139,
+          "issue_count": 1,
+          "reasons": [
+            "术语 JJ->JJ 未统一"
+          ]
+        },
+        {
+          "start": 154,
+          "end": 158,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Raptor->迅猛龙 未统一"
+          ]
+        },
+        {
+          "start": 181,
+          "end": 185,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Rocket launcher->火箭筒 未统一"
+          ]
+        },
+        {
+          "start": 195,
+          "end": 199,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Mikey->Mikey 未统一"
+          ]
+        },
+        {
+          "start": 212,
+          "end": 216,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Mikey->Mikey 未统一"
+          ]
+        },
+        {
+          "start": 230,
+          "end": 234,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Mikey->Mikey 未统一"
+          ]
+        },
+        {
+          "start": 271,
+          "end": 276,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Raptor->迅猛龙 未统一"
+          ]
+        }
+      ],
+      "applied_segment_count": 11,
+      "skipped_segments": [],
+      "before": {
+        "term_consistency": 0.7576,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0057,
+        "avg_line_length": 13.9
+      },
+      "after": {
+        "term_consistency": 0.8485,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 13.96
+      },
+      "improved": true
+    }
+  ],
+  "before_after": {
+    "before": {
+      "term_consistency": 0.7576,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0057,
+      "avg_line_length": 13.9
+    },
+    "final": {
+      "term_consistency": 0.8485,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0,
+      "avg_line_length": 13.96
+    },
+    "selected": "round_1",
+    "best_round": 1,
+    "stop_reason": "no_failed_segments",
+    "trigger_thresholds": {
+      "fragment_ratio_warn_gt": 0.15,
+      "timestamp_validity_min": 0.9,
+      "term_consistency_min": 0.85
+    }
+  }
+}

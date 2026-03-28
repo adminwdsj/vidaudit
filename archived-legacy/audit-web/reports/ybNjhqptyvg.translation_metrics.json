@@ -1,0 +1,257 @@
+{
+  "vid": "ybNjhqptyvg",
+  "generated_at": "2026-03-26T00:08:11.108041",
+  "source_signature": {
+    "en_len": 36975,
+    "zh_len": 11559
+  },
+  "used_model": "Gemini-3-Flash-F",
+  "used_endpoint": "mcfan",
+  "term_consistency": 0.9,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 16.56,
+  "fragment_ratio": 0.0,
+  "line_count": 378,
+  "timestamp_line_count": 378,
+  "short_line_count": 4,
+  "long_line_count": 45,
+  "fragment_line_count": 0,
+  "term_expected_count": 120,
+  "term_matched_count": 108,
+  "term_count": 14,
+  "term_details": [
+    {
+      "en": "Blockdonald's",
+      "zh": "方块麦当劳",
+      "expected": 1,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Happy Meal",
+      "zh": "开心乐园餐",
+      "expected": 8,
+      "matched": 10,
+      "coverage": 1.0
+    },
+    {
+      "en": "McFlurry",
+      "zh": "麦旋风",
+      "expected": 4,
+      "matched": 6,
+      "coverage": 1.0
+    },
+    {
+      "en": "Flurry monster",
+      "zh": "旋风怪兽",
+      "expected": 3,
+      "matched": 2,
+      "coverage": 0.6667
+    },
+    {
+      "en": "Grimace",
+      "zh": "Grimace",
+      "expected": 40,
+      "matched": 34,
+      "coverage": 0.85
+    },
+    {
+      "en": "Ronald",
+      "zh": "Ronald",
+      "expected": 7,
+      "matched": 7,
+      "coverage": 1.0
+    },
+    {
+      "en": "Birdie",
+      "zh": "Birdie",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "Nugget launcher",
+      "zh": "麦乐鸡发射器",
+      "expected": 5,
+      "matched": 2,
+      "coverage": 0.4
+    },
+    {
+      "en": "Square City",
+      "zh": "Square City",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Diamond armor",
+      "zh": "钻石甲",
+      "expected": 5,
+      "matched": 5,
+      "coverage": 1.0
+    },
+    {
+      "en": "Nico",
+      "zh": "Nico",
+      "expected": 9,
+      "matched": 9,
+      "coverage": 1.0
+    },
+    {
+      "en": "Cashy",
+      "zh": "Cashy",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Shady",
+      "zh": "Shady",
+      "expected": 18,
+      "matched": 19,
+      "coverage": 1.0
+    },
+    {
+      "en": "Zoe",
+      "zh": "Zoe",
+      "expected": 16,
+      "matched": 14,
+      "coverage": 0.875
+    }
+  ],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15,
+    "term_consistency_min": 0.85
+  },
+  "rework_triggered": true,
+  "rework_reasons": [
+    "term_consistency<0.85"
+  ],
+  "rework_rounds": [
+    {
+      "round": 1,
+      "trigger_reasons": [
+        "term_consistency<0.85"
+      ],
+      "failed_segment_count": 9,
+      "failed_segments": [
+        {
+          "start": 3,
+          "end": 7,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Blockdonald's->方块麦当劳 未统一"
+          ]
+        },
+        {
+          "start": 135,
+          "end": 139,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Nico->Nico 未统一"
+          ]
+        },
+        {
+          "start": 148,
+          "end": 158,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Happy Meal->开心乐园餐 未统一",
+            "术语 Nugget launcher->麦乐鸡发射器 未统一"
+          ]
+        },
+        {
+          "start": 162,
+          "end": 175,
+          "issue_count": 5,
+          "reasons": [
+            "术语 Diamond armor->钻石甲 未统一",
+            "术语 Happy Meal->开心乐园餐 未统一",
+            "术语 Nugget launcher->麦乐鸡发射器 未统一"
+          ]
+        },
+        {
+          "start": 180,
+          "end": 184,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Diamond armor->钻石甲 未统一"
+          ]
+        },
+        {
+          "start": 222,
+          "end": 226,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Shady->Shady 未统一"
+          ]
+        },
+        {
+          "start": 287,
+          "end": 291,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Grimace->Grimace 未统一"
+          ]
+        },
+        {
+          "start": 312,
+          "end": 327,
+          "issue_count": 4,
+          "reasons": [
+            "术语 Grimace->Grimace 未统一",
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 349,
+          "end": 353,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Grimace->Grimace 未统一"
+          ]
+        }
+      ],
+      "applied_segment_count": 9,
+      "skipped_segments": [],
+      "before": {
+        "term_consistency": 0.8083,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0026,
+        "avg_line_length": 16.56
+      },
+      "after": {
+        "term_consistency": 0.9,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 16.56
+      },
+      "improved": true
+    }
+  ],
+  "before_after": {
+    "before": {
+      "term_consistency": 0.8083,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0026,
+      "avg_line_length": 16.56
+    },
+    "final": {
+      "term_consistency": 0.9,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0,
+      "avg_line_length": 16.56
+    },
+    "selected": "round_1",
+    "best_round": 1,
+    "stop_reason": "thresholds_met",
+    "trigger_thresholds": {
+      "fragment_ratio_warn_gt": 0.15,
+      "timestamp_validity_min": 0.9,
+      "term_consistency_min": 0.85
+    }
+  }
+}

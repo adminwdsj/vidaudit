@@ -1,0 +1,118 @@
+{
+  "vid": "8Jbetuaa5sI",
+  "model": "gpt-5.2",
+  "generated_at": "2026-03-09T00:20:36.128664",
+  "source_signature": {
+    "en_len": 5448,
+    "en_hash": "10bf324c3d0d",
+    "zh_len": 5214
+  },
+  "dynamic_terms": [
+    {
+      "en": "Mini World",
+      "zh": "迷你世界",
+      "domain": "generic",
+      "confidence": 0.72
+    },
+    {
+      "en": "Build a House, Defend Against Zombies",
+      "zh": "自建房子抵御丧尸",
+      "domain": "generic",
+      "confidence": 0.44
+    },
+    {
+      "en": "spawn point",
+      "zh": "出生点",
+      "domain": "generic",
+      "confidence": 0.46
+    },
+    {
+      "en": "respawn point",
+      "zh": "重生点",
+      "domain": "generic",
+      "confidence": 0.46
+    },
+    {
+      "en": "double jump",
+      "zh": "二段跳",
+      "domain": "generic",
+      "confidence": 0.46
+    },
+    {
+      "en": "trap",
+      "zh": "陷阱",
+      "domain": "generic",
+      "confidence": 0.46
+    },
+    {
+      "en": "mechanism",
+      "zh": "机关",
+      "domain": "generic",
+      "confidence": 0.46
+    },
+    {
+      "en": "Energy Block",
+      "zh": "电能块",
+      "domain": "generic",
+      "confidence": 0.42
+    },
+    {
+      "en": "lava",
+      "zh": "岩浆",
+      "domain": "generic",
+      "confidence": 0.47
+    },
+    {
+      "en": "lava trap",
+      "zh": "岩浆陷阱",
+      "domain": "generic",
+      "confidence": 0.47
+    },
+    {
+      "en": "suicide bomber zombie",
+      "zh": "自爆僵尸",
+      "domain": "generic",
+      "confidence": 0.4
+    },
+    {
+      "en": "ranged zombie",
+      "zh": "远程僵尸",
+      "domain": "generic",
+      "confidence": 0.4
+    },
+    {
+      "en": "laser",
+      "zh": "激光",
+      "domain": "generic",
+      "confidence": 0.46
+    },
+    {
+      "en": "inventory",
+      "zh": "背包",
+      "domain": "generic",
+      "confidence": 0.46
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

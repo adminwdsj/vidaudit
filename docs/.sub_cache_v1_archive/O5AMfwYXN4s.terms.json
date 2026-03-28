@@ -1,0 +1,124 @@
+{
+  "vid": "O5AMfwYXN4s",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-22T17:37:29.728155",
+  "source_signature": {
+    "en_len": 20822,
+    "en_hash": "99cc10cba78e",
+    "zh_len": 6527
+  },
+  "dynamic_terms": [
+    {
+      "en": "Dark JJ",
+      "zh": "Dark JJ",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Mikey",
+      "zh": "Mikey",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "Obsidian",
+      "zh": "黑曜石",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Command block",
+      "zh": "命令方块",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Trip wire hook",
+      "zh": "绊线钩",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Pressure plates",
+      "zh": "感应板",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Dispenser",
+      "zh": "发射器",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Redstone dust",
+      "zh": "红石粉",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Piston",
+      "zh": "活塞",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Observer",
+      "zh": "侦测器",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Saw blade wall",
+      "zh": "锯片墙",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Camouflaged landmines",
+      "zh": "伪装地雷",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Pitfall trap",
+      "zh": "落穴陷阱",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Blocks of iron",
+      "zh": "铁块",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "Trip wire",
+      "zh": "绊线",
+      "domain": "minecraft",
+      "confidence": 1.0
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

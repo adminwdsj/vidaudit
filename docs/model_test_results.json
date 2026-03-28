@@ -1,0 +1,15 @@
+[
+  {
+    "model": "Gemini-CS-46",
+    "ok": false,
+    "error": "RemoteDisconnected('Remote end closed connection without response')"
+  },
+  {
+    "model": "Gemini-3-Flash",
+    "ok": true,
+    "elapsed": 27.8,
+    "used_model": "Gemini-3-Flash",
+    "used_endpoint": "mcfan",
+    "content_preview": "━━━ 元数据 ━━━\n<!--meta:{\"score\": \"B+\", \"audience\": \"8-12岁｜游戏世界观/闯关爽文爱好者｜放学后短时刷视频\", \"improvement_count\": \"3\", \"confidence\": \"0.35\", \"title_zh\": \"跑酷文明\"}-->\n\n| 维度 | 权重 | 说明 |\n|------|------|------|\n| 封面穿透力 | 8% | 纯视觉+标题在推荐流中脱颖而出的点击拉动力。基于封面分析：简洁度适中且存在撞色，d1a=6.5。 |\n| 承诺兑现度 | 7% | 标题/封面制造的期待是否"
+  }
+]

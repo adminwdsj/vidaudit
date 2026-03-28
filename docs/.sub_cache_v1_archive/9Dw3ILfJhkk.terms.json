@@ -1,0 +1,76 @@
+{
+  "vid": "9Dw3ILfJhkk",
+  "model": "gpt-5.2",
+  "generated_at": "2026-03-10T02:13:31.028806",
+  "source_signature": {
+    "en_len": 2417,
+    "en_hash": "631b272eee9f",
+    "zh_len": 972
+  },
+  "dynamic_terms": [
+    {
+      "en": "mini-game",
+      "zh": "小游戏",
+      "domain": "generic",
+      "confidence": 0.72
+    },
+    {
+      "en": "level",
+      "zh": "关卡",
+      "domain": "generic",
+      "confidence": 0.58
+    },
+    {
+      "en": "key",
+      "zh": "钥匙",
+      "domain": "generic",
+      "confidence": 0.63
+    },
+    {
+      "en": "clue",
+      "zh": "线索",
+      "domain": "generic",
+      "confidence": 0.66
+    },
+    {
+      "en": "bug",
+      "zh": "bug",
+      "domain": "generic",
+      "confidence": 0.76
+    },
+    {
+      "en": "exit",
+      "zh": "出口",
+      "domain": "generic",
+      "confidence": 0.61
+    },
+    {
+      "en": "10 seconds",
+      "zh": "十秒",
+      "domain": "generic",
+      "confidence": 0.54
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

@@ -1,0 +1,383 @@
+{
+  "vid": "Zi7_j7uCtHE",
+  "generated_at": "2026-03-22T18:10:35.339579",
+  "source_signature": {
+    "en_len": 55876,
+    "zh_len": 12758
+  },
+  "used_model": "Gemini-3-Flash-F",
+  "used_endpoint": "mcfan",
+  "term_consistency": 0.6308,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 8.31,
+  "fragment_ratio": 0.0,
+  "line_count": 651,
+  "timestamp_line_count": 651,
+  "short_line_count": 55,
+  "long_line_count": 0,
+  "fragment_line_count": 0,
+  "term_expected_count": 130,
+  "term_matched_count": 82,
+  "term_count": 15,
+  "term_details": [
+    {
+      "en": "paraphobia",
+      "zh": "惊恐症",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "Mikey",
+      "zh": "Mikey",
+      "expected": 45,
+      "matched": 31,
+      "coverage": 0.6889
+    },
+    {
+      "en": "TJ",
+      "zh": "TJ",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "GJ",
+      "zh": "GJ",
+      "expected": 3,
+      "matched": 4,
+      "coverage": 1.0
+    },
+    {
+      "en": "JJ",
+      "zh": "JJ",
+      "expected": 23,
+      "matched": 10,
+      "coverage": 0.4348
+    },
+    {
+      "en": "dungeon",
+      "zh": "地牢",
+      "expected": 1,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "valve",
+      "zh": "阀门",
+      "expected": 15,
+      "matched": 14,
+      "coverage": 0.9333
+    },
+    {
+      "en": "screwdriver",
+      "zh": "螺丝刀",
+      "expected": 6,
+      "matched": 7,
+      "coverage": 1.0
+    },
+    {
+      "en": "bear trap",
+      "zh": "捕兽夹",
+      "expected": 1,
+      "matched": 0,
+      "coverage": 0.0
+    },
+    {
+      "en": "gasoline",
+      "zh": "汽油",
+      "expected": 3,
+      "matched": 0,
+      "coverage": 0.0
+    },
+    {
+      "en": "matches",
+      "zh": "火柴",
+      "expected": 4,
+      "matched": 0,
+      "coverage": 0.0
+    },
+    {
+      "en": "lever",
+      "zh": "拉杆",
+      "expected": 5,
+      "matched": 4,
+      "coverage": 0.8
+    },
+    {
+      "en": "stage",
+      "zh": "关卡",
+      "expected": 17,
+      "matched": 8,
+      "coverage": 0.4706
+    },
+    {
+      "en": "chapter 2",
+      "zh": "第二章",
+      "expected": 1,
+      "matched": 0,
+      "coverage": 0.0
+    },
+    {
+      "en": "maze",
+      "zh": "迷宫",
+      "expected": 4,
+      "matched": 3,
+      "coverage": 0.75
+    }
+  ],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15,
+    "term_consistency_min": 0.85
+  },
+  "rework_triggered": true,
+  "rework_reasons": [
+    "term_consistency<0.85"
+  ],
+  "rework_rounds": [
+    {
+      "round": 1,
+      "trigger_reasons": [
+        "term_consistency<0.85"
+      ],
+      "failed_segment_count": 14,
+      "failed_segments": [
+        {
+          "start": 2,
+          "end": 7,
+          "issue_count": 2,
+          "reasons": [
+            "术语 dungeon->地牢 未统一",
+            "术语 stage->关卡 未统一"
+          ]
+        },
+        {
+          "start": 85,
+          "end": 89,
+          "issue_count": 1,
+          "reasons": [
+            "术语 valve->阀门 未统一"
+          ]
+        },
+        {
+          "start": 93,
+          "end": 106,
+          "issue_count": 3,
+          "reasons": [
+            "术语 valve->阀门 未统一",
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 114,
+          "end": 118,
+          "issue_count": 1,
+          "reasons": [
+            "术语 valve->阀门 未统一"
+          ]
+        },
+        {
+          "start": 130,
+          "end": 134,
+          "issue_count": 1,
+          "reasons": [
+            "术语 valve->阀门 未统一"
+          ]
+        },
+        {
+          "start": 148,
+          "end": 163,
+          "issue_count": 3,
+          "reasons": [
+            "术语 valve->阀门 未统一",
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 179,
+          "end": 183,
+          "issue_count": 1,
+          "reasons": [
+            "术语 stage->关卡 未统一"
+          ]
+        },
+        {
+          "start": 219,
+          "end": 223,
+          "issue_count": 1,
+          "reasons": [
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 328,
+          "end": 332,
+          "issue_count": 1,
+          "reasons": [
+            "术语 stage->关卡 未统一"
+          ]
+        },
+        {
+          "start": 349,
+          "end": 357,
+          "issue_count": 2,
+          "reasons": [
+            "术语 stage->关卡 未统一",
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 372,
+          "end": 376,
+          "issue_count": 1,
+          "reasons": [
+            "术语 stage->关卡 未统一"
+          ]
+        },
+        {
+          "start": 517,
+          "end": 521,
+          "issue_count": 1,
+          "reasons": [
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 544,
+          "end": 548,
+          "issue_count": 1,
+          "reasons": [
+            "术语 stage->关卡 未统一"
+          ]
+        },
+        {
+          "start": 582,
+          "end": 586,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Mikey->Mikey 未统一"
+          ]
+        }
+      ],
+      "applied_segment_count": 10,
+      "skipped_segments": [
+        {
+          "start": 93,
+          "end": 106,
+          "status": "行数不一致"
+        },
+        {
+          "start": 349,
+          "end": 357,
+          "status": "行数不一致"
+        },
+        {
+          "start": 372,
+          "end": 376,
+          "status": "行数不一致"
+        },
+        {
+          "start": 517,
+          "end": 521,
+          "status": "行数不一致"
+        }
+      ],
+      "before": {
+        "term_consistency": 0.5154,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0077,
+        "avg_line_length": 8.28
+      },
+      "after": {
+        "term_consistency": 0.6,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0046,
+        "avg_line_length": 8.29
+      },
+      "improved": true
+    },
+    {
+      "round": 2,
+      "trigger_reasons": [
+        "term_consistency<0.85"
+      ],
+      "failed_segment_count": 4,
+      "failed_segments": [
+        {
+          "start": 93,
+          "end": 106,
+          "issue_count": 3,
+          "reasons": [
+            "术语 valve->阀门 未统一",
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 349,
+          "end": 357,
+          "issue_count": 2,
+          "reasons": [
+            "术语 stage->关卡 未统一",
+            "碎片行（<=3字且无标点）"
+          ]
+        },
+        {
+          "start": 372,
+          "end": 376,
+          "issue_count": 1,
+          "reasons": [
+            "术语 stage->关卡 未统一"
+          ]
+        },
+        {
+          "start": 517,
+          "end": 521,
+          "issue_count": 1,
+          "reasons": [
+            "碎片行（<=3字且无标点）"
+          ]
+        }
+      ],
+      "applied_segment_count": 4,
+      "skipped_segments": [],
+      "before": {
+        "term_consistency": 0.6,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0046,
+        "avg_line_length": 8.29
+      },
+      "after": {
+        "term_consistency": 0.6308,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 8.31
+      },
+      "improved": true
+    }
+  ],
+  "before_after": {
+    "before": {
+      "term_consistency": 0.5154,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0077,
+      "avg_line_length": 8.28
+    },
+    "final": {
+      "term_consistency": 0.6308,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0,
+      "avg_line_length": 8.31
+    },
+    "selected": "round_2",
+    "best_round": 2,
+    "stop_reason": "max_rounds_reached",
+    "trigger_thresholds": {
+      "fragment_ratio_warn_gt": 0.15,
+      "timestamp_validity_min": 0.9,
+      "term_consistency_min": 0.85
+    }
+  }
+}

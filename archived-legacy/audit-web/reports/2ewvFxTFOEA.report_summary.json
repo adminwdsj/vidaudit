@@ -1,0 +1,52 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "2ewvFxTFOEA",
+  "generated_at": "2026-03-13T21:44:56.093764",
+  "score": "B-",
+  "audience": "6-12岁Minecraft兴趣用户",
+  "title_zh": "JJ对战Mikey对战Carrie：我的世界元素地下基地大战",
+  "confidence": "高",
+  "improvement_count": "0",
+  "oneliner": "**B-**｜三方对战设定很稳，开场够狠，但中后段回报稀、越打越平；按当前加权总分 **6.36**，对应 **B-级**。",
+  "cover_grade": "B+",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": []
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.8,
+    "d1a": 5.8,
+    "d1b": 8.0,
+    "d2": 9.0,
+    "d3": 7.8,
+    "d4": 6.0,
+    "d5": 5.3,
+    "d6": 4.0,
+    "weighted": 6.36
+  },
+  "weighted": 6.36,
+  "d2": 9.0,
+  "d3": 7.8,
+  "d6": 4.0,
+  "architecture": "triangle_v1",
+  "total_sec": 493.501,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

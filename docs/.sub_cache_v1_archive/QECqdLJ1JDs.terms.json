@@ -1,0 +1,124 @@
+{
+  "vid": "QECqdLJ1JDs",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-26T00:17:59.682378",
+  "source_signature": {
+    "en_len": 31009,
+    "en_hash": "652ac77cebb5",
+    "zh_len": 7430
+  },
+  "dynamic_terms": [
+    {
+      "en": "minecart with tnt",
+      "zh": "TNT矿车",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "minecart with furnace",
+      "zh": "动力矿车",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "minecart with command block",
+      "zh": "命令方块矿车",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "redstone lamp",
+      "zh": "红石灯",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "redstone torch",
+      "zh": "红石火把",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "redstone repeater",
+      "zh": "红石中继器",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "redstone comparator",
+      "zh": "红石比较器",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "dispenser",
+      "zh": "发射器",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "dropper",
+      "zh": "投掷器",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "hopper",
+      "zh": "漏斗",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "daylight detector",
+      "zh": "阳光探测器",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "observer",
+      "zh": "侦测器",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "trapped chest",
+      "zh": "陷阱箱",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "tripwire hook",
+      "zh": "绊线钩",
+      "domain": "minecraft",
+      "confidence": 1.0
+    },
+    {
+      "en": "target",
+      "zh": "打靶标靶",
+      "domain": "minecraft",
+      "confidence": 1.0
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI 剧本审计</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="shared.css">
+  <style>
+/* Homepage-specific styles - Minimal Design */
+.container{max-width:800px;margin:0 auto;padding:64px 24px 100px}
+.header{text-align:center;margin-bottom:48px}
+.logo{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:56px;height:56px;
+  margin:0 auto 20px;
+  background:var(--text);
+  font-size:24px;
+  font-weight:600;
+  letter-spacing:-0.02em;
+}
+.header h1{font-size:28px;font-weight:600;letter-spacing:-0.03em;margin-bottom:6px}
+.header p{color:var(--muted);font-size:14px}
+
+/* Input Section */
+.input-section{background:var(--surface);border:1px solid var(--border);padding:24px;margin-bottom:32px}
+.input-tabs{display:flex;gap:0;margin-bottom:20px;border-bottom:1px solid var(--border)}
+.input-tab{
+  flex:1;
+  padding:12px 16px;
+  font-size:13px;
+  font-weight:500;
+  border:none;
+  background:none;
+  color:var(--muted);
+  cursor:pointer;
+  transition:color 0.15s;
+  border-bottom:2px solid transparent;
+  margin-bottom:-1px;
+}
+.input-tab:hover{color:var(--text)}
+.input-tab.active{color:var(--text);border-bottom-color:var(--text)}
+.input-panel{display:none}
+.input-panel.active{display:block}
+.input-row{display:flex;gap:12px;align-items:stretch}
+.input-row input{flex:1}
+
+.drop-zone{
+  border:1px dashed var(--border);
+  padding:40px 24px;
+  text-align:center;
+  color:var(--muted);
+  transition:border-color 0.15s;
+  cursor:pointer;
+}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--text)}
+.drop-zone-icon{font-size:24px;margin-bottom:8px}
+.drop-zone-text{font-size:14px;font-weight:500;color:var(--text)}
+.drop-zone-hint{font-size:12px;margin-top:6px}
+
+.script-textarea{
+  width:100%;
+  min-height:180px;
+  padding:14px;
+  border:1px solid var(--border);
+  font-size:14px;
+  font-family:var(--mono-font);
+  resize:vertical;
+  line-height:1.6;
+}
+
+.analyze-btn{
+  background:var(--text);
+  color:var(--surface);
+  font-size:14px;
+  font-weight:500;
+  padding:12px 24px;
+  white-space:nowrap;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  border:none;
+  cursor:pointer;
+  transition:opacity 0.15s;
+}
+.analyze-btn:hover{opacity:0.85}
+.analyze-btn:disabled{opacity:0.5;cursor:not-allowed}
+.analyze-btn .spinner{width:16px;height:16px;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.input-hint{margin-top:12px;font-size:12px;color:var(--subtle);text-align:center}
+
+/* Task List */
+.task-section{border-top:1px solid var(--border);padding-top:32px}
+.task-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.task-header h2{font-size:16px;font-weight:600}
+.task-count{color:var(--muted);font-size:13px}
+.task-list{display:flex;flex-direction:column;gap:1px;background:var(--border);border:1px solid var(--border)}
+.task-item{background:var(--surface);padding:16px;display:flex;align-items:center;gap:16px;cursor:pointer;transition:background 0.15s}
+.task-item:hover{background:var(--bg-2)}
+.task-item.completed{border-left:3px solid var(--green)}
+.task-item.pending{border-left:3px solid var(--amber)}
+.task-item.error{border-left:3px solid var(--red)}
+.task-item.running{border-left:3px solid var(--primary)}
+
+.task-thumb{width:100px;height:56px;object-fit:cover;background:var(--bg-2);flex-shrink:0}
+.task-info{flex:1;min-width:0}
+.task-title{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task-meta{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted);margin-top:4px}
+.task-status{padding:3px 8px;font-size:11px;font-weight:500;text-transform:uppercase;flex-shrink:0;background:var(--bg-2)}
+.task-status.running{color:var(--primary)}
+.task-status.pending{color:var(--amber)}
+.task-status.completed{color:var(--green)}
+.task-status.error{color:var(--red)}
+.task-actions{display:flex;gap:4px}
+.task-action-btn{width:32px;height:32px;background:none;color:var(--muted);font-size:14px;display:grid;place-items:center;border:1px solid var(--border);cursor:pointer;transition:all 0.15s}
+.task-action-btn:hover{background:var(--text);color:var(--surface);border-color:var(--text)}
+
+.empty-state{text-align:center;padding:48px 20px;color:var(--muted)}
+.empty-icon{font-size:32px;margin-bottom:12px}
+
+@media(max-width:600px){
+  .container{padding:32px 16px 80px}
+  .header h1{font-size:24px}
+  .input-row{flex-direction:column}
+  .analyze-btn{width:100%;justify-content:center}
+  .task-thumb{display:none}
+}
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">AI 剧本审计</div>
+  <div class="spacer"></div>
+  <a href="index.html" class="active" aria-current="page">首页</a>
+  <a href="report-list.html">报告</a>
+  <a href="patterns.html">桥段</a>
+  <a href="pipeline-workflow.html">Pipeline</a>
+  <a href="settings.html">设置</a>
+</div>
+<div class="container">
+  <div class="header">
+    <div class="logo">审</div>
+    <h1>AI 剧本审计</h1>
+    <p>输入内容，获取运营建议</p>
+  </div>
+  <div class="input-section">
+    <div class="input-tabs">
+      <button class="input-tab active" data-tab="url" onclick="switchTab('url')">YouTube 链接</button>
+      <button class="input-tab" data-tab="upload" onclick="switchTab('upload')">上传剧本</button>
+      <button class="input-tab" data-tab="paste" onclick="switchTab('paste')">粘贴内容</button>
+    </div>
+    <div class="input-panel active" id="panel-url">
+      <div class="input-row">
+        <input type="text" id="urlInput" placeholder="粘贴 YouTube 视频链接..." autocomplete="off">
+        <button class="analyze-btn" id="analyzeBtn" onclick="startAnalysis()">
+          <span class="btn-text">分析</span>
+          <span class="btn-loading" style="display:none"><svg class="spinner" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="60" stroke-linecap="round"/></svg></span>
+        </button>
+      </div>
+      <div class="input-hint">支持 youtube.com/watch?v=、youtu.be、直播切片链接</div>
+    </div>
+    <div class="input-panel" id="panel-upload">
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <div class="drop-zone-icon">📁</div>
+        <div class="drop-zone-text">点击或拖拽上传剧本文件</div>
+        <div class="drop-zone-hint">支持 .txt .srt .vtt .md 格式</div>
+      </div>
+      <input type="file" id="fileInput" accept=".txt,.srt,.vtt,.md" style="display:none" onchange="handleFileSelect(event)">
+      <div id="uploadPreview" style="margin-top:12px;display:none">
+        <div style="font-size:13px;font-weight:500;margin-bottom:8px" id="fileName"></div>
+        <button class="analyze-btn" onclick="startTextAnalysis()">分析此文件</button>
+      </div>
+    </div>
+    <div class="input-panel" id="panel-paste">
+      <textarea class="script-textarea" id="scriptInput" placeholder="粘贴剧本/字幕内容..."></textarea>
+      <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+        <input type="text" id="scriptTitle" placeholder="可选：标题" style="width:180px">
+        <button class="analyze-btn" onclick="startTextAnalysis()">分析内容</button>
+      </div>
+    </div>
+  </div>
+  <div class="task-section">
+    <div class="task-header">
+      <h2>最近报告</h2>
+      <span class="task-count" id="taskCount">0 个</span>
+    </div>
+    <div class="task-list" id="taskList">
+      <div class="empty-state"><div class="empty-icon">📋</div><p>暂无分析任务</p></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let tasks = [], pollTimer = null, currentTab = 'url', uploadedText = '';
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.input-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.input-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab));
+}
+const dropZone = $('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('dragover'); if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]); });
+function handleFileSelect(e) { if (e.target.files.length) handleFile(e.target.files[0]); }
+function handleFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['txt','srt','vtt','md'].includes(ext)) { showToast('不支持的文件格式', 'error'); return; }
+  const reader = new FileReader();
+  reader.onload = e => { uploadedText = e.target.result; $('fileName').textContent = file.name; $('uploadPreview').style.display = 'block'; showToast('文件已加载，点击"分析此文件"开始', 'success'); };
+  reader.readAsText(file);
+}
+async function startTextAnalysis() {
+  let text = '', title = '';
+  if (currentTab === 'upload') { text = uploadedText; title = $('fileName').textContent; }
+  else if (currentTab === 'paste') { text = $('scriptInput').value.trim(); title = $('scriptTitle').value.trim(); }
+  if (!text) { showToast('请输入或上传内容', 'error'); return; }
+  if (text.length < 50) { showToast('内容太短，至少 50 个字符', 'error'); return; }
+  try {
+    const r = await fetch('/api/analyze-text', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ text, title, source_type: currentTab }) });
+    if (!r.ok) throw new Error('提交失败');
+    showToast('已提交分析', 'success'); loadTasks();
+    if (currentTab === 'paste') { $('scriptInput').value = ''; $('scriptTitle').value = ''; }
+    uploadedText = ''; $('uploadPreview').style.display = 'none';
+  } catch(e) { showToast('提交失败: ' + e.message, 'error'); }
+}
+function parseYouTubeUrl(url) {
+  let match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+  if (match) return match[1];
+  match = url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
+  if (match) return match[1];
+  if (/^[a-zA-Z0-9_-]{11}$/.test(url)) return url;
+  return null;
+}
+async function startAnalysis() {
+  const url = $('urlInput').value.trim();
+  if (!url) { showToast('请输入 YouTube 链接', 'error'); return; }
+  const vid = parseYouTubeUrl(url);
+  if (!vid) { showToast('无效的 YouTube 链接', 'error'); return; }
+  if (tasks.find(t => t.vid === vid)) { showToast('该视频已在列表中', 'error'); return; }
+  const btn = $('analyzeBtn');
+  btn.disabled = true; btn.querySelector('.btn-text').textContent = '提交中...'; btn.querySelector('.btn-loading').style.display = 'inline-flex';
+  try {
+    const r = await fetch('/api/analyze', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ vid, url }) });
+    if (!r.ok) throw new Error('提交失败');
+    const data = await r.json();
+    tasks.unshift({ vid: data.vid || vid, title: data.title || '视频 ' + vid, status: 'pending', url });
+    renderTasks(); $('urlInput').value = ''; showToast('已添加到分析队列', 'success'); startPolling();
+  } catch(e) { showToast('提交失败: ' + e.message, 'error'); }
+  finally { btn.disabled = false; btn.querySelector('.btn-text').textContent = '分析'; btn.querySelector('.btn-loading').style.display = 'none'; }
+}
+async function loadTasks() {
+  try {
+    const r = await fetch('reports/manifest.json?t=' + Date.now());
+    if (r.ok) {
+      const data = await r.json();
+      tasks = (data.videos || []).slice(0, 10).map(v => ({ vid: v.vid, title: v.title_zh || v.title || v.vid, titleEn: v.title, channel: v.channel, duration: v.duration, views: v.view_count, likes: v.like_count, score: v.score, status: 'completed', oneliner: v.oneliner }));
+      renderTasks();
+    }
+  } catch(e) { console.warn('load tasks failed', e); }
+}
+function renderTasks() {
+  const list = $('taskList'); $('taskCount').textContent = tasks.length + ' 个';
+  if (!tasks.length) { list.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>暂无分析任务</p></div>'; return; }
+  list.innerHTML = tasks.map(task => `<div class="task-item ${task.status}" onclick="viewReport('${task.vid}')"><img src="https://img.youtube.com/vi/${task.vid}/mqdefault.jpg" class="task-thumb" alt="" loading="lazy"><div class="task-info"><div class="task-title">${esc(task.title)}</div><div class="task-meta"><span>${esc(task.channel || '')}</span><span>${formatDur(task.duration)}</span><span>${formatNum(task.views)}</span>${task.score ? `<span>🏆 ${task.score}</span>` : ''}</div></div><div class="task-status ${task.status}">${getStatusText(task.status)}</div><div class="task-actions">${task.status === 'completed' ? `<button class="task-action-btn" onclick="event.stopPropagation();viewReport('${task.vid}')" title="查看报告">📄</button>` : ''}</div></div>`).join('');
+}
+function viewReport(vid) { window.location.href = 'report-list.html?vid=' + vid; }
+function startPolling() { if (pollTimer) clearInterval(pollTimer); pollTimer = setInterval(loadTasks, 5000); }
+function esc(s) { if (!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function formatDur(s) { if (!s) return ''; const m = Math.floor(s / 60); const sec = s % 60; return `${m}:${sec.toString().padStart(2,'0')}`; }
+function formatNum(n) { if (!n) return '0'; if (n >= 1000000) return (n/1000000).toFixed(1) + 'M'; if (n >= 1000) return (n/1000).toFixed(1) + 'K'; return n.toString(); }
+function getStatusText(status) { const map = { 'pending': '排队中', 'running': '分析中', 'completed': '已完成', 'error': '失败' }; return map[status] || status; }
+function showToast(msg, type) { const t = $('toast'); t.textContent = msg; t.className = 'toast show ' + (type || ''); clearTimeout(t._tid); t._tid = setTimeout(() => t.className = 'toast', 3000); }
+loadTasks(); startPolling();
+$('urlInput').addEventListener('keydown', e => { if (e.key === 'Enter') startAnalysis(); });
+</script>
+</body>
+</html>

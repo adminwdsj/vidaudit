@@ -1,0 +1,58 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "IoaHCwyGiFE",
+  "generated_at": "2026-03-13T22:31:55.994516",
+  "score": "B+",
+  "audience": "6-12岁喜欢迷你世界、种田养成和双人解说的小朋友，偏女童",
+  "title_zh": "迷你世界：鱼玲打造超级果园，种出的果蔬竟然这么夸张！？",
+  "confidence": "低：无heatmap，以下分数为基于现有材料的主观评估，非 heatmap 校准结果",
+  "improvement_count": "3",
+  "oneliner": "**B+**｜巨型果蔬的视觉爽感够强，但等待段把节奏拖松了。按当前加权总分，对应 **B+ 级**。",
+  "cover_grade": "B+",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": [
+      {
+        "field": "wording_boundary",
+        "severity": "轻微",
+        "detail": "无heatmap场景下使用了‘最容易想快进’‘冷场’等较强判断词，建议更明确标注为结构性主观判断"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 5.8,
+    "d1a": 5.0,
+    "d1b": 6.8,
+    "d2": 7.0,
+    "d3": 9.0,
+    "d4": 7.8,
+    "d5": 7.2,
+    "d6": 7.0,
+    "weighted": 7.2
+  },
+  "weighted": 7.2,
+  "d2": 7.0,
+  "d3": 9.0,
+  "d6": 7.0,
+  "architecture": "triangle_v1",
+  "total_sec": 440.623,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

@@ -1,0 +1,52 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "Ep_35FTnYVA",
+  "generated_at": "2026-03-13T22:18:47.120047",
+  "score": "B",
+  "audience": "10-18岁，偏好邪典音乐、鬼畜混剪、抽象梗视频的年轻观众",
+  "title_zh": "犹太Techno派对",
+  "confidence": "高",
+  "improvement_count": "2",
+  "oneliner": "**B｜节奏和氛围很能打，但开头弱、主题揭示太晚；按当前加权总分，对应 B 级。**",
+  "cover_grade": "A-",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": []
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 7.2,
+    "d1a": 7.5,
+    "d1b": 6.8,
+    "d2": 3.0,
+    "d3": 6.0,
+    "d4": 8.0,
+    "d5": 9.0,
+    "d6": 7.6,
+    "weighted": 6.8
+  },
+  "weighted": 6.8,
+  "d2": 3.0,
+  "d3": 6.0,
+  "d6": 7.6,
+  "architecture": "triangle_v1",
+  "total_sec": 368.83,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

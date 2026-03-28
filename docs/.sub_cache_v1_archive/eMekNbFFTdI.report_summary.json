@@ -1,0 +1,63 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "eMekNbFFTdI",
+  "generated_at": "2026-03-13T23:14:48.781271",
+  "score": "A-",
+  "audience": "6-12岁Minecraft/怪物攻防内容受众",
+  "title_zh": "菜鸟对高手：最安全的防御，保护家人！",
+  "confidence": "高",
+  "improvement_count": "2",
+  "oneliner": "**A-**｜钩子强、反差稳、后段兑现密集，按当前加权总分对应 A- 级",
+  "cover_grade": "B+",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "heatmap_claim_spiderweb",
+        "severity": "中等",
+        "detail": "将[07:18-08:09]表述为热力图高点，但原始峰值主要在[08:37-08:57]，属数据引用不够准确"
+      },
+      {
+        "field": "score_dimension_mapping",
+        "severity": "轻微",
+        "detail": "正文评分表维度与最终加权维度未完全对齐，容易让读者误解评级来源"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 7.1,
+    "d1a": 6.3,
+    "d1b": 8.0,
+    "d2": 9.0,
+    "d3": 7.5,
+    "d4": 8.5,
+    "d5": 6.5,
+    "d6": 8.0,
+    "weighted": 7.9
+  },
+  "weighted": 7.9,
+  "d2": 9.0,
+  "d3": 7.5,
+  "d6": 8.0,
+  "architecture": "triangle_v1",
+  "total_sec": 531.786,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

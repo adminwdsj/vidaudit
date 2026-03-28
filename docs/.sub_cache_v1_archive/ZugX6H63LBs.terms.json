@@ -1,0 +1,124 @@
+{
+  "vid": "ZugX6H63LBs",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-26T00:11:55.972066",
+  "source_signature": {
+    "en_len": 22079,
+    "en_hash": "cdbbb3e1b4b2",
+    "zh_len": 2902
+  },
+  "dynamic_terms": [
+    {
+      "en": "Paimon",
+      "zh": "派蒙",
+      "domain": "genshin_impact",
+      "confidence": 1.0
+    },
+    {
+      "en": "Vision",
+      "zh": "神之眼",
+      "domain": "genshin_impact",
+      "confidence": 1.0
+    },
+    {
+      "en": "Gnosis",
+      "zh": "神之心",
+      "domain": "genshin_impact",
+      "confidence": 1.0
+    },
+    {
+      "en": "Primogem",
+      "zh": "原石",
+      "domain": "genshin_impact",
+      "confidence": 1.0
+    },
+    {
+      "en": "Mora",
+      "zh": "摩拉",
+      "domain": "genshin_impact",
+      "confidence": 1.0
+    },
+    {
+      "en": "Artifact",
+      "zh": "圣遗物",
+      "domain": "genshin_impact",
+      "confidence": 1.0
+    },
+    {
+      "en": "Constellation",
+      "zh": "命之座",
+      "domain": "genshin_impact",
+      "confidence": 1.0
+    },
+    {
+      "en": "Talent",
+      "zh": "天赋",
+      "domain": "genshin_impact",
+      "confidence": 1.0
+    },
+    {
+      "en": "Spiral Abyss",
+      "zh": "深境螺旋",
+      "domain": "genshin_impact",
+      "confidence": 1.0
+    },
+    {
+      "en": "Statue of The Seven",
+      "zh": "七天神像",
+      "domain": "genshin_impact",
+      "confidence": 1.0
+    },
+    {
+      "en": "Summoner's Rift",
+      "zh": "召唤师峡谷",
+      "domain": "league_of_legends",
+      "confidence": 1.0
+    },
+    {
+      "en": "Champion",
+      "zh": "英雄",
+      "domain": "league_of_legends",
+      "confidence": 1.0
+    },
+    {
+      "en": "Minion",
+      "zh": "小兵",
+      "domain": "league_of_legends",
+      "confidence": 1.0
+    },
+    {
+      "en": "Baron Nashor",
+      "zh": "纳什男爵",
+      "domain": "league_of_legends",
+      "confidence": 1.0
+    },
+    {
+      "en": "Flash",
+      "zh": "闪现",
+      "domain": "league_of_legends",
+      "confidence": 1.0
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "X_8Nh5XfRw0",
+  "generated_at": "2026-03-13T22:57:32.660292",
+  "score": "A-",
+  "audience": "12-20岁、熟悉互联网梗文化的年轻观众",
+  "title_zh": "Rick Astley《Never Gonna Give You Up》（4K 60FPS修复）——但换了个链接",
+  "confidence": "低（无heatmap，仅基于材料主观评估）",
+  "improvement_count": "2",
+  "oneliner": "**A-｜按当前加权总分对应 A- 级：老梗靠标题陷阱和字幕二创重新变好玩**",
+  "cover_grade": "A-",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": []
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 7.8,
+    "d1a": 6.8,
+    "d1b": 9.0,
+    "d2": 8.8,
+    "d3": 9.2,
+    "d4": 8.0,
+    "d5": 6.8,
+    "d6": 8.6,
+    "weighted": 8.2
+  },
+  "weighted": 8.2,
+  "d2": 8.8,
+  "d3": 9.2,
+  "d6": 8.6,
+  "architecture": "triangle_v1",
+  "total_sec": 507.245,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

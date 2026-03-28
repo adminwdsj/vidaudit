@@ -1,0 +1,65 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "txt_41a0d521bf1b_051724",
+  "generated_at": "2026-03-10T03:44:41.608250",
+  "score": "C-",
+  "audience": "18-40岁软件工程/QA/DevOps；在工作间隙想快速判断脚本价值的人",
+  "title_zh": "v4 端到端测试（流水线脚本测试稿）",
+  "confidence": "0.55",
+  "improvement_count": "0",
+  "oneliner": "- **C-｜加权总分 2.9 对应 C-级**：像“流水线占位测试”，有主题词但几乎不交付任何可见结果。",
+  "cover_grade": "",
+  "cover_model": "free-gpt-5.4@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "weighted",
+        "severity": "严重",
+        "detail": "加权总分重算应为2.8，报告写成2.9"
+      },
+      {
+        "field": "data_claim",
+        "severity": "中等",
+        "detail": "纯文本无heatmap场景下，正文仍使用了近似数据验证口吻，如‘数据侧标成潜在冷区来源’"
+      },
+      {
+        "field": "d4_d5",
+        "severity": "中等",
+        "detail": "情绪拉扯与回报密度评分显著低于低置信锚点参考值，且缺少更强客观依据解释为何从建议5.0进一步降到2.0"
+      },
+      {
+        "field": "d1",
+        "severity": "轻微",
+        "detail": "封面相关评分缺少封面分析支撑，实际主要依据标题可读性判断"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "free-grok-4.1-thinking@mcfan",
+    "step1_a": "free-grok-4.1-thinking@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "step3": "free-grok-4.1-thinking@mcfan",
+    "cover": "free-gpt-5.4@mcfan",
+    "audit": "free-gpt-5.4@mcfan",
+    "ops": "Gemini-31-Flash-Lite@mcfan",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 2.2,
+    "d1a": 2.0,
+    "d1b": 2.5,
+    "d2": 4.5,
+    "d3": 8.0,
+    "d4": 2.0,
+    "d5": 2.0,
+    "d6": 1.5,
+    "weighted": 2.9
+  },
+  "weighted": 2.9,
+  "d2": 4.5,
+  "d3": 8.0,
+  "d6": 1.5,
+  "architecture": "triangle_v1",
+  "total_sec": 196.768
+}

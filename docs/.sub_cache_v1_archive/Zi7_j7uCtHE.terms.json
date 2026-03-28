@@ -1,0 +1,124 @@
+{
+  "vid": "Zi7_j7uCtHE",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-22T18:03:42.502470",
+  "source_signature": {
+    "en_len": 55876,
+    "en_hash": "e8d26beb8425",
+    "zh_len": 12730
+  },
+  "dynamic_terms": [
+    {
+      "en": "paraphobia",
+      "zh": "惊恐症",
+      "domain": "roblox",
+      "confidence": 0.9
+    },
+    {
+      "en": "Mikey",
+      "zh": "Mikey",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "TJ",
+      "zh": "TJ",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "GJ",
+      "zh": "GJ",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "JJ",
+      "zh": "JJ",
+      "domain": "generic",
+      "confidence": 1.0
+    },
+    {
+      "en": "dungeon",
+      "zh": "地牢",
+      "domain": "generic",
+      "confidence": 0.8
+    },
+    {
+      "en": "valve",
+      "zh": "阀门",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "screwdriver",
+      "zh": "螺丝刀",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "bear trap",
+      "zh": "捕兽夹",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "gasoline",
+      "zh": "汽油",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "matches",
+      "zh": "火柴",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "lever",
+      "zh": "拉杆",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "stage",
+      "zh": "关卡",
+      "domain": "generic",
+      "confidence": 0.8
+    },
+    {
+      "en": "chapter 2",
+      "zh": "第二章",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "maze",
+      "zh": "迷宫",
+      "domain": "generic",
+      "confidence": 0.7
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

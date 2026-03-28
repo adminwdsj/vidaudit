@@ -1,0 +1,3511 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>视频二创内容审计</title>
+  <!-- 避免本地静态服务对 /favicon.ico 的 404 噪音 -->
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f8f9fb;
+      --card: #ffffff;
+      --subtle: #f1f3f7;
+      --border: #e2e5eb;
+      --text: #111827;
+      --text-2: #374151;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --accent-light: #eff6ff;
+      --accent-2: #7c3aed;
+      --success: #059669;
+      --success-light: #ecfdf5;
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --warn: #d97706;
+      --warn-light: #fffbeb;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+      --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --radius: 8px;
+      --radius-lg: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter','Noto Sans SC', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button { font-family: inherit; }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+
+    /* ===== Layout ===== */
+    .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+    header.navbar {
+      position: sticky; top:0; z-index: 10;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 52px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 32px; height: 32px; border-radius: 6px;
+      background: var(--accent);
+      color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 12px;
+    }
+    .brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.02em; }
+    .brand-sub { color: var(--muted); font-size: 11px; font-weight: 500; }
+
+    .nav-actions { display:flex; align-items:center; gap:8px; }
+
+    /* ===== Buttons ===== */
+    .btn { border:1px solid var(--border); background: #fff; color: var(--text-2); padding: 6px 12px; border-radius: 6px; cursor:pointer; font-weight:500; font-size:13px; transition: all 100ms ease; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background:#fafbff; }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-ghost { border-color: transparent; background: transparent; color: var(--muted); padding:6px 8px; }
+    .btn-ghost:hover { color: var(--text); background:var(--subtle); }
+    .btn-sm { padding:4px 8px; font-size:12px; }
+    .btn-danger { color: var(--danger); border-color: #fecaca; }
+    .btn-danger:hover { background: var(--danger-light); }
+
+    main { width: 100%; max-width: 1320px; margin: 0 auto; padding: 16px 24px 48px; flex:1; }
+
+    /* ===== Tabs ===== */
+    .tab-bar { display: flex; gap:2px; margin-bottom: 16px; background:var(--subtle); border-radius:8px; padding:3px; }
+    .tab-btn { padding: 8px 16px; border-radius: 6px; border:none; background:transparent; color: var(--muted); font-weight:600; cursor:pointer; transition: all 100ms; font-size:13px; white-space:nowrap; }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--text); background: #fff; box-shadow: var(--shadow-sm); }
+
+    /* ===== Cards ===== */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: 16px; }
+    .muted { color: var(--muted); font-size: 13px; }
+
+    /* ===== Pills / Tags ===== */
+    .pill { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius: 4px; border:1px solid var(--border); background: var(--subtle); color: var(--muted); font-weight:600; font-size: 11px; letter-spacing:.3px; text-transform:none; }
+    .pill-success { background:var(--success-light); color:var(--success); border-color:#a7f3d0; }
+    .pill-warn { background:var(--warn-light); color:var(--warn); border-color:#fed7aa; }
+    .pill-danger { background:var(--danger-light); color:var(--danger); border-color:#fecaca; }
+
+    /* ===== Grid ===== */
+    .grid { display:grid; gap:12px; }
+    .cols-3 { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+    @media (max-width: 640px){ .cols-3 { grid-template-columns: 1fr; } }
+    @media (min-width: 960px){ .cols-2 { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+    /* ===== Video Cards ===== */
+    .video-card { overflow:hidden; padding:0; display:flex; flex-direction:column; font-size:14px; transition: box-shadow 0.15s; }
+    .video-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .thumb { position:relative; aspect-ratio:16/9; background:#e5e7eb; overflow:hidden; }
+    .thumb img { width:100%; height:100%; object-fit:cover; display:block; transition: transform 0.3s; }
+    .video-card:hover .thumb img { transform: scale(1.03); }
+    .tag-status { position:absolute; top:8px; right:8px; padding:3px 8px; border-radius:4px; font-weight:700; font-size:10px; color:#fff; text-transform:none; letter-spacing:.5px; }
+    .status-processing { background: var(--warn); }
+    .status-approved { background: var(--success); }
+    .status-rejected { background: var(--danger); }
+
+    /* Progress overlay */
+    .progress-overlay {
+      position:absolute; inset:0;
+      background:rgba(0,0,0,0.6);
+      display:flex; flex-direction:column;
+      align-items:center; justify-content:center; gap:8px;
+    }
+    .progress-spinner {
+      width:28px; height:28px; border:2px solid rgba(255,255,255,0.2);
+      border-top-color:#fff; border-radius:50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .progress-text {
+      color:#fff; font-weight:600; font-size:11px;
+      padding:3px 10px; border-radius:4px;
+      background:rgba(0,0,0,0.5);
+      letter-spacing:.5px; text-transform:none;
+    }
+    .card-processing { opacity:0.9; }
+    .card-processing .thumb img { filter:brightness(0.65); }
+    .duration { position:absolute; bottom:8px; right:8px; padding:2px 6px; border-radius:3px; background: rgba(0,0,0,0.7); color:#fff; font-weight:600; font-size:11px; font-variant-numeric:tabular-nums; }
+    .heatbar { height:3px; background: var(--accent); border-radius:2px; margin-top:6px; }
+
+    /* Video meta */
+    .video-meta { padding:12px 14px; display:flex; flex-direction:column; gap:4px; }
+    .video-title { font-weight:700; letter-spacing:-0.01em; font-size:14px; color:var(--text); line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .video-sub { display:flex; align-items:center; gap:6px; color: var(--muted); font-size:12px; flex-wrap:wrap; }
+    .avatar { width:32px; height:32px; border-radius:50%; background:#e5e7eb; flex-shrink:0; object-fit:cover; border:1px solid var(--border); }
+    .stats-row { display:flex; align-items:center; gap:10px; font-size:11px; color:var(--muted); font-weight:500; font-variant-numeric:tabular-nums; }
+    .actions-row { display:flex; gap:6px; margin-top:6px; }
+
+    /* Detail layout */
+    .detail-layout { display:grid; gap:16px; }
+    @media(min-width:1100px){ .detail-layout { grid-template-columns: 1.3fr 0.7fr; align-items:start; } }
+
+    .player { position:relative; aspect-ratio:16/9; background:#111; border-radius: var(--radius); overflow:hidden; }
+    .player img { width:100%; height:100%; object-fit:cover; opacity:0.7; }
+
+    /* ===== Heatmap（股票线风格：100柱 + 折线，支持点击定位字幕/进度） ===== */
+    .heatmap {
+      position: relative;
+      height: 82px;
+      margin-top: 6px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px 18px;
+      overflow: hidden;
+      user-select: none;
+    }
+    .heatmap canvas { width:100%; height:100%; display:block; }
+    .heatmap-tooltip{
+      position:absolute;
+      top: 8px;
+      left: 8px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(17,24,39,0.92);
+      color:#fff;
+      font-size:11px;
+      font-weight:600;
+      letter-spacing:.2px;
+      pointer-events:none;
+      display:none;
+      white-space:nowrap;
+    }
+    .heatmap-legend{
+      position:absolute;
+      right:8px;
+      bottom:6px;
+      display:flex;
+      align-items:center;
+      gap:6px;
+      font-size:10px;
+      color:var(--muted);
+    }
+    .heatmap-legend .bar{
+      width:90px;
+      height:6px;
+      border-radius:3px;
+      background:linear-gradient(90deg, rgba(59,130,246,0.55), rgba(245,158,11,0.75), rgba(239,68,68,0.95));
+      border:1px solid rgba(0,0,0,0.06);
+    }
+    .heatmap-legend .dot{
+      width:6px;height:6px;border-radius:50%;display:inline-block;background:rgba(239,68,68,0.95);
+    }
+    .subtitle-line.active{
+      box-shadow: inset 0 0 0 2px rgba(37,99,235,0.75);
+    }
+    .heatbar-col { background: var(--accent); opacity:0.7; border-radius: 2px 2px 1px 1px; }
+
+    .section { border:1px solid var(--border); border-radius: var(--radius); padding:14px; background:#fff; font-size:14px; }
+
+    .form-grid { display:grid; gap:8px; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); }
+
+    .toast { position:fixed; bottom:16px; right:16px; padding:10px 16px; background:var(--text); color:#fff; border-radius:6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display:none; z-index:999; font-size:13px; font-weight:500; }
+
+    /* ===== 审计面板 Droid 风格 ===== */
+    .audit-section { margin-bottom:16px; }
+    .audit-section-title { font-size:14px; font-weight:700; text-transform:none; letter-spacing:.8px; color:var(--accent); margin-bottom:10px; padding-bottom:6px; border-bottom:2px solid var(--accent); display:flex; align-items:center; gap:6px; }
+    .audit-kv { display:grid; grid-template-columns:auto 1fr; gap:3px 14px; font-size:13px; line-height:1.7; }
+    .audit-kv dt { color:var(--muted); font-weight:600; white-space:nowrap; font-size:12px; }
+    .audit-kv dd { margin:0; color:var(--text); }
+    .audit-verdict { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:4px; font-weight:700; font-size:12px; text-transform:none; letter-spacing:.3px; }
+    .audit-verdict.pass { background:var(--success-light); color:var(--success); }
+    .audit-verdict.warn { background:var(--warn-light); color:var(--warn); }
+    .audit-verdict.fail { background:var(--danger-light); color:var(--danger); }
+    .audit-bullet { padding:1px 0; line-height:1.7; font-size:13px; }
+    .audit-bullet::before { content:''; display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--accent); margin-right:8px; vertical-align:middle; }
+    .audit-bullet.warn::before { background:var(--warn); }
+    .audit-bullet.danger::before { background:var(--danger); }
+    .audit-label { font-size:11px; font-weight:700; text-transform:none; letter-spacing:.5px; color:var(--muted); margin-bottom:4px; }
+    .audit-issue-card { border:1px solid var(--border); border-radius:6px; margin-bottom:8px; overflow:hidden; }
+    .audit-issue-header { padding:10px 14px; cursor:pointer; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; background:#fff; font-size:13px; }
+    .audit-issue-header:hover { background:var(--subtle); }
+    .audit-issue-body { padding:0 14px 12px; background:var(--subtle); border-top:1px solid var(--border); }
+    .audit-issue-body .ib-section { margin-top:8px; }
+    .audit-issue-body .ib-label { font-size:10px; font-weight:700; text-transform:none; letter-spacing:.5px; color:var(--muted); margin-bottom:3px; }
+    .audit-quote { font-size:12px; color:var(--muted); padding-left:10px; border-left:2px solid #d1d5db; margin:3px 0; line-height:1.6; }
+    .audit-gap { font-size:12px; color:var(--danger); padding:1px 0; line-height:1.6; }
+    .audit-fix-step { padding:6px 10px; background:var(--accent-light); border-radius:4px; margin-bottom:4px; font-size:12px; line-height:1.6; }
+    .audit-fix-step .fix-action { font-weight:600; color:var(--text); }
+    .audit-fix-step .fix-goal { color:var(--accent); font-size:11px; margin-top:1px; }
+    .top3-row { display:grid; grid-template-columns:28px 1fr 1fr; gap:0; border-bottom:1px solid var(--border); }
+    .top3-row:last-child { border-bottom:none; }
+    .top3-num { font-weight:800; color:var(--danger); font-size:16px; padding:10px 0 10px 4px; text-align:center; font-variant-numeric:tabular-nums; }
+    .top3-issue { padding:10px 14px; border-right:1px solid var(--border); }
+    .top3-fix { padding:10px 14px; }
+    .top3-issue-title { font-weight:700; font-size:13px; color:var(--text); margin-bottom:4px; }
+    .top3-detail { font-size:11px; color:var(--muted); line-height:1.6; }
+    .module-section { margin-bottom:14px; font-size:14px; }
+    .module-section h5 { margin:0 0 10px 0; color:var(--accent); font-size:13px; font-weight:700; text-transform:none; letter-spacing:.3px; padding-bottom:6px; border-bottom:2px solid var(--accent); }
+    /* 封面分析分组卡片 */
+    .cover-group-card { background:#fff; border:1px solid var(--border); border-radius:var(--radius); padding:14px; }
+    .cover-group-title { font-weight:700; font-size:13px; color:var(--text); margin-bottom:8px; padding-bottom:6px; border-bottom:2px solid var(--accent); text-transform:none; letter-spacing:.3px; }
+    .cover-dim-title { font-weight:600; font-size:13px; color:var(--text-2); margin-bottom:2px; }
+    .cover-dim-content { margin-top:3px; line-height:1.7; color:var(--text); font-size:13px; }
+    /* 封面缩略图：固定 16:9 裁切，避免黑边/信箱条 */
+    .cover-thumb{
+      width: 220px;
+      aspect-ratio: 16/9;
+      border-radius: 10px;
+      overflow: hidden;
+      background:#e5e7eb;
+      border:1px solid var(--border);
+      flex-shrink:0;
+    }
+    .cover-thumb img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+    }
+    .cover-table thead th{ font-size:11px; }
+    .cover-table tbody td{ font-size:12px; }
+    /* 封面分析表格：第一列固定约 5 个中文字符宽，避免长维度名撑宽第一列压缩第三列 */
+    .audit-table.cover-table{ table-layout:fixed; }
+    .audit-table.cover-table thead th:first-child{ width:12ch; }
+    .audit-table.cover-table thead th:nth-child(2){ width:5ch; text-align:center; }
+    .audit-table.cover-table tbody td.dim-name{
+      width:12ch;
+      min-width:12ch;
+      max-width:12ch;
+      white-space:normal;   /* 允许在固定宽度内换行 */
+      word-break:break-all; /* 中文长串也可断行，防止撑宽 */
+    }
+    .audit-table.cover-table tbody td:nth-child(2){
+      width:5ch;
+      text-align:center;
+      white-space:nowrap;
+    }
+    .score-bar { height:6px; background:#e5e7eb; border-radius:3px; overflow:hidden; position:relative; margin-top:4px; }
+    .score-bar-fill { height:100%; border-radius:3px; transition:width .3s; }
+    .score-bar-fill.a { background:var(--success); }
+    .score-bar-fill.b { background:var(--accent); }
+    .score-bar-fill.c { background:#7c3aed; }
+    .score-bar-fill.d { background:var(--warn); }
+    .score-bar-fill.e { background:var(--danger); }
+    .grade-label { display:inline-block; padding:2px 8px; border-radius:3px; font-size:11px; font-weight:700; text-transform:none; letter-spacing:.3px; }
+    .grade-label.a { background:var(--success-light); color:var(--success); }
+    .grade-label.b { background:var(--accent-light); color:var(--accent); }
+    .grade-label.c { background:#f5f3ff; color:#7c3aed; }
+    .grade-label.d { background:var(--warn-light); color:var(--warn); }
+    .grade-label.e { background:var(--danger-light); color:var(--danger); }
+    .anchor-tag { display:inline-block; background:var(--subtle); border:1px solid var(--border); border-radius:4px; padding:2px 8px; margin:2px 3px 2px 0; font-size:11px; font-weight:500; }
+    .coach-panel { border:1px solid var(--border); border-radius:6px; margin-bottom:8px; overflow:hidden; }
+    .coach-panel-header { padding:8px 12px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; background:var(--subtle); font-size:13px; font-weight:600; }
+    .coach-panel-header:hover { background:#e5e7eb; }
+    .coach-panel-content { padding:10px 14px; display:block; font-size:13px; line-height:1.7; }
+    .coach-panel-content.collapsed { display:none; }
+    /* ===== 审计表格样式 ===== */
+    .audit-table { width:100%; border-collapse:collapse; font-size:13px; margin-bottom:12px; }
+    .audit-table thead th { background:var(--subtle); padding:8px 12px; text-align:left; font-weight:700; font-size:11px; color:var(--muted); text-transform:none; letter-spacing:.5px; border-bottom:2px solid var(--border); white-space:nowrap; }
+    .audit-table tbody td { padding:8px 12px; border-bottom:1px solid var(--border); vertical-align:top; line-height:1.6; }
+    .audit-table tbody tr:last-child td { border-bottom:none; }
+    .audit-table tbody tr:hover { background:var(--subtle); }
+    .audit-table .dim-name { font-weight:600; color:var(--text); white-space:nowrap; min-width:80px; font-size:12px; }
+    .audit-table .dim-evidence { color:var(--muted); word-break:break-word; font-size:12px; }
+    .audit-table .dim-fix { color:var(--accent); word-break:break-word; font-size:12px; }
+    .dim-toggle { cursor:pointer; color:var(--accent); font-size:11px; white-space:nowrap; user-select:none; font-weight:600; }
+    .dim-toggle:hover { text-decoration:underline; }
+    .dim-detail-row td { padding:4px 12px 10px !important; background:var(--subtle); }
+    .dim-detail-row .detail-inner { display:flex; gap:10px; }
+    .dim-detail-row .detail-inner > div { flex:1; min-width:0; }
+    .score-num { display:inline-block; padding:2px 8px; background:var(--accent-light); color:var(--accent); border-radius:3px; font-size:12px; margin-right:4px; font-weight:700; }
+    .evidence-text { font-size:12px; line-height:1.7; margin-top:4px; color:var(--text); white-space:normal; word-break:break-word; padding:8px 10px; background:var(--subtle); border-radius:4px; border:1px solid var(--border); }
+    .evidence-section { margin-top:8px; }
+    .evidence-section:first-child { margin-top:0; }
+    .evidence-title { font-size:10px; font-weight:700; color:var(--muted); letter-spacing:.5px; text-transform:none; }
+    .evidence-body { margin-top:4px; display:grid; gap:4px; }
+    .evidence-list { margin:0; padding-left:16px; font-size:12px; }
+    .evidence-list li { line-height:1.7; color:var(--text); }
+    .evidence-line { line-height:1.7; color:var(--text); font-size:12px; }
+    .evidence-conclusion { padding:6px 10px; border-radius:4px; background:var(--accent-light); border-left:3px solid var(--accent); color:var(--text); font-weight:600; font-size:12px; line-height:1.7; }
+    /* 表格化证据：按“点”对齐，避免换行导致错位 */
+    .evidence-table thead tr:first-child th { white-space:normal; line-height:1.7; }
+    .evidence-table tbody td { padding-top:6px; padding-bottom:6px; }
+    .evidence-point { position:relative; padding-left:14px; font-size:12px; line-height:1.7; color:var(--text); }
+    .evidence-point::before { content:'•'; position:absolute; left:0; top:0; color:var(--muted); }
+    /* 建议表格：步骤号不占行高，保证三列对齐 */
+    .fix-table .fix-action-row { display:flex; gap:8px; align-items:flex-start; }
+    .step-tag { flex-shrink:0; width:22px; height:22px; border-radius:6px; display:inline-flex; align-items:center; justify-content:center; background:var(--subtle); border:1px solid var(--border); color:var(--muted); font-size:11px; font-weight:700; margin-top:1px; }
+    .evidence-quote { position:relative; padding:6px 10px 6px 24px; background:#fff; border:1px solid var(--border); border-radius:4px; color:var(--text-2); line-height:1.7; font-size:12px; }
+    .evidence-quote::before { content:'C'; position:absolute; left:8px; top:2px; font-size:16px; color:var(--accent); font-weight:800; opacity:0.5; }
+    .evidence-quote-list { margin:4px 0 0; padding:6px 8px 6px 20px; border-left:2px solid var(--accent); background:var(--subtle); border-radius:4px; list-style:disc; color:var(--text); display:grid; gap:2px; font-size:12px; }
+    .key-tag { display:inline-flex; align-items:center; padding:1px 6px; border-radius:3px; background:var(--accent-light); color:var(--accent); font-size:11px; font-weight:700; margin:0 2px; }
+    .advice-list { display:grid; gap:8px; }
+    .advice-item { padding:2px 0 8px; border-bottom:1px solid var(--border); }
+    .advice-item:last-child { border-bottom:none; }
+    .advice-meta { font-size:10px; color:var(--muted); letter-spacing:.4px; text-transform:none; font-weight:600; }
+    .advice-action { font-weight:500; line-height:1.6; color:var(--text); margin-top:4px; font-size:13px; }
+    .advice-goal { font-size:12px; color:var(--muted); margin-top:2px; }
+    .advice-example { margin-top:4px; padding:6px 10px; border-left:2px solid var(--accent); background:var(--subtle); border-radius:4px; color:var(--text); line-height:1.6; font-size:12px; }
+    .issue-item { padding:8px 0; border-bottom:1px solid var(--border); }
+    .issue-item:last-child { border-bottom:none; }
+    .fix-text { margin-left:0; margin-top:4px; padding:6px 10px; border-left:2px solid var(--accent); color:var(--accent); font-size:12px; line-height:1.7; background:var(--accent-light); border-radius:0 4px 4px 0; }
+
+    /* ===== Subtle interactions ===== */
+    .btn:active { transform: scale(0.97); }
+    .tab-btn:active { transform: scale(0.98); }
+
+    /* Page transitions */
+    @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+    #view > * { animation: fadeIn 0.2s ease forwards; }
+
+    /* Skeleton loading */
+    .skeleton { background: linear-gradient(90deg, #e5e7eb 25%, #d1d5db 50%, #e5e7eb 75%); background-size: 400% 100%; animation: shimmer 1.5s infinite; border-radius: 4px; }
+    @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+    .skeleton-card { height: 240px; border-radius: var(--radius); }
+    .skeleton-line { height: 12px; margin-bottom: 6px; border-radius: 3px; }
+    .skeleton-line.w60 { width: 60%; }
+    .skeleton-line.w80 { width: 80%; }
+    .skeleton-line.w40 { width: 40%; }
+
+    /* Pipeline progress */
+    .pipeline { display: flex; gap: 0; align-items: center; margin: 8px 0; }
+    .pipeline-step { flex: 1; text-align: center; position: relative; padding: 8px 2px; }
+    .pipeline-step::after { content: ''; position: absolute; top: 50%; right: 0; width: 1px; height: 16px; transform: translateY(-50%); background: var(--border); }
+    .pipeline-step:last-child::after { display: none; }
+    .pipeline-dot { width: 24px; height: 24px; border-radius: 50%; margin: 0 auto 4px; display: grid; place-items: center; font-size: 11px; font-weight: 700; border: 2px solid var(--border); background: #fff; transition: all 0.2s; }
+    .pipeline-step.done .pipeline-dot { background: var(--success); border-color: var(--success); color: #fff; }
+    .pipeline-step.active .pipeline-dot { background: var(--accent); border-color: var(--accent); color: #fff; animation: pulse 2s infinite; }
+    .pipeline-step.waiting .pipeline-dot { background: var(--subtle); border-color: var(--border); color: var(--muted); }
+    .pipeline-label { font-size: 10px; font-weight: 600; color: var(--muted); letter-spacing: .3px; text-transform:none; }
+    .pipeline-step.active .pipeline-label { color: var(--accent); }
+    .pipeline-step.done .pipeline-label { color: var(--success); }
+    .pipeline-time { font-size: 9px; color: var(--muted); margin-top: 2px; }
+    @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,0.3)} 50%{box-shadow:0 0 0 6px rgba(37,99,235,0)} }
+
+    /* Mode switch */
+    .mode-switch { display: flex; align-items: center; gap: 2px; background: var(--subtle); border-radius: 6px; padding: 3px; border: 1px solid var(--border); }
+    .mode-opt { padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; color: var(--muted); }
+    .mode-opt.active { background: #fff; color: var(--text); box-shadow: var(--shadow-sm); }
+    .mode-opt:hover:not(.active) { color: var(--text); }
+
+    /* Health indicator */
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    .status-dot.online { background: var(--success); }
+    .status-dot.offline { background: var(--danger); }
+
+    /* Toast */
+    @keyframes toastIn { from{transform:translateY(12px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+    /* Stat cards */
+    .stat-card { padding: 14px; border-radius: var(--radius); background: #fff; border: 1px solid var(--border); text-align: center; }
+    .stat-value { font-size: 24px; font-weight: 800; color: var(--text); letter-spacing: -0.02em; font-variant-numeric:tabular-nums; }
+    .stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; font-weight: 600; text-transform:none; letter-spacing:.3px; }
+
+    /* Search box */
+    .search-box { display:flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid var(--border); border-radius:6px; background:#fff; transition:all 0.15s; }
+    .search-box:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px rgba(37,99,235,0.08); }
+    .search-box input { border:none; outline:none; flex:1; font-size:13px; background:transparent; }
+
+    /* Empty state */
+    .empty-state { text-align:center; padding:48px 20px; }
+    .empty-icon { font-size:36px; margin-bottom:12px; opacity:0.5; }
+    .empty-title { font-size:15px; font-weight:700; color:var(--text); margin-bottom:4px; }
+    .empty-desc { font-size:13px; color:var(--muted); }
+
+    /* ===== Section headers ===== */
+    .section-header { font-size:11px; font-weight:700; text-transform:none; letter-spacing:.5px; color:var(--muted); margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid var(--border); }
+
+    /* ===== Table-like rows ===== */
+    .data-row { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); font-size:13px; }
+    .data-row:last-child { border-bottom:none; }
+    .data-row .label { color:var(--muted); font-weight:500; min-width:120px; font-size:12px; }
+    .data-row .value { font-weight:600; color:var(--text); }
+
+    /* ===== Number highlight ===== */
+    .num-highlight { font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-0.02em; }
+
+    /* ===== Model tag chips ===== */
+    .model-tags { display:flex; flex-wrap:wrap; gap:6px; padding:6px 8px; border:1px solid var(--border); border-radius:6px; background:#fff; min-height:36px; align-items:center; cursor:text; transition:border-color .15s,box-shadow .15s; }
+    .model-tags:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px rgba(37,99,235,0.08); }
+    .model-tag { display:inline-flex; align-items:center; gap:4px; padding:2px 8px 2px 10px; border-radius:20px; background:var(--accent); color:#fff; font-size:12px; font-weight:600; line-height:22px; white-space:nowrap; animation:tagIn .15s ease; }
+    @keyframes tagIn { from{transform:scale(.85);opacity:0} to{transform:scale(1);opacity:1} }
+    .model-tag .tag-x { cursor:pointer; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; font-size:13px; line-height:1; opacity:.7; transition:opacity .1s,background .1s; }
+    .model-tag .tag-x:hover { opacity:1; background:rgba(255,255,255,.25); }
+    .model-tag-input { border:none; outline:none; font-size:12px; min-width:120px; flex:1; background:transparent; padding:2px 0; }
+    .model-tag-input::placeholder { color:var(--muted); font-weight:400; }
+    .model-picker { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+    .model-pick-btn { padding:3px 10px; border-radius:14px; border:1px solid var(--border); background:#fff; font-size:11px; font-weight:500; color:var(--text); cursor:pointer; transition:all .15s; user-select:none; }
+    .model-pick-btn:hover { border-color:var(--accent); color:var(--accent); }
+    .model-pick-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="navbar">
+    <div class="brand">
+      <div class="logo">审</div>
+      <div>
+        <div class="brand-title">视频审计</div>
+        <div class="brand-sub"><span class="status-dot" id="healthDot"></span><span id="apiHint">检测中...</span></div>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <div class="mode-switch" id="modeSwitchWrap">
+        <div class="mode-opt" data-mode="mock">模拟</div>
+        <div class="mode-opt" data-mode="real">真实</div>
+      </div>
+      <button class="btn" id="setApi" title="设置后端地址">&#9881;</button>
+      <button class="btn" id="reloadBtn" title="刷新">&#8635;</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="tab-bar" id="tabBar"></div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// ===== 分块说明：配置与状态 → Mock/适配层(数据获取) → 工具函数 → 渲染入口/UI片段/各页面(渲染+交互) → 初始化 =====
+// ===== 配置与状态 =====
+const TAB_CONFIG = [
+  { id:'import', label:'批量导入' },
+  { id:'text', label:'文本审计' },
+  { id:'jobs', label:'任务看板' },
+  { id:'reports', label:'报告列表' },
+  { id:'detail', label:'报告详情' },
+  { id:'review', label:'审核队列' },
+  { id:'logs', label:'日志观测' },
+  { id:'models', label:'模型设置' }
+];
+
+const state = {
+  tab: 'reports',
+  mode: localStorage.getItem('APP_MODE') || 'real',
+  apiBase: resolveApiBase(),
+  reports: [],
+  jobs: [],
+  review: [],
+  logs: [],
+  pending: [], // ingest 后立刻显示的占位卡片
+  currentReport: null,
+  filters: { decision: '' },
+  subtitleLang: 'zh',
+  subtitleSimplify: (localStorage.getItem('SUBTITLE_SIMPLIFY') ?? '1') !== '0',
+  modelSettings: null,
+  modelSettingsStatus: 'idle'
+};
+
+// ===== Mock 数据（贴合前端.ts） =====
+const MOCK = (()=>{
+  const now = new Date();
+  const iso = (d)=> new Date(d).toISOString();
+  return {
+    reports: [
+      { id:'rep-001', video_id:'mock-1', title:'2024年Q1产品功能演示脚本 - 初版', channel:'科技小王', duration_sec:260, thumbnail_url:'https://images.unsplash.com/photo-1492619882498-841933711310?w=800&q=80', view_count:1300, comment_count:34, like_count:220, upload_date:'20240210', confidence_score:0.85, decision:'processing', overall_score:'B+', created_at: iso(now), summary: { details:{ overall_score:'B+'}, confidence:0.82 }, heatmap: Array.from({length:40}).map((_,i)=>({value: Math.max(5,Math.sin(i/3)*20+30)})) },
+      { id:'rep-002', video_id:'mock-2', title:'双十一大促预热 - 翻车集锦', channel:'搞笑剧场', duration_sec:110, thumbnail_url:'https://images.unsplash.com/photo-1536240478700-b869070f9279?w=800&q=80', view_count:900, comment_count:12, like_count:120, upload_date:'20240208', confidence_score:0.68, decision:'rejected', overall_score:'C+', created_at: iso(now-86400000), summary:{ details:{ overall_score:'C+'}, confidence:0.7 }, heatmap: [] }
+    ],
+    jobs: [
+      { id:'job-1', video_id:'mock-1', video_url:'https://youtu.be/mock1', status:'completed', created_at: iso(now), error_message:null },
+      { id:'job-2', video_id:'mock-2', video_url:'https://youtu.be/mock2', status:'failed', created_at: iso(now-3600000), error_message:'LLM quota exceeded' }
+    ],
+    review: [ { id:'rq-1', report_id:'rep-002', priority:0, status:'open', updated_at: iso(now-3600000), video_id:'mock-2' } ],
+    logs: [ { id:'log-1', trace_id:'t1', job_id:'job-2', video_id:'mock-2', stage:'worker', level:'info', message:'job completed', created_at: iso(now-10000) } ]
+  };
+})();
+
+// ===== 工具函数 =====
+function resolveApiBase(){
+  const saved = (localStorage.getItem('AUDIT_API')||'').trim();
+  if(saved) return saved.replace(/\/$/, '');
+  return 'http://127.0.0.1:10001';
+}
+function setApiBase(){
+  const v = prompt('请输入后端地址，例如 http://127.0.0.1:10001', state.apiBase || '');
+  if(v){ state.apiBase = v.replace(/\/$/,''); localStorage.setItem('AUDIT_API', state.apiBase); renderApiHint(); toast('已更新后端地址'); }
+}
+function toast(msg, type='info'){
+  const t=document.getElementById('toast');
+  const icons = {info:'&#9432;', success:'&#10003;', error:'&#10007;', warn:'&#9888;'};
+  t.innerHTML=`<span style="margin-right:8px;">${icons[type]||icons.info}</span>${msg}`;
+  t.style.display='flex'; t.style.alignItems='center';
+  if(type==='error') t.style.background='linear-gradient(135deg,#dc2626,#ef4444)';
+  else if(type==='success') t.style.background='linear-gradient(135deg,#059669,#10b981)';
+  else t.style.background='#0f172a';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>{ t.style.display='none'; },2200);
+}
+function fmtShortDate(ts){ if(!ts) return '-'; const d=new Date(ts); if(Number.isNaN(d)) return '-'; const yy=String(d.getFullYear()).slice(-2); const mm=String(d.getMonth()+1).padStart(2,'0'); const dd=String(d.getDate()).padStart(2,'0'); const hh=String(d.getHours()).padStart(2,'0'); const mi=String(d.getMinutes()).padStart(2,'0'); return `${yy}${mm}${dd}${hh}${mi}`; }
+function fmtDate(ts){ if(!ts) return '-'; if(String(ts).length===8) return `${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)}`; const d=new Date(ts); if(Number.isNaN(d)) return '-'; return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function fmtDuration(sec){ if(!sec) return '--:--'; const m=Math.floor(sec/60); const s=String(Math.floor(sec%60)).padStart(2,'0'); return `${m}:${s}`; }
+
+// 播放量格式化：K/M/B 单位 + 不同级别不同颜色 + 超千万爆款标识
+function fmtViewCount(n){
+  if(n == null || n === '-') return '<span style="color:var(--muted)">-</span>';
+  n = Number(n);
+  if(isNaN(n)) return '<span style="color:var(--muted)">-</span>';
+  let text, color;
+  if(n >= 1e9){ text = (n/1e9).toFixed(1) + 'B'; color = '#dc2626'; }
+  else if(n >= 1e7){ text = (n/1e6).toFixed(1) + 'M'; color = '#dc2626'; }
+  else if(n >= 1e6){ text = (n/1e6).toFixed(1) + 'M'; color = '#f59e0b'; }
+  else if(n >= 1e5){ text = (n/1e3).toFixed(0) + 'K'; color = '#10b981'; }
+  else if(n >= 1e3){ text = (n/1e3).toFixed(1) + 'K'; color = '#3b82f6'; }
+  else { text = String(n); color = 'var(--muted)'; }
+  return `<span style="color:${color};font-weight:700;">${text}</span>`;
+}
+
+// 日增播放量速度计算
+function calcDailyVelocity(viewCount, uploadDate){
+  if(!viewCount || !uploadDate) return null;
+  const n = Number(viewCount);
+  if(isNaN(n) || n <= 0) return null;
+  let uploadMs;
+  if(String(uploadDate).length === 8){
+    uploadMs = new Date(`${uploadDate.slice(0,4)}-${uploadDate.slice(4,6)}-${uploadDate.slice(6,8)}`).getTime();
+  } else {
+    uploadMs = new Date(uploadDate).getTime();
+  }
+  if(isNaN(uploadMs)) return null;
+  const days = Math.max(1, Math.floor((Date.now() - uploadMs) / 86400000));
+  return Math.round(n / days);
+}
+
+// 格式化日增速度
+function fmtDailyVelocity(viewCount, uploadDate){
+  const v = calcDailyVelocity(viewCount, uploadDate);
+  if(v == null) return '';
+  let text, speedBadge = '';
+  
+  if(v >= 1e6) text = (v/1e6).toFixed(1) + 'M/天';
+  else if(v >= 1e3) text = (v/1e3).toFixed(0) + 'K/天';
+  else text = v + '/天';
+
+  if(v >= 1e5) speedBadge = '⚡';
+  
+  const badgeHtml = speedBadge ? `<span style="margin-left:2px;font-size:12px;">${speedBadge}</span>` : '';
+  
+  return `<span style="color:var(--text);font-weight:700;">${text}</span>${badgeHtml}`;
+}
+function gradeClass(g){ if(!g) return ''; const c=g.toLowerCase()[0]; return {a:'pill-success',b:'pill-success',c:'pill-warn',d:'pill-warn',e:'pill-danger',f:'pill-danger'}[c]||''; }
+function methodLabel(video_id){ return video_id && video_id.startsWith('text-') ? '文本' : 'YouTube'; }
+function thumbSrc(item){
+  const vid = String(item.video_id||'');
+  const t = item.thumbnail_url || '';
+  const isText = vid.startsWith('text-') || /img\.youtube\.com\/vi\/text-/i.test(t);
+  if(isText) return 'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800&q=80';
+  return t || 'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800&q=80';
+}
+function randomId(){ return 'tmp-'+Math.random().toString(36).slice(2,9); }
+
+// ===== 模型配置（前端可切换） =====
+const DEFAULT_MODEL_POOL = ['gpt-5.2','gemini-3-pro','kimi-thinking','coder-model'];
+const ALLOWED_MODEL_SET = new Set(DEFAULT_MODEL_POOL);
+const SUPPORTED_PROMPT_MODELS = new Set(DEFAULT_MODEL_POOL);
+const LEGACY_MODEL_MAP = {
+  'gemini-3-pro-high': 'gemini-3-pro',
+  'gemini-cs-4-5': 'kimi-thinking'
+};
+const LEGACY_POOL_RE = /(gemini-3-pro-high|gemini-cs-4-5)/i;
+function mapLegacyModelName(name){
+  const raw = String(name || '').trim();
+  const key = raw.toLowerCase();
+  const fromManifest = PROMPT_MODEL_ALIASES[key];
+  return fromManifest || LEGACY_MODEL_MAP[key] || raw;
+}
+function isAllowedModel(name){
+  return ALLOWED_MODEL_SET.has(name) && SUPPORTED_PROMPT_MODELS.has(name);
+}
+
+function uniq(list){
+  const seen = new Set();
+  const out = [];
+  for(const item of list){
+    const v = mapLegacyModelName(item);
+    if(!v || seen.has(v) || !isAllowedModel(v)) continue;
+    seen.add(v);
+    out.push(v);
+  }
+  return out;
+}
+function normalizeModelList(raw){
+  if(Array.isArray(raw)) return uniq(raw);
+  const str = String(raw || '').trim();
+  if(!str) return [];
+  return uniq(str.split(',').map(s=>mapLegacyModelName(s.trim())).filter(Boolean));
+}
+function getModelPool(){
+  const savedRaw = localStorage.getItem('AUDIT_MODELS') || '';
+  const hasLegacy = LEGACY_POOL_RE.test(savedRaw);
+  const list = normalizeModelList(savedRaw);
+  const pool = (hasLegacy || !list.length) ? DEFAULT_MODEL_POOL.slice() : list;
+  const normalized = pool.join(',');
+  if(!savedRaw || savedRaw !== normalized || hasLegacy){
+    localStorage.setItem('AUDIT_MODELS', normalized);
+  }
+  return pool;
+}
+function setModelPool(list){
+  const cleaned = normalizeModelList(list);
+  const pool = cleaned.length ? cleaned : DEFAULT_MODEL_POOL.slice();
+  localStorage.setItem('AUDIT_MODELS', pool.join(','));
+  const def = (localStorage.getItem('AUDIT_MODEL_DEFAULT') || '').trim();
+  if(!pool.includes(def)) localStorage.setItem('AUDIT_MODEL_DEFAULT', pool[0]);
+  const selected = normalizeModelList(localStorage.getItem('AUDIT_MODELS_SELECTED') || '');
+  const filtered = selected.filter(m=>pool.includes(m));
+  localStorage.setItem('AUDIT_MODELS_SELECTED', (filtered.length ? filtered : pool).join(','));
+  return pool;
+}
+function getDefaultModel(){
+  const pool = getModelPool();
+  const saved = (localStorage.getItem('AUDIT_MODEL_DEFAULT') || '').trim();
+  if(saved && pool.includes(saved)) return saved;
+  return pool[0] || 'coder-model';
+}
+function setDefaultModel(model){
+  const pool = getModelPool();
+  const m = String(model || '').trim();
+  if(m && pool.includes(m)) localStorage.setItem('AUDIT_MODEL_DEFAULT', m);
+}
+function getSelectedModels(){
+  const pool = getModelPool();
+  const saved = normalizeModelList(localStorage.getItem('AUDIT_MODELS_SELECTED') || '');
+  if(saved.length){
+    const filtered = saved.filter(m=>pool.includes(m));
+    return filtered.length ? filtered : pool;
+  }
+  return pool;
+}
+function setSelectedModels(list){
+  const pool = getModelPool();
+  const cleaned = normalizeModelList(list).filter(m=>pool.includes(m));
+  const finalList = cleaned.length ? cleaned : pool;
+  localStorage.setItem('AUDIT_MODELS_SELECTED', finalList.join(','));
+  return finalList;
+}
+
+async function api(path,opt={}){ const url = state.apiBase + path; const res = await fetch(url,{ headers:{'Content-Type':'application/json'}, ...opt }); if(!res.ok) throw new Error(await res.text()); return res.json(); }
+
+async function loadModelSettings(){
+  if(state.mode==='mock'){
+    state.modelSettingsStatus='ok';
+    state.modelSettings = {
+      settings: {
+        default_model: getDefaultModel(),
+        compare_models: getSelectedModels(),
+        audit_model: getDefaultModel(),
+        translation_model: getDefaultModel(),
+        cover_model: getDefaultModel()
+      },
+      allowed_models: getModelPool(),
+      source: 'mock'
+    };
+    return state.modelSettings;
+  }
+  state.modelSettingsStatus='loading';
+  try{
+    const data = await api('/api/model-settings');
+    state.modelSettingsStatus='ok';
+    state.modelSettings = data;
+    return data;
+  }catch(e){
+    state.modelSettingsStatus='error';
+    throw e;
+  }
+}
+
+async function saveModelSettings(payload){
+  if(state.mode==='mock'){
+    state.modelSettings = {
+      settings: payload,
+      allowed_models: getModelPool(),
+      source: 'mock'
+    };
+    state.modelSettingsStatus='ok';
+    return state.modelSettings;
+  }
+  const data = await api('/api/model-settings', { method:'POST', body: JSON.stringify(payload) });
+  state.modelSettingsStatus='ok';
+  state.modelSettings = data;
+  return data;
+}
+
+let PROMPT_MODEL_ALIASES = {};
+async function loadPromptManifest(){
+  try{
+    const r = await fetch('./model-manifest.json', { cache: 'no-store' });
+    if(!r.ok) return;
+    const data = await r.json();
+    PROMPT_MODEL_ALIASES = data.aliases || {};
+    const list = Array.isArray(data.models) ? data.models : [];
+    if(list.length){
+      DEFAULT_MODEL_POOL.length = 0;
+      list.forEach(m=>DEFAULT_MODEL_POOL.push(m));
+      ALLOWED_MODEL_SET.clear();
+      list.forEach(m=>ALLOWED_MODEL_SET.add(m));
+      SUPPORTED_PROMPT_MODELS.clear();
+      list.forEach(m=>SUPPORTED_PROMPT_MODELS.add(m));
+    }
+  }catch{}
+}
+
+// 标题中文化：优先原中文，英文则调用后端翻译
+async function ensureChineseTitle(title){
+  const raw = String(title || '').trim();
+  if(!raw) return '未知标题';
+  if(/[\u4e00-\u9fa5]/.test(raw)) return raw;
+  try{
+    const r = await api('/api/translate', {
+      method:'POST',
+      body: JSON.stringify({ text: raw, target_lang: 'zh', model: getDefaultModel() })
+    });
+    const zh = String(r?.text || r?.translated || '').trim();
+    return zh || raw;
+  }catch{
+    return raw;
+  }
+}
+
+// 从字幕中提取前40秒中文摘要（尽量按时间戳，否则按前几句兜底）
+function buildSubtitleExcerpt(text, seconds = 40){
+  const raw = String(text || '').replace(/\r/g, '').trim();
+  if(!raw) return '';
+
+  const lines = raw.split('\n').map(s=>s.trim()).filter(Boolean);
+  const picked = [];
+
+  for(const line of lines){
+    const m = line.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if(m){
+      const h = m[3] ? Number(m[1]) : 0;
+      const mm = m[3] ? Number(m[2]) : Number(m[1]);
+      const ss = m[3] ? Number(m[3]) : Number(m[2]);
+      const total = h * 3600 + mm * 60 + ss;
+      if(total > seconds) break;
+      picked.push(line.replace(/^\d{1,2}:\d{2}(?::\d{2})?\s*-?\s*/, ''));
+    } else {
+      if(picked.length < 5) picked.push(line);
+      else break;
+    }
+  }
+
+  const merged = picked.join(' ').replace(/\s+/g, ' ').trim();
+  return merged.length > 320 ? `${merged.slice(0,320)}…` : merged;
+}
+
+// ===== 适配层（mock/real） =====
+const adapter = {
+  async reports(decision){
+    if(state.mode==='mock'){
+      const items = decision? MOCK.reports.filter(r=>r.decision===decision):MOCK.reports;
+      return { items, pending_jobs: [] };
+    }
+    const qs = decision? `?decision=${encodeURIComponent(decision)}`:'';
+    const r = await api('/api/reports'+qs);
+    return {
+      items: (r.items||[]).map(m=>({
+        ...m,
+        view_count: m.view_count ?? null,
+        comment_count: m.comment_count ?? null,
+        like_count: m.like_count ?? null,
+        upload_date: m.upload_date ?? null,
+        duration_sec: m.duration_sec ?? null,
+        channel: m.channel ?? null,
+        channel_url: m.channel_url ?? null,
+        channel_avatar_url: m.channel_avatar_url ?? null,
+        thumbnail_url: thumbSrc(m),
+      })),
+      pending_jobs: (r.pending_jobs||[]).map(j=>({
+        ...j,
+        is_pending: true,
+        thumbnail_url: j.thumbnail_url || `https://img.youtube.com/vi/${j.video_id}/hqdefault.jpg`,
+      }))
+    };
+  },
+  async reportDetail(id){
+    if(state.mode==='mock'){
+      const r = MOCK.reports.find(x=>x.id===id) || MOCK.reports[0];
+      return { ...r, variants:[], stats:{views:r.view_count, comments:r.comment_count, likes:r.like_count}, transcript_text: null, channel_avatar_url: null };
+    }
+  const d = await api('/api/reports/'+id);
+  return {
+    ...d,
+    title_zh: d.title_zh || d.title || '',
+    translation_status: d.translation_status || null,
+    translation_quality_score: d.translation_quality_score ?? null,
+      thumbnail_url: thumbSrc(d),
+      stats: {
+        views: d.view_count ?? '-',
+        comments: d.comment_count ?? '-',
+        likes: d.like_count ?? '-'
+      },
+      heatmap: d.heatmap || null,
+      duration_sec: d.duration_sec ?? null,
+      upload_date: d.upload_date ?? null,
+      channel: d.channel ?? null,
+      channel_url: d.channel_url ?? null,
+      channel_avatar_url: d.channel_avatar_url ?? null,
+      transcript_text: d.transcript_text ?? null
+    };
+  },
+  async ingest(payload){
+    if(state.mode==='mock'){
+      const models = Array.isArray(payload.models) && payload.models.length ? payload.models : [payload.model || getDefaultModel()];
+      const queued = [];
+      for(const u of (payload.video_urls || [])){
+        for(const m of models){
+          queued.push({id:randomId(), video_id:randomId(), video_url:u, status:'queued', trace_id:randomId(), model:m});
+        }
+      }
+      return { queued, rejected:[] };
+    }
+    return api('/api/ingest',{method:'POST', body:JSON.stringify(payload)});
+  },
+  async auditText(payload){
+    if(state.mode==='mock'){
+      const m = payload.model || getDefaultModel();
+      return { ok:true, report_id:randomId(), text_id:'text-'+randomId(), title:payload.title||'Mock 文本', confidence_score:0.77, decision:'needs_review', latency_ms:1200, summary:{details:{overall_score:'B'}, confidence:0.77}, model: m };
+    }
+    return api('/api/audit-text',{method:'POST', body:JSON.stringify(payload)});
+  },
+  async jobs(){ if(state.mode==='mock') return { items: MOCK.jobs }; return api('/api/jobs'); },
+  // 新接口：返回阶段与耗时，供任务看板实时展示
+  async jobsStages(){
+    if(state.mode==='mock'){
+      return {
+        items: (MOCK.jobs || []).map(j=>({
+          ...j,
+          stage: j.status === 'completed' ? 'completed' : (j.status === 'failed' ? 'failed' : 'queued'),
+          stage_started_at: j.created_at || null,
+          stage_duration_seconds: null,
+          total_duration_seconds: null,
+        }))
+      };
+    }
+    return api('/api/jobs/stages');
+  },
+  async retryJob(id){ if(state.mode==='mock') return { ok:true, job_id:id }; return api(`/api/jobs/${id}/retry`,{method:'POST'}); },
+  async reviewQueue(){ if(state.mode==='mock') return { items: MOCK.review }; return api('/api/review-queue'); },
+  async reviewAction(report_id,payload){ if(state.mode==='mock') return { ok:true, decision: payload.action==='approve'?'approved':'rejected' }; return api(`/api/reports/${report_id}/review`,{method:'POST', body:JSON.stringify(payload)}); },
+  async compare(report_id){ if(state.mode==='mock') return { created:[{id:randomId(), model:'gpt-5.2', latency_ms:1234, created_at:new Date().toISOString()}] }; return api('/api/reports/compare',{method:'POST', body:JSON.stringify({report_id})}); },
+  async logs(params){ if(state.mode==='mock') return { items: MOCK.logs }; const p=new URLSearchParams(params||{}); const qs=p.toString()?`?${p.toString()}`:''; return api('/api/logs'+qs); }
+};
+
+// ===== 渲染入口 =====
+function renderApiHint(){ const el=document.getElementById('apiHint'); if(!el) return; const short = state.apiBase.replace(/^https?:\/\//, ''); el.innerHTML=`${short} · ${state.mode==='real'?'真实后端':'模拟数据'}`; }
+function renderTabs(){ const bar=document.getElementById('tabBar'); if(!bar) return; bar.innerHTML=''; TAB_CONFIG.forEach(t=>{ const b=document.createElement('button'); b.className='tab-btn '+(state.tab===t.id?'active':''); b.textContent=t.label; b.onclick=()=>{ state.tab=t.id; if(t.id!=='detail') state.currentReport=null; render(); }; bar.appendChild(b); }); }
+function render(){ window.scrollTo(0,0); renderTabs(); renderApiHint(); const v=document.getElementById('view'); v.innerHTML=''; if(state.tab==='import') return renderImport(v); if(state.tab==='text') return renderText(v); if(state.tab==='jobs') return renderJobs(v); if(state.tab==='reports') return renderReports(v); if(state.tab==='detail') return renderDetail(v); if(state.tab==='review') return renderReview(v); if(state.tab==='logs') return renderLogs(v); if(state.tab==='models') return renderModelSettings(v); }
+
+// 将待生成的占位卡与后端真实列表合并（允许同一视频出现“旧报告+新任务”）
+function mergePendingWithReports(items, pendingJobs=[]){
+  const result = [];
+  const seen = new Set();
+  const addItem = (item, key)=>{
+    if(!item) return;
+    const safeKey = key || item.id || item.video_id || Math.random().toString(36);
+    if(seen.has(safeKey)) return;
+    seen.add(safeKey);
+    result.push(item);
+  };
+
+  // 已完成的报告先进入列表
+  items.forEach(it=>{
+    const key = it && it.id ? `report:${it.id}` : null;
+    addItem(it, key);
+  });
+
+  // 进行中的 jobs：即便同 video_id，也要显示为“新任务”
+  pendingJobs.forEach(j=>{
+    const key = j && j.id ? `job:${j.id}` : `job:${j.video_id}:${j.created_at || ''}`;
+    if(!j) return;
+    if(!seen.has(key)) result.unshift(j);
+    seen.add(key);
+  });
+
+  // 前端本地 pending 占位（ingest 后立即添加）
+  state.pending.forEach(p=>{
+    const key = p && p.id ? `local:${p.id}` : `local:${p.video_id}:${p.created_at || ''}`;
+    if(!p) return;
+    if(!seen.has(key)) result.unshift(p);
+    seen.add(key);
+  });
+
+  return result;
+}
+
+// 进度状态中文映射（兼容旧 status 与新 stage）
+const STATUS_LABELS = {
+  queued: '排队中',
+  fetching_subtitle: '获取字幕中',
+  subtitle: '字幕阶段',
+  translating: '翻译中',
+  translation: '翻译阶段',
+  analyzing: '分析中',
+  content_analysis: '内容分析',
+  cover_analyzing: '封面分析中',
+  cover: '封面阶段',
+  running: '处理中',
+  completed: '已完成',
+  failed: '失败',
+  auto_approved: '自动通过',
+  needs_review: '待人审',
+  approved: '已批准',
+  rejected: '已驳回',
+};
+function statusLabel(status){ return STATUS_LABELS[status] || status || '处理中'; }
+function isProcessing(item){ return item.is_pending || (item.status && item.status !== 'completed' && item.status !== 'failed'); }
+
+// ===== UI 片段 =====
+function renderGrade(g){ if(!g) return '<span class="pill">-</span>'; return `<span class="pill ${gradeClass(g)}">${g}</span>`; }
+function renderHeatmap(heatmap, id=''){
+  const items = Array.isArray(heatmap) ? heatmap : [];
+  const values = items
+    .map(h => typeof h === 'number' ? h : (h?.value ?? null))
+    .filter(v => typeof v === 'number');
+  if(!values.length) return '<div class="muted">无热度数据</div>';
+  return `<div class="heatmap" ${id?`id="${id}"`:''}><canvas></canvas><div class="heatmap-tooltip"></div><div class="heatmap-legend"><span>低</span><span class="bar"></span><span class="dot"></span><span>高</span></div></div>`;
+}
+
+// 热力图渲染：100柱 + 折线（股票线风格），click → onSelect(timeSec)
+function initHeatmapStockChart(el, heatmap, opt={}){
+  if(!el) return;
+  const onSelect = typeof opt.onSelect === 'function' ? opt.onSelect : null;
+  const durationSec = typeof opt.durationSec === 'number' && opt.durationSec > 0 ? opt.durationSec : null;
+  const items = Array.isArray(heatmap) ? heatmap : [];
+  if(!items.length){
+    el.innerHTML = '<div class="muted" style="padding:10px;">无热度数据</div>';
+    return;
+  }
+
+  // 规范化 bin：{s,e,v}
+  const n = items.length;
+  const bins = items.map((h, i)=>{
+    if(typeof h === 'number'){
+      const s = durationSec ? (i / n) * durationSec : i;
+      const e = durationSec ? ((i+1) / n) * durationSec : (i+1);
+      return { s, e, v: Number(h) };
+    }
+    const s = Number(h?.start_time ?? (durationSec ? (i / n) * durationSec : i));
+    const e = Number(h?.end_time ?? (durationSec ? ((i+1) / n) * durationSec : (i+1)));
+    const v = Number(h?.value ?? 0);
+    return { s, e, v };
+  }).filter(b => Number.isFinite(b.s) && Number.isFinite(b.e) && Number.isFinite(b.v));
+
+  if(!bins.length){
+    el.innerHTML = '<div class="muted" style="padding:10px;">无热度数据</div>';
+    return;
+  }
+
+  const clamp01 = (x)=> Math.max(0, Math.min(1, x));
+  const cssAccent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2563eb';
+
+  // ===== 热度对比度增强（热门更醒目）=====
+  // 用分位数 + gamma 拉伸，让“热门/非热门”差距更直观
+  const values = bins.map(b => b.v).filter(v => Number.isFinite(v));
+  const sorted = values.slice().sort((a,b)=>a-b);
+  const quantile = (p)=>{
+    if(!sorted.length) return 0;
+    const idx = (sorted.length - 1) * p;
+    const lo = Math.floor(idx);
+    const hi = Math.ceil(idx);
+    if(lo === hi) return sorted[lo];
+    const w = idx - lo;
+    return sorted[lo] * (1 - w) + sorted[hi] * w;
+  };
+
+  const minRaw = sorted[0] ?? 0;
+  const maxRaw = sorted[sorted.length - 1] ?? 1;
+  let p10 = quantile(0.10);
+  let p90 = quantile(0.90);
+  let p97 = quantile(0.97);
+
+  // 兜底：数据过平坦/分位差过小 → 回退 min/max
+  let loRaw = (Number.isFinite(p10) ? p10 : minRaw);
+  let hiRaw = (Number.isFinite(p90) ? p90 : maxRaw);
+  if(!Number.isFinite(loRaw) || !Number.isFinite(hiRaw) || (hiRaw - loRaw) < 1e-6){
+    loRaw = minRaw;
+    hiRaw = maxRaw;
+  }
+  if((hiRaw - loRaw) < 1e-6){
+    loRaw = 0;
+    hiRaw = 1;
+  }
+  if(!Number.isFinite(p90)) p90 = hiRaw;
+  if(!Number.isFinite(p97)) p97 = hiRaw;
+  const hasContrast = (hiRaw - loRaw) > 1e-6;
+  const gamma = 1.8; // 越大越“压低中段、突出高段”
+
+  const mapHeat = (raw)=>{
+    const n = clamp01((Number(raw) - loRaw) / Math.max(1e-6, (hiRaw - loRaw)));
+    return Math.pow(n, gamma);
+  };
+
+  // 颜色工具：将 css 颜色转成 rgba（用于按热度调透明度）
+  const parseCssColorToRgb = (c)=>{
+    const s = String(c||'').trim();
+    if(/^#([0-9a-f]{3})$/i.test(s)){
+      const m = s.slice(1);
+      return {
+        r: parseInt(m[0]+m[0], 16),
+        g: parseInt(m[1]+m[1], 16),
+        b: parseInt(m[2]+m[2], 16),
+      };
+    }
+    if(/^#([0-9a-f]{6})$/i.test(s)){
+      const m = s.slice(1);
+      return {
+        r: parseInt(m.slice(0,2), 16),
+        g: parseInt(m.slice(2,4), 16),
+        b: parseInt(m.slice(4,6), 16),
+      };
+    }
+    const rgbm = s.match(/rgba?\((\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
+    if(rgbm){
+      return { r: Number(rgbm[1])||37, g: Number(rgbm[2])||99, b: Number(rgbm[3])||235 };
+    }
+    return { r: 37, g: 99, b: 235 };
+  };
+  const rgba = (rgb, a)=> `rgba(${rgb.r},${rgb.g},${rgb.b},${a})`;
+
+  // 色系（离散层次）：低热蓝 / 高热琥珀 / 极热红（避免蓝黄渐变“糊在一起”）
+  const COOL_RGB = { r: 59, g: 130, b: 246 };   // blue-500
+  const HOT_RGB  = { r: 245, g: 158, b: 11 };   // amber-500
+  const EXT_RGB  = { r: 239, g: 68,  b: 68 };   // red-500
+
+  // Canvas + tooltip
+  const canvas = el.querySelector('canvas') || (()=>{ const c=document.createElement('canvas'); el.appendChild(c); return c; })();
+  const tip = el.querySelector('.heatmap-tooltip') || (()=>{ const t=document.createElement('div'); t.className='heatmap-tooltip'; el.appendChild(t); return t; })();
+  const ctx = canvas.getContext('2d');
+
+  let hoverIdx = null;
+  let selectedIdx = null;
+
+  function idxFromEvent(ev){
+    const rect = el.getBoundingClientRect();
+    const x = ev.clientX - rect.left;
+    const idx = Math.floor((x / Math.max(1, rect.width)) * bins.length);
+    return Math.max(0, Math.min(bins.length - 1, idx));
+  }
+  function timeForIdx(idx){
+    const b = bins[idx];
+    const t = (b.s + b.e) / 2;
+    return Number.isFinite(t) ? t : (Number.isFinite(b.s) ? b.s : 0);
+  }
+
+  function draw(){
+    if(!ctx) return;
+    const rect = el.getBoundingClientRect();
+    const w = Math.max(1, rect.width);
+    const h = Math.max(1, rect.height);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    ctx.clearRect(0, 0, w, h);
+
+    const padX = 2;
+    const padY = 4;
+    const innerW = w - padX * 2;
+    const innerH = h - padY * 2;
+    const barW = innerW / bins.length;
+
+    // 背景基线
+    ctx.strokeStyle = 'rgba(17,24,39,0.18)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padX, padY + innerH);
+    ctx.lineTo(padX + innerW, padY + innerH);
+    ctx.stroke();
+
+    // 柱子（透明度随热度变化 + 热点强调色）
+    for(let i=0;i<bins.length;i++){
+      const raw = bins[i].v;
+      const v = mapHeat(raw);
+      const bh = v * innerH;
+      const x = padX + i * barW;
+      const y = padY + innerH - bh;
+      const bw = Math.max(1, barW - 0.5);
+      // 先画低热底色（蓝），再对高热区叠加琥珀/红，层次更清晰
+      ctx.fillStyle = rgba(COOL_RGB, Math.min(0.55, 0.10 + 0.35 * v));
+      ctx.fillRect(x, y, bw, bh);
+
+      if(hasContrast && raw >= p90){
+        const isExtreme = raw >= p97;
+        const rgb = isExtreme ? EXT_RGB : HOT_RGB;
+        // 叠加色透明度更高，让热点更醒目
+        ctx.fillStyle = rgba(rgb, Math.min(0.95, 0.20 + 0.65 * v));
+        ctx.fillRect(x, y, bw, bh);
+      }
+    }
+
+    // 折线：改为中性深灰 + 更细，避免与蓝色柱子/热点抢戏
+    const drawLine = (stroke, width)=>{
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = width;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for(let i=0;i<bins.length;i++){
+        const v = mapHeat(bins[i].v);
+        const x = padX + i * barW + barW / 2;
+        const y = padY + innerH - v * innerH;
+        if(i===0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    };
+    drawLine('rgba(17,24,39,0.55)', 1.8);
+
+    // 热点点位：top10%/top3% 更醒目（琥珀/红）
+    if(hasContrast){
+      for(let i=0;i<bins.length;i++){
+        const raw = bins[i].v;
+        if(!(raw >= p90)) continue;
+        const v = mapHeat(raw);
+        const x = padX + i * barW + barW / 2;
+        const y = padY + innerH - v * innerH;
+        if(raw >= p97){
+          ctx.fillStyle = rgba(EXT_RGB, 0.95);
+          ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = rgba(HOT_RGB, 0.92);
+          ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    // 选中/hover 指示线
+    const drawMarker = (idx, color)=>{
+      if(idx == null) return;
+      const x = padX + idx * barW + barW / 2;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, padY);
+      ctx.lineTo(x, padY + innerH);
+      ctx.stroke();
+
+      const v = mapHeat(bins[idx].v);
+      const y = padY + innerH - v * innerH;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    drawMarker(selectedIdx, 'rgba(124,58,237,0.9)');
+    if(hoverIdx != null && hoverIdx !== selectedIdx){
+      drawMarker(hoverIdx, 'rgba(17,24,39,0.45)');
+    }
+  }
+
+  function showTip(idx, ev){
+    const sec = Math.max(0, Math.floor(timeForIdx(idx)));
+    const v = mapHeat(bins[idx].v);
+    tip.textContent = `${fmtDuration(sec)} · 热度 ${(v*100).toFixed(0)}%`;
+    tip.style.display = 'block';
+
+    const rect = el.getBoundingClientRect();
+    const x = ev.clientX - rect.left;
+    const y = ev.clientY - rect.top;
+    const maxLeft = rect.width - tip.offsetWidth - 8;
+    const maxTop = rect.height - tip.offsetHeight - 28;
+    const left = Math.max(8, Math.min(maxLeft, x + 10));
+    const top = Math.max(8, Math.min(maxTop, y - 28));
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  }
+  function hideTip(){ tip.style.display = 'none'; }
+
+  // 事件绑定
+  el.style.cursor = 'pointer';
+  el.onmousemove = (ev)=>{
+    hoverIdx = idxFromEvent(ev);
+    showTip(hoverIdx, ev);
+    draw();
+  };
+  el.onmouseleave = ()=>{
+    hoverIdx = null;
+    hideTip();
+    draw();
+  };
+  el.onclick = (ev)=>{
+    const idx = idxFromEvent(ev);
+    selectedIdx = idx;
+    draw();
+    if(onSelect){
+      onSelect(timeForIdx(idx));
+    }
+  };
+
+  // 监听尺寸变化，保持清晰
+  try{
+    const ro = new ResizeObserver(()=>draw());
+    ro.observe(el);
+  }catch(_e){}
+
+  draw();
+}
+
+// ===== 封面分析渲染（四分组：视觉/心理/匹配/改进） =====
+const COVER_GROUPS = [
+  { key: 'visual', icon: '🎨', title: '视觉表现', dims: [
+    ['cover_type', '封面类型'],
+    ['features', '视觉特点'],
+    ['info_delivery', '信息传达']
+  ]},
+  { key: 'matching', icon: '🔗', title: '内容匹配', dims: [
+    ['title_relevance', '封面与标题关联性'],
+    ['promise_delivery_30s', '预期兑现度'],
+    ['audience_match', '受众匹配']
+  ]},
+  { key: 'psychology', icon: '🧠', title: '心理机制', dims: [
+    ['audience_psychology', '满足观众心理'],
+    ['click_desire', '点击欲望']
+  ]},
+  { key: 'improvement', icon: '💡', title: '改进建议', dims: [
+    ['highlights', '亮点'],
+    ['improvements', '改进意见']
+  ]}
+];
+
+// 读取封面维度数据：兼容新分组格式 + 旧扁平格式
+function readCoverDimension(analysis, groupKey, dimKey){
+  // 新格式：dimensions.group.dim
+  const grouped = analysis?.dimensions?.[groupKey]?.[dimKey];
+  if(grouped) return grouped;
+
+  // 旧格式：顶层字段
+  const direct = analysis?.[dimKey];
+  if(direct && (typeof direct === 'string' || Array.isArray(direct) || (typeof direct === 'object' && (direct.analysis || direct.score)))) return direct;
+
+  // 旧格式：dimensions.dim（无分组）
+  const flat = analysis?.dimensions?.[dimKey];
+  if(flat) return flat;
+
+  return null;
+}
+
+// 渲染单个维度项
+function renderCoverDimItem(d){
+  if(!d) return '';
+
+  // 数组类型（亮点/改进意见）
+  if(Array.isArray(d)){
+    if(!d.length) return '<div class="muted">-</div>';
+    return `<ul style="margin:4px 0 0 16px;padding:0;line-height:1.8;">${d.map(item => `<li style="color:var(--text);">${formatRichText(String(item))}</li>`).join('')}</ul>`;
+  }
+
+  const score = typeof d === 'object' ? d.score : null;
+  const text = typeof d === 'string'
+    ? d
+    : (d.analysis || d.value || d.detail || '');
+
+  const scoreHtml = score ? `<span style="margin-left:8px;">${renderGradeLabel(score)}${renderScoreBar(score)}</span>` : '';
+  return `${scoreHtml}<div class="cover-dim-content">${formatRichText(text)}</div>`;
+}
+
+function renderCoverAnalysis(analysis, thumbUrl, titleZh = ''){
+  if(!analysis) return '<div class="muted">无分析数据</div>';
+
+  // 规范化维度为表格行：{ label, score, text }
+  function dimToRow(dimKey, dimLabel, groupKey){
+    const d = readCoverDimension(analysis, groupKey, dimKey);
+    if(!d) return null;
+    if(Array.isArray(d)){
+      const text = d.map(x=>String(x||'').trim()).filter(Boolean).slice(0, 6).join('；');
+      return { label: dimLabel, score: '', text };
+    }
+    if(typeof d === 'string'){
+      return { label: dimLabel, score: '', text: String(d||'').trim() };
+    }
+    if(typeof d === 'object'){
+      const score = String(d.score || '').trim();
+      const text = String(d.analysis || d.value || d.detail || '').trim();
+      return { label: dimLabel, score, text };
+    }
+    return { label: dimLabel, score: '', text: String(d||'').trim() };
+  }
+
+  // 按分组渲染（表格化）
+  const groupsHtml = COVER_GROUPS.map(group => {
+    const rows = group.dims
+      .map(([dimKey, dimLabel]) => dimToRow(dimKey, dimLabel, group.key))
+      .filter(r => r && r.text);
+    if(!rows.length) return '';
+    const body = rows.map(r=>{
+      const scoreHtml = r.score ? renderGradeLabel(r.score) : '<span class="muted">-</span>';
+      return `<tr><td class="dim-name">${r.label}</td><td style="white-space:nowrap;">${scoreHtml}</td><td>${formatRichText(r.text)}</td></tr>`;
+    }).join('');
+    return `<div class="cover-group-card">
+      <div class="cover-group-title">${group.icon} ${group.title}</div>
+      <table class="audit-table cover-table">
+        <thead><tr><th>维度</th><th>评分</th><th>一句话评价</th></tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>`;
+  }).filter(Boolean).join('');
+
+  const summaryText = String(analysis.summary || analysis.overview || '').trim();
+  const overall = String(analysis.overall_score || analysis.overall || '').trim();
+  const abTests = Array.isArray(analysis.ab_tests) ? analysis.ab_tests : (Array.isArray(analysis.abTests) ? analysis.abTests : []);
+  const abHtml = (abTests && abTests.length) ? `
+    <div style="margin:12px 0 14px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:#fff;">
+      <div class="audit-label">低成本 A/B 方案（可直接开测）</div>
+      <div style="margin-top:6px;display:grid;gap:6px;">
+        ${abTests.slice(0,3).map((it, idx)=>{
+          if(typeof it === 'string') return `<div class="audit-bullet warn">${formatRichText(it)}</div>`;
+          const name = String(it?.name || String.fromCharCode(65+idx)).trim();
+          const change = String(it?.change || '').trim();
+          const goal = String(it?.goal || '').trim();
+          const text = change ? `方案${name}：${change}${goal ? ` <span class="muted">（${goal}）</span>` : ''}` : `方案${name}：--`;
+          return `<div class="audit-bullet warn">${text}</div>`;
+        }).join('')}
+      </div>
+    </div>
+  ` : '';
+
+  return `
+    <div style="display:flex;gap:14px;margin-bottom:14px;align-items:flex-start;flex-wrap:wrap;">
+      <div class="cover-thumb">
+        <img src="${thumbUrl}" alt="" onerror="this.style.display='none'" />
+      </div>
+      <div style="flex:1;min-width:240px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+          <div style="font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.5px;">封面结论</div>
+          ${overall ? `<span style="display:inline-flex;align-items:center;gap:6px;">${renderGradeLabel(overall)}</span>` : ''}
+        </div>
+        <div style="line-height:1.75;color:var(--text);font-size:13px;">${summaryText ? formatRichText(summaryText) : '<span class="muted">暂无摘要</span>'}</div>
+      </div>
+    </div>
+    ${abHtml}
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px;">${groupsHtml || '<div class="muted">暂无维度分析结果</div>'}</div>
+  `;
+}
+
+// ===== 审计面板渲染（从 index.html 移植并适配白底色系） =====
+function formatText(text){
+  if(!text) return '';
+  return String(text)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\r/g, '')
+    .replace(/\\n/g, '\n')
+    .replace(/\n{2,}/g, '\n')
+    .replace(/\n/g, '<br>');
+}
+
+// 将文本切成简短要点，解决摘要与问题挤成一段的问题
+function splitToPoints(text, maxParts = 6){
+  if(!text) return [];
+  return String(text)
+    .replace(/\r/g, '')
+    .replace(/\\n/g, '\n')
+    .split(/\n|(?<=[。！？；])\s+|\s*；\s*/)
+    .map(s => s.trim())
+    .filter(Boolean)
+    .slice(0, maxParts);
+}
+
+function emphasizePlaceholders(text){
+  if(!text) return '';
+  return text
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/<([^\s/>]+)>/g, (match, key)=>{
+      const tag = String(key || '').trim().toLowerCase();
+      if(tag === 'strong' || tag === '/strong') return match;
+      return `<span class="key-tag">${key}</span>`;
+    });
+}
+function normalizeEvidenceObject(evidence){
+  if(!evidence) return null;
+  if(typeof evidence === 'object' && !Array.isArray(evidence)){
+    return {
+      conclusion: String(evidence.conclusion || '').trim(),
+      explain: Array.isArray(evidence.explain) ? evidence.explain.map(x=>String(x||'').trim()).filter(Boolean) : [],
+      quotes: Array.isArray(evidence.quotes) ? evidence.quotes.map(x=>String(x||'').trim()).filter(Boolean) : [],
+      gaps: Array.isArray(evidence.gaps) ? evidence.gaps.map(x=>String(x||'').trim()).filter(Boolean) : []
+    };
+  }
+
+  return null;
+}
+
+function formatEvidence(evidence){
+  const obj = normalizeEvidenceObject(evidence);
+  if(!obj) return '';
+
+  // 表格化展示（按“点”对齐：同一行是同一条要点，避免换行导致错位）
+  const conclusionHtml = obj.conclusion
+    ? formatText(emphasizePlaceholders(obj.conclusion))
+    : '<span class="muted">-</span>';
+
+  const explains = Array.isArray(obj.explain) ? obj.explain : [];
+  const quotes = Array.isArray(obj.quotes) ? obj.quotes : [];
+  const gaps = Array.isArray(obj.gaps) ? obj.gaps : [];
+  const maxLen = Math.max(explains.length, quotes.length, gaps.length, 1);
+
+  const renderPoint = (text)=>{
+    const t = String(text || '').trim();
+    if(!t) return '<span class="muted">-</span>';
+    return `<div class="evidence-point">${formatText(emphasizePlaceholders(t))}</div>`;
+  };
+
+  const rowsHtml = Array.from({ length: maxLen }).map((_, i)=>`
+    <tr>
+      <td>${renderPoint(explains[i])}</td>
+      <td>${renderPoint(quotes[i])}</td>
+      <td>${renderPoint(gaps[i])}</td>
+    </tr>
+  `).join('');
+
+  return `
+    <table class="audit-table evidence-table" style="margin:0;">
+      <thead>
+        <tr>
+          <th colspan="3" style="text-align:left;white-space:normal;">结论：${conclusionHtml}</th>
+        </tr>
+        <tr>
+          <th style="width:34%;">说明</th>
+          <th style="width:33%;">引用</th>
+          <th style="width:33%;">不足</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rowsHtml}
+      </tbody>
+    </table>
+  `;
+}
+
+function formatAdvice(fix){
+  if(!fix) return '';
+
+  const steps = (typeof fix === 'object' && fix && Array.isArray(fix.steps))
+    ? fix.steps
+      .map(s=>({
+        action: String(s?.action || '').trim(),
+        goal: String(s?.goal || '').trim(),
+        example: String(s?.example || '').trim(),
+      }))
+      .filter(s=>s.action || s.goal || s.example)
+    : [];
+
+  if(!steps.length){
+    const t = String(fix||'').trim();
+    return t ? `<div class="muted">${formatText(emphasizePlaceholders(t))}</div>` : '';
+  }
+
+  const rowsHtml = steps.map((s, idx)=>{
+    const action = s.action ? formatText(emphasizePlaceholders(s.action)) : '<span class="muted">-</span>';
+    const goal = s.goal ? formatText(emphasizePlaceholders(s.goal)) : '<span class="muted">-</span>';
+    const example = s.example ? formatText(emphasizePlaceholders(s.example)) : '<span class="muted">-</span>';
+    return `<tr>
+      <td>
+        <div class="fix-action-row">
+          <span class="step-tag">${idx+1}</span>
+          <div style="font-weight:700;line-height:1.7;">${action}</div>
+        </div>
+      </td>
+      <td style="line-height:1.7;">${goal}</td>
+      <td style="line-height:1.7;">${example}</td>
+    </tr>`;
+  }).join('');
+
+  return `
+    <table class="audit-table fix-table" style="margin:0;">
+      <thead>
+        <tr>
+          <th style="width:34%;">建议</th>
+          <th style="width:33%;">目的</th>
+          <th style="width:33%;">办法</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  `;
+}
+function formatRichText(text){
+  if(!text) return '';
+  return text
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+}
+function stripSubTimestamp(s){
+  if(!s) return s;
+  return String(s).replace(/^\s*\[\d{1,2}:\d{2}(?::\d{2})?\]\s*/g, '').trim();
+}
+function renderGradeLabel(grade){
+  if(!grade || typeof grade !== 'string') return '<span class="muted">-</span>';
+  const g = grade.toLowerCase().charAt(0);
+  return `<span class="grade-label ${g}">${grade.toUpperCase()}</span>`;
+}
+function renderScoreBar(grade){
+  if(!grade || typeof grade !== 'string') return '';
+  const g = grade.toLowerCase().charAt(0);
+  const widths = {a:100, b:80, c:60, d:40, e:20, f:0};
+  return `<div class="score-bar"><div class="score-bar-fill ${g}" style="width:${widths[g]||0}%"></div></div>`;
+}
+function renderMemoryAnchors(anchors){
+  if(!anchors || !Array.isArray(anchors) || anchors.length===0) return '<span class="muted">无明确锚点</span>';
+  return anchors.map(a=>`<span class="anchor-tag">「${a}」</span>`).join('');
+}
+function renderCoachPanel(l1, l2, l3){
+  const renderPanel = (title, items, id, defaultOpen=false) => {
+    if(!items || !Array.isArray(items) || items.length===0) return '';
+    return `<div class="coach-panel"><div class="coach-panel-header" onclick="toggleCoach('${id}')"><strong>${title}</strong><span id="${id}-icon">${defaultOpen?'▾':'▸'}</span></div><div class="coach-panel-content ${defaultOpen?'':'collapsed'}" id="${id}">${items.map(item=>{
+      if(typeof item==='string') return `<div style="padding:8px 0;line-height:1.6">• ${formatText(item)}</div>`;
+      if(item.segment) return `<div style="padding:8px 0;line-height:1.6"><strong>${item.segment}:</strong> ${formatText(item.issue)} → <span style="color:var(--accent)">${formatText(item.fix)}</span></div>`;
+      return '';
+    }).join('')}</div></div>`;
+  };
+  return `${renderPanel('💡 L1 方向教练（最小改动）', l1, 'coach-l1', true)}${renderPanel('🔧 L2 结构教练（中等改动）', l2, 'coach-l2', false)}${renderPanel('✨ L3 打磨教练（段落级）', l3, 'coach-l3', false)}`;
+}
+function toggleCoach(id){
+  const content = document.getElementById(id);
+  const icon = document.getElementById(id+'-icon');
+  if(!content) return;
+  if(content.classList.contains('collapsed')){ content.classList.remove('collapsed'); icon.textContent='▾'; }
+  else { content.classList.add('collapsed'); icon.textContent='▸'; }
+}
+// ===== 维度表格行渲染 =====
+// 返回 <tr> 主行 + 可展开详情行
+function renderDimensionRow(label, data, rowId){
+  if(!data) return '';
+  const score = data.score;
+  const scoreHtml = typeof score === 'number'
+    ? `<span class="score-num">${score}/10</span>`
+    : (typeof score === 'string' ? renderGradeLabel(score) : '<span class="muted">-</span>');
+  // 摘要：结论 1 行 + 编号建议 2 条（更适合扫读）
+  const evidenceObj = normalizeEvidenceObject(data.evidence);
+  const conclusion = evidenceObj ? (evidenceObj.conclusion || (evidenceObj.explain && evidenceObj.explain[0]) || '') : '';
+  let actions = [];
+  if(data.fix && typeof data.fix === 'object' && Array.isArray(data.fix.steps)){
+    actions = data.fix.steps
+      .map(s => (s && (s.action || '')) || '')
+      .map(stripSubTimestamp)
+      .filter(Boolean)
+      .slice(0, 2);
+  }
+  const summaryHtml = conclusion
+    ? (
+        `<div style="line-height:1.7;">${formatText(conclusion)}</div>` +
+        (actions.length ? actions.map((a, i)=>`<div style="line-height:1.7;">${i+1}. ${formatText(a)}</div>`).join('') : '')
+      )
+    : '<span class="muted">-</span>';
+  const hasDetail = !!(data.evidence || data.fix);
+  const toggleHtml = hasDetail ? `<span class="dim-toggle" onclick="toggleDimDetail('${rowId}')">展开 ▸</span>` : '';
+  let html = `<tr>
+    <td class="dim-name">${label}</td>
+    <td style="text-align:center;">${scoreHtml}</td>
+    <td class="dim-evidence">${summaryHtml || '<span class="muted">-</span>'}</td>
+    <td style="text-align:center;">${toggleHtml}</td>
+  </tr>`;
+  if(hasDetail){
+    html += `<tr class="dim-detail-row" id="${rowId}" style="display:none;">
+      <td colspan="4" style="padding:8px 12px 12px !important;">
+        ${data.evidence ? `<div style="margin-bottom:8px;">${formatEvidence(data.evidence)}</div>` : ''}
+        ${data.fix ? `<div style="margin-top:10px;">${formatAdvice(data.fix)}</div>` : ''}
+      </td>
+    </tr>`;
+  }
+  return html;
+}
+// 展开/收起维度详情
+function toggleDimDetail(id){
+  const row = document.getElementById(id);
+  if(!row) return;
+  const trigger = row.previousElementSibling?.querySelector('.dim-toggle');
+  if(row.style.display === 'none'){
+    row.style.display = '';
+    if(trigger) trigger.innerHTML = '收起 ▾';
+  } else {
+    row.style.display = 'none';
+    if(trigger) trigger.innerHTML = '展开 ▸';
+  }
+}
+// 构建一个模块表格 (title, rows=[{label, data}])
+function renderNewModuleSection(title, mod){
+  const uid = 'nm-' + Math.random().toString(36).slice(2,8);
+  let html = `<div class="audit-section"><div class="audit-section-title">${title}</div>`;
+  // Strengths
+  if(Array.isArray(mod.strengths) && mod.strengths.length){
+    html += `<div class="audit-label" style="color:#059669;">亮点</div>`;
+    mod.strengths.forEach(s => {
+      if(typeof s === 'string'){
+        html += `<div class="audit-bullet">${formatText(s)}</div>`;
+      } else if(s && s.evidence){
+        const ev = s.evidence;
+        if(ev.conclusion) html += `<div style="font-weight:600;font-size:14px;line-height:1.8;margin-bottom:4px;">${formatText(ev.conclusion)}</div>`;
+        if(Array.isArray(ev.explain) && ev.explain.length) ev.explain.forEach(e => { html += `<div class="audit-bullet">${formatText(e)}</div>`; });
+        if(Array.isArray(ev.quotes) && ev.quotes.length) ev.quotes.forEach(q => { html += `<div class="audit-quote">${formatText(q)}</div>`; });
+        if(Array.isArray(ev.gaps) && ev.gaps.length) ev.gaps.forEach(g => { html += `<div class="audit-gap">⚠ ${formatText(g)}</div>`; });
+      }
+    });
+    html += `<div style="height:12px;"></div>`;
+  }
+  // Issues
+  if(Array.isArray(mod.issues) && mod.issues.length){
+    html += `<div class="audit-label" style="color:#dc2626;">问题</div>`;
+    mod.issues.forEach((iss, idx) => {
+      const ev = iss.evidence || {};
+      const name = iss.name || iss.issue || ev.conclusion || `Issue ${idx+1}`;
+      const conclusion = (iss.name || iss.issue) ? (ev.conclusion || '') : '';
+      const explains = Array.isArray(ev.explain) ? ev.explain : [];
+      const quotes = Array.isArray(ev.quotes) ? ev.quotes : [];
+      const gaps = Array.isArray(ev.gaps) ? ev.gaps : [];
+      const rowId = uid + '-' + idx;
+      html += `<div class="audit-issue-card">
+        <div class="audit-issue-header" onclick="const d=document.getElementById('${rowId}');if(d){d.style.display=d.style.display==='none'?'':'none';this.querySelector('.ti').textContent=d.style.display==='none'?'▸':'▾';}">
+          <div>
+            <div style="font-weight:700;font-size:14px;color:#dc2626;">${formatText(name)}</div>
+            ${conclusion ? `<div style="font-size:13px;color:var(--muted);margin-top:2px;">${formatText(conclusion)}</div>` : ''}
+          </div>
+          <span class="ti" style="flex-shrink:0;font-size:11px;color:var(--muted);margin-top:2px;">▸</span>
+        </div>
+        <div id="${rowId}" style="display:none;" class="audit-issue-body">
+          ${explains.length ? `<div class="ib-section"><div class="ib-label">分析</div>${explains.map(e=>`<div class="audit-bullet">${formatText(e)}</div>`).join('')}</div>` : ''}
+          ${quotes.length ? `<div class="ib-section"><div class="ib-label">证据</div>${quotes.map(q=>`<div class="audit-quote">${formatText(q)}</div>`).join('')}</div>` : ''}
+          ${gaps.length ? `<div class="ib-section"><div class="ib-label">不足</div>${gaps.map(g=>`<div class="audit-gap">⚠ ${formatText(g)}</div>`).join('')}</div>` : ''}
+          ${iss.fix ? `<div class="ib-section"><div class="ib-label">修复建议</div>${renderFixSteps(iss.fix)}</div>` : ''}
+        </div>
+      </div>`;
+    });
+  }
+  html += `</div>`;
+  return html;
+}
+function renderFixSteps(fix){
+  if(!fix) return '';
+  if(typeof fix === 'object' && Array.isArray(fix.steps)){
+    return fix.steps.map(s=>`<div class="audit-fix-step"><div class="fix-action">${formatText(s.action||'')}</div>${s.goal?`<div class="fix-goal">→ ${formatText(s.goal)}</div>`:''}</div>`).join('');
+  }
+  return `<div class="audit-fix-step">${formatText(String(fix))}</div>`;
+}
+function renderModuleTable(title, rows){
+  const validRows = rows.filter(r => r.data);
+  if(!validRows.length) return '';
+  const uid = 'dt-' + Math.random().toString(36).slice(2,8);
+  const rowsHtml = validRows.map((r, i) => renderDimensionRow(r.label, r.data, uid+'-'+i)).join('');
+  return `<div class="module-section">
+    <h5>${title}</h5>
+    <table class="audit-table">
+      <thead><tr><th style="width:100px;">维度</th><th style="width:80px;text-align:center;">评分</th><th>摘要</th><th style="width:60px;text-align:center;">详情</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  </div>`;
+}
+
+// ===== 方案C：运营三段式默认报告（ops_report_json）渲染 =====
+function parseMmssToSec(ts){
+  const m = String(ts||'').match(/(\d{1,2}):(\d{2})/);
+  if(!m) return null;
+  return parseInt(m[1],10) * 60 + parseInt(m[2],10);
+}
+function parseTimeRangeStartSec(tr){
+  const raw = String(tr||'').trim();
+  if(!raw) return null;
+  const m = raw.match(/(\d{1,2}):(\d{2})/);
+  if(!m) return null;
+  return parseInt(m[1],10) * 60 + parseInt(m[2],10);
+}
+function renderOpsDashboard(ops, ctx = {}){
+  const planner = ctx.planner || null;
+  const validator = ctx.validator || null;
+  const detail = ctx.detail || null;
+  const confidence = (ctx.confidence != null) ? Number(ctx.confidence) : null;
+
+  if(!ops || typeof ops !== 'object'){
+    // 兜底：兼容旧格式/文本审计
+    return renderAuditDashboard(detail || ops);
+  }
+
+  const score = ops.overall_score || detail?.overall_score || '-';
+  const ok = !!(validator && validator.ok === true);
+  const verdictHtml = ok
+    ? `<span class="audit-verdict pass">报告OK</span>`
+    : `<span class="audit-verdict warn">需复核</span>`;
+
+  const oneLine = String(ops.one_line_conclusion || '').trim();
+  const top3 = Array.isArray(ops.top3_core_issues) ? ops.top3_core_issues : [];
+  const keep = Array.isArray(ops.keep_segments) ? ops.keep_segments
+    : Array.isArray(planner?.keep_segments) ? planner.keep_segments
+    : Array.isArray(detail?.keep_segments) ? detail.keep_segments
+    : [];
+
+  const lp = (ops.leverage_plan && typeof ops.leverage_plan === 'object') ? ops.leverage_plan : {};
+  const glp = (ops.game_leverage_plan && typeof ops.game_leverage_plan === 'object') ? ops.game_leverage_plan : null;
+
+  function effPill(eff){
+    const t = String(eff||'').trim();
+    if(!t) return '';
+    const cls = (t === 'S') ? 'pill-success' : (t === 'M') ? 'pill-warn' : (t === 'L') ? 'pill-danger' : '';
+    return `<span class="pill ${cls}" style="margin-left:6px;">工时 ${t}</span>`;
+  }
+  function renderPlanRow(label, obj){
+    if(!obj || typeof obj !== 'object') return '';
+    const action = String(obj.action||'').trim();
+    const template = String(obj.template||'').trim();
+    const eff = String(obj.effort||'').trim();
+    if(!action && !template) return '';
+    return `
+      <div style="border:1px solid var(--border);border-radius:10px;padding:12px 12px;background:#fff;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+          <div style="font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--muted);">${label}</div>
+          ${effPill(eff)}
+        </div>
+        <div style="margin-top:6px;font-weight:800;font-size:14px;line-height:1.7;color:var(--text);">${formatText(action||'--')}</div>
+        ${template ? `<div style="margin-top:6px;font-size:12px;line-height:1.7;color:var(--muted);"><span style="font-weight:700;">模板：</span>${formatText(template)}</div>` : ''}
+      </div>
+    `;
+  }
+  function renderKeepSegments(list){
+    if(!Array.isArray(list) || !list.length) return '';
+    const pills = list.slice(0,6).map(it=>{
+      const tr = String(it?.time_range||'').trim();
+      const reason = String(it?.reason||'').trim();
+      const text = tr ? `${tr}${reason?(' · '+reason):''}` : (reason||'');
+      if(!text) return '';
+      const sec = parseTimeRangeStartSec(tr);
+      const data = (sec!=null && Number.isFinite(sec)) ? `data-seek="${sec}"` : '';
+      return `<span class="pill ops-seek" ${data} style="cursor:${data?'pointer':'default'};">${formatText(text)}</span>`;
+    }).filter(Boolean).join('');
+    if(!pills) return '';
+    return `<div style="margin-top:10px;"><div class="audit-label">建议保留段落</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${pills}</div></div>`;
+  }
+  function renderTop3Table(list){
+    if(!Array.isArray(list) || !list.length) return `<div class="muted">暂无 Top3</div>`;
+    const rows = list.slice(0,3).map((it, i)=>{
+      const issue = String(it?.issue||'').trim();
+      const fix = String(it?.fix||'').trim();
+      const tr = String(it?.time_range||'').trim();
+      const sec = parseTimeRangeStartSec(tr);
+      const seekAttr = (sec!=null && Number.isFinite(sec)) ? `data-seek="${sec}"` : '';
+      const timeBtn = tr
+        ? `<button class="btn btn-sm btn-ghost ops-seek" ${seekAttr} style="padding:4px 8px;">${formatText(tr)}</button>`
+        : `<span class="muted">--</span>`;
+      return `
+        <tr>
+          <td style="width:36px;text-align:center;font-weight:900;color:var(--danger);font-variant-numeric:tabular-nums;">${i+1}</td>
+          <td style="font-weight:800;color:var(--text);word-break:break-word;">${formatText(issue||'--')}</td>
+          <td style="color:var(--accent);font-weight:700;word-break:break-word;">${formatText(fix||'--')}</td>
+          <td style="width:120px;white-space:nowrap;text-align:right;">${timeBtn}</td>
+        </tr>
+      `;
+    }).join('');
+    return `
+      <table class="audit-table" style="table-layout:fixed;">
+        <thead><tr>
+          <th style="width:36px;text-align:center;">#</th>
+          <th>问题</th>
+          <th>改法</th>
+          <th style="width:120px;text-align:right;">定位</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  }
+  function renderDetailIssues(){
+    const issues = Array.isArray(detail?.issues) ? detail.issues : Array.isArray(detail?.summary?.issues) ? detail.summary.issues : [];
+    if(!issues.length) return '<div class="muted">暂无详细证据（可能被切片或模型省略）</div>';
+    const cards = issues.slice(0,3).map((it, idx)=>{
+      const title = String(it?.issue||'').trim();
+      const tr = String(it?.time_range||'').trim();
+      const sec = parseTimeRangeStartSec(tr);
+      const seekAttr = (sec!=null && Number.isFinite(sec)) ? `data-seek="${sec}"` : '';
+      const evidence = Array.isArray(it?.evidence) ? it.evidence : [];
+      const fix = Array.isArray(it?.fix) ? it.fix : [];
+      const diagnosis = String(it?.diagnosis||'').trim();
+      return `
+        <div class="audit-issue-card">
+          <div class="audit-issue-header">
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong style="color:var(--text);">${formatText(title||('核心问题 '+(idx+1)))}</strong>
+                ${tr ? `<button class="btn btn-sm btn-ghost ops-seek" ${seekAttr} style="padding:3px 8px;">${formatText(tr)}</button>` : ''}
+              </div>
+              ${diagnosis ? `<div style="margin-top:4px;font-size:12px;color:var(--muted);line-height:1.7;">${formatText(diagnosis)}</div>` : ''}
+            </div>
+          </div>
+          <div class="audit-issue-body" style="display:block;">
+            ${evidence.length ? `
+              <div class="ib-section">
+                <div class="ib-label">引用（带时间戳）</div>
+                ${evidence.slice(0,3).map(ev=>{
+                  const ts = String(ev?.ts||'').trim();
+                  const q = String(ev?.quote||'').trim();
+                  const s = parseMmssToSec(ts);
+                  const a = (s!=null && Number.isFinite(s)) ? `data-seek="${s}"` : '';
+                  const tsBtn = ts ? `<button class="btn btn-sm btn-ghost ops-seek" ${a} style="padding:2px 6px;">[${formatText(ts)}]</button>` : '';
+                  return `<div class="audit-quote" style="display:flex;gap:6px;align-items:flex-start;">${tsBtn}<div style="flex:1;min-width:0;">${formatText(q||'--')}</div></div>`;
+                }).join('')}
+              </div>
+            ` : ''}
+            ${fix.length ? `
+              <div class="ib-section">
+                <div class="ib-label">可执行改法（模板化）</div>
+                ${fix.slice(0,2).map((f,i)=>{
+                  const action = String(f?.action||'').trim();
+                  const purpose = String(f?.purpose||'').trim();
+                  const how = String(f?.how||'').trim();
+                  const ex = String(f?.example||'').trim();
+                  return `
+                    <div class="audit-fix-step">
+                      <div class="fix-action">${formatText(action||('步骤'+(i+1)))}</div>
+                      ${purpose ? `<div class="fix-goal">目的：${formatText(purpose)}</div>` : ''}
+                      ${how ? `<div class="fix-goal">办法：${formatText(how)}</div>` : ''}
+                      ${ex ? `<div class="fix-goal">示例：${formatText(ex)}</div>` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+    return cards;
+  }
+
+  let html = '';
+  html += `
+    <div class="audit-section" style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:220px;">
+          <div style="padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:#fafbff;">
+            <div style="font-size:11px;font-weight:800;letter-spacing:.6px;color:var(--muted);">一句话结论</div>
+            <div style="margin-top:6px;font-size:16px;font-weight:900;line-height:1.7;color:var(--text);">
+              ${formatText(oneLine || '（暂无结论，可能需要重跑/回退模型）')}
+            </div>
+          </div>
+          ${renderKeepSegments(keep)}
+        </div>
+        <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+            <span class="pill ${gradeClass(score)}">总评 ${formatText(score)}</span>
+            ${verdictHtml}
+            ${(confidence!=null && Number.isFinite(confidence)) ? `<span class="pill">置信度 ${confidence.toFixed(2)}</span>` : ''}
+          </div>
+          ${(!ok && validator && (Array.isArray(validator.violations) || Array.isArray(validator.analysts_violations))) ? `
+            <details style="max-width:520px;">
+              <summary class="dim-toggle">查看门禁问题</summary>
+              <div style="margin-top:8px;font-size:12px;line-height:1.7;color:var(--muted);">
+                ${(Array.isArray(validator.violations) && validator.violations.length) ? `<div><strong>ops_report：</strong> ${validator.violations.map(v=>`<span class="pill pill-warn" style="margin:2px 4px 0 0;">${formatText(v)}</span>`).join('')}</div>` : ''}
+                ${(Array.isArray(validator.analysts_violations) && validator.analysts_violations.length) ? `<div style="margin-top:6px;"><strong>analysts：</strong> ${validator.analysts_violations.map(v=>`<span class="pill pill-warn" style="margin:2px 4px 0 0;">${formatText(v)}</span>`).join('')}</div>` : ''}
+              </div>
+            </details>
+          ` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+
+  html += `<div class="audit-section">
+    <div class="audit-section-title">三大核心问题（先看这 30 秒）</div>
+    ${renderTop3Table(top3)}
+  </div>`;
+
+  html += `<div class="audit-section">
+    <div class="audit-section-title">杠杆提升计划（30→60）</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+      ${renderPlanRow('开头', lp.opening)}
+      ${renderPlanRow('中段', lp.middle)}
+      ${renderPlanRow('结尾', lp.ending)}
+    </div>
+    ${glp ? `<details style="margin-top:10px;">
+      <summary class="dim-toggle">游戏类：最快/最性价比增效方案</summary>
+      <div style="margin-top:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+        ${renderPlanRow('开头（游戏）', glp.opening)}
+        ${renderPlanRow('中段（游戏）', glp.middle)}
+        ${renderPlanRow('结尾（游戏）', glp.ending)}
+      </div>
+    </details>` : ''}
+  </div>`;
+
+  html += `<details class="audit-section" style="margin-top:8px;">
+    <summary class="dim-toggle">展开详细审计（证据 / 诊断 / 模板化改法）</summary>
+    <div style="margin-top:10px;">
+      ${renderDetailIssues()}
+    </div>
+  </details>`;
+
+  return html;
+}
+function renderAuditDashboard(summary){
+  if(!summary) return '<div class="muted">无审计数据</div>';
+  const hasNewFormat = summary && (summary.executive || summary.attention || summary.psychology || summary.execution || summary.details);
+  if(!hasNewFormat) return `<div class="audit-section"><pre style="white-space:pre-wrap;word-break:break-word;font-size:12px;">${JSON.stringify(summary,null,2)}</pre></div>`;
+
+  const exec = summary.executive || {};
+  const att = summary.attention || {};
+  const psy = summary.psychology || {};
+  const exe = summary.execution || {};
+  const det = summary.details || {};
+  const summaryPoints = Array.isArray(exec.summary_points) ? exec.summary_points : [];
+  const auditNote = String(summary._audit_note || '').trim();
+  const conf = Number(summary.confidence||0);
+
+  // 执行摘要要点：默认展示 3 条，剩余可展开（避免“语句太长看不到”）
+  const pointsAll = summaryPoints
+    .flatMap(point => splitToPoints(point, 6))
+    .map(s => String(s||'').trim())
+    .filter(Boolean);
+  const pointsHead = pointsAll.slice(0, 3);
+  const pointsTail = pointsAll.slice(3, 12);
+
+  // —— Executive Summary ——
+  let html = `<div class="audit-section">
+    <div class="audit-section-title">执行摘要</div>
+    <div style="display:flex;gap:16px;align-items:flex-start;margin-bottom:14px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:200px;">
+        ${pointsAll.length
+          ? `
+            ${pointsHead
+              .map((point, idx)=>`<div class="audit-bullet${idx<2?' danger':' warn'}">${formatText(point)}</div>`)
+              .join('')}
+            ${pointsTail.length ? `
+              <details style="margin-top:6px;">
+                <summary class="dim-toggle">展开更多</summary>
+                <div style="margin-top:8px;">
+                  ${pointsTail.map(point=>`<div class="audit-bullet warn">${formatText(point)}</div>`).join('')}
+                </div>
+              </details>
+            ` : ''}
+          `
+          : `<div class="muted">--</div>`}
+        ${auditNote ? `<div style="margin-top:8px;font-size:11px;color:var(--warn);line-height:1.6;">⚠️ ${formatText(auditNote)}</div>` : ''}
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;padding:12px 20px;border:1px solid var(--border);border-radius:8px;background:#fafbfe;">
+        <div style="font-size:11px;font-weight:700;text-transform:none;letter-spacing:.5px;color:var(--muted);">总体评分</div>
+        <div style="font-size:24px;font-weight:800;color:var(--accent);">${det.overall_score || '-'}</div>
+        <div style="font-size:11px;color:var(--muted);">置信度 ${conf.toFixed(2)}</div>
+      </div>
+    </div>
+    ${exec.core_issue ? `<div style="padding:10px 14px;background:#fef2f2;border-left:3px solid #dc2626;border-radius:0 6px 6px 0;font-size:14px;line-height:1.7;margin-bottom:6px;"><strong style="color:#dc2626;">核心问题</strong>　${formatText(exec.core_issue)}</div>` : ''}
+    ${exec.video_type ? `<div style="margin-top:8px;font-size:13px;color:var(--muted);">类型：<strong style="color:var(--text);">${exec.video_type.main||''}${exec.video_type.sub?' / '+exec.video_type.sub:''}</strong></div>` : ''}
+  </div>`;
+
+  // —— Modules ——
+  const attOld = att.hook_score || att.rhythm || att.emotion_curve;
+  const psyOld = psy.attention_chain || psy.role_immersion || psy.peer_spread;
+  const exeOld = exe.cta_effectiveness || exe.trend_alignment || exe.viral_coefficient;
+
+  if(attOld){
+    html += renderModuleTable('A · 注意力', [
+      { label:'钩子力', data: att.hook_score }, { label:'节奏感', data: att.rhythm }, { label:'情感曲线', data: att.emotion_curve },
+    ]);
+    if(att.memory_anchors) html += `<div style="margin:-8px 0 14px 0;padding:0 4px;"><strong style="font-size:13px;">记忆锚点：</strong> ${renderMemoryAnchors(att.memory_anchors)}</div>`;
+  } else if(Array.isArray(att.issues) && att.issues.length || Array.isArray(att.strengths) && att.strengths.length){
+    html += renderNewModuleSection('A · 注意力', att);
+  }
+
+  if(psyOld){
+    html += renderModuleTable('B · 心理机制', [
+      { label:'观看链', data: psy.attention_chain }, { label:'沉浸感', data: psy.role_immersion },
+      { label:'传播性', data: psy.peer_spread }, { label:'认同感', data: psy.social_identity }, { label:'人设魅力', data: psy.persona_charm },
+    ]);
+  } else if(Array.isArray(psy.issues) && psy.issues.length || Array.isArray(psy.strengths) && psy.strengths.length){
+    html += renderNewModuleSection('B · 心理机制', psy);
+  }
+
+  if(exeOld){
+    html += renderModuleTable('C · 执行', [
+      { label:'行动号召', data: exe.cta_effectiveness }, { label:'趋势契合', data: exe.trend_alignment },
+      { label:'传播系数', data: exe.viral_coefficient }, { label:'执行友好', data: exe.execution_friendly },
+      { label:'画文同步', data: exe.shot_text_sync }, { label:'认知负荷', data: exe.cognitive_load },
+    ]);
+  } else if(Array.isArray(exe.issues) && exe.issues.length || Array.isArray(exe.strengths) && exe.strengths.length){
+    html += renderNewModuleSection('C · 执行', exe);
+  }
+
+  // —— Top 3 Issues ——
+  if(exec.top3_issues && exec.top3_issues.length){
+    html += `<div class="audit-section">
+      <div class="audit-section-title">三大核心问题</div>
+      <div style="border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+        <div class="top3-row" style="background:#f8fafc;border-bottom:2px solid var(--border);">
+          <div style="padding:10px 4px;font-size:11px;font-weight:700;text-transform:none;letter-spacing:.5px;color:var(--muted);text-align:center;">#</div>
+          <div style="padding:10px 16px;font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--muted);border-right:1px solid var(--border);">问题</div>
+          <div style="padding:10px 16px;font-size:11px;font-weight:700;text-transform:none;letter-spacing:.5px;color:var(--muted);">修复建议</div>
+        </div>
+        ${exec.top3_issues.map((issue,i)=>{
+          let issueTitle = '', issueParts = [];
+          if(typeof issue === 'object' && issue){
+            issueTitle = issue.issue || issue.name || '';
+            const ev = issue.evidence;
+            if(ev){
+              if(ev.conclusion) issueParts.push(ev.conclusion);
+              if(Array.isArray(ev.explain)) ev.explain.forEach(e=>issueParts.push(e));
+              if(Array.isArray(ev.quotes)) ev.quotes.forEach(q=>issueParts.push(q));
+            }
+          } else {
+            const pts = splitToPoints(issue, 4);
+            issueTitle = pts[0] || String(issue || '');
+            issueParts = pts.slice(1);
+          }
+          const fixRaw = exec.top3_fixes && exec.top3_fixes[i] ? exec.top3_fixes[i] : '';
+          let fixHtml = '';
+          if(fixRaw && typeof fixRaw === 'object' && Array.isArray(fixRaw.steps)){
+            fixHtml = fixRaw.steps.map(s=>`<div class="audit-fix-step"><div class="fix-action">${formatText(s.action||'')}</div>${s.goal?`<div class="fix-goal">→ ${formatText(s.goal)}</div>`:''}</div>`).join('');
+          }
+          return `<div class="top3-row">
+            <div class="top3-num">${i+1}</div>
+            <div class="top3-issue">
+              <div class="top3-issue-title">${formatText(issueTitle)}</div>
+              ${issueParts.length ? `<div class="top3-detail">${issueParts.slice(0,4).map(p=>`<div style="margin-bottom:2px;">· ${formatText(p)}</div>`).join('')}</div>` : ''}
+            </div>
+            <div class="top3-fix">${fixHtml || '<span class="muted" style="font-size:13px;">--</span>'}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+
+  // —— Coach ——
+  if(det.coach_l1||det.coach_l2||det.coach_l3){
+    html += `<div class="audit-section"><div class="audit-section-title">教练建议</div>${renderCoachPanel(det.coach_l1, det.coach_l2, det.coach_l3)}</div>`;
+  }
+  // —— Notes ——
+  if(det.notes&&det.notes.length>0){
+    html += `<div class="audit-section"><div class="audit-section-title">备注</div>${det.notes.map(note=>`<div class="audit-bullet">${formatText(note)}</div>`).join('')}</div>`;
+  }
+
+  return html;
+}
+
+// ===== 页面：报告列表（白底卡片） =====
+async function renderReports(v){
+  const wrap = document.createElement('div'); wrap.className='grid';
+  const filterRow = document.createElement('div'); filterRow.className='card';
+  filterRow.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:700;font-size:15px;">报告列表</div>
+        <div class="muted" style="margin-top:1px;font-size:12px;">实时同步后端数据 · 点击卡片查看详情</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <div id="reportStats" class="muted" style="font-size:11px;"></div>
+        <select id="decisionFilter" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;">
+          <option value="">全部</option>
+          <option value="auto_approved">&#10003; 通过</option>
+          <option value="needs_review">&#9888; 待审</option>
+          <option value="approved">&#9989; 批准</option>
+          <option value="rejected">&#10007; 拒绝</option>
+        </select>
+        <button class="btn btn-sm" id="refreshReports">&#8635; 刷新</button>
+      </div>
+    </div>`;
+
+  const grid = document.createElement('div'); grid.className='grid cols-3'; grid.id='reportCards';
+  wrap.appendChild(filterRow); wrap.appendChild(grid); v.appendChild(wrap);
+
+  // 轮询定时器 ID
+  let pollTimer = null;
+
+  function reportCardKey(item){
+    if(item?.is_pending) return `job:${item.id || item.video_id || item.created_at || Math.random().toString(36)}`;
+    return `report:${item.id || item.video_id || item.created_at || Math.random().toString(36)}`;
+  }
+
+  function renderReportCard(item){
+    const processing = isProcessing(item);
+    const method = methodLabel(item.video_id);
+    const statusCls = processing ? 'status-processing'
+      : item.decision==='approved'? 'status-approved'
+      : item.decision==='rejected'? 'status-rejected'
+      : 'status-processing';
+    const duration = fmtDuration(item.duration_sec);
+    const score = item.overall_score || '-';
+    const coverScore = item.cover_score || '-';
+    const thumb = item.thumbnail_url || thumbSrc(item);
+    const cardKey = reportCardKey(item);
+
+    // 进行中的任务：封面叠加进度条 + 流水线
+    const stageOrder = ['queued','fetching_subtitle','translating','analyzing','cover_analyzing','completed'];
+    const currentStage = item.status || item.decision || 'queued';
+    const currentIdx = Math.max(0, stageOrder.indexOf(currentStage));
+    const stageIcons = ['&#9679;','&#9997;','&#127760;','&#128269;','&#127912;','&#10003;'];
+    const stageNames = ['排队','字幕','翻译','审计','封面','完成'];
+    const pipelineHtml = processing ? `<div style="display:flex;gap:2px;padding:0 8px;width:100%;">${stageOrder.slice(0,5).map((s,i)=>{
+      const cls = i < currentIdx ? 'done' : i === currentIdx ? 'active' : 'waiting';
+      return `<div style="flex:1;text-align:center;" class="pipeline-step ${cls}"><div class="pipeline-dot" style="width:24px;height:24px;font-size:11px;">${stageIcons[i]}</div><div class="pipeline-label">${stageNames[i]}</div></div>`;
+    }).join('')}</div>` : '';
+    const progressOverlay = processing ? `
+      <div class="progress-overlay">
+        <div class="progress-spinner"></div>
+        <div class="progress-text">${statusLabel(currentStage)}</div>
+        ${pipelineHtml}
+      </div>` : '';
+
+    // 进行中的任务：简化卡片信息
+    const metaHtml = processing ? `
+      <div class="video-meta" style="gap:6px;">
+        <div class="video-title" style="line-height:1.4;">${item.title || item.video_url || item.video_id}</div>
+        <div class="video-sub" style="gap:10px;align-items:center;flex-wrap:wrap;">
+          <span>${fmtShortDate(item.created_at)}</span>
+          <span>·</span>
+          <span>${method}</span>
+          ${item.channel ? `<span class="pill" style="background:#f3f4f6;color:var(--text-2);border-color:transparent;">${item.channel}</span>` : ''}
+          ${item.model ? `<span class="pill">${item.model}</span>` : ''}
+          <span class="pill status-processing">${statusLabel(item.status || item.decision)}</span>
+        </div>
+      </div>` : `
+      <div class="video-meta" style="gap:6px;">
+        <div class="video-title" style="line-height:1.4;">${item.title || item.video_id}</div>
+        <div class="video-sub" style="gap:10px;align-items:center;flex-wrap:wrap;">
+          <span>${fmtShortDate(item.created_at)}</span>
+          <span>·</span>
+          <span>${method}</span>
+          <span class="pill ${gradeClass(score)}">总评 ${score}</span>
+          <span class="pill ${gradeClass(coverScore)}">封面 ${coverScore}</span>
+        </div>
+        <div class="stats-row" style="gap:12px;flex-wrap:wrap;align-items:baseline;font-size:13px;">
+          <span style="display:inline-flex;align-items:baseline;gap:3px;"><span class="muted" style="font-size:11px;">播放</span>${fmtViewCount(item.view_count)}</span>
+          <span style="display:inline-flex;align-items:baseline;gap:3px;"><span class="muted" style="font-size:11px;">评论</span>${fmtViewCount(item.comment_count)}</span>
+          <span style="display:inline-flex;align-items:baseline;gap:3px;"><span class="muted" style="font-size:11px;">日增</span>${fmtDailyVelocity(item.view_count, item.upload_date) || '<span style="color:var(--muted)">-</span>'}</span>
+        </div>
+        <div class="actions-row" style="margin-top:4px;">
+          <button class="btn btn-sm" data-id="${item.id}" style="flex:1;text-align:center;color:var(--accent);border-color:var(--accent);">查看详情 →</button>
+        </div>
+      </div>`;
+
+    return `
+    <div class="card video-card ${processing ? 'card-processing' : ''}" data-id="${item.id || ''}" data-card-key="${cardKey}">
+      <div class="thumb">
+        <img src="${thumb}" alt="thumb" onerror="this.src='https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800&q=80'">
+        ${item.model ? `<div style="position:absolute;top:6px;left:6px;padding:2px 7px;border-radius:4px;background:rgba(0,0,0,.65);color:#fff;font-size:10px;font-weight:600;letter-spacing:.3px;backdrop-filter:blur(4px);z-index:2;">${item.model}</div>` : ''}
+        ${processing ? '' : `<div class="tag-status ${statusCls}">${statusLabel(item.decision)}</div>`}
+        ${processing ? '' : `<div class="duration">${duration}</div>`}
+        ${progressOverlay}
+      </div>
+      ${metaHtml}
+    </div>`;
+  }
+
+  function bindDetailButtons(){
+    // 绑定查看详情按钮（仅已完成的报告）
+    grid.querySelectorAll('button[data-id]').forEach(btn=>{
+      btn.onclick = async (e)=>{
+        e.stopPropagation();
+        state.currentReport = await adapter.reportDetail(btn.dataset.id);
+        state.tab='detail';
+        render();
+      };
+    });
+    // 整张卡片可点击进详情
+    grid.querySelectorAll('.video-card[data-id]:not(.card-processing)').forEach(card=>{
+      const id = card.dataset.id;
+      if(!id) return;
+      card.style.cursor = 'pointer';
+      card.onclick = async ()=>{
+        state.currentReport = await adapter.reportDetail(id);
+        state.tab='detail';
+        render();
+      };
+    });
+  }
+
+  function patchCards(merged){
+    const activeKeys = new Set();
+
+    merged.forEach((item, index)=>{
+      const key = reportCardKey(item);
+      activeKeys.add(key);
+      const cardHtml = renderReportCard(item);
+      const existing = grid.querySelector(`[data-card-key="${key}"]`);
+      if(existing){
+        // 仅替换对应卡片，避免整区重绘
+        existing.outerHTML = cardHtml;
+      }else{
+        // 新卡片默认插入顶部（通常是新任务）
+        if(index === 0) grid.insertAdjacentHTML('afterbegin', cardHtml);
+        else grid.insertAdjacentHTML('beforeend', cardHtml);
+      }
+    });
+
+    // 移除已不存在的卡片
+    grid.querySelectorAll('[data-card-key]').forEach(node=>{
+      const key = node.getAttribute('data-card-key');
+      if(key && !activeKeys.has(key)) node.remove();
+    });
+
+    bindDetailButtons();
+  }
+
+  async function load(opts = {}){
+    const incremental = !!opts.incremental;
+    if(!incremental && !grid.children.length){
+      grid.innerHTML = Array.from({length:3}).map(()=>`<div class="card video-card"><div class="skeleton skeleton-card"></div><div style="padding:14px;"><div class="skeleton skeleton-line w80"></div><div class="skeleton skeleton-line w60"></div><div class="skeleton skeleton-line w40"></div></div></div>`).join('');
+    }
+
+    const d = filterRow.querySelector('#decisionFilter').value;
+    try {
+      const r = await adapter.reports(d);
+      state.reports = r.items||[];
+      const pendingJobs = r.pending_jobs || [];
+      const merged = mergePendingWithReports(state.reports, pendingJobs);
+      // 更新报告统计
+      const statsEl = filterRow.querySelector('#reportStats');
+      if(statsEl){
+        const total = state.reports.length + pendingJobs.length;
+        const proc = merged.filter(i=>isProcessing(i)).length;
+        statsEl.innerHTML = proc > 0 ? `<span style="color:var(--accent);font-weight:700;">&#9679; ${proc} 处理中</span> · ${total} 总` : `${total} 份报告`;
+      }
+      if(!merged.length){
+        grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">&#128249;</div><div class="empty-title">还没有报告</div><div class="empty-desc">去「批量导入」页面提交 YouTube 链接，开始第一次视频分析吧</div></div>';
+        stopPoll();
+        return;
+      }
+
+      // 判断是否有进行中的任务，决定是否轮询
+      const hasProcessing = merged.some(item=> isProcessing(item));
+
+      if(incremental){
+        patchCards(merged);
+      }else{
+        grid.innerHTML = merged.map(item=>renderReportCard(item)).join('');
+        bindDetailButtons();
+      }
+
+      // 如果有进行中的任务，启动轮询；否则停止
+      if(hasProcessing){ startPoll(); } else { stopPoll(); }
+
+    } catch(e){
+      if(!incremental) grid.innerHTML = `<div class="muted" style="color:#dc2626;">${e.message}</div>`;
+    }
+  }
+
+  function startPoll(){
+    if(pollTimer) return; // 已在轮询
+    pollTimer = setInterval(()=>{
+      // 只在当前 tab 是 reports 时才增量刷新卡片
+      if(state.tab === 'reports') load({ incremental: true });
+      else stopPoll();
+    }, 3000); // 3秒轮询
+  }
+  function stopPoll(){
+    if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  filterRow.querySelector('#refreshReports').onclick = ()=>load({ incremental: false });
+  filterRow.querySelector('#decisionFilter').onchange = ()=>load({ incremental: false });
+  load({ incremental: false });
+}
+
+// ===== 页面：报告详情（左：视频+审计 / 右：字幕+热力高亮） =====
+async function renderDetail(v){
+  const r = state.currentReport;
+  if(!r){ v.innerHTML = '<div class="muted">请在列表中选择报告</div>'; return; }
+  // 返回按钮
+  const backBar = document.createElement('div');
+  backBar.style.cssText = 'margin-bottom:10px;';
+  backBar.innerHTML = `<button class="btn" id="btnBackToList" style="display:inline-flex;align-items:center;gap:5px;font-weight:600;"><span style="font-size:16px;">←</span> 返回列表</button>`;
+  v.appendChild(backBar);
+  backBar.querySelector('#btnBackToList').onclick = ()=>{ state.tab='reports'; state.currentReport=null; render(); };
+
+  const wrap = document.createElement('div'); wrap.className='detail-layout';
+
+  // ========== 左列：视频信息 + 操作按钮 + 审计面板 ==========
+  const left = document.createElement('div'); left.style.cssText='display:flex;flex-direction:column;gap:14px;';
+  const authorAvatar = r.channel_avatar_url || 'https://i.pravatar.cc/150?img=12';
+  const thumb = thumbSrc(r);
+  const videoUrl = r.video_id && !String(r.video_id).startsWith('text-') ? `https://www.youtube.com/watch?v=${r.video_id}` : null;
+  const channelUrl = r.channel_url || null;
+  // 分板块模型标注：优先读 translation_meta.models（后端写入）
+  const metaModels = (r.translation_meta && r.translation_meta.models) ? r.translation_meta.models : {};
+  const fallbackModel = getDefaultModel();
+  const auditModelName = metaModels.audit || r.model || fallbackModel;
+  const subtitleModelName = metaModels.translation || '';
+  const coverModelName = metaModels.cover || fallbackModel;
+  const statsMissing = (r.view_count == null) && (r.like_count == null) && (r.comment_count == null) && (!r.upload_date);
+
+  // 视频卡片
+  const coverImg = thumb
+    ? `<img src="${thumb}" alt="thumb" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${r.video_id}/hqdefault.jpg';" />`
+    : `<img src="https://i.ytimg.com/vi/${r.video_id}/hqdefault.jpg" alt="thumb" />`;
+
+  const videoCard = document.createElement('div'); videoCard.className='card';
+  videoCard.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:700;font-size:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;letter-spacing:-0.01em;">${videoUrl ? `<a href="${videoUrl}" target="_blank" rel="noopener">${r.title || r.video_id}</a>` : (r.title || r.video_id)}</div>
+      </div>
+      <span class="pill" style="flex-shrink:0;">${statusLabel(r.decision)}</span>
+    </div>
+    <div class="player" style="margin-top:12px;">
+      ${videoUrl ? `<iframe id="ytPlayerFrame" src="https://www.youtube.com/embed/${r.video_id}?enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="width:100%;height:100%;"></iframe>` : coverImg}
+    </div>
+    <div style="margin-top:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="muted">热度分布</div>
+        <div><span class="pill">时长 ${fmtDuration(r.duration_sec)}</span></div>
+      </div>
+      ${renderHeatmap(r.heatmap, 'detailHeatmap')}
+    </div>
+    <div style="margin-top:10px; display:flex; gap:10px; align-items:center; padding:10px 0; border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+      ${channelUrl ? `<a href="${channelUrl}" target="_blank" rel="noopener"><img src="${authorAvatar}" class="avatar" alt="avatar" onerror="this.src='https://i.pravatar.cc/150?img=12'" /></a>` : `<img src="${authorAvatar}" class="avatar" alt="avatar" onerror="this.src='https://i.pravatar.cc/150?img=12'" />`}
+      <div style="flex:1;">
+        <div style="font-weight:600;font-size:14px;">${r.channel || '未知作者'}</div>
+        <div style="font-size:11px;color:var(--muted);">发布于 ${fmtDate(r.upload_date||r.created_at)}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0;">
+        <div style="font-size:11px;color:var(--muted);">提交于 ${fmtDate(r.created_at)}</div>
+        <div style="font-size:11px;color:var(--muted);">来源：${methodLabel(r.video_id)}</div>
+      </div>
+    </div>
+    <div style="margin-top:10px; display:grid; gap:6px; grid-template-columns: repeat(4,1fr);">
+      <div style="text-align:center;padding:8px 0;"><div class="num-highlight" style="color:var(--text);">${fmtViewCount(r.stats?.views)}</div><div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:none;letter-spacing:.3px;margin-top:2px;">播放</div></div>
+      <div style="text-align:center;padding:8px 0;border-left:1px solid var(--border);"><div class="num-highlight" style="color:var(--accent);">${fmtViewCount(r.stats?.comments)}</div><div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:none;letter-spacing:.3px;margin-top:2px;">评论</div></div>
+      <div style="text-align:center;padding:8px 0;border-left:1px solid var(--border);"><div class="num-highlight" style="color:var(--text);">${fmtViewCount(r.stats?.likes)}</div><div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:none;letter-spacing:.3px;margin-top:2px;">点赞</div></div>
+      <div style="text-align:center;padding:8px 0;border-left:1px solid var(--border);"><div class="num-highlight" style="color:var(--success);">${(fmtDailyVelocity(r.stats?.views, r.upload_date) || '-').replace('日增 ','')}</div><div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:none;letter-spacing:.3px;margin-top:2px;">日增</div></div>
+    </div>
+    ${statsMissing ? `<div style="margin-top:10px;padding:10px 12px;border:1px dashed #fed7aa;background:var(--warn-light);border-radius:8px;font-size:12px;color:#92400e;line-height:1.6;">
+      统计信息缺失：请在 <span style="font-family:ui-monospace, SFMono-Regular, Menlo, monospace;">audit-api-rust/.env</span> 配置 <span style="font-family:ui-monospace, SFMono-Regular, Menlo, monospace;">YOUTUBE_API_KEY</span>，然后点击「刷新元数据」。
+    </div>` : ''}
+    <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+      <button class="btn btn-sm" id="btnCompare">并跑对比</button>
+      <button class="btn btn-sm" id="btnRefreshMeta">刷新元数据</button>
+      <button class="btn btn-sm" style="color:var(--success);border-color:var(--success);" id="btnApprove">审核通过</button>
+      <button class="btn btn-sm btn-danger" id="btnReject">驳回</button>
+    </div>
+  `;
+  left.appendChild(videoCard);
+
+  // ========== 封面分析区块（视频详情 与 审计详情 之间） ==========
+  const coverCard = document.createElement('div'); coverCard.className='card';
+  // 判断是否已有持久化的封面分析结果
+  const hasCoverAnalysis = !!(r.cover_analysis && !r.cover_analysis.error);
+  const cleanTitle = stripSubTimestamp(r.title_zh || r.title || '');
+  const coverScore = hasCoverAnalysis ? (r.cover_analysis.overall_score || '') : '';
+  coverCard.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:1px;color:var(--accent);margin-bottom:4px;">封面分析</div>
+        <div style="font-size:15px;font-weight:700;line-height:1.5;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${cleanTitle || '未获取标题'}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+        <span style="font-size:10px;font-weight:normal;color:var(--muted);background:var(--subtle);padding:2px 6px;border-radius:4px;">封面模型 ${coverModelName}</span>
+        ${coverScore ? `<span style="font-size:28px;font-weight:800;color:#2563eb;">${coverScore}</span>` : ''}
+        <button class="btn" id="btnAnalyzeCover" style="white-space:nowrap;">${hasCoverAnalysis ? '重新分析' : '开始分析'}</button>
+      </div>
+    </div>
+    <div id="coverAnalysisWrap" style="margin-top:12px;">${hasCoverAnalysis ? renderCoverAnalysis(r.cover_analysis, thumb, r.title_zh || r.title || '') : ''}</div>
+  `;
+  left.appendChild(coverCard);
+
+  // 封面分析按钮事件（支持持久化存储 + 覆盖重新分析）
+  coverCard.querySelector('#btnAnalyzeCover').onclick = async ()=>{
+    const btn = coverCard.querySelector('#btnAnalyzeCover');
+    const wrap = coverCard.querySelector('#coverAnalysisWrap');
+    btn.textContent = '分析中...'; btn.disabled = true;
+    wrap.innerHTML = '<div class="muted">正在分析封面，请稍候...</div>';
+    try {
+      const zhTitle = await ensureChineseTitle(r.title_zh || r.title || '');
+      const subtitleExcerpt = buildSubtitleExcerpt(r.transcript_zh || r.transcript_text || '', 40);
+      if(!zhTitle || !subtitleExcerpt){
+        wrap.innerHTML = '<div class="muted" style="color:#dc2626;">封面分析需等待“中文标题+中文字幕摘要”准备完成后再执行。</div>';
+        return;
+      }
+      const payload = {
+        thumbnail_url: thumb,
+        title: r.title || '',
+        title_zh: zhTitle,
+        subtitle_excerpt: subtitleExcerpt,
+        // 封面分析默认沿用该报告的模型（与后端三模型白名单保持一致）
+        model: coverModelName || fallbackModel,
+        report_id: r.id
+      };
+      const res = await api('/api/analyze-cover', { method:'POST', body: JSON.stringify(payload) });
+      if(res.ok && res.analysis){
+        wrap.innerHTML = renderCoverAnalysis(res.analysis, thumb, zhTitle);
+      } else {
+        wrap.innerHTML = `<div class="muted" style="color:#dc2626;">${res.analysis?.error || '分析失败'}</div>`;
+      }
+    } catch(e){
+      wrap.innerHTML = `<div class="muted" style="color:#dc2626;">封面分析失败: ${e.message}</div>`;
+    }
+    btn.textContent = '重新分析'; btn.disabled = false;
+  };
+
+  // 审计面板
+  const auditCard = document.createElement('div'); auditCard.className='card';
+  const cleanTitleZh = stripSubTimestamp(r.title_zh || r.title || '');
+  auditCard.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px;flex-wrap:wrap;">
+      <div style="font-size:11px;font-weight:700;text-transform:none;letter-spacing:1.5px;color:var(--accent);">审计报告</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+        <span style="font-size:10px;font-weight:normal;color:var(--muted);background:var(--subtle);padding:2px 6px;border-radius:4px;">审计模型 ${auditModelName}</span>
+        ${(r.translation_status || r.translation_quality_score!=null) ? `<div style="font-size:12px;color:var(--muted);">${(()=>{ const st = (r.translation_status||'-').toString().trim().toLowerCase(); const map = {completed:'已完成',succeeded:'已完成',pending:'排队中',processing:'处理中',running:'翻译中',failed:'失败'}; return '翻译 ' + (map[st]||st); })()} · 质量 ${r.translation_quality_score!=null?Number(r.translation_quality_score).toFixed(2):'-'}</div>` : ''}
+      </div>
+    </div>
+    <div style="font-size:16px;font-weight:700;line-height:1.6;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);">${formatRichText(cleanTitleZh)}</div>
+    ${renderOpsDashboard(r.ops_report, { planner: r.planner, validator: r.validator, detail: r.summary })}
+    <div style="margin-top:12px;" id="variantsWrap"></div>
+  `;
+  left.appendChild(auditCard);
+
+  // ========== 右列：字幕 + 热力高亮 ==========
+  const right = document.createElement('div'); right.className='card';
+  right.style.cssText = 'position:sticky;top:80px;max-height:calc(100vh - 100px);overflow:hidden;display:flex;flex-direction:column;';
+  const modelName = subtitleModelName || fallbackModel;
+  right.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-shrink:0;padding-bottom:8px;border-bottom:1px solid var(--border);">
+      <div>
+        <div style="font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px;">
+          字幕 · 热力标注
+          <span style="font-size:10px;font-weight:normal;color:var(--muted);background:var(--subtle);padding:2px 6px;border-radius:4px;">字幕模型 ${modelName}</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="btn btn-sm" id="btnSubZh">中</button>
+        <button class="btn btn-sm" id="btnSubEn">英</button>
+        <button class="btn btn-sm" id="btnSubOrig" style="display:none;">原</button>
+        <button class="btn btn-sm" id="btnSubSimplify" title="字幕简化：默认开">简</button>
+        <button class="btn btn-sm" id="btnSubFollow" title="跟随播放进度自动定位字幕">跟随</button>
+      </div>
+    </div>
+    <div id="subtitleWrap" style="flex:1;overflow-y:auto;font-size:14px;line-height:1.9;padding-top:10px;"></div>
+  `;
+
+  wrap.appendChild(left); wrap.appendChild(right); v.appendChild(wrap);
+
+  const seekTo = (sec)=>{
+    const frame = videoCard.querySelector('#ytPlayerFrame');
+    if(!frame || typeof sec !== 'number' || sec < 0) return;
+    try {
+      const msgSeek = JSON.stringify({ event:'command', func:'seekTo', args:[sec, true] });
+      const msgPlay = JSON.stringify({ event:'command', func:'playVideo', args:[] });
+      frame.contentWindow?.postMessage(msgSeek, '*');
+      frame.contentWindow?.postMessage(msgPlay, '*');
+    } catch(_e) {}
+  };
+
+  // ===== YouTube IFrame API（用于“跟随播放”获取当前时间）=====
+  // 说明：不影响其它板块查阅——仅在字幕容器内部滚动定位
+  async function ensureYouTubePlayer(){
+    const frame = videoCard.querySelector('#ytPlayerFrame');
+    if(!frame) return null;
+    const src = frame.getAttribute('src') || '';
+
+    // 复用：同一个视频 src 且 player 可用
+    if(window.__auditYtPlayer && window.__auditYtPlayerSrc === src && typeof window.__auditYtPlayer.getCurrentTime === 'function'){
+      return window.__auditYtPlayer;
+    }
+
+    // 重新初始化：切换视频时销毁旧 player，避免拿到旧 iframe 的时间
+    if(window.__auditYtPlayer && typeof window.__auditYtPlayer.destroy === 'function'){
+      try { window.__auditYtPlayer.destroy(); } catch(_e) {}
+    }
+    window.__auditYtPlayer = null;
+    window.__auditYtPlayerSrc = src;
+
+    const ensureApi = ()=>{
+      if(window.YT && typeof window.YT.Player === 'function') return Promise.resolve();
+      if(window.__auditYtApiPromise) return window.__auditYtApiPromise;
+      window.__auditYtApiPromise = new Promise((resolve, reject)=>{
+        let done = false;
+        const prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = ()=>{
+          try { if(typeof prev === 'function') prev(); } catch(_e) {}
+          if(done) return;
+          done = true;
+          resolve();
+        };
+        if(!document.querySelector('script[data-yt-iframe-api]')){
+          const s = document.createElement('script');
+          s.src = 'https://www.youtube.com/iframe_api';
+          s.async = true;
+          s.dataset.ytIframeApi = '1';
+          s.onerror = ()=>{ if(done) return; done = true; reject(new Error('youtube_iframe_api_load_failed')); };
+          document.head.appendChild(s);
+        }
+        setTimeout(()=>{ if(done) return; done = true; reject(new Error('youtube_iframe_api_timeout')); }, 12000);
+      }).catch(err=>{ window.__auditYtApiPromise = null; throw err; });
+      return window.__auditYtApiPromise;
+    };
+
+    try{
+      await ensureApi();
+    }catch(_e){
+      return null;
+    }
+
+    return await new Promise((resolve)=>{
+      let settled = false;
+      const finish = (p)=>{
+        if(settled) return;
+        settled = true;
+        resolve(p);
+      };
+      try{
+        const p = new YT.Player('ytPlayerFrame', {
+          events: {
+            'onReady': ()=> finish(p),
+            'onError': ()=> finish(p),
+          }
+        });
+        window.__auditYtPlayer = p;
+        setTimeout(()=> finish(p), 5000);
+      } catch(_e){
+        finish(null);
+      }
+    });
+  }
+
+  async function loadSubtitles(lang){
+    state.subtitleLang = lang;
+    const wrap = right.querySelector('#subtitleWrap');
+    wrap.innerHTML = '<div class="muted" style="padding:12px;">加载中...</div>';
+    // 根据语言选择对应字幕源
+    let text = '';
+    let truncationWarning = '';
+    if (lang === 'zh') {
+      text = r.transcript_zh || '';
+      // 检测翻译截断：中文字幕长度不足原文的 20%
+      const origLen = (r.transcript_text || '').length;
+      if (text.length > 0 && origLen > 0 && text.length < origLen * 0.2) {
+        truncationWarning = `<div style="padding:10px 14px;margin-bottom:8px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:12px;color:#991b1b;line-height:1.6;">⚠️ 翻译可能不完整：中文字幕仅 ${text.length} 字符（原文 ${origLen} 字符），部分内容可能因翻译失败而缺失。</div>`;
+      }
+    } else if (lang === 'en') {
+      text = r.transcript_en || r.transcript_text || '';
+    } else {
+      text = r.transcript_text || '';
+    }
+    const zhText = (lang === 'zh') ? (r.transcript_zh || null) : null;
+    const simplify = !!state.subtitleSimplify;
+    await renderSubtitlesWithHeatmap(wrap, text, r.heatmap, { lang, onSeek: seekTo, zhText, simplify });
+    if (truncationWarning) wrap.insertAdjacentHTML('afterbegin', truncationWarning);
+    right.querySelector('#btnSubZh').className = 'btn ' + (lang==='zh'?'btn-primary':'');
+    right.querySelector('#btnSubEn').className = 'btn ' + (lang==='en'?'btn-primary':'');
+    const origBtn = right.querySelector('#btnSubOrig');
+    if (origBtn) origBtn.className = 'btn ' + (lang==='orig'?'btn-primary':'');
+    const simplifyBtn = right.querySelector('#btnSubSimplify');
+    if (simplifyBtn) {
+      simplifyBtn.className = 'btn btn-sm ' + (state.subtitleSimplify ? 'btn-primary' : '');
+      simplifyBtn.textContent = state.subtitleSimplify ? '简(开)' : '简(关)';
+      simplifyBtn.title = state.subtitleSimplify ? '字幕简化：开启' : '字幕简化：关闭';
+    }
+  }
+
+  // 非英非中字幕时，显示"原文"按钮
+  const subtitleLang = r.subtitle_lang || 'en';
+  if (subtitleLang !== 'en' && subtitleLang !== 'zh') {
+    const origBtn = right.querySelector('#btnSubOrig');
+    if (origBtn) {
+      const langNames = {ko:'韩文',ja:'日文',ar:'阿拉伯文',ru:'俄文',th:'泰文',fr:'法文',de:'德文',es:'西班牙文'};
+      origBtn.textContent = langNames[subtitleLang] || '原文';
+      origBtn.style.display = '';
+    }
+  }
+
+  // 默认中文（await：确保字幕 DOM 已准备好，便于热力图点击后定位字幕）
+  await loadSubtitles('zh');
+
+  right.querySelector('#btnSubZh').onclick = ()=> loadSubtitles('zh');
+  right.querySelector('#btnSubEn').onclick = ()=> loadSubtitles('en');
+  right.querySelector('#btnSubOrig').onclick = ()=> loadSubtitles('orig');
+  const simplifyBtn = right.querySelector('#btnSubSimplify');
+  if (simplifyBtn) {
+    simplifyBtn.onclick = ()=>{
+      state.subtitleSimplify = !state.subtitleSimplify;
+      localStorage.setItem('SUBTITLE_SIMPLIFY', state.subtitleSimplify ? '1' : '0');
+      loadSubtitles(state.subtitleLang || 'zh');
+    };
+  }
+
+  // 热力图：股票线 + 点击定位字幕/进度条
+  const subtitleWrapEl = right.querySelector('#subtitleWrap');
+  function focusSubtitleAt(sec, opt={}){
+    if(!subtitleWrapEl) return;
+    const idx = subtitleWrapEl._subtitleIndex || [];
+    if(!idx.length) return;
+    const t = Number(sec);
+    if(!Number.isFinite(t)) return;
+
+    // 找到 <= t 的最后一条字幕（二分）
+    let lo = 0, hi = idx.length - 1, best = 0;
+    while(lo <= hi){
+      const mid = (lo + hi) >> 1;
+      if(idx[mid].sec <= t){ best = mid; lo = mid + 1; }
+      else { hi = mid - 1; }
+    }
+    const el = idx[best]?.el;
+    if(!el) return;
+    const prev = subtitleWrapEl.querySelector('.subtitle-line.active');
+    if(prev) prev.classList.remove('active');
+    el.classList.add('active');
+
+    // 仅滚动字幕容器，不影响页面其它板块
+    const behavior = (opt.behavior === 'auto') ? 'auto' : 'smooth';
+    const onlyIfOutOfView = !!opt.onlyIfOutOfView;
+    const margin = (typeof opt.margin === 'number') ? opt.margin : 24;
+    const elTop = el.offsetTop;
+    const elBottom = elTop + el.offsetHeight;
+    const viewTop = subtitleWrapEl.scrollTop;
+    const viewBottom = viewTop + subtitleWrapEl.clientHeight;
+    if(onlyIfOutOfView && elTop >= viewTop + margin && elBottom <= viewBottom - margin){
+      return;
+    }
+    const targetTop = Math.max(0, elTop - subtitleWrapEl.clientHeight * 0.35);
+    try{
+      subtitleWrapEl.scrollTo({ top: targetTop, behavior });
+    }catch(_e){
+      subtitleWrapEl.scrollTop = targetTop;
+    }
+  }
+
+  // ===== 字幕跟随播放进度（可开关，且不打扰其它板块阅读）=====
+  const followBtn = right.querySelector('#btnSubFollow');
+  let followOn = false;
+  let followTimer = null;
+  let followPlayer = null;
+  let manualStopHinted = false;
+
+  function setFollow(on, reason){
+    followOn = !!on;
+    if(followBtn){
+      followBtn.className = 'btn btn-sm ' + (followOn ? 'btn-primary' : '');
+      followBtn.textContent = followOn ? '跟随中' : '跟随';
+    }
+    if(!followOn && followTimer){
+      clearInterval(followTimer);
+      followTimer = null;
+    }
+    if(!followOn){
+      followPlayer = null;
+    }
+    if(reason){
+      toast(reason);
+    }
+  }
+
+  const stopFollowByUser = ()=>{
+    if(!followOn) return;
+    if(!manualStopHinted){
+      manualStopHinted = true;
+      setFollow(false, '已暂停跟随（你在手动浏览字幕）');
+    } else {
+      setFollow(false);
+    }
+  };
+  // 用户手动滚动/点击字幕容器时自动暂停跟随，避免“抢滚动”
+  try{
+    subtitleWrapEl.addEventListener('wheel', stopFollowByUser, { passive:true });
+    subtitleWrapEl.addEventListener('touchstart', stopFollowByUser, { passive:true });
+    subtitleWrapEl.addEventListener('mousedown', stopFollowByUser);
+  }catch(_e){}
+
+  if(followBtn){
+    if(!videoUrl){
+      followBtn.style.display = 'none';
+    } else {
+      setFollow(false);
+      followBtn.onclick = async ()=>{
+        if(followOn){
+          setFollow(false);
+          return;
+        }
+        setFollow(true);
+        followPlayer = await ensureYouTubePlayer();
+        if(!followPlayer || typeof followPlayer.getCurrentTime !== 'function'){
+          setFollow(false, '播放器未就绪，无法跟随');
+          return;
+        }
+        // 立即定位一次
+        try{
+          focusSubtitleAt(followPlayer.getCurrentTime(), { behavior:'auto', onlyIfOutOfView:true });
+        }catch(_e){}
+
+        if(followTimer) clearInterval(followTimer);
+        followTimer = setInterval(()=>{
+          if(!followOn) return;
+          if(state.tab !== 'detail'){ setFollow(false); return; }
+          if(!document.body.contains(subtitleWrapEl)){ setFollow(false); return; }
+          let t = 0;
+          try{
+            t = followPlayer.getCurrentTime();
+          }catch(_e){
+            return;
+          }
+          focusSubtitleAt(t, { behavior:'auto', onlyIfOutOfView:true });
+        }, 700);
+      };
+    }
+  }
+  initHeatmapStockChart(videoCard.querySelector('#detailHeatmap'), r.heatmap, {
+    durationSec: r.duration_sec,
+    onSelect: (sec)=>{
+      seekTo(Math.max(0, Math.floor(Number(sec) || 0)));
+      focusSubtitleAt(sec, { behavior:'smooth', onlyIfOutOfView:false });
+    }
+  });
+
+  // 并跑结果
+  function renderVariants(){
+    const w = auditCard.querySelector('#variantsWrap');
+    const baseModel = (r.model || r.model_name || '').toLowerCase();
+    const variants = (r.variants || []).filter(v => (v.model_name || '').toLowerCase() !== baseModel);
+    if(!variants.length){ w.innerHTML = ''; return; }
+    w.innerHTML = variants.map(v=>`
+      <div class="card" style="margin-top:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>${v.model_name}</strong>
+          <span class="muted">${v.latency_ms||'-'} ms</span>
+        </div>
+        ${(v.report_json && v.report_json.ops_report)
+          ? renderOpsDashboard(v.report_json.ops_report, { planner: v.report_json.planner, validator: v.report_json.validator, detail: v.report_json.detail, confidence: v.report_json.confidence })
+          : renderAuditDashboard(v.report_json)}
+      </div>
+    `).join('');
+  }
+  renderVariants();
+
+  // ops_report / detail 中的“定位”点击：同步定位播放器进度 + 字幕高亮（不影响其它板块滚动）
+  function bindOpsSeekClicks(){
+    auditCard.querySelectorAll('.ops-seek[data-seek]').forEach(el=>{
+      el.onclick = (e)=>{
+        e.preventDefault();
+        e.stopPropagation();
+        const sec = Number(el.getAttribute('data-seek') || '0');
+        if(!Number.isFinite(sec) || sec < 0) return;
+        seekTo(Math.max(0, Math.floor(sec)));
+        try{ focusSubtitleAt(sec, { behavior:'smooth', onlyIfOutOfView:false }); }catch(_e){}
+      };
+    });
+  }
+  bindOpsSeekClicks();
+
+  // 按钮事件
+  videoCard.querySelector('#btnCompare').onclick = async ()=>{
+    videoCard.querySelector('#btnCompare').textContent = '对比中...';
+    await adapter.compare(r.id);
+    state.currentReport = await adapter.reportDetail(r.id);
+    render();
+  };
+  videoCard.querySelector('#btnRefreshMeta').onclick = async ()=>{
+    const btn = videoCard.querySelector('#btnRefreshMeta');
+    btn.textContent = '抓取中...'; btn.disabled = true;
+    try {
+      const res = await api('/api/reports/'+r.id+'/refresh-metadata',{method:'POST'});
+      if(res.ok){
+        // 后端会返回 youtube_api 诊断信息：用于提示“为什么刷新了仍拿不到统计”
+        let msg = '元数据已刷新';
+        const ya = res.youtube_api || null;
+        if(ya){
+          if(!ya.key_present){
+            msg = '已刷新，但服务端未读取到 YOUTUBE_API_KEY（请确认 .env 已保存）';
+          } else if(ya.attempted && !ya.used){
+            msg = '已刷新，但 YouTube API 未成功：' + (ya.error || '请检查 Key 是否有效/是否启用 YouTube Data API/是否受限制或配额');
+          } else if(ya.used){
+            msg = '元数据已刷新（YouTube API 已生效）';
+          }
+        }
+        toast(msg);
+        state.currentReport = await adapter.reportDetail(r.id);
+        render();
+      }
+      else { toast(res.reason||'刷新失败'); btn.textContent='刷新元数据'; btn.disabled=false; }
+    } catch(e){ toast('刷新失败: '+e.message); btn.textContent='刷新元数据'; btn.disabled=false; }
+  };
+  videoCard.querySelector('#btnApprove').onclick = async ()=>{ await adapter.reviewAction(r.id,{reviewer:'admin',action:'approve',note:'通过'}); toast('已审核通过'); };
+  videoCard.querySelector('#btnReject').onclick = async ()=>{ await adapter.reviewAction(r.id,{reviewer:'admin',action:'reject',note:'需要修改'}); toast('已驳回'); };
+}
+
+
+// ===== 字幕 + 热力高亮渲染（支持分段 + 异步翻译） =====
+async function renderSubtitlesWithHeatmap(container, transcriptText, heatmap, opt={}){
+  const onSeek = typeof opt.onSeek === 'function' ? opt.onSeek : null;
+  if(!transcriptText){
+    container.innerHTML = '<div class="muted" style="padding:16px;">无字幕数据</div>';
+    return;
+  }
+  const lang = opt.lang || 'en';
+  const simplify = !!opt.simplify;
+
+  // 解析热力图数据：构建 (start_sec, end_sec, value) 数组
+  let heatEntries = [];
+  if(Array.isArray(heatmap)){
+    heatEntries = heatmap
+      .map(h => ({ s: h?.start_time ?? null, e: h?.end_time ?? null, v: typeof h === 'number' ? h : (h?.value ?? null) }))
+      .filter(h => h.s !== null && h.e !== null && h.v !== null);
+  }
+  const maxHeat = heatEntries.length ? Math.max(...heatEntries.map(h=>h.v), 1) : 1;
+  const sorted = heatEntries.map(h=>h.v).sort((a,b)=>b-a);
+  const threshold = sorted.length > 2 ? sorted[Math.floor(sorted.length * 0.3)] : maxHeat * 0.7;
+
+  // 解析字幕行：[MM:SS] text
+  const lines = transcriptText.split('\n');
+  const parsed = lines.map(line => {
+    const m = line.match(/^\[(\d{1,2}):(\d{2})\]\s*(.*)/);
+    if(!m) return { sec: -1, text: line, raw: line };
+    const sec = parseInt(m[1]) * 60 + parseInt(m[2]);
+    return { sec, text: m[3], raw: line, ts: m[1]+':'+m[2] };
+  }).filter(p=>p.text && p.text.trim().length>0);
+
+  // 简化：按时间窗合并行，保留首尾时间戳
+  function simplifySegments(list, windowSec = 12, maxChars = 70){
+    if(!list.length) return [];
+    const out = [];
+    let cur = null;
+    const pushCur = ()=>{
+      if(!cur || !cur.text) return;
+      out.push(cur);
+    };
+    for(const item of list){
+      const sec = item.sec >= 0 ? item.sec : (cur?.start ?? 0);
+      const text = String(item.text||'').replace(/\s+/g,' ').trim();
+      if(!text) continue;
+      if(!cur){
+        cur = { start: sec, end: sec, text, tsStart: item.ts || '', tsEnd: item.ts || '' };
+        continue;
+      }
+      const gap = sec - (cur.end ?? sec);
+      const nextLen = (cur.text.length + 1 + text.length);
+      if(gap <= windowSec && nextLen <= maxChars){
+        cur.text += (cur.text ? '，' : '') + text;
+        cur.end = sec;
+        cur.tsEnd = item.ts || cur.tsEnd;
+      }else{
+        pushCur();
+        cur = { start: sec, end: sec, text, tsStart: item.ts || '', tsEnd: item.ts || '' };
+      }
+    }
+    pushCur();
+    return out;
+  }
+
+  // 查找某秒对应的热度值
+  function getHeatValue(sec){
+    if(sec < 0 || !heatEntries.length) return 0;
+    for(const h of heatEntries){ if(sec >= h.s && sec < h.e) return h.v; }
+    return 0;
+  }
+
+  function heatStyle(val){
+    if(val <= 0) return '';
+    const ratio = val / maxHeat;
+    if(val >= threshold){
+      const alpha = 0.15 + ratio * 0.35;
+      return `background:rgba(239,68,68,${alpha.toFixed(2)});color:#991b1b;font-weight:600;border-left:3px solid rgba(239,68,68,${(0.4+ratio*0.6).toFixed(2)});padding-left:8px;`;
+    }
+    return '';
+  }
+
+  // 字幕展示：不展示说话人标签，只展示时间戳 + 正文
+  function renderSubtitleLine(sec, ts, text, heat){
+    const style = heatStyle(heat);
+    const heatBadge = '';
+    const tsHtml = ts ? `<span style="color:var(--muted);font-size:11px;min-width:42px;display:inline-block;">[${ts}]</span>` : '';
+    return `<div class="subtitle-line" data-sec="${sec}" style="padding:5px 8px;border-radius:6px;margin-bottom:4px;transition:background 0.15s;${style}">${tsHtml}${text}${heatBadge}</div>`;
+  }
+
+  // 英文/中文统一渲染逻辑，行间距一致
+  let renderItems = [];
+  if(lang === 'zh'){
+    if(opt.zhText && opt.zhText.trim()){
+      // 后端已翻译的中文字幕，直接解析（格式同英文：[MM:SS] text）
+      const zhLines = opt.zhText.split('\n');
+      const segs = zhLines.map(line => {
+        const m = line.match(/^\[(\d{1,2}):(\d{2})\]\s*(.*)/);
+        if(!m) return { start: -1, ts: '0:00', text: line.trim() };
+        const sec = parseInt(m[1]) * 60 + parseInt(m[2]);
+        return { start: sec, ts: m[1]+':'+m[2], text: m[3] };
+      }).filter(p => p.text && p.text.trim().length > 0);
+      if(simplify){
+        const simp = simplifySegments(segs.map(s=>({ sec:s.start, ts:s.ts, text:s.text }))); 
+        renderItems = simp.map(seg => {
+          const tsRange = seg.tsStart && seg.tsEnd && seg.tsEnd !== seg.tsStart
+            ? `${seg.tsStart}-${seg.tsEnd}`
+            : (seg.tsStart || seg.tsEnd || '');
+          return renderSubtitleLine(seg.start, tsRange, seg.text, getHeatValue(seg.start));
+        });
+      } else {
+        renderItems = segs.map(seg => renderSubtitleLine(seg.start, seg.ts, seg.text, getHeatValue(seg.start)));
+      }
+    } else {
+      renderItems = ['<div class="muted" style="padding:16px;text-align:center;">暂无中文字幕，请刷新元数据后重新提交审计</div>'];
+    }
+  } else {
+    const base = parsed.map(p => ({ sec: p.sec >= 0 ? p.sec : 0, ts: p.sec >= 0 ? p.ts : null, text: p.text }));
+    if(simplify){
+      const simp = simplifySegments(base.map(s=>({ sec:s.sec, ts:s.ts, text:s.text })));
+      renderItems = simp.map(seg => {
+        const tsRange = seg.tsStart && seg.tsEnd && seg.tsEnd !== seg.tsStart
+          ? `${seg.tsStart}-${seg.tsEnd}`
+          : (seg.tsStart || seg.tsEnd || '');
+        return renderSubtitleLine(seg.start, tsRange, seg.text, getHeatValue(seg.start));
+      });
+    } else {
+      renderItems = base.map(p => renderSubtitleLine(
+        p.sec,
+        p.ts,
+        p.text,
+        getHeatValue(p.sec)
+      ));
+    }
+  }
+
+  container.innerHTML = renderItems.join('');
+
+  // 建立字幕索引，供热力图点击后二分定位（按 sec 升序）
+  const idx = [];
+  container.querySelectorAll('.subtitle-line[data-sec]').forEach(el=>{
+    const sec = Number(el.getAttribute('data-sec') || '0');
+    if(Number.isFinite(sec)) idx.push({ sec, el });
+  });
+  idx.sort((a,b)=>a.sec-b.sec);
+  container._subtitleIndex = idx;
+
+  if(onSeek){
+    container.querySelectorAll('.subtitle-line[data-sec]').forEach(el=>{
+      el.style.cursor = 'pointer';
+      el.onclick = ()=>{
+        const sec = Number(el.getAttribute('data-sec') || '0');
+        const prev = container.querySelector('.subtitle-line.active');
+        if(prev) prev.classList.remove('active');
+        el.classList.add('active');
+        onSeek(sec);
+      };
+    });
+  }
+}
+
+// ===== 页面：导入 =====
+function renderImport(v){
+  const card=document.createElement('div'); card.className='card';
+  card.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div>
+        <div style="font-weight:700;font-size:16px;">批量导入</div>
+        <div class="muted" style="margin-top:2px;">粘贴 YouTube URL，每行一个</div>
+      </div>
+      <button class="btn btn-primary" id="submitIngest" style="padding:6px 16px;font-size:13px;">开始分析</button>
+    </div>
+    <textarea id="urls" rows="6" placeholder="请输入 YouTube 视频链接，每行一个&#10;例如：https://www.youtube.com/watch?v=xxx&#10;..." style="width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid var(--border); border-radius:6px; font-size:13px; resize:vertical; line-height:1.7; font-family:'SF Mono',Monaco,Menlo,monospace;"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+      <input id="createdBy" placeholder="提交人" value="团队用户" style="width:140px; flex-shrink:0; padding:6px 10px; border:1px solid var(--border); border-radius:6px; font-size:13px;" />
+      <div id="urlCount" class="muted" style="flex-shrink:0;">0 条</div>
+    </div>
+    <div style="margin-top:8px;">
+      <div class="muted" style="font-size:11px;font-weight:600;margin-bottom:4px;">模型池（逗号分隔）</div>
+      <input id="modelPoolInput" placeholder="例如：gpt-5.2,gemini-3-pro,kimi-thinking,coder-model" style="width:100%;padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;" />
+      <div class="muted" style="font-size:11px;margin-top:4px;">修改后点“应用模型池”，会同步影响默认模型/文本审计/导入可选项</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;">
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span class="muted" style="font-size:11px;font-weight:600;">默认模型</span>
+        <select id="defaultModelSelect" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;"></select>
+        <button class="btn btn-sm" id="applyModelPool">应用模型池</button>
+      </div>
+    </div>
+    <div style="margin-top:8px;">
+      <div class="muted" style="font-size:11px;font-weight:600;margin-bottom:4px;">模型（点击选择，按顺序轮询）</div>
+      <div class="model-picker" id="modelPicker"></div>
+    </div>
+    <div id="ingestOut" style="margin-top:12px;"></div>
+  `;
+  v.appendChild(card);
+  const urlArea = card.querySelector('#urls');
+  const countEl = card.querySelector('#urlCount');
+  urlArea.oninput = ()=>{ const n = urlArea.value.split('\n').map(s=>s.trim()).filter(Boolean).length; countEl.textContent = `${n} 条`; countEl.style.color = n > 0 ? 'var(--accent)' : 'var(--muted)'; };
+
+  // ===== 模型池 + 默认模型 =====
+  const poolInput = card.querySelector('#modelPoolInput');
+  const defaultSelect = card.querySelector('#defaultModelSelect');
+  const applyBtn = card.querySelector('#applyModelPool');
+  const pickerContainer = card.querySelector('#modelPicker');
+
+  function renderModelPicker(pool, selected){
+    pickerContainer.innerHTML = '';
+    pool.forEach(m=>{
+      const btn = document.createElement('span');
+      const isOn = selected.includes(m);
+      btn.className = 'model-pick-btn' + (isOn ? ' active' : '');
+      btn.dataset.model = m;
+      btn.textContent = m;
+      btn.onclick = ()=>{
+        btn.classList.toggle('active');
+        const models = getModelTags();
+        setSelectedModels(models);
+      };
+      pickerContainer.appendChild(btn);
+    });
+  }
+  function renderDefaultSelect(pool){
+    const current = getDefaultModel();
+    defaultSelect.innerHTML = pool.map(m=>`<option value="${m}">${m}</option>`).join('');
+    defaultSelect.value = pool.includes(current) ? current : (pool[0] || '');
+  }
+  function syncModelUI(){
+    const pool = getModelPool();
+    const selected = getSelectedModels();
+    poolInput.value = pool.join(',');
+    renderDefaultSelect(pool);
+    renderModelPicker(pool, selected);
+  }
+  function getModelTags(){
+    return Array.from(pickerContainer.querySelectorAll('.model-pick-btn.active')).map(b=>b.dataset.model);
+  }
+
+  applyBtn.onclick = ()=>{
+    const pool = setModelPool(poolInput.value);
+    renderDefaultSelect(pool);
+    const selected = getSelectedModels();
+    renderModelPicker(pool, selected);
+    toast('模型池已更新', 'success');
+  };
+  defaultSelect.onchange = ()=>{
+    setDefaultModel(defaultSelect.value);
+    toast('默认模型已更新', 'success');
+  };
+  syncModelUI();
+
+  // ===== 模型选择（纯按钮，点亮即选中） =====
+  // 兼容旧逻辑：仍从 pickerContainer 取选中模型
+
+  card.querySelector('#submitIngest').onclick = async ()=>{
+    const urls = urlArea.value.split('\n').map(s=>s.trim()).filter(Boolean);
+    if(!urls.length){ toast('请输入 URL', 'warn'); return; }
+    const btn = card.querySelector('#submitIngest');
+    btn.textContent='&#8987; 提交中...'; btn.disabled=true;
+    const created_by = card.querySelector('#createdBy').value || '团队用户';
+    const models = getModelTags();
+    if(!models.length){ toast('请至少添加一个模型', 'warn'); btn.innerHTML='&#9654; 开始分析'; btn.disabled=false; return; }
+    card.querySelector('#ingestOut').innerHTML='<div style="padding:12px;text-align:center;"><div class="progress-spinner" style="margin:0 auto;"></div><div class="muted" style="margin-top:8px;">正在提交 '+urls.length+' 个视频 × '+models.length+' 个模型（轮询串行）...</div></div>';
+    try{
+      const r = await adapter.ingest({created_by,video_urls:urls,models});
+      (r.queued || []).forEach(job => {
+        state.pending.unshift({
+          id: job.id, video_id: job.video_id, title: job.video_url,
+          decision: 'queued', created_at: new Date().toISOString(),
+          overall_score: '-', cover_score: '-',
+          comment_count: null, view_count: null, thumbnail_url: '',
+          model: job.model || null,
+        });
+      });
+      const queuedN = (r.queued||[]).length;
+      const rejectedN = (r.rejected||[]).length;
+      card.querySelector('#ingestOut').innerHTML=`<div class="card" style="background:#ecfdf5;border-color:#bbf7d0;">
+        <div style="font-weight:700;color:#059669;">&#10003; 成功入队 ${queuedN} 个任务（${urls.length} 视频 × ${models.length} 模型）</div>
+        <div class="muted" style="margin-top:4px;">执行策略：单队列轮询串行（不并发）</div>
+        ${rejectedN ? `<div style="color:#dc2626;margin-top:4px;">&#10007; 拒绝 ${rejectedN} 个</div>` : ''}
+        <div class="muted" style="margin-top:8px;">3 秒后自动跳转到报告列表...</div>
+      </div>`;
+      toast('入队成功', 'success');
+      setTimeout(()=>{ state.tab = 'reports'; render(); }, 3000);
+    }catch(e){
+      card.querySelector('#ingestOut').innerHTML=`<div class="card" style="background:#fef2f2;border-color:#fecdd3;"><div style="color:#dc2626;font-weight:700;">&#10007; ${e.message}</div></div>`;
+      toast('导入失败', 'error');
+    }
+    btn.innerHTML='&#9654; 开始分析'; btn.disabled=false;
+  };
+}
+
+// ===== 页面：文本审计 =====
+function renderText(v){
+  const card=document.createElement('div'); card.className='card';
+  card.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:700;font-size:15px;">文本审计</div>
+        <div class="muted" style="font-size:12px;">直接粘贴脚本或梗概</div>
+      </div>
+      <button class="btn btn-primary" id="submitText">立即审计</button>
+    </div>
+    <div class="form-grid" style="margin-top:8px;">
+      <input id="textTitle" placeholder="标题（可选）" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;" />
+      <input id="textCreatedBy" placeholder="提交人" value="团队用户" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;" />
+      <select id="textModel" style="padding:6px 10px; border:1px solid var(--border); border-radius:6px; font-size:13px;"></select>
+    </div>
+    <textarea id="textContent" rows="8" placeholder="粘贴文本..." style="width:100%; box-sizing:border-box; margin-top:8px; padding:10px 12px; border:1px solid var(--border); border-radius:6px; font-size:13px; resize:vertical; line-height:1.7;"></textarea>
+    <div id="textLoading" class="muted" style="margin-top:8px; display:none;">审计中...</div>
+    <div id="textResult" style="margin-top:12px"></div>
+  `;
+  v.appendChild(card);
+  const modelSelect = card.querySelector('#textModel');
+  const pool = getModelPool();
+  const defaultModel = getDefaultModel();
+  modelSelect.innerHTML = pool.map(m=>`<option value="${m}">${m}</option>`).join('');
+  modelSelect.value = pool.includes(defaultModel) ? defaultModel : (pool[0] || '');
+
+  card.querySelector('#submitText').onclick = async ()=>{
+    const text = card.querySelector('#textContent').value.trim(); if(!text){ toast('请输入文本'); return; }
+    const title = card.querySelector('#textTitle').value.trim()||undefined;
+    const created_by = card.querySelector('#textCreatedBy').value||'团队用户';
+    const model = card.querySelector('#textModel').value||undefined;
+    card.querySelector('#textLoading').style.display='block'; card.querySelector('#textResult').innerHTML='';
+    try{ const r=await adapter.auditText({text,title,created_by,model}); card.querySelector('#textLoading').style.display='none'; card.querySelector('#textResult').innerHTML=`
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>${r.title||'文本审计'}</strong><span class="pill">${r.decision}</span>
+        </div>
+        <div class="muted">报告 ${r.report_id} · 置信度 ${Number(r.confidence_score).toFixed(2)} · ${r.latency_ms||'-'}毫秒</div>
+        ${renderAuditDashboard(r.summary)}
+      </div>`; toast('审计完成');
+    }catch(e){ card.querySelector('#textLoading').style.display='none'; card.querySelector('#textResult').innerHTML=`<div class="muted" style="color:#dc2626;">${e.message}</div>`; }
+  };
+}
+
+// ===== 页面：任务看板 =====
+async function renderJobs(v){
+  const card=document.createElement('div'); card.className='card';
+  card.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-weight:700;font-size:15px;">任务看板</div>
+        <div class="muted" style="font-size:11px;">当前阶段、耗时（进行中任务每4秒自动刷新）</div>
+      </div>
+      <button class="btn btn-sm" id="refreshJobs">刷新</button>
+    </div>
+    <div id="jobsWrap" style="margin-top:10px"></div>
+  `;
+  v.appendChild(card);
+
+  let pollTimer = null;
+
+  function toSecondsText(v){
+    const n = Number(v);
+    if(!Number.isFinite(n)) return '-';
+    return `${Math.max(0, Math.floor(n))}s`;
+  }
+
+  function startPoll(){
+    if(pollTimer) return;
+    pollTimer = setInterval(()=>{
+      if(state.tab === 'jobs') load({ silent: true });
+      else stopPoll();
+    }, 4000);
+  }
+
+  function stopPoll(){
+    if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  async function load(opts = {}){
+    const silent = !!opts.silent;
+    const wrap=card.querySelector('#jobsWrap');
+    if(!silent) wrap.innerHTML='<div class="muted">加载中...</div>';
+
+    try{
+      const r=await adapter.jobsStages();
+      state.jobs=r.items||[];
+
+      if(!state.jobs.length){
+        wrap.innerHTML='<div class="muted">暂无任务</div>';
+        stopPoll();
+        return;
+      }
+
+      const hasProcessing = state.jobs.some(j=>{
+        const s = String(j.status || '').toLowerCase();
+        return s !== 'completed' && s !== 'failed';
+      });
+
+      // 统计卡
+      const completed = state.jobs.filter(j=>j.status==='completed').length;
+      const failed = state.jobs.filter(j=>j.status==='failed').length;
+      const running = state.jobs.length - completed - failed;
+      const statsHtml = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;">
+        <div class="stat-card"><div class="stat-value">${state.jobs.length}</div><div class="stat-label">Total</div></div>
+        <div class="stat-card"><div class="stat-value" style="color:var(--accent);">${running}</div><div class="stat-label">Running</div></div>
+        <div class="stat-card"><div class="stat-value" style="color:var(--success);">${completed}</div><div class="stat-label">Done</div></div>
+        <div class="stat-card"><div class="stat-value" style="color:var(--danger);">${failed}</div><div class="stat-label">Failed</div></div>
+      </div>`;
+
+      const stageOrder = ['queued','fetching_subtitle','translating','analyzing','cover_analyzing','completed'];
+      const stageNames = {queued:'排队',fetching_subtitle:'字幕',translating:'翻译',analyzing:'审计',cover_analyzing:'封面',completed:'完成',failed:'失败'};
+      const stageIcons = {queued:'&#9679;',fetching_subtitle:'&#9997;',translating:'&#127760;',analyzing:'&#128269;',cover_analyzing:'&#127912;',completed:'&#10003;',failed:'&#10007;'};
+
+      const jobCards = state.jobs.map(j=>{
+        const curStage = j.stage || j.status || 'queued';
+        const curIdx = stageOrder.indexOf(curStage);
+        const isFailed = j.status === 'failed';
+        const isDone = j.status === 'completed';
+
+        const pipeSteps = stageOrder.map((s,i)=>{
+          let cls = 'waiting';
+          if(isDone) cls = 'done';
+          else if(isFailed && i <= Math.max(0,curIdx)) cls = i === curIdx ? 'active' : 'done';
+          else if(i < curIdx) cls = 'done';
+          else if(i === curIdx) cls = 'active';
+          return `<div class="pipeline-step ${cls}"><div class="pipeline-dot">${stageIcons[s]||'?'}</div><div class="pipeline-label">${stageNames[s]||s}</div></div>`;
+        }).join('');
+
+        const borderColor = isFailed ? 'var(--danger)' : isDone ? 'var(--success)' : 'var(--accent)';
+
+        // 后端已返回 report_id 时，completed 任务可点击跳转详情（避免把 job_id 当 report_id 导致 404）
+        const clickable = isDone && !!j.report_id;
+        return `<div class="card" style="border-left:3px solid ${borderColor};margin-bottom:8px;padding:12px 14px;${clickable?'cursor:pointer;':''}" ${clickable?`data-report-id="${j.report_id}" data-job-id="${j.id}"`:''}  title="${clickable?'点击查看报告详情':''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div>
+              <strong style="font-size:13px;">${j.video_id || '-'}</strong>
+              <span class="muted" style="margin-left:6px;font-size:11px;">${fmtShortDate(j.created_at)}</span>
+              ${j.model ? `<span class="pill" style="margin-left:6px;">${j.model}</span>` : ''}
+            </div>
+            <div style="display:flex;gap:4px;align-items:center;">
+              ${j.total_duration_seconds ? `<span class="pill">总 ${toSecondsText(j.total_duration_seconds)}</span>` : ''}
+              ${j.stage_duration_seconds ? `<span class="pill">阶段 ${toSecondsText(j.stage_duration_seconds)}</span>` : ''}
+              ${isFailed ? `<button class="btn btn-sm btn-danger" data-id="${j.id}">重试</button>` : ''}
+            </div>
+          </div>
+          <div class="pipeline">${pipeSteps}</div>
+          ${j.error_message ? `<div style="margin-top:6px;padding:6px 10px;background:var(--danger-light);border-left:2px solid var(--danger);border-radius:4px;font-size:12px;color:var(--danger);">${j.error_message}</div>` : ''}
+        </div>`;
+      }).join('');
+
+      wrap.innerHTML = statsHtml + jobCards;
+
+      wrap.querySelectorAll('[data-report-id]').forEach(el=>{
+        el.onclick=async(e)=>{
+          if(e.target.closest('button[data-id]')) return;
+          const reportId = el.dataset.reportId;
+          if(!reportId){ toast('该任务暂无可用报告', 'error'); return; }
+          try{
+            state.currentReport = await adapter.reportDetail(reportId);
+            state.tab='detail'; render();
+          }catch(err){ toast('报告加载失败: '+err.message, 'error'); }
+        };
+      });
+      wrap.querySelectorAll('button[data-id]').forEach(btn=>{
+        btn.onclick=async(e)=>{
+          e.stopPropagation();
+          await adapter.retryJob(btn.dataset.id);
+          toast('已重试');
+          load();
+        };
+      });
+
+      if(hasProcessing) startPoll();
+      else stopPoll();
+    }catch(e){
+      wrap.innerHTML=`<div class="muted" style="color:#dc2626;">${e.message}</div>`;
+      stopPoll();
+    }
+  }
+
+  card.querySelector('#refreshJobs').onclick=()=>load();
+  load();
+}
+
+// ===== 页面：审核队列 =====
+async function renderReview(v){
+  const card=document.createElement('div'); card.className='card';
+  card.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-weight:700;font-size:15px;">审核队列</div>
+      <button class="btn btn-sm" id="refreshReview">刷新</button>
+    </div>
+    <div id="reviewWrap" style="margin-top:10px"></div>
+  `;
+  v.appendChild(card);
+  async function load(){
+    const wrap=card.querySelector('#reviewWrap'); wrap.innerHTML='<div class="muted">加载中...</div>';
+    try{
+      const r=await adapter.reviewQueue(); state.review=r.items||[];
+      if(!state.review.length){ wrap.innerHTML='<div class="muted">暂无待审</div>'; return; }
+      wrap.innerHTML=`<table class="audit-table">
+        <thead><tr><th>ID</th><th>Report</th><th>Priority</th><th>Status</th><th>Updated</th></tr></thead>
+        <tbody>${state.review.map(i=>`<tr><td style="font-weight:600;font-variant-numeric:tabular-nums;">${i.id}</td><td>${i.report_id}</td><td>${i.priority}</td><td><span class="pill">${i.status}</span></td><td style="font-variant-numeric:tabular-nums;">${fmtShortDate(i.updated_at)}</td></tr>`).join('')}</tbody>
+      </table>`;
+    }catch(e){ wrap.innerHTML=`<div class="muted" style="color:#dc2626;">${e.message}</div>`; }
+  }
+  card.querySelector('#refreshReview').onclick=load; load();
+}
+
+// ===== 页面：日志观测 =====
+async function renderLogs(v){
+  const card=document.createElement('div'); card.className='card';
+  card.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-weight:700;font-size:15px;">日志观测</div>
+      <button class="btn btn-sm" id="searchLogs">查询</button>
+    </div>
+    <div class="form-grid" style="margin-top:8px;">
+      <input id="jobId" placeholder="任务ID" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:monospace;" />
+      <input id="videoId" placeholder="视频ID" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:monospace;" />
+      <input id="traceId" placeholder="追踪ID" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:monospace;" />
+    </div>
+    <div id="logsWrap" style="margin-top:10px"></div>
+  `;
+  v.appendChild(card);
+  card.querySelector('#searchLogs').onclick = async ()=>{
+    const params={};
+    const job=card.querySelector('#jobId').value.trim(); if(job) params.job_id=job;
+    const vid=card.querySelector('#videoId').value.trim(); if(vid) params.video_id=vid;
+    const tr=card.querySelector('#traceId').value.trim(); if(tr) params.trace_id=tr;
+    const wrap=card.querySelector('#logsWrap'); wrap.innerHTML='<div class="muted">加载中...</div>';
+    try{
+      const r=await adapter.logs(params); state.logs=r.items||[];
+      if(!state.logs.length){ wrap.innerHTML='<div class="muted">暂无日志</div>'; return; }
+      wrap.innerHTML=`<table class="audit-table">
+        <thead><tr><th>Time</th><th>Stage</th><th>Level</th><th>Message</th><th>Job</th><th>Video</th></tr></thead>
+        <tbody>${state.logs.map(l=>`<tr><td style="font-variant-numeric:tabular-nums;white-space:nowrap;">${fmtDate(l.created_at)}</td><td><span class="pill">${l.stage}</span></td><td><span class="pill ${l.level==='error'?'pill-danger':l.level==='warn'?'pill-warn':''}">${l.level}</span></td><td style="word-break:break-word;">${l.message}</td><td style="font-family:monospace;font-size:11px;">${l.job_id||''}</td><td style="font-family:monospace;font-size:11px;">${l.video_id||''}</td></tr>`).join('')}</tbody>
+      </table>`;
+    }catch(e){ wrap.innerHTML=`<div class="muted" style="color:#dc2626;">${e.message}</div>`; }
+  };
+}
+
+// ===== 页面：模型设置 =====
+async function renderModelSettings(v){
+  const card = document.createElement('div'); card.className='card';
+  card.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:700;font-size:16px;">模型设置</div>
+        <div class="muted" style="font-size:12px;">写入后端持久化文件，重启仍生效</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-sm" id="btnModelReload">刷新</button>
+        <button class="btn btn-primary" id="btnModelSave">保存设置</button>
+      </div>
+    </div>
+    <div id="modelSettingsBody" style="margin-top:12px;"></div>
+  `;
+  v.appendChild(card);
+
+  const body = card.querySelector('#modelSettingsBody');
+  const reloadBtn = card.querySelector('#btnModelReload');
+  const saveBtn = card.querySelector('#btnModelSave');
+
+  function optionHtml(list, current){
+    const safe = Array.isArray(list) ? list : [];
+    const options = safe.map(m=>`<option value="${m}">${m}</option>`).join('');
+    return `<select class="model-select" data-current="${current||''}" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;">${options}</select>`;
+  }
+
+  function renderForm(data){
+    const allowed = (data && data.allowed_models && data.allowed_models.length)
+      ? data.allowed_models
+      : getModelPool();
+    const s = data && data.settings ? data.settings : {};
+    const defaultModel = s.default_model || getDefaultModel();
+    const auditModel = s.audit_model || defaultModel;
+    const translationModel = s.translation_model || defaultModel;
+    const coverModel = s.cover_model || defaultModel;
+    const compareModels = Array.isArray(s.compare_models) && s.compare_models.length
+      ? s.compare_models
+      : getSelectedModels();
+
+    body.innerHTML = `
+      <div class="section" style="margin-bottom:10px;">
+        <div class="section-header">当前来源</div>
+        <div class="data-row"><div class="label">来源</div><div class="value">${data?.source || 'unknown'}</div></div>
+        <div class="data-row"><div class="label">允许模型</div><div class="value">${allowed.join(', ') || '-'}</div></div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">阶段模型配置</div>
+        <div class="form-grid">
+          <div>
+            <div class="muted" style="font-size:11px;font-weight:600;margin-bottom:4px;">默认模型</div>
+            ${optionHtml(allowed, defaultModel)}
+          </div>
+          <div>
+            <div class="muted" style="font-size:11px;font-weight:600;margin-bottom:4px;">审计模型</div>
+            ${optionHtml(allowed, auditModel)}
+          </div>
+          <div>
+            <div class="muted" style="font-size:11px;font-weight:600;margin-bottom:4px;">翻译模型</div>
+            ${optionHtml(allowed, translationModel)}
+          </div>
+          <div>
+            <div class="muted" style="font-size:11px;font-weight:600;margin-bottom:4px;">封面模型</div>
+            ${optionHtml(allowed, coverModel)}
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <div class="muted" style="font-size:11px;font-weight:600;margin-bottom:4px;">对比模型（逗号分隔）</div>
+          <input id="compareModelsInput" value="${compareModels.join(',')}" placeholder="例如：gpt-5.2,gemini-3-pro,kimi-thinking" style="width:100%;padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;" />
+          <div class="muted" style="font-size:11px;margin-top:4px;">仅允许模型池中的模型</div>
+        </div>
+      </div>
+    `;
+
+    const selects = body.querySelectorAll('.model-select');
+    const values = [defaultModel, auditModel, translationModel, coverModel];
+    selects.forEach((sel, idx)=>{
+      if(values[idx] && Array.from(sel.options).some(o=>o.value===values[idx])) sel.value = values[idx];
+    });
+  }
+
+  async function reload(){
+    body.innerHTML = '<div class="muted">加载中...</div>';
+    try{
+      const data = await loadModelSettings();
+      renderForm(data);
+    }catch(e){
+      body.innerHTML = `<div class="muted" style="color:#dc2626;">加载失败：${e.message}</div>`;
+    }
+  }
+
+  reloadBtn.onclick = reload;
+  saveBtn.onclick = async ()=>{
+    const selects = body.querySelectorAll('.model-select');
+    if(selects.length < 4){ toast('模型配置未加载', 'warn'); return; }
+    const values = Array.from(selects).map(s=>s.value).filter(Boolean);
+    const compareRaw = body.querySelector('#compareModelsInput')?.value || '';
+    const compareModels = normalizeModelList(compareRaw);
+    const payload = {
+      default_model: values[0],
+      audit_model: values[1],
+      translation_model: values[2],
+      cover_model: values[3],
+      compare_models: compareModels
+    };
+    saveBtn.textContent = '保存中...'; saveBtn.disabled = true;
+    try{
+      await saveModelSettings(payload);
+      toast('模型设置已保存', 'success');
+      await reload();
+    }catch(e){
+      toast('保存失败: '+e.message, 'error');
+    }
+    saveBtn.textContent = '保存设置'; saveBtn.disabled = false;
+  };
+
+  await reload();
+}
+
+// ===== 初始化 =====
+function renderModeSwitch(){
+  document.querySelectorAll('.mode-opt').forEach(el=>{
+    el.classList.toggle('active', el.dataset.mode === state.mode);
+  });
+}
+document.getElementById('modeSwitchWrap').onclick = (e)=>{
+  const opt = e.target.closest('.mode-opt');
+  if(!opt) return;
+  state.mode = opt.dataset.mode;
+  localStorage.setItem('APP_MODE', state.mode);
+  renderModeSwitch();
+  toast(state.mode === 'real' ? '已切换到真实后端' : '已切换到模拟模式');
+  render();
+};
+document.getElementById('setApi').onclick = setApiBase;
+document.getElementById('reloadBtn').onclick = ()=>{ render(); toast('已刷新'); };
+
+// 后端健康检查
+async function checkHealth(){
+  const dot = document.getElementById('healthDot');
+  try{
+    const r = await fetch(state.apiBase + '/health', {signal: AbortSignal.timeout(3000)});
+    if(r.ok){ dot.className='status-dot online'; }
+    else { dot.className='status-dot offline'; }
+  }catch{ dot.className='status-dot offline'; }
+}
+checkHealth();
+setInterval(checkHealth, 15000);
+
+(async ()=>{
+  await loadPromptManifest();
+  await loadModelSettings().catch(()=>{});
+  renderModeSwitch();
+  render();
+})();
+</script>
+</body>
+</html>

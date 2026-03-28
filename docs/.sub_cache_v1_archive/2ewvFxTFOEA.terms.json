@@ -1,0 +1,124 @@
+{
+  "vid": "2ewvFxTFOEA",
+  "model": "gpt-5.2",
+  "generated_at": "2026-03-10T01:50:02.020873",
+  "source_signature": {
+    "en_len": 18228,
+    "en_hash": "2c92fe6f988b",
+    "zh_len": 6010
+  },
+  "dynamic_terms": [
+    {
+      "en": "JJ",
+      "zh": "JJ",
+      "domain": "generic",
+      "confidence": 0.99
+    },
+    {
+      "en": "Mikey",
+      "zh": "Mikey",
+      "domain": "generic",
+      "confidence": 0.99
+    },
+    {
+      "en": "Carrie",
+      "zh": "Carrie",
+      "domain": "generic",
+      "confidence": 0.99
+    },
+    {
+      "en": "Golem",
+      "zh": "傀儡",
+      "domain": "minecraft",
+      "confidence": 0.88
+    },
+    {
+      "en": "Water Golem",
+      "zh": "水Golem",
+      "domain": "minecraft",
+      "confidence": 0.8
+    },
+    {
+      "en": "fire element staff",
+      "zh": "火元素法杖",
+      "domain": "minecraft",
+      "confidence": 0.84
+    },
+    {
+      "en": "fireballs",
+      "zh": "火球",
+      "domain": "minecraft",
+      "confidence": 0.78
+    },
+    {
+      "en": "fire sword",
+      "zh": "火剑",
+      "domain": "minecraft",
+      "confidence": 0.72
+    },
+    {
+      "en": "grappling hook",
+      "zh": "抓钩",
+      "domain": "minecraft",
+      "confidence": 0.83
+    },
+    {
+      "en": "fire guardians",
+      "zh": "火守卫",
+      "domain": "minecraft",
+      "confidence": 0.77
+    },
+    {
+      "en": "obsidian",
+      "zh": "黑曜石",
+      "domain": "minecraft",
+      "confidence": 0.95
+    },
+    {
+      "en": "sponge",
+      "zh": "海绵",
+      "domain": "minecraft",
+      "confidence": 0.96
+    },
+    {
+      "en": "lava buckets",
+      "zh": "岩浆桶",
+      "domain": "minecraft",
+      "confidence": 0.92
+    },
+    {
+      "en": "TNT blocks",
+      "zh": "TNT",
+      "domain": "minecraft",
+      "confidence": 0.94
+    },
+    {
+      "en": "web",
+      "zh": "蜘蛛网",
+      "domain": "minecraft",
+      "confidence": 0.86
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

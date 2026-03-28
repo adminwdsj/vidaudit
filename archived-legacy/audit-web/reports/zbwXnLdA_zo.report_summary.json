@@ -1,0 +1,68 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "zbwXnLdA_zo",
+  "generated_at": "2026-03-14T00:03:49.862624",
+  "score": "B-",
+  "audience": "6-12岁Minecraft兴趣儿童，偏好灾难对决、建造防御和结尾反击",
+  "title_zh": "凋灵风暴大战安全屋",
+  "confidence": "高",
+  "improvement_count": "0",
+  "oneliner": "**B-**｜结尾反击很爽，但中段近10分钟施工把节奏拖穿了；按当前加权总分，对应 B- 级。",
+  "cover_grade": "A-",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "cold_zone_structure",
+        "severity": "中等",
+        "detail": "原始数据判定02:57-12:36为579秒连续冷区，报告却将03:27-05:50写成明显回报，存在数据解读不一致"
+      },
+      {
+        "field": "longest_cold_segment",
+        "severity": "轻微",
+        "detail": "材料中同时出现579秒与206秒两种最长冷段口径，报告未说明采用依据"
+      },
+      {
+        "field": "shareability",
+        "severity": "轻微",
+        "detail": "分享驱动力评分高于分析师参考值，文字支撑略弱"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.0,
+    "d1a": 5.0,
+    "d1b": 7.2,
+    "d2": 6.0,
+    "d3": 6.5,
+    "d4": 8.3,
+    "d5": 2.5,
+    "d6": 7.0,
+    "weighted": 6.2
+  },
+  "weighted": 6.2,
+  "d2": 6.0,
+  "d3": 6.5,
+  "d6": 7.0,
+  "architecture": "triangle_v1",
+  "total_sec": 2035.156,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

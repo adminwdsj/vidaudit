@@ -1,0 +1,63 @@
+{
+  "vid": "w2JB-fx0Zxk",
+  "generated_at": "2026-03-25T23:57:24.310122",
+  "source_signature": {
+    "en_len": 26488,
+    "zh_len": 9832
+  },
+  "used_model": "Gemini-3-Flash-F",
+  "used_endpoint": "mcfan",
+  "term_consistency": 1.0,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 11.46,
+  "fragment_ratio": 0.0099,
+  "line_count": 404,
+  "timestamp_line_count": 404,
+  "short_line_count": 5,
+  "long_line_count": 0,
+  "fragment_line_count": 4,
+  "term_expected_count": 3,
+  "term_matched_count": 3,
+  "term_count": 1,
+  "term_details": [
+    {
+      "en": "minecraft",
+      "zh": "我的世界",
+      "expected": 3,
+      "matched": 4,
+      "coverage": 1.0
+    }
+  ],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15,
+    "term_consistency_min": 0.85
+  },
+  "rework_triggered": false,
+  "rework_reasons": [],
+  "rework_rounds": [],
+  "before_after": {
+    "before": {
+      "term_consistency": 1.0,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0099,
+      "avg_line_length": 11.46
+    },
+    "final": {
+      "term_consistency": 1.0,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0099,
+      "avg_line_length": 11.46
+    },
+    "selected": "baseline",
+    "best_round": 0,
+    "stop_reason": "not_triggered",
+    "trigger_thresholds": {
+      "fragment_ratio_warn_gt": 0.15,
+      "timestamp_validity_min": 0.9,
+      "term_consistency_min": 0.85
+    }
+  }
+}

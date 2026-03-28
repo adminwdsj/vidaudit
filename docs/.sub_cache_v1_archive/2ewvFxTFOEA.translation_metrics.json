@@ -1,0 +1,286 @@
+{
+  "vid": "2ewvFxTFOEA",
+  "generated_at": "2026-03-10T01:54:53.412454",
+  "source_signature": {
+    "en_len": 18228,
+    "zh_len": 6108
+  },
+  "term_consistency": 0.9773,
+  "timestamp_validity": 1.0,
+  "avg_line_length": 8.47,
+  "fragment_ratio": 0.0,
+  "line_count": 301,
+  "timestamp_line_count": 301,
+  "short_line_count": 22,
+  "long_line_count": 3,
+  "fragment_line_count": 0,
+  "term_expected_count": 88,
+  "term_matched_count": 86,
+  "term_count": 15,
+  "term_details": [
+    {
+      "en": "JJ",
+      "zh": "JJ",
+      "expected": 5,
+      "matched": 5,
+      "coverage": 1.0
+    },
+    {
+      "en": "Mikey",
+      "zh": "Mikey",
+      "expected": 39,
+      "matched": 44,
+      "coverage": 1.0
+    },
+    {
+      "en": "Carrie",
+      "zh": "Carrie",
+      "expected": 14,
+      "matched": 15,
+      "coverage": 1.0
+    },
+    {
+      "en": "Golem",
+      "zh": "傀儡",
+      "expected": 7,
+      "matched": 8,
+      "coverage": 1.0
+    },
+    {
+      "en": "Water Golem",
+      "zh": "水Golem",
+      "expected": 1,
+      "matched": 0,
+      "coverage": 0.0
+    },
+    {
+      "en": "fire element staff",
+      "zh": "火元素法杖",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "fireballs",
+      "zh": "火球",
+      "expected": 3,
+      "matched": 3,
+      "coverage": 1.0
+    },
+    {
+      "en": "fire sword",
+      "zh": "火剑",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "grappling hook",
+      "zh": "抓钩",
+      "expected": 4,
+      "matched": 4,
+      "coverage": 1.0
+    },
+    {
+      "en": "fire guardians",
+      "zh": "火守卫",
+      "expected": 2,
+      "matched": 2,
+      "coverage": 1.0
+    },
+    {
+      "en": "obsidian",
+      "zh": "黑曜石",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "sponge",
+      "zh": "海绵",
+      "expected": 4,
+      "matched": 5,
+      "coverage": 1.0
+    },
+    {
+      "en": "lava buckets",
+      "zh": "岩浆桶",
+      "expected": 1,
+      "matched": 0,
+      "coverage": 0.0
+    },
+    {
+      "en": "TNT blocks",
+      "zh": "TNT",
+      "expected": 1,
+      "matched": 1,
+      "coverage": 1.0
+    },
+    {
+      "en": "web",
+      "zh": "蜘蛛网",
+      "expected": 4,
+      "matched": 7,
+      "coverage": 1.0
+    }
+  ],
+  "thresholds": {
+    "timestamp_validity_min": 0.95,
+    "line_length_short_lt": 3,
+    "line_length_long_gt": 25,
+    "fragment_ratio_warn_gt": 0.15,
+    "term_consistency_min": 0.85
+  },
+  "rework_triggered": true,
+  "rework_reasons": [
+    "term_consistency<0.85"
+  ],
+  "rework_rounds": [
+    {
+      "round": 1,
+      "trigger_reasons": [
+        "term_consistency<0.85"
+      ],
+      "failed_segment_count": 10,
+      "failed_segments": [
+        {
+          "start": 31,
+          "end": 55,
+          "issue_count": 6,
+          "reasons": [
+            "术语 Carrie->Carrie 未统一",
+            "术语 Golem->傀儡 未统一",
+            "术语 Mikey->Mikey 未统一",
+            "术语 Water Golem->水Golem 未统一"
+          ]
+        },
+        {
+          "start": 87,
+          "end": 114,
+          "issue_count": 7,
+          "reasons": [
+            "术语 JJ->JJ 未统一",
+            "术语 Mikey->Mikey 未统一",
+            "术语 grappling hook->抓钩 未统一",
+            "术语 sponge->海绵 未统一"
+          ]
+        },
+        {
+          "start": 119,
+          "end": 123,
+          "issue_count": 1,
+          "reasons": [
+            "术语 lava buckets->岩浆桶 未统一"
+          ]
+        },
+        {
+          "start": 157,
+          "end": 163,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Carrie->Carrie 未统一"
+          ]
+        },
+        {
+          "start": 167,
+          "end": 174,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Carrie->Carrie 未统一",
+            "术语 Mikey->Mikey 未统一"
+          ]
+        },
+        {
+          "start": 187,
+          "end": 191,
+          "issue_count": 1,
+          "reasons": [
+            "术语 Mikey->Mikey 未统一"
+          ]
+        },
+        {
+          "start": 211,
+          "end": 219,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Mikey->Mikey 未统一"
+          ]
+        },
+        {
+          "start": 242,
+          "end": 251,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Mikey->Mikey 未统一"
+          ]
+        },
+        {
+          "start": 262,
+          "end": 283,
+          "issue_count": 8,
+          "reasons": [
+            "术语 Mikey->Mikey 未统一",
+            "术语 web->蜘蛛网 未统一"
+          ]
+        },
+        {
+          "start": 288,
+          "end": 293,
+          "issue_count": 2,
+          "reasons": [
+            "术语 Mikey->Mikey 未统一",
+            "术语 web->蜘蛛网 未统一"
+          ]
+        }
+      ],
+      "applied_segment_count": 8,
+      "skipped_segments": [
+        {
+          "start": 119,
+          "end": 123,
+          "status": "行数不一致"
+        },
+        {
+          "start": 242,
+          "end": 251,
+          "status": "行数不一致"
+        }
+      ],
+      "before": {
+        "term_consistency": 0.8182,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 8.28
+      },
+      "after": {
+        "term_consistency": 0.9773,
+        "timestamp_validity": 1.0,
+        "fragment_ratio": 0.0,
+        "avg_line_length": 8.47
+      },
+      "improved": true
+    }
+  ],
+  "before_after": {
+    "before": {
+      "term_consistency": 0.8182,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0,
+      "avg_line_length": 8.28
+    },
+    "final": {
+      "term_consistency": 0.9773,
+      "timestamp_validity": 1.0,
+      "fragment_ratio": 0.0,
+      "avg_line_length": 8.47
+    },
+    "selected": "round_1",
+    "best_round": 1,
+    "stop_reason": "thresholds_met",
+    "trigger_thresholds": {
+      "fragment_ratio_warn_gt": 0.15,
+      "timestamp_validity_min": 0.9,
+      "term_consistency_min": 0.85
+    }
+  }
+}

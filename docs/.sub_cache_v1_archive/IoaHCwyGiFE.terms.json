@@ -1,0 +1,124 @@
+{
+  "vid": "IoaHCwyGiFE",
+  "model": "gpt-5.2",
+  "generated_at": "2026-03-10T02:39:15.012983",
+  "source_signature": {
+    "en_len": 4864,
+    "en_hash": "e15ea0e54350",
+    "zh_len": 3015
+  },
+  "dynamic_terms": [
+    {
+      "en": "Mini World",
+      "zh": "迷你世界",
+      "domain": "generic",
+      "confidence": 0.85
+    },
+    {
+      "en": "Planting Garden",
+      "zh": "种植花园",
+      "domain": "generic",
+      "confidence": 0.75
+    },
+    {
+      "en": "Base",
+      "zh": "基地",
+      "domain": "generic",
+      "confidence": 0.7
+    },
+    {
+      "en": "Shop",
+      "zh": "商店",
+      "domain": "generic",
+      "confidence": 0.65
+    },
+    {
+      "en": "Seeds",
+      "zh": "种子",
+      "domain": "generic",
+      "confidence": 0.6
+    },
+    {
+      "en": "Mushroom",
+      "zh": "蘑菇",
+      "domain": "generic",
+      "confidence": 0.9
+    },
+    {
+      "en": "Tomato",
+      "zh": "西红柿",
+      "domain": "generic",
+      "confidence": 0.45
+    },
+    {
+      "en": "Strawberry",
+      "zh": "草莓",
+      "domain": "generic",
+      "confidence": 0.45
+    },
+    {
+      "en": "Chili pepper",
+      "zh": "辣椒",
+      "domain": "generic",
+      "confidence": 0.45
+    },
+    {
+      "en": "Corn",
+      "zh": "玉米",
+      "domain": "generic",
+      "confidence": 0.48
+    },
+    {
+      "en": "Carrot",
+      "zh": "胡萝卜",
+      "domain": "generic",
+      "confidence": 0.48
+    },
+    {
+      "en": "Watermelon",
+      "zh": "西瓜",
+      "domain": "generic",
+      "confidence": 0.45
+    },
+    {
+      "en": "Pumpkin",
+      "zh": "南瓜",
+      "domain": "generic",
+      "confidence": 0.45
+    },
+    {
+      "en": "Bamboo",
+      "zh": "竹子",
+      "domain": "generic",
+      "confidence": 0.42
+    },
+    {
+      "en": "Coconut",
+      "zh": "椰子",
+      "domain": "generic",
+      "confidence": 0.42
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

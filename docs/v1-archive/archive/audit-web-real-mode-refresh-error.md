@@ -1,0 +1,35 @@
+- generic [ref=e2]:
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5]: VA
+      - generic [ref=e6]:
+        - heading "VideoAudit 核心闭环" [level=1] [ref=e7]
+        - generic [ref=e8]:
+          - text: "后端:"
+          - strong [ref=e64]: http://127.0.0.1:10001
+          - text: · Real API
+    - generic [ref=e10]:
+      - button "模式：mock" [ref=e11] [cursor=pointer]
+      - button "设置后端" [ref=e12] [cursor=pointer]
+      - button "刷新数据" [active] [ref=e13]
+  - main [ref=e14]:
+    - generic [ref=e15]:
+      - button "批量导入" [ref=e65] [cursor=pointer]
+      - button "文本审计" [ref=e66] [cursor=pointer]
+      - button "任务看板" [ref=e67] [cursor=pointer]
+      - button "报告列表" [ref=e68] [cursor=pointer]
+      - button "报告详情" [ref=e69] [cursor=pointer]
+      - button "审核队列" [ref=e70] [cursor=pointer]
+      - button "日志观测" [ref=e71] [cursor=pointer]
+    - generic [ref=e72]:
+      - generic [ref=e73]:
+        - heading "报告列表" [level=3] [ref=e74]
+        - generic [ref=e75]:
+          - combobox [ref=e76]:
+            - option "全部决策" [selected]
+            - option "auto_approved"
+            - option "needs_review"
+            - option "approved"
+            - option "rejected"
+          - button "刷新" [ref=e77] [cursor=pointer]
+      - generic [ref=e79]: Failed to fetch

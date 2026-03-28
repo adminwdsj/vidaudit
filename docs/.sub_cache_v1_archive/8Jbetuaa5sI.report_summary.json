@@ -1,0 +1,58 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "8Jbetuaa5sI",
+  "generated_at": "2026-03-13T21:58:34.652642",
+  "score": "B+",
+  "audience": "6-12岁喜欢迷你世界、多人搞笑实况、放学后或睡前连看游戏视频的小朋友",
+  "title_zh": "迷你世界：木鱼小铃铛带上小伙伴们建造陷阱抵御僵尸，最后有惊喜",
+  "confidence": "高",
+  "improvement_count": "2",
+  "oneliner": "**B+｜前后两头很能打，中段施工冗长拖掉了一截劲儿。**按当前加权总分，对应 B+ 级。其中文案里的 d1a/d1b，分别来自**封面分析**和**标题承诺兑现度判断**。",
+  "cover_grade": "A-",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": [
+      {
+        "field": "weighted",
+        "severity": "轻微",
+        "detail": "按分项重算约为7.25，报告写为7.2，存在轻微取整疑问"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.8,
+    "d1a": 5.0,
+    "d1b": 8.8,
+    "d2": 9.0,
+    "d3": 7.0,
+    "d4": 8.0,
+    "d5": 5.0,
+    "d6": 6.8,
+    "weighted": 7.2
+  },
+  "weighted": 7.2,
+  "d2": 9.0,
+  "d3": 7.0,
+  "d6": 6.8,
+  "architecture": "triangle_v1",
+  "total_sec": 383.492,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

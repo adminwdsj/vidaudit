@@ -1,0 +1,68 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "kJa2kwoZ2a4",
+  "generated_at": "2026-03-13T23:16:32.731256",
+  "score": "A-",
+  "audience": "10-18岁，喜欢迷惑内容、鬼畜梗、邪典名场面的短时娱乐观众",
+  "title_zh": "《这是我的人生，想干嘛就干嘛》",
+  "confidence": "高",
+  "improvement_count": "1",
+  "oneliner": "**A-**｜靠“认真唱荒谬内容”的强反差吃满记忆点，按当前加权总分对应 **A- 级**。",
+  "cover_grade": "A-",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "data_evidence_peak_segment",
+        "severity": "中等",
+        "detail": "报告将03:02-03:07写成热力图最高峰所在区，但原始前8个峰值集中在02:17-02:36"
+      },
+      {
+        "field": "score_consistency_story",
+        "severity": "轻微",
+        "detail": "正文故事/片段走向写8.0，与评分标签对应7.6不一致"
+      },
+      {
+        "field": "cold_segment_wording",
+        "severity": "轻微",
+        "detail": "无冷区与18秒冷段并列表述易引发误解，需补充未达冷区阈值"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 7.3,
+    "d1a": 6.5,
+    "d1b": 8.3,
+    "d2": 6.4,
+    "d3": 7.6,
+    "d4": 8.2,
+    "d5": 9.0,
+    "d6": 8.8,
+    "weighted": 7.9
+  },
+  "weighted": 7.9,
+  "d2": 6.4,
+  "d3": 7.6,
+  "d6": 8.8,
+  "architecture": "triangle_v1",
+  "total_sec": 391.887,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

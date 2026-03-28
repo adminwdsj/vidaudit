@@ -1,0 +1,52 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "7GaJUmefY1I",
+  "generated_at": "2026-03-13T21:45:29.171428",
+  "score": "A-",
+  "audience": "10-18岁动漫梗受众、JoJo粉丝与短视频二创观众",
+  "title_zh": "JoJo再次使出了乔斯达家的秘传绝技（配音版）",
+  "confidence": "中-偏低（无heatmap，仅基于材料主观评估）",
+  "improvement_count": "2",
+  "oneliner": "A-｜老梗靠极高预期和极狠反转打穿，封面是唯一明显短板；按当前加权总分，对应 A- 级。",
+  "cover_grade": "C",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "PASS",
+    "issues": []
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 5.83,
+    "d1a": 3.5,
+    "d1b": 8.5,
+    "d2": 8.6,
+    "d3": 8.1,
+    "d4": 9.1,
+    "d5": 8.2,
+    "d6": 9.4,
+    "weighted": 8.35
+  },
+  "weighted": 8.35,
+  "d2": 8.6,
+  "d3": 8.1,
+  "d6": 9.4,
+  "architecture": "triangle_v1",
+  "total_sec": 341.506,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

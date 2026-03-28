@@ -1,0 +1,68 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "9Dw3ILfJhkk",
+  "generated_at": "2026-03-13T22:04:13.125802",
+  "score": "B-",
+  "audience": "6-12岁儿童向游戏内容观众",
+  "title_zh": "【木鱼】迷你世界：趣味小游戏，逃离恐怖小猪佩奇！",
+  "confidence": "高",
+  "improvement_count": "0",
+  "oneliner": "**B-**｜开头猛、结尾紧，中段空转且标题承诺落空；按当前加权总分，对应 **B-级**。",
+  "cover_grade": "A-",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "ending_peak_interpretation",
+        "severity": "中等",
+        "detail": "07:36-07:46被原始数据标为跳转驱动，报告却当作热力图验证的内容峰值"
+      },
+      {
+        "field": "cold_segment_duration",
+        "severity": "轻微",
+        "detail": "正文写接近1分半，原始最长冷区为88秒"
+      },
+      {
+        "field": "grade_explanation",
+        "severity": "轻微",
+        "detail": "评级正确，但正文对5.9为何对应B-解释不够直白"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 5.9,
+    "d1a": 6.8,
+    "d1b": 4.8,
+    "d2": 9.0,
+    "d3": 7.5,
+    "d4": 5.5,
+    "d5": 3.5,
+    "d6": 4.5,
+    "weighted": 5.9
+  },
+  "weighted": 5.9,
+  "d2": 9.0,
+  "d3": 7.5,
+  "d6": 4.5,
+  "architecture": "triangle_v1",
+  "total_sec": 338.22,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

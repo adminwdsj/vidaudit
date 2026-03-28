@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import ComparePanel from '../islands/ComparePanel.svelte';
+---
+
+<Base title="横向对比｜AI 剧本审计" description="输入 2-5 个 YouTube VID 进行多维度对比分析。" noindex={true}>
+  <div class="page-container py-8">
+    <div class="mb-6">
+      <h1 class="text-2xl font-semibold tracking-tight" style="color: var(--text-primary);">横向对比</h1>
+      <p class="text-sm mt-1" style="color: var(--text-muted);">输入 2-5 个 YouTube VID 进行多维度对比分析</p>
+    </div>
+    <ComparePanel client:load />
+  </div>
+</Base>

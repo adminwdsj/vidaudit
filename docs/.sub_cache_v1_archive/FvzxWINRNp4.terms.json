@@ -1,0 +1,124 @@
+{
+  "vid": "FvzxWINRNp4",
+  "model": "gpt-5.2",
+  "generated_at": "2026-03-10T02:37:08.478103",
+  "source_signature": {
+    "en_len": 24160,
+    "en_hash": "4213adfb4b32",
+    "zh_len": 9796
+  },
+  "dynamic_terms": [
+    {
+      "en": "Item Frame",
+      "zh": "展示框",
+      "domain": "minecraft",
+      "confidence": 0.92
+    },
+    {
+      "en": "Shears",
+      "zh": "剪刀",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Respawn",
+      "zh": "复活",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Sword",
+      "zh": "剑",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Lava",
+      "zh": "岩浆",
+      "domain": "minecraft",
+      "confidence": 0.93
+    },
+    {
+      "en": "Block",
+      "zh": "方块",
+      "domain": "minecraft",
+      "confidence": 0.8
+    },
+    {
+      "en": "Baby Zombie",
+      "zh": "小僵尸",
+      "domain": "minecraft",
+      "confidence": 0.9
+    },
+    {
+      "en": "Zombie",
+      "zh": "僵尸",
+      "domain": "minecraft",
+      "confidence": 0.75
+    },
+    {
+      "en": "Mod",
+      "zh": "mod",
+      "domain": "minecraft",
+      "confidence": 0.82
+    },
+    {
+      "en": "Yarn Mod",
+      "zh": "yarn mod",
+      "domain": "minecraft",
+      "confidence": 0.86
+    },
+    {
+      "en": "Map of the desert",
+      "zh": "沙漠地图",
+      "domain": "minecraft",
+      "confidence": 0.72
+    },
+    {
+      "en": "Ian",
+      "zh": "Ian",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "Aaron",
+      "zh": "Aaron",
+      "domain": "generic",
+      "confidence": 0.95
+    },
+    {
+      "en": "Zane",
+      "zh": "Zane",
+      "domain": "generic",
+      "confidence": 0.85
+    },
+    {
+      "en": "Peeps",
+      "zh": "Peeps",
+      "domain": "generic",
+      "confidence": 0.9
+    }
+  ],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

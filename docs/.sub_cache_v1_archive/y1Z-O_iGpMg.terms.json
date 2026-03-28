@@ -1,0 +1,33 @@
+{
+  "vid": "y1Z-O_iGpMg",
+  "model": "Gemini-3-Flash-F",
+  "generated_at": "2026-03-25T23:50:43.148149",
+  "source_signature": {
+    "en_len": 16842,
+    "en_hash": "e1608fcedeed",
+    "zh_len": 6002
+  },
+  "dynamic_terms": [],
+  "fallback_terms": [
+    [
+      "minecraft",
+      "我的世界"
+    ],
+    [
+      "roblox",
+      "罗布乐思"
+    ],
+    [
+      "hardcore",
+      "极限模式"
+    ],
+    [
+      "creeper",
+      "苦力怕"
+    ],
+    [
+      "warden",
+      "守卫者"
+    ]
+  ]
+}

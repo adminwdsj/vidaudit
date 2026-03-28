@@ -1,0 +1,353 @@
+---
+import Base from '../../layouts/Base.astro';
+import KpiBar from '../../components/KpiBar.astro';
+import GradeBadge from '../../components/GradeBadge.astro';
+import ChapterNav from '../../islands/ChapterNav.svelte';
+import HeatmapBar from '../../islands/HeatmapBar.svelte';
+import SubtitlePanel from '../../islands/SubtitlePanel.svelte';
+import StageResults from '../../islands/StageResults.svelte';
+import VideoPlayer from '../../islands/VideoPlayer.svelte';
+import { extractTimelineMarkers, parseSubtitleCues } from '../../lib/detail-media';
+import { formatCompactCount, formatDate, formatDateTime, formatDuration, formatLearningValue, formatRiskLevel } from '../../lib/format';
+import { renderMarkdown } from '../../lib/markdown';
+import { buildReportDetailOverview, loadReportDetail, loadReportStaticPaths } from '../../lib/report';
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  return loadReportStaticPaths();
+}
+
+const { vid } = Astro.params;
+const data = vid ? loadReportDetail(vid) : null;
+if (!data) {
+  throw new Error(`Report not found: ${vid}`);
+}
+
+const overview = buildReportDetailOverview(data);
+const reportHtml = renderMarkdown(data.reportMarkdown, { vid: data.entry.vid, contentKind: data.entry.content_kind });
+const subtitleCues = parseSubtitleCues(data.subtitleZh);
+const featuredSubtitleCues = subtitleCues.slice(0, 12);
+const heatmapMarkers = extractTimelineMarkers(data.reportMarkdown, overview.duration || 0);
+const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https://i.ytimg.com/vi/${data.entry.vid}/hqdefault.jpg` : undefined;
+---
+
+<Base title={`${overview.title}｜AI 剧本审计`} description={overview.description} image={ogImage} canonical={`/r/${data.entry.vid}`}>
+  <div class="detail-page custom-scrollbar">
+    <div class="detail-inner page-container">
+      <div class="detail-main">
+        <header class="detail-hero">
+          <div class="detail-hero__tags">
+            <span class="detail-tag">{data.entry.content_kind === 'text' ? '文本分析' : 'YouTube 视频分析'}</span>
+            <span class="detail-tag detail-tag--mono">{formatDate(data.summary.generated_at)}</span>
+            <span class="detail-tag detail-tag--accent">学习价值: {formatLearningValue(overview.learningValue)}</span>
+            <span class="detail-tag detail-tag--warn">风险级别: {formatRiskLevel(overview.riskLevel)}</span>
+          </div>
+          <h1 class="detail-hero__title">{overview.title}</h1>
+          <div class="detail-hero__meta">
+            <div class="detail-hero__channel">
+              <div class="detail-hero__avatar">{(data.meta.channel || 'U').charAt(0).toUpperCase()}</div>
+              <span class="detail-hero__channel-name">{data.meta.channel || data.entry.channel || '未知频道'}</span>
+            </div>
+            <span>{formatCompactCount(overview.viewCount)} 播放</span>
+            <span class="ui-mono">{data.entry.vid}</span>
+            <span class="detail-hero__divider"></span>
+            <a class="detail-hero__asset" href={data.assetUrls.reportMarkdown} type="text/markdown; charset=utf-8">Markdown</a>
+            <a class="detail-hero__asset" href={data.assetUrls.summaryJson} type="application/json; charset=utf-8">摘要</a>
+            <a class="detail-hero__asset" href={data.assetUrls.metaJson} type="application/json; charset=utf-8">元数据</a>
+            <a class="detail-hero__asset" href={data.assetUrls.zhSubtitle} type="text/plain; charset=utf-8">中文字幕</a>
+            <a class="detail-hero__asset" href={data.assetUrls.enSubtitle} type="text/plain; charset=utf-8">英文字幕</a>
+          </div>
+        </header>
+
+        <div class="detail-bento">
+          <div class="detail-bento__video">
+            <VideoPlayer client:visible vid={data.entry.vid} title={overview.title} subtitleCount={subtitleCues.length} />
+            <HeatmapBar client:visible markers={heatmapMarkers} duration={overview.duration} heatmapPoints={data.meta.heatmap || []} />
+            <KpiBar overview={overview} />
+          </div>
+
+          <div class="detail-bento__subtitle">
+            <SubtitlePanel client:idle cues={subtitleCues} />
+          </div>
+        </div>
+
+        <article class="report-prose detail-prose" set:html={reportHtml} />
+
+        {overview.hasHotspotSupplement && (
+          <div class="detail-hotspot">
+            <h2 class="detail-hotspot__title">重播热点校准补充</h2>
+            <p style="color: var(--text-secondary); line-height: 1.8;">根据 YouTube 官方重播热力图数据，系统自动修正了部分认知判断。详见正文中标注的热点校准段落。</p>
+          </div>
+        )}
+
+        <div class="detail-stage-results">
+          <StageResults client:visible entries={data.stageResultEntries} />
+        </div>
+
+        <div style="height: 6rem;"></div>
+      </div>
+
+      <aside class="detail-sidebar">
+        <ChapterNav client:visible headings={data.headings} />
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .detail-page {
+    min-height: calc(100dvh - var(--topbar-height));
+    background: var(--surface-dim);
+  }
+
+  .detail-inner {
+    display: flex;
+    gap: 3rem;
+    padding-top: 2.5rem;
+    padding-bottom: 2rem;
+  }
+
+  .detail-main {
+    flex: 1;
+    min-width: 0;
+    max-width: 960px;
+  }
+
+  .detail-hero {
+    margin-bottom: 2rem;
+  }
+
+  .detail-hero__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .detail-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: rgba(24, 24, 27, 0.5);
+    backdrop-filter: blur(4px);
+  }
+  .detail-tag--mono { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-dim); }
+  .detail-tag--accent { border-color: rgba(16, 185, 129, 0.3); color: #6ee7b7; background: rgba(16, 185, 129, 0.1); }
+  .detail-tag--warn { border-color: rgba(244, 63, 94, 0.3); color: #fda4af; background: rgba(244, 63, 94, 0.1); }
+
+  .detail-hero__title {
+    margin: 0;
+    font-size: clamp(2.2rem, 4.5vw, 3.2rem);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--text-primary);
+  }
+
+  .detail-hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem;
+    margin-top: 1.25rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+
+  .detail-hero__channel {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .detail-hero__avatar {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    background: rgba(39, 39, 42, 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+  }
+
+  .detail-hero__channel-name {
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .detail-hero__divider {
+    width: 1px;
+    height: 1rem;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+
+  .detail-hero__asset {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    transition: color 150ms;
+  }
+  .detail-hero__asset:hover {
+    color: var(--text-primary);
+    text-decoration: underline;
+  }
+
+  .detail-bento {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .detail-bento__video {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-2xl);
+    overflow: hidden;
+    background: rgba(24, 24, 27, 0.4);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .detail-bento__subtitle {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-2xl);
+    overflow: hidden;
+    background: rgba(24, 24, 27, 0.4);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+    height: 450px;
+    max-height: 520px;
+  }
+
+  .detail-subtitle-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border-subtle);
+    flex-shrink: 0;
+  }
+
+  .detail-subtitle-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: var(--radius-sm);
+    background: rgba(167, 139, 250, 0.15);
+    color: #a78bfa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    font-weight: 700;
+  }
+
+  .detail-subtitle-title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .detail-subtitle-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.75rem;
+    mask-image: linear-gradient(to bottom, transparent, black 8%, black 92%, transparent);
+  }
+
+  .detail-cue {
+    padding: 0.5rem 0.65rem;
+    border-radius: var(--radius-md);
+    opacity: 0.35;
+    transition: opacity 150ms;
+    cursor: pointer;
+  }
+  .detail-cue:hover { opacity: 0.65; }
+  .detail-cue--active {
+    opacity: 1 !important;
+    padding-left: 0.85rem;
+    border-left: 2px solid #a78bfa;
+  }
+  .detail-cue--active .detail-cue__text {
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    text-shadow: 0 0 20px rgba(167, 139, 250, 0.4);
+  }
+
+  .detail-cue__time {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    display: block;
+    margin-bottom: 0.2rem;
+  }
+  .detail-cue__text {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  .detail-prose {
+    max-width: 100%;
+  }
+
+  .detail-hotspot {
+    margin-top: 3rem;
+    padding: 2rem;
+    border: 1px dashed rgba(167, 139, 250, 0.4);
+    border-radius: var(--radius-2xl);
+    background: rgba(167, 139, 250, 0.05);
+    backdrop-filter: blur(8px);
+  }
+  .detail-hotspot__title {
+    margin: 0 0 1rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #e9d5ff;
+  }
+
+  .detail-sidebar {
+    width: 200px;
+    flex-shrink: 0;
+    position: sticky;
+    top: calc(var(--topbar-height) + 2rem);
+    display: none;
+    align-self: flex-start;
+    max-height: calc(100dvh - var(--topbar-height) - 4rem);
+    overflow-y: auto;
+  }
+
+  .detail-stage-results {
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  @media (min-width: 1024px) {
+    .detail-bento {
+      grid-template-columns: 2fr 1fr;
+    }
+    .detail-bento__subtitle {
+      height: 100%;
+      max-height: 520px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .detail-sidebar {
+      display: flex;
+    }
+  }
+</style>

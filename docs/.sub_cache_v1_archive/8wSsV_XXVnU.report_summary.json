@@ -1,0 +1,58 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "8wSsV_XXVnU",
+  "generated_at": "2026-03-13T22:05:53.367257",
+  "score": "B",
+  "audience": "6-12岁Minecraft冒险内容观众",
+  "title_zh": "被锁在一个方块上",
+  "confidence": "高",
+  "improvement_count": "3",
+  "oneliner": "**B级**｜强设定开局抓人，伏笔闭环漂亮，但中段刷材料感偏重；按当前加权总分，对应 **B 级**。",
+  "cover_grade": "B+",
+  "cover_model": "claude-s46-free@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "scores_display",
+        "severity": "轻微",
+        "detail": "正文维度表与scores标签未完全对齐，可能误导读者理解6.9分的计算来源"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "gemini-3-free@mcfan",
+    "step1_a": "claude-s46-free@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "ops": "Gemini-3-Flash@mcfan",
+    "step3": "gpt-5.4@mcfan",
+    "audit": "gpt-5.4@mcfan",
+    "cover": "claude-s46-free@mcfan",
+    "preset": "A",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.2,
+    "d1a": 5.0,
+    "d1b": 7.5,
+    "d2": 9.2,
+    "d3": 8.1,
+    "d4": 5.8,
+    "d5": 5.2,
+    "d6": 7.0,
+    "weighted": 6.9
+  },
+  "weighted": 6.9,
+  "d2": 9.2,
+  "d3": 8.1,
+  "d6": 7.0,
+  "architecture": "triangle_v1",
+  "total_sec": 670.021,
+  "content_kind": "video",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "",
+  "submitted_at": "",
+  "source_type": "",
+  "text_length": null
+}

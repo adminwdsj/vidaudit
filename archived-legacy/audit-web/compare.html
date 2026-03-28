@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A/B 对比</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="tailwind.css">
+<link rel="stylesheet" href="shared.css">
+<style>
+  .compare-shell{display:grid;gap:18px}
+  .compare-toolbar{display:grid;gap:14px}
+  .compare-picker-grid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:start}
+  .compare-picker{display:grid;gap:8px;position:relative}
+  .compare-picker-card{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid rgb(var(--border-rgb) / .82);border-radius:18px;background:rgb(var(--surface-rgb));min-height:92px}
+  .compare-picker-thumb{width:96px;height:54px;border-radius:12px;border:1px solid rgb(var(--border-rgb) / .78);object-fit:cover;flex-shrink:0;background:rgb(var(--surface-2-rgb))}
+  .compare-picker-text{min-width:0;display:grid;gap:4px}
+  .compare-picker-title{font-size:14px;font-weight:950;color:rgb(var(--text-rgb));line-height:1.35;letter-spacing:-.02em}
+  .compare-picker-sub{font-size:12px;font-weight:800;color:rgb(var(--muted-rgb));line-height:1.5}
+  .compare-search{display:flex;align-items:center;gap:8px;border:1px solid rgb(var(--border-rgb) / .82);background:rgb(var(--surface-rgb));border-radius:14px;padding:0 12px;min-height:44px}
+  .compare-search input{border:none;background:transparent;outline:none;flex:1;font-size:14px;font-weight:700;color:rgb(var(--text-rgb))}
+  .compare-search:focus-within{border-color:rgb(var(--primary-rgb) / .68);box-shadow:0 0 0 4px rgb(var(--primary-rgb) / .12)}
+  .compare-suggest{display:grid;gap:8px;padding-top:2px}
+  .compare-suggest:empty{display:none}
+  .compare-suggest-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgb(var(--border-rgb) / .82);border-radius:16px;background:rgb(var(--surface-rgb));cursor:pointer;transition:all .18s ease}
+  .compare-suggest-card:hover{border-color:rgb(var(--primary-rgb) / .34);background:rgb(var(--surface-2-rgb) / .9)}
+  .compare-suggest-card img{width:80px;height:45px;border-radius:10px;object-fit:cover;flex-shrink:0;background:rgb(var(--surface-2-rgb))}
+  .compare-suggest-title{font-size:13px;font-weight:900;color:rgb(var(--text-rgb));line-height:1.35}
+  .compare-suggest-sub{font-size:11px;font-weight:800;color:rgb(var(--muted-rgb));line-height:1.45}
+  .compare-preset-row{display:flex;flex-wrap:wrap;gap:8px}
+  .compare-preset-btn{display:inline-flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgb(var(--border-rgb) / .82);border-radius:16px;background:rgb(var(--surface-rgb));font-size:12px;font-weight:900;color:rgb(var(--text-rgb));cursor:pointer;transition:all .18s ease}
+  .compare-preset-btn:hover{border-color:rgb(var(--primary-rgb) / .34);background:rgb(var(--surface-2-rgb) / .9)}
+  .compare-preset-mini{width:48px;height:27px;border-radius:8px;object-fit:cover;flex-shrink:0;background:rgb(var(--surface-2-rgb))}
+  .compare-result{display:grid;gap:18px}
+  .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .compare-card{padding:20px}
+  .compare-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+  .compare-title{font-size:18px;font-weight:950;line-height:1.35;letter-spacing:-.02em}
+  .compare-sub{margin-top:8px;color:rgb(var(--muted-rgb));font-size:13px;font-weight:750;line-height:1.65}
+  .compare-score-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;border:1px solid rgb(var(--border-rgb) / .85);background:rgb(var(--surface-2-rgb));font-size:13px;font-weight:900}
+  .compare-score-chip.good{color:rgb(var(--success-rgb));background:rgb(var(--success-weak-rgb) / .9);border-color:rgb(var(--success-rgb) / .2)}
+  .compare-score-chip.mid{color:rgb(var(--warning-rgb));background:rgb(var(--warning-weak-rgb) / .92);border-color:rgb(var(--warning-rgb) / .2)}
+  .compare-score-chip.bad{color:rgb(var(--danger-rgb));background:rgb(var(--danger-weak-rgb) / .9);border-color:rgb(var(--danger-rgb) / .2)}
+  .compare-score-chip .letter{font-size:18px;letter-spacing:-.03em}
+  .compare-metric-grid{margin-top:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .compare-metric{padding:14px;border:1px solid rgb(var(--border-rgb) / .82);border-radius:16px;background:linear-gradient(180deg,rgb(var(--surface-rgb) / .98),rgb(var(--surface-2-rgb) / .9))}
+  .compare-metric .k{font-size:12px;font-weight:900;color:rgb(var(--muted-rgb))}
+  .compare-metric .v{margin-top:6px;font-size:24px;font-weight:950;letter-spacing:-.04em;color:rgb(var(--text-rgb))}
+  .compare-metric .s{margin-top:4px;font-size:12px;font-weight:750;color:rgb(var(--subtle-rgb));line-height:1.5}
+  .compare-oneliner{margin-top:16px;padding:14px 16px;border-radius:18px;border:1px solid rgb(var(--primary-rgb) / .16);background:linear-gradient(180deg,rgb(var(--primary-weak-rgb) / .72),rgb(var(--surface-rgb) / .96));font-weight:750;line-height:1.7}
+  .diff-card{padding:20px}
+  .diff-list{margin-top:16px;display:grid;gap:10px}
+  .diff-item{display:grid;grid-template-columns:1.2fr .9fr .9fr .8fr;gap:12px;align-items:center;padding:14px;border:1px solid rgb(var(--border-rgb) / .82);border-radius:16px;background:rgb(var(--surface-2-rgb) / .82)}
+  .diff-item strong{font-size:14px;font-weight:900;color:rgb(var(--text-rgb))}
+  .diff-item .col{font-size:13px;font-weight:800;color:rgb(var(--muted-rgb))}
+  .winner{color:rgb(var(--success-rgb));font-weight:900}
+  .loser{color:rgb(var(--danger-rgb));font-weight:900}
+  .neutral{color:rgb(var(--muted-rgb));font-weight:900}
+  .advice-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .advice-card{padding:20px;border-radius:20px;border:1px solid rgb(var(--border-rgb) / .82);background:rgb(var(--surface-rgb) / .94);box-shadow:var(--shadow-soft,0 18px 48px rgb(15 23 42 / 0.08))}
+  .advice-card h3{font-size:16px;font-weight:950;letter-spacing:-.02em;color:rgb(var(--text-rgb))}
+  .advice-card ol{margin-top:12px;padding-left:18px;display:grid;gap:10px}
+  .advice-card li{line-height:1.75;font-weight:700;color:rgb(var(--muted-rgb))}
+  .compare-hint{font-size:12px;font-weight:800;color:rgb(var(--muted-rgb));line-height:1.6}
+  @media(max-width: 1180px){
+    .compare-picker-grid{grid-template-columns:1fr}
+    .compare-grid,.advice-grid{grid-template-columns:1fr}
+    .diff-item{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="topbar app-topbar">
+  <div class="brand app-brand">
+    <img src="assets/icons/logo.svg" alt="" class="logo-icon" />
+    <span>AI剧本审计</span>
+  </div>
+  <div class="nav app-nav ml-4">
+    <a href="index.html">首页</a>
+    <a href="report-list.html">报告</a>
+    <a href="compare.html" aria-current="page">A/B 对比</a>
+    <a href="patterns.html">桥段</a>
+    <a href="pipeline-workflow.html" class="nav-secondary">Pipeline</a>
+    <a href="settings.html" class="nav-secondary">设置</a>
+  </div>
+  <div class="spacer"></div>
+  <div class="seg" role="group" aria-label="显示模式">
+    <button id="presentBtn" type="button" onclick="togglePresent()">演示</button>
+    <button id="themeBtn" type="button" onclick="toggleTheme()">主题</button>
+  </div>
+</div>
+
+<div class="page-shell">
+  <div class="compare-shell">
+    <div class="page-head">
+      <div>
+        <div class="page-kicker">结果对比</div>
+        <h1 class="page-title">把两份报告放在一起，快速决定先学谁、先改谁</h1>
+        <div class="page-subtitle">这里不是完整报告阅读页，而是快速决策页。你可以直接比较两份报告的综合评分、钩子、节奏和改进点，再决定下一步回到哪一份报告深挖。</div>
+      </div>
+      <div class="row wrap">
+        <a class="btn" href="report-list.html"><img src="assets/icons/list.svg" alt="" class="w-4 h-4" />回到报告</a>
+      </div>
+    </div>
+
+    <div class="card pad soft">
+      <div class="compare-toolbar">
+        <div class="compare-picker-grid">
+          <div class="compare-picker">
+            <label class="field">
+              <span>报告 A</span>
+              <div class="compare-search">
+                <img src="assets/icons/search.svg" alt="" class="w-4 h-4" />
+                <input id="vidAInput" type="text" placeholder="输入中文标题/关键词搜索报告 A" />
+              </div>
+            </label>
+            <div class="compare-picker-card" id="pickerA">
+              <img src="assets/icons/icon-data.svg" alt="" class="compare-picker-thumb" id="pickerAThumb" />
+              <div class="compare-picker-text">
+                <div class="compare-picker-title" id="pickerATitle">尚未选择报告 A</div>
+                <div class="compare-picker-sub" id="pickerASub">输入中文标题、频道或关键词后，从候选列表里点击选择。</div>
+              </div>
+            </div>
+            <div class="compare-suggest" id="suggestA"></div>
+          </div>
+
+          <div class="compare-picker">
+            <label class="field">
+              <span>报告 B</span>
+              <div class="compare-search">
+                <img src="assets/icons/search.svg" alt="" class="w-4 h-4" />
+                <input id="vidBInput" type="text" placeholder="输入中文标题/关键词搜索报告 B" />
+              </div>
+            </label>
+            <div class="compare-picker-card" id="pickerB">
+              <img src="assets/icons/icon-data.svg" alt="" class="compare-picker-thumb" id="pickerBThumb" />
+              <div class="compare-picker-text">
+                <div class="compare-picker-title" id="pickerBTitle">尚未选择报告 B</div>
+                <div class="compare-picker-sub" id="pickerBSub">如果是文本报告，就显示标题卡；如果是视频报告，就优先显示封面。</div>
+              </div>
+            </div>
+            <div class="compare-suggest" id="suggestB"></div>
+          </div>
+
+          <div class="row wrap" style="align-self:end;justify-content:flex-end">
+            <button class="btn primary" id="compareBtn" type="button">开始对比</button>
+          </div>
+        </div>
+        <div class="compare-hint">内部仍然按视频 id 做请求与深链，只是把选择过程改成更适合人看的中文标题/封面模式。</div>
+      </div>
+      <div class="compare-preset-row" id="presetRow"></div>
+    </div>
+
+    <div class="empty-state" id="emptyState">请先选择两份报告，再开始对比。</div>
+
+    <div class="compare-result hidden" id="resultWrap">
+      <div class="compare-grid" id="compareGrid"></div>
+
+      <div class="card diff-card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">关键差异</div>
+            <div class="card-subtitle">先看 4 个最重要维度：总评分、开场钩子、中段节奏、改进点数量。</div>
+          </div>
+        </div>
+        <div class="diff-list" id="diffList"></div>
+      </div>
+
+      <div class="advice-grid" id="adviceGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="shared-ui.js"></script>
+<script>
+'use strict';
+const UI = window.AuditUI;
+function $(id){return document.getElementById(id)}
+function esc(s){return UI.escapeHtml ? UI.escapeHtml(s) : String(s||'')}
+function toast(msg,type){return UI.toast(msg,type)}
+function toggleTheme(){return UI.toggleTheme()}
+function togglePresent(){return UI.togglePresent()}
+function withApiAuth(init){return UI.withApiAuth ? UI.withApiAuth(init) : (init || {})}
+function fmtN(n){return UI.formatNumber ? UI.formatNumber(n) : '—'}
+function scoreSemanticLabel(s){return UI.scoreSemanticLabel ? UI.scoreSemanticLabel(s) : ''}
+function thumbUrl(vid){return UI.thumbUrl ? UI.thumbUrl(vid) : ''}
+function isTextVid(vid){return UI.isTextVid ? UI.isTextVid(vid) : false}
+
+let manifest = [];
+let selectedA = null;
+let selectedB = null;
+
+function fmt1(n){
+  if(n==null||n==='') return '—';
+  n = Number(n);
+  return Number.isFinite(n) ? n.toFixed(1) : '—';
+}
+function toNum(v){var n=Number(v);return Number.isFinite(n)?n:null}
+function bestTitle(v){return v.title_zh||v.title||v.vid}
+function compareScoreClass(s){
+  var letter = UI.scoreLetter ? UI.scoreLetter(s) : 'B';
+  if(letter === 'S' || letter === 'A') return 'good';
+  if(letter === 'B') return 'mid';
+  return 'bad';
+}
+function metricWinner(a,b,betterHigh){
+  var av=toNum(a), bv=toNum(b);
+  if(av==null&&bv==null) return 0;
+  if(av==null) return betterHigh?-1:1;
+  if(bv==null) return betterHigh?1:-1;
+  if(av===bv) return 0;
+  return betterHigh?(av>bv?1:-1):(av<bv?1:-1);
+}
+function buildAdvice(v, other){
+  var tips=[];
+  if(metricWinner(v.weighted, other.weighted, true)<0) tips.push('先补总评分最低的维度，整体质量差距最明显。');
+  if(metricWinner(v.d2, other.d2, true)<0) tips.push('优先加强前 15 秒钩子，让开场更快给出冲突或结果。');
+  if(metricWinner(v.d3, other.d3, true)<0) tips.push('中段节奏偏弱，建议减少解释段，增加回报点或冲突推进。');
+  if(metricWinner(v.improvement_count, other.improvement_count, false)<0) tips.push('改进点更多，建议先处理最影响观看完成度的两项。');
+  if(!tips.length) tips.push('当前整体表现更强，建议保留现有结构，只做小幅优化。');
+  return tips.slice(0,2);
+}
+function normalize(text){return String(text || '').toLowerCase().trim()}
+function setStateUrl(a,b){
+  var url = new URL(location.href);
+  if(a) url.searchParams.set('a', a); else url.searchParams.delete('a');
+  if(b) url.searchParams.set('b', b); else url.searchParams.delete('b');
+  history.replaceState({},'',url.toString());
+}
+function matchReports(query, excludeVid){
+  var q = normalize(query);
+  if(!q) return [];
+  return manifest.filter(function(item){
+    if(!item || !item.vid) return false;
+    if(excludeVid && item.vid === excludeVid) return false;
+    var hay = normalize([item.title_zh, item.title, item.channel, item.oneliner, item.audience].join(' '));
+    return hay.indexOf(q) >= 0;
+  }).slice(0, 8);
+}
+function renderPicker(selection, prefix){
+  var thumb = $('picker' + prefix + 'Thumb');
+  var title = $('picker' + prefix + 'Title');
+  var sub = $('picker' + prefix + 'Sub');
+  if(!thumb || !title || !sub) return;
+  if(!selection){
+    thumb.src = 'assets/icons/icon-data.svg';
+    title.textContent = '尚未选择报告 ' + prefix;
+    sub.textContent = prefix === 'A'
+      ? '输入中文标题、频道或关键词后，从候选列表里点击选择。'
+      : '如果是文本报告，就显示标题卡；如果是视频报告，就优先显示封面。';
+    return;
+  }
+  thumb.src = thumbUrl(selection.vid);
+  title.textContent = bestTitle(selection);
+  sub.textContent = (selection.channel || (isTextVid(selection.vid) ? '文本输入' : '未知来源')) + ' · ' + selection.vid;
+}
+function renderSuggest(prefix){
+  var suggestEl = $('suggest' + prefix);
+  var inputEl = $('vid' + prefix + 'Input');
+  if(!suggestEl || !inputEl) return;
+  var currentSelection = prefix === 'A' ? selectedA : selectedB;
+  var oppositeSelection = prefix === 'A' ? selectedB : selectedA;
+  var list = matchReports(inputEl.value, oppositeSelection && oppositeSelection.vid);
+  if(currentSelection && normalize(bestTitle(currentSelection)) === normalize(inputEl.value)) list = [];
+  suggestEl.innerHTML = list.map(function(item){
+    var thumb = thumbUrl(item.vid);
+    return '<button class="compare-suggest-card" type="button" data-prefix="'+prefix+'" data-vid="'+esc(item.vid)+'">'
+      + '<img src="'+esc(thumb)+'" alt="">'
+      + '<div style="min-width:0">'
+      + '<div class="compare-suggest-title">'+esc(bestTitle(item))+'</div>'
+      + '<div class="compare-suggest-sub">'+esc(item.channel || (isTextVid(item.vid) ? '文本输入' : '未知来源'))+' · '+esc(item.vid)+'</div>'
+      + '</div>'
+      + '</button>';
+  }).join('');
+}
+function selectReport(prefix, vid){
+  var item = manifest.find(function(report){ return report.vid === vid; }) || null;
+  if(!item) return;
+  if(prefix === 'A') selectedA = item;
+  else selectedB = item;
+  $('vid' + prefix + 'Input').value = bestTitle(item);
+  renderPicker(item, prefix);
+  renderSuggest(prefix);
+}
+function buildPresetButton(pair){
+  var left = manifest.find(function(item){ return item.vid === pair[0]; }) || { vid: pair[0], title_zh: pair[0] };
+  var right = manifest.find(function(item){ return item.vid === pair[1]; }) || { vid: pair[1], title_zh: pair[1] };
+  var leftThumb = thumbUrl(left.vid);
+  var rightThumb = thumbUrl(right.vid);
+  return '<button class="compare-preset-btn" type="button" data-a="'+esc(pair[0])+'" data-b="'+esc(pair[1])+'">'
+    + '<img class="compare-preset-mini" src="'+esc(leftThumb)+'" alt="">'
+    + '<span>'+esc(bestTitle(left))+'</span>'
+    + '<img src="assets/icons/arrow-right.svg" alt="" class="w-3.5 h-3.5 opacity-55">'
+    + '<img class="compare-preset-mini" src="'+esc(rightThumb)+'" alt="">'
+    + '<span>'+esc(bestTitle(right))+'</span>'
+    + '</button>';
+}
+function renderCard(v){
+  return '<div class="card compare-card">'
+    + '<div class="compare-card-head">'
+      + '<div style="min-width:0">'
+        + '<div class="compare-title">'+esc(bestTitle(v))+'</div>'
+        + '<div class="compare-sub">'+esc(v.channel||'未知频道')+' · 播放 '+fmtN(v.view_count)+' · 时长 '+fmtN(v.duration)+' 秒</div>'
+      + '</div>'
+      + '<div class="compare-score-chip '+compareScoreClass(v.score)+'"><span class="letter">'+esc(v.score||'—')+'</span><span>'+esc(scoreSemanticLabel(v.score))+'</span></div>'
+    + '</div>'
+    + '<div class="compare-metric-grid">'
+      + '<div class="compare-metric"><div class="k">总评分</div><div class="v">'+fmt1(v.weighted)+'</div><div class="s">越高越好</div></div>'
+      + '<div class="compare-metric"><div class="k">钩子</div><div class="v">'+fmt1(v.d2)+'</div><div class="s">前 15 秒吸引力</div></div>'
+      + '<div class="compare-metric"><div class="k">节奏</div><div class="v">'+fmt1(v.d3)+'</div><div class="s">中段叙事推进</div></div>'
+      + '<div class="compare-metric"><div class="k">改进点</div><div class="v">'+esc(String(v.improvement_count||0))+'</div><div class="s">越少越稳</div></div>'
+    + '</div>'
+    + '<div class="compare-oneliner">'+esc(v.oneliner||'暂无一句话结论')+'</div>'
+  + '</div>';
+}
+function renderDiffRow(label,a,b,betterHigh,formatter){
+  formatter=formatter||fmt1;
+  var win=metricWinner(a,b,betterHigh);
+  var aCls=win>0?'winner':(win<0?'loser':'neutral');
+  var bCls=win<0?'winner':(win>0?'loser':'neutral');
+  var verdict=win===0?'两边接近':(win>0?'左侧更优':'右侧更优');
+  return '<div class="diff-item">'
+    + '<strong>'+esc(label)+'</strong>'
+    + '<div class="col '+aCls+'">左侧：'+esc(formatter(a))+'</div>'
+    + '<div class="col '+bCls+'">右侧：'+esc(formatter(b))+'</div>'
+    + '<div class="col">'+esc(verdict)+'</div>'
+  + '</div>';
+}
+function renderAdvice(videos){
+  var a=videos[0], b=videos[1];
+  var aTips=buildAdvice(a,b), bTips=buildAdvice(b,a);
+  $('adviceGrid').innerHTML=
+    '<div class="advice-card"><h3>先改 '+esc(bestTitle(a))+' 的这两项</h3><ol>'+aTips.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ol></div>'+
+    '<div class="advice-card"><h3>先改 '+esc(bestTitle(b))+' 的这两项</h3><ol>'+bTips.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ol></div>';
+}
+function showEmpty(message){
+  $('emptyState').textContent = message;
+  $('emptyState').classList.remove('hidden');
+  $('resultWrap').classList.add('hidden');
+}
+function showResults(){
+  $('emptyState').classList.add('hidden');
+  $('resultWrap').classList.remove('hidden');
+}
+async function runCompare(){
+  if(!selectedA || !selectedB){toast('请先选择两份报告','error');showEmpty('请先选择两份报告，再开始对比。');return}
+  var a=selectedA.vid;
+  var b=selectedB.vid;
+  var btn=$('compareBtn');
+  btn.disabled=true;
+  btn.textContent='对比中…';
+  try{
+    var r=await fetch('/api/compare?vids='+encodeURIComponent(a+','+b),withApiAuth({cache:'no-store'}));
+    var data=await r.json();
+    if(!r.ok) throw new Error(data&&data.error?data.error:'对比失败');
+    var videos=(data&&data.videos)||[];
+    if(videos.length<2) throw new Error('可对比数据不足');
+    $('compareGrid').innerHTML=renderCard(videos[0])+renderCard(videos[1]);
+    $('diffList').innerHTML=
+      renderDiffRow('总评分', videos[0].weighted, videos[1].weighted, true, fmt1)+
+      renderDiffRow('前 15 秒钩子', videos[0].d2, videos[1].d2, true, fmt1)+
+      renderDiffRow('中段节奏', videos[0].d3, videos[1].d3, true, fmt1)+
+      renderDiffRow('改进点数量', videos[0].improvement_count||0, videos[1].improvement_count||0, false, function(v){return String(v==null?0:v)});
+    renderAdvice(videos);
+    showResults();
+    setStateUrl(a,b);
+  }catch(e){
+    showEmpty('对比失败：'+(e.message||e));
+    toast('对比失败：'+(e.message||e),'error');
+  }finally{
+    btn.disabled=false;
+    btn.textContent='开始对比';
+  }
+}
+function applyQuery(){
+  var q=new URLSearchParams(location.search);
+  var a=q.get('a')||'';
+  var b=q.get('b')||'';
+  if(a) selectReport('A', a);
+  if(b) selectReport('B', b);
+  if(a&&b) runCompare();
+}
+function setPreset(a,b){
+  selectReport('A', a);
+  selectReport('B', b);
+  runCompare();
+}
+function loadPresets(){
+  var presets=[['ZyVjEdcFSO0','Rwg2_4aO5nI'],['J9MfwPrTi7w','2C6omXxIcyE'],['Dh5VQs0G37o','81HYjxroLSM']];
+  $('presetRow').innerHTML=presets.map(buildPresetButton).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('.compare-preset-btn'), function(btn){
+    btn.addEventListener('click', function(){
+      setPreset(this.getAttribute('data-a') || '', this.getAttribute('data-b') || '');
+    });
+  });
+}
+async function loadManifest(){
+  try{
+    var data = await fetch('reports/manifest.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    manifest = Array.isArray(data.videos) ? data.videos.slice() : [];
+  }catch(e){
+    manifest = [];
+    toast('报告清单加载失败：' + (e.message || e), 'error');
+  }
+}
+$('vidAInput').addEventListener('input', function(){ renderSuggest('A'); });
+$('vidBInput').addEventListener('input', function(){ renderSuggest('B'); });
+$('suggestA').addEventListener('click', function(e){
+  var card = e.target.closest('[data-vid]');
+  if(!card) return;
+  selectReport('A', card.getAttribute('data-vid') || '');
+});
+$('suggestB').addEventListener('click', function(e){
+  var card = e.target.closest('[data-vid]');
+  if(!card) return;
+  selectReport('B', card.getAttribute('data-vid') || '');
+});
+$('compareBtn').addEventListener('click', runCompare);
+UI.initPage();
+renderPicker(null, 'A');
+renderPicker(null, 'B');
+loadManifest().then(function(){
+  loadPresets();
+  applyQuery();
+});
+</script>
+</body>
+</html>

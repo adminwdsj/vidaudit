@@ -1,0 +1,65 @@
+{
+  "report_schema_version": "1.0.0",
+  "vid": "txt_c0de8a1efc0b_172805",
+  "generated_at": "2026-03-10T03:59:53.187882",
+  "score": "B",
+  "audience": "8-12岁｜Minecraft跑酷/故事向短剧｜碎片时间刷短视频",
+  "title_zh": "《跑酷文明》教育型拆解报告",
+  "confidence": "0.60",
+  "improvement_count": "3",
+  "oneliner": "- **B｜加权总分6.57对应B级**：设定和反转够抓人，但中段铺垫偏长、回报断档会劝退一部分人。",
+  "cover_grade": "",
+  "cover_model": "free-gpt-5.4@mcfan",
+  "audit_verdict": {
+    "verdict": "WARN",
+    "issues": [
+      {
+        "field": "weighted",
+        "severity": "严重",
+        "detail": "加权总分计算错误，按各维分数重算约为6.69，非6.57"
+      },
+      {
+        "field": "data_language",
+        "severity": "中等",
+        "detail": "低置信度场景下使用了‘结构佐证/回弹/高强度聚集区’等近似客观验证口径"
+      },
+      {
+        "field": "d1_cover",
+        "severity": "中等",
+        "detail": "封面评分口径前后不一致，报告称缺少封面分析保守打分，但分析师又给出7.0推断分"
+      },
+      {
+        "field": "meta_score",
+        "severity": "轻微",
+        "detail": "元数据6.6与评分标签6.57未完全统一，且在总分算错情况下易误导"
+      }
+    ]
+  },
+  "pipeline_models": {
+    "translate": "free-grok-4.1-thinking@mcfan",
+    "step1_a": "free-grok-4.1-thinking@mcfan",
+    "step1_b": "nv-gpt-oss-120b@mcfan",
+    "step3": "free-grok-4.1-thinking@mcfan",
+    "cover": "free-gpt-5.4@mcfan",
+    "audit": "free-gpt-5.4@mcfan",
+    "ops": "Gemini-31-Flash-Lite@mcfan",
+    "architecture": "triangle_v1"
+  },
+  "scores": {
+    "d1": 6.5,
+    "d1a": 5.8,
+    "d1b": 7.3,
+    "d2": 7.5,
+    "d3": 6.8,
+    "d4": 6.7,
+    "d5": 5.6,
+    "d6": 6.2,
+    "weighted": 6.57
+  },
+  "weighted": 6.57,
+  "d2": 7.5,
+  "d3": 6.8,
+  "d6": 6.2,
+  "architecture": "triangle_v1",
+  "total_sec": 485.485
+}

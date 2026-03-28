@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pipeline 工作流 - AI 剧本审计</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="shared.css">
+  <style>
+:root{
+  --bg:#fafafa;
+  --surface:#ffffff;
+  --border:#e5e5e5;
+  --text:#171717;
+  --muted:#737373;
+  --subtle:#a3a3a3;
+  --primary:#2563eb;
+  --success:#16a34a;
+  --danger:#dc2626;
+  --amber:#d97706;
+  --ring:0 0 0 2px rgba(37,99,235,0.2);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--primary);text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+:focus{outline:none}
+:focus-visible{box-shadow:var(--ring)}
+
+.topbar{position:fixed;top:0;left:0;right:0;z-index:100;background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:48px;display:flex;align-items:center;gap:20px}
+.brand{font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+.brand::before{content:"流";width:24px;height:24px;display:grid;place-items:center;background:var(--text);color:var(--surface);font-weight:600;font-size:12px}
+.topbar .spacer{flex:1}
+.topbar a,.topbar button.tb{font-size:13px;font-weight:500;color:var(--muted);padding:6px 12px;border-bottom:2px solid transparent}
+.topbar a:hover,.topbar button.tb:hover{color:var(--text)}
+.topbar a.active{color:var(--text);border-bottom-color:var(--text)}
+
+.canvas{position:fixed;top:48px;left:0;right:0;bottom:48px;overflow:hidden;cursor:grab;background:#f5f5f5;background-image:radial-gradient(circle,#ddd 1px,transparent 1px);background-size:20px 20px}
+.canvas:active{cursor:grabbing}
+.canvas-inner{position:absolute;top:0;left:0;transform-origin:0 0}
+
+.canvas-svg{position:absolute;top:0;left:0;width:2000px;height:1200px;pointer-events:none}
+.edge{fill:none;stroke:#999;stroke-width:2;stroke-linecap:round}
+.edge.running{stroke:var(--primary);stroke-dasharray:8 4;animation:edgeFlow .6s linear infinite}
+.edge.done{stroke:var(--success);stroke-width:2.5}
+.edge.error{stroke:var(--danger);stroke-width:2}
+@keyframes edgeFlow{from{stroke-dashoffset:12}to{stroke-dashoffset:0}}
+.edge-label{font-size:10px;font-weight:500;fill:#666;font-family:inherit}
+
+.node{position:absolute;width:180px;background:var(--surface);border:1px solid var(--border);border-left:3px solid #999;transition:border-color 0.15s;user-select:none}
+.node:hover{border-color:var(--primary)}
+.node.running{border-color:var(--primary)}
+.node.done{border-color:var(--success)}
+.node.error{border-color:var(--danger)}
+.node-head{padding:10px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.node-icon{font-size:16px}
+.node-name{font-size:12px;font-weight:600;flex:1}
+.node-badge{font-size:9px;font-weight:500;padding:2px 5px;background:var(--bg);color:var(--muted)}
+.node-badge.running{background:rgba(37,99,235,0.1);color:var(--primary)}
+.node-body{padding:8px 10px}
+.node-sel{width:100%;padding:6px 8px;font-size:11px;border:1px solid var(--border);background:var(--bg);color:var(--text)}
+.node-foot{padding:6px 10px;border-top:1px solid var(--border);font-size:10px;color:var(--subtle);font-weight:500}
+.status-dot{width:6px;height:6px;background:#ccc;margin-right:6px}
+.status-dot.running{background:var(--primary);animation:pulse 1s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+
+.ctrl-panel{position:fixed;top:60px;right:16px;z-index:80;display:flex;flex-direction:column;gap:4px}
+.zoom-btn{width:32px;height:32px;border:1px solid var(--border);background:var(--surface);font-size:14px;font-weight:600;color:var(--muted);display:grid;place-items:center}
+.zoom-btn:hover{background:var(--bg);color:var(--text)}
+
+.run-bar{position:fixed;bottom:0;left:0;right:0;z-index:90;background:var(--surface);border-top:1px solid var(--border);padding:10px 24px;display:flex;align-items:center;gap:16px}
+.run-bar .spacer{flex:1}
+.run-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;font-size:13px;font-weight:500;border:none;cursor:pointer;transition:opacity 0.15s}
+.run-btn.primary{background:var(--text);color:var(--surface)}
+.run-btn.primary:hover{opacity:0.85}
+.run-btn:not(.primary){background:var(--surface);border:1px solid var(--border);color:var(--text)}
+.run-btn:disabled{opacity:0.5;cursor:not-allowed}
+
+.progress-bar{width:160px;height:4px;background:var(--border);overflow:hidden}
+.progress-bar-inner{height:100%;background:var(--primary);transition:width 0.3s}
+
+.log-panel{position:fixed;bottom:56px;left:0;width:360px;max-height:300px;background:var(--surface);border:1px solid var(--border);border-bottom:none;overflow:hidden;display:none;flex-direction:column}
+.log-panel.show{display:flex}
+.log-head{padding:10px 12px;border-bottom:1px solid var(--border);font-size:12px;font-weight:600;display:flex;justify-content:space-between}
+.log-body{flex:1;overflow-y:auto;padding:8px;font-family:var(--mono-font);font-size:11px;line-height:1.6}
+.log-line{padding:2px 0}
+.log-line .time{color:var(--subtle);margin-right:8px}
+.log-line .error{color:var(--danger)}
+.log-line .warn{color:var(--amber)}
+
+.toast{position:fixed;bottom:68px;right:18px;z-index:999;padding:10px 14px;background:var(--text);color:var(--surface);font-size:13px;opacity:0;transition:.2s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+}
+.topbar .spacer{flex:1}
+.topbar a,.topbar button.tb{
+  font-size:12px;font-weight:700;color:var(--muted);
+  padding:6px 10px;border-radius:0;
+  border:1px solid transparent;background:none;
+}
+.topbar a:hover,.topbar button.tb:hover{
+  background:rgba(255,255,255,0.65);border-color:var(--border);color:var(--text);
+}
+
+/* ── canvas ── */
+.canvas{
+  position:fixed;top:48px;left:0;right:0;bottom:56px;
+  overflow:hidden;cursor:grab;
+  background:
+    radial-gradient(circle,#d0d5dd 1px,transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(180deg,#f7f8ff 0%,#f1f3f9 100%);
+}
+.canvas:active{cursor:grabbing}
+.canvas-inner{
+  position:absolute;top:0;left:0;
+  transform-origin:0 0;
+  will-change:transform;
+}
+
+/* ── svg connections ── */
+.canvas-svg{
+  position:absolute;top:0;left:0;
+  width:2000px;height:1200px;
+  pointer-events:none;
+}
+.edge{fill:none;stroke:#b0b8c8;stroke-width:2;stroke-linecap:round}
+.edge.critical{stroke:#94a3b8;stroke-width:2.5}
+.edge.dimmed{stroke:#d1d5db;stroke-dasharray:6 4;stroke-width:1.5}
+.edge.running{stroke:var(--primary);stroke-width:2.5;stroke-dasharray:8 4;animation:edgeFlow .6s linear infinite}
+.edge.done{stroke:var(--success);stroke-width:2.5}
+.edge.error{stroke:var(--danger);stroke-width:2}
+@keyframes edgeFlow{from{stroke-dashoffset:12}to{stroke-dashoffset:0}}
+.edge-label{
+  font-size:10px;font-weight:800;fill:#64748b;
+  text-anchor:middle;dominant-baseline:auto;
+  font-family:var(--body-font);
+}
+
+/* ── node cards ── */
+.node{
+  position:absolute;width:188px;
+  background:#fff;
+  border-radius:0;
+  border:1px solid rgba(15,23,42,0.10);
+  border-left:4px solid var(--nc,#94a3b8);
+  transition:box-shadow .2s,border-color .2s;
+  user-select:none;
+}
+.node:hover{box-shadow:none;border-color:rgba(47,76,255,0.22)}
+.node.running{border-color:var(--primary);box-shadow:none}
+.node.done{border-color:var(--success)}
+.node.error{border-color:var(--danger)}
+.node.orphan{opacity:0.6}
+.node-head{
+  display:flex;align-items:center;gap:6px;
+  padding:8px 10px 6px;
+}
+.node-icon{font-size:16px}
+.node-name{font-size:12px;font-weight:900;flex:1;letter-spacing:.2px}
+.node-badge{
+  font-size:9px;font-weight:800;padding:1px 5px;
+  border-radius:0;background:rgba(15,23,42,0.06);color:var(--subtle);
+}
+.node-badge.running{background:rgba(47,76,255,0.12);color:var(--primary)}
+.node-badge.done{background:rgba(22,163,74,0.12);color:var(--success)}
+.node-badge.error{background:rgba(220,38,38,0.12);color:var(--danger)}
+.node-body{padding:0 10px 8px}
+.node-sel{
+  width:100%;padding:5px 6px;
+  font-size:11px;font-family:inherit;
+  border:1px solid rgba(15,23,42,0.10);
+  border-radius:0;background:#fafbfc;
+  color:var(--text);cursor:pointer;
+  appearance:auto;
+}
+.node-sel:focus{border-color:rgba(47,76,255,0.4);box-shadow:0 0 0 2px rgba(47,76,255,0.12)}
+.node-foot{
+  display:flex;align-items:center;gap:5px;
+  padding:5px 10px 7px;
+  border-top:1px solid rgba(15,23,42,0.06);
+  font-size:10px;color:var(--subtle);font-weight:700;
+}
+.status-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:#cbd5e1;flex-shrink:0;
+}
+.status-dot.running{background:var(--primary);animation:pulse 1s ease infinite}
+.status-dot.done{background:var(--success)}
+.status-dot.error{background:var(--danger)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* report node special */
+.node.report-node{
+  background:linear-gradient(135deg,#fffbeb,#fef3c7);
+  border-left-color:#f59e0b;
+}
+
+/* ── port dots ── */
+.port{
+  position:absolute;width:8px;height:8px;border-radius:50%;
+  background:#cbd5e1;border:2px solid #fff;
+  box-shadow:0 0 0 1px rgba(15,23,42,0.12);
+  z-index:2;
+}
+.port-out{right:-5px}
+.port-in{left:-5px}
+
+/* ── zoom toolbar ── */
+.zoom-bar{
+  position:fixed;bottom:72px;right:16px;z-index:60;
+  display:flex;flex-direction:column;gap:4px;
+}
+.zoom-btn{
+  width:32px;height:32px;border:1px solid var(--border);
+  border-radius:0;background:rgba(255,255,255,0.92);
+  font-size:15px;font-weight:900;color:var(--muted);
+  display:grid;place-items:center;
+}
+.zoom-btn:hover{background:#fff;color:var(--text);border-color:var(--border-strong)}
+
+/* ── run bar ── */
+.run-bar{
+  position:fixed;bottom:0;left:0;right:0;z-index:90;
+  background:rgba(255,255,255,0.95);
+  border-top:1px solid var(--border);
+  padding:10px 18px;
+  display:flex;align-items:center;gap:14px;
+  backdrop-filter:blur(14px);
+}
+.run-bar .spacer{flex:1}
+.run-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:10px 20px;border-radius:0;
+  font-size:13px;font-weight:900;border:none;
+  transition:all .15s;
+}
+.run-btn.primary{
+  background:linear-gradient(135deg,var(--primary),var(--primary-2));
+  color:#fff;box-shadow:0 4px 14px rgba(47,76,255,0.35);
+}
+.run-btn.primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(47,76,255,0.45)}
+.run-btn.primary:active{transform:scale(0.98)}
+.run-btn.danger{background:var(--danger);color:#fff;box-shadow:0 4px 14px rgba(220,38,38,0.3)}
+.run-btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
+.progress-info{font-size:11px;color:var(--muted);font-weight:700}
+.progress-bar{width:160px;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--success));width:0%;transition:width .4s}
+
+/* ── log drawer ── */
+.log-drawer{
+  position:fixed;bottom:56px;left:0;right:0;z-index:80;
+  background:rgba(15,23,42,0.96);color:#e2e8f0;
+  max-height:0;overflow:hidden;transition:max-height .3s;
+}
+.log-drawer.open{max-height:260px}
+.log-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 14px;border-bottom:1px solid rgba(255,255,255,0.08);
+}
+.log-title{font-size:11px;font-weight:900;color:#94a3b8;letter-spacing:.5px;text-transform:uppercase}
+.log-toggle{background:none;border:none;color:#94a3b8;font-size:11px;cursor:pointer;font-weight:700}
+.log-toggle:hover{color:#e2e8f0}
+.log-body{
+  padding:10px 14px;
+  font-family:"SF Mono",Monaco,Consolas,monospace;
+  font-size:11px;line-height:1.9;
+  overflow:auto;max-height:200px;
+}
+.log-line{margin:0}
+.log-line .time{color:#475569;margin-right:6px}
+.log-line .info{color:#38bdf8}
+.log-line .success{color:#4ade80}
+.log-line .error{color:#f87171}
+.log-line .warn{color:#fbbf24}
+
+/* ── toast ── */
+.toast{
+  position:fixed;bottom:72px;right:18px;z-index:999;
+  padding:8px 14px;border-radius:0;
+  font-size:12px;font-weight:900;color:#fff;
+  opacity:0;transition:.2s;pointer-events:none;
+}
+.toast.show{opacity:1}
+.toast.success{background:rgba(22,163,74,0.92)}
+.toast.error{background:rgba(220,38,38,0.92)}
+.toast.info{background:rgba(47,76,255,0.92)}
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">AI 剧本审计</div>
+  <div class="spacer"></div>
+  <a href="index.html">首页</a>
+  <a href="report-list.html">报告</a>
+  <a href="patterns.html">桥段</a>
+  <a href="pipeline-workflow.html" class="active" aria-current="page">Pipeline</a>
+  <a href="settings.html">设置</a>
+  <button class="tb" onclick="fitView()">⊞ 适应画布</button>
+</div>
+
+<div class="canvas" id="canvas">
+  <div class="canvas-inner" id="canvasInner">
+    <svg class="canvas-svg" id="svgLayer"></svg>
+    <!-- nodes rendered by JS -->
+  </div>
+</div>
+
+<div class="zoom-bar">
+  <button class="zoom-btn" onclick="zoomIn()" title="放大">+</button>
+  <button class="zoom-btn" onclick="zoomOut()" title="缩小">−</button>
+  <button class="zoom-btn" onclick="fitView()" title="适应" style="font-size:12px">⊞</button>
+</div>
+
+<div class="log-drawer" id="logDrawer">
+  <div class="log-header">
+    <span class="log-title">运行日志</span>
+    <button class="log-toggle" onclick="toggleLog()">收起 ▼</button>
+  </div>
+  <div class="log-body" id="logBody"></div>
+</div>
+
+<div class="run-bar">
+  <div class="progress-info" id="progressInfo">就绪</div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="spacer"></div>
+  <button class="run-btn danger" id="stopBtn" onclick="stopPipeline()" disabled>■ 停止</button>
+  <button class="run-btn primary" id="runBtn" onclick="runPipeline()">▶ 开始运行</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../model-registry.js"></script>
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════
+   Constants
+   ═══════════════════════════════════════════ */
+
+const NODE_W = 188, NODE_H = 102;
+
+const STAGES = [
+  {key:'translate', name:'翻译',       icon:'🌐', color:'#3b82f6', x:60,   y:255, hasSelect:true,  desc:'翻译原始字幕'},
+  {key:'step1_a',   name:'Step1-A',    icon:'🔍', color:'#8b5cf6', x:340,  y:70,  hasSelect:true,  desc:'画像/数据'},
+  {key:'step1_b',   name:'Step1-B',    icon:'💡', color:'#a855f7', x:340,  y:400, hasSelect:true,  desc:'精彩段落/改法'},
+  {key:'step2_a',   name:'Step2-A',    icon:'📊', color:'#f59e0b', x:600,  y:70,  hasSelect:true,  desc:'ROI·A路', orphan:true},
+  {key:'step2_b',   name:'Step2-B',    icon:'🎯', color:'#eab308', x:600,  y:400, hasSelect:true,  desc:'ROI·B路'},
+  {key:'step3',     name:'Step3 蒸馏',  icon:'📝', color:'#10b981', x:870,  y:210, hasSelect:true,  desc:'合并 A+B'},
+  {key:'cover',     name:'封面分析',    icon:'🖼️', color:'#ec4899', x:340,  y:560, hasSelect:true,  desc:'缩略图视觉'},
+  {key:'report',    name:'输出报告',    icon:'📋', color:'#f59e0b', x:1130, y:255, hasSelect:false, desc:'Markdown'},
+];
+
+const EDGES = [
+  {from:'translate', to:'step1_a', critical:true},
+  {from:'translate', to:'step1_b', critical:true},
+  {from:'translate', to:'cover'},
+  {from:'step1_a',   to:'step2_a', dimmed:true},
+  {from:'step1_a',   to:'step3',   critical:true, label:'材料A'},
+  {from:'step1_b',   to:'step2_b', critical:true},
+  {from:'step2_b',   to:'step3',   critical:true, label:'材料B'},
+  {from:'step3',     to:'report',  critical:true},
+  {from:'cover',     to:'report'},
+];
+
+/* ═══════════════════════════════════════════
+   State
+   ═══════════════════════════════════════════ */
+
+let settings = {endpoints:[], current:{}, presets:[]};
+let modelRegistry = {};
+let lastSavedSettings = null;
+const SETTINGS_PATH = '../model-settings.json';
+const Registry = window.AuditModelRegistry;
+let isRunning = false, eventSource = null;
+let taskEventSource = null, taskPollTimer = null, activeTaskId = '';
+let scale = 1, panX = 0, panY = 0;
+let isPanning = false, panStartX = 0, panStartY = 0;
+const RUNTIME_STAGES = ['translate','step1_a','step1_b','step3','cover','report'];
+const STAGE_TO_ACTIVE_KEYS = {
+  queued: [], starting: ['translate'], step0:['translate'], 'step0.5':['translate'], 'step0.8':['translate'],
+  step1:['step1_a','step1_b','cover'], step1_ops:['step3'], step3:['step3'], 'step3.5':['step3'], 'step3.6':['step3'],
+  write_report:['report'], pipeline_done:['report'], sync_assets:['report'], sync_assets_retrying:['report'], completed:['report'], failed:[]
+};
+
+const $ = id => document.getElementById(id);
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function cloneJson(v){ return JSON.parse(JSON.stringify(v||{})); }
+
+/* ═══════════════════════════════════════════
+   Init
+   ═══════════════════════════════════════════ */
+
+async function init(){
+  await loadSettings();
+  await buildModelRegistry();
+  renderNodes();
+  initNodeEvents();
+  renderConnections();
+  initZoomPan();
+  requestAnimationFrame(fitView);
+}
+
+async function loadSettings(){
+  settings = await Registry.loadSettings(SETTINGS_PATH);
+  lastSavedSettings = cloneJson(settings);
+}
+
+async function buildModelRegistry(){
+  var result = await Registry.refreshRegistry(settings, modelRegistry);
+  modelRegistry = result.registry;
+}
+
+/* ═══════════════════════════════════════════
+   Render Nodes
+   ═══════════════════════════════════════════ */
+
+function buildSelectHTML(stageKey){
+  return Registry.buildStageOptions(modelRegistry, settings.current[stageKey] || {});
+}
+
+function renderNodes(){
+  const inner = $('canvasInner');
+  document.querySelectorAll('.node').forEach(n=>n.remove());
+
+  for(const s of STAGES){
+    const div = document.createElement('div');
+    div.id = 'node_'+s.key;
+    div.className = 'node'+(s.key==='report'?' report-node':'')+(s.orphan?' orphan':'');
+    div.style.cssText = 'left:'+s.x+'px;top:'+s.y+'px;--nc:'+s.color;
+
+    let body = '';
+    if(s.hasSelect){
+      body = '<div class="node-body"><select class="node-sel" data-stage="'+s.key+'">'+buildSelectHTML(s.key)+'</select></div>';
+    }
+
+    div.innerHTML =
+      '<div class="node-head">'+
+        '<span class="node-icon">'+s.icon+'</span>'+
+        '<span class="node-name">'+esc(s.name)+'</span>'+
+        '<span class="node-badge" id="badge_'+s.key+'">'+esc(s.desc)+'</span>'+
+      '</div>'+
+      body+
+      '<div class="node-foot">'+
+        '<span class="status-dot" id="dot_'+s.key+'"></span>'+
+        '<span id="stat_'+s.key+'">就绪</span>'+
+      '</div>';
+
+    inner.appendChild(div);
+  }
+}
+
+function initNodeEvents(){
+  $('canvasInner').addEventListener('change', function(e){
+    if(!e.target.matches('.node-sel')) return;
+    const stage = e.target.dataset.stage;
+    const parsed = Registry.parseStageValue(e.target.value);
+    settings.current[stage] = {model:parsed.model, endpoint:parsed.endpoint};
+    saveSettings();
+  });
+}
+
+function buildSavePayload(){
+  return {endpoints: cloneJson(settings.endpoints || []), current: cloneJson(settings.current || {}), presets: cloneJson(settings.presets || [])};
+}
+
+async function validateSettingsPayload(payload){
+  return Registry.validateSettingsPayload(payload);
+}
+
+function restoreSavedSettings(){
+  if(!lastSavedSettings) return;
+  settings = cloneJson(lastSavedSettings);
+  modelRegistry = Registry.createRegistry(settings);
+  renderNodes();
+  renderConnections();
+  requestAnimationFrame(fitView);
+}
+
+async function saveSettings(){
+  const payload = buildSavePayload();
+  try{
+    await validateSettingsPayload(payload);
+    await Registry.saveSettingsPayload(payload, SETTINGS_PATH);
+    settings = cloneJson(payload);
+    lastSavedSettings = cloneJson(payload);
+    modelRegistry = Registry.createRegistry(settings);
+    renderNodes();
+    renderConnections();
+    requestAnimationFrame(fitView);
+    toast('设置已保存','success');
+  }catch(e){
+    restoreSavedSettings();
+    console.warn('save failed',e);
+    toast('保存失败：'+(e.message||e),'error');
+  }
+}
+
+/* ═══════════════════════════════════════════
+   Render SVG Connections
+   ═══════════════════════════════════════════ */
+
+function renderConnections(){
+  const svg = $('svgLayer');
+  svg.innerHTML = '';
+
+  const outCount = {}, inCount = {};
+  const outIdx = {}, inIdx = {};
+  for(const e of EDGES){
+    outCount[e.from] = (outCount[e.from]||0)+1;
+    inCount[e.to] = (inCount[e.to]||0)+1;
+  }
+  for(const e of EDGES){
+    if(!outIdx[e.from]) outIdx[e.from]=0;
+    e._oi = outIdx[e.from]++;
+    if(!inIdx[e.to]) inIdx[e.to]=0;
+    e._ii = inIdx[e.to]++;
+  }
+
+  for(const e of EDGES){
+    const fs = STAGES.find(s=>s.key===e.from);
+    const ts = STAGES.find(s=>s.key===e.to);
+    if(!fs||!ts) continue;
+
+    const fn = $('node_'+e.from);
+    const tn = $('node_'+e.to);
+    const fh = fn?fn.offsetHeight:NODE_H;
+    const th = tn?tn.offsetHeight:NODE_H;
+
+    const oc = outCount[e.from]||1;
+    const ic = inCount[e.to]||1;
+    const x1 = fs.x + NODE_W;
+    const y1 = fs.y + fh * (e._oi+1)/(oc+1);
+    const x2 = ts.x;
+    const y2 = ts.y + th * (e._ii+1)/(ic+1);
+
+    const dx = Math.abs(x2-x1);
+    const cp = Math.max(dx*0.45, 60);
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d','M '+x1+' '+y1+' C '+(x1+cp)+' '+y1+', '+(x2-cp)+' '+y2+', '+x2+' '+y2);
+    path.setAttribute('data-from',e.from);
+    path.setAttribute('data-to',e.to);
+
+    let cls = 'edge';
+    if(e.dimmed) cls += ' dimmed';
+    else if(e.critical) cls += ' critical';
+    path.setAttribute('class', cls);
+    svg.appendChild(path);
+
+    if(e.label){
+      const mx = (x1+x2)/2, my = (y1+y2)/2;
+      const bg = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      bg.setAttribute('x', mx-20); bg.setAttribute('y', my-18);
+      bg.setAttribute('width',40); bg.setAttribute('height',16);
+      bg.setAttribute('rx',4); bg.setAttribute('fill','rgba(255,255,255,0.85)');
+      svg.appendChild(bg);
+
+      const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+      txt.setAttribute('x', mx); txt.setAttribute('y', my-7);
+      txt.setAttribute('class','edge-label');
+      txt.textContent = e.label;
+      svg.appendChild(txt);
+    }
+  }
+
+  renderPorts();
+}
+
+function renderPorts(){
+  document.querySelectorAll('.port').forEach(p=>p.remove());
+
+  const outCount = {}, inCount = {};
+  const outDone = {}, inDone = {};
+  for(const e of EDGES){
+    outCount[e.from] = (outCount[e.from]||0)+1;
+    inCount[e.to] = (inCount[e.to]||0)+1;
+  }
+
+  for(const e of EDGES){
+    if(!outDone[e.from+':'+e._oi]){
+      outDone[e.from+':'+e._oi]=true;
+      const fn = $('node_'+e.from);
+      if(!fn) continue;
+      const fh = fn.offsetHeight;
+      const oc = outCount[e.from]||1;
+      const py = fh*(e._oi+1)/(oc+1);
+      const dot = document.createElement('div');
+      dot.className='port port-out';
+      dot.style.top = py+'px';
+      dot.style.transform = 'translateY(-50%)';
+      fn.appendChild(dot);
+    }
+    if(!inDone[e.to+':'+e._ii]){
+      inDone[e.to+':'+e._ii]=true;
+      const tn = $('node_'+e.to);
+      if(!tn) continue;
+      const th = tn.offsetHeight;
+      const ic = inCount[e.to]||1;
+      const py = th*(e._ii+1)/(ic+1);
+      const dot = document.createElement('div');
+      dot.className='port port-in';
+      dot.style.top = py+'px';
+      dot.style.transform = 'translateY(-50%)';
+      tn.appendChild(dot);
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════
+   Zoom & Pan
+   ═══════════════════════════════════════════ */
+
+function applyTransform(){
+  $('canvasInner').style.transform = 'translate('+panX+'px,'+panY+'px) scale('+scale+')';
+}
+
+function initZoomPan(){
+  const c = $('canvas');
+
+  c.addEventListener('wheel', function(e){
+    e.preventDefault();
+    const rect = c.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const oldScale = scale;
+    const factor = e.deltaY > 0 ? 0.92 : 1.08;
+    scale = Math.min(2.5, Math.max(0.25, scale * factor));
+    panX = mx - (mx - panX) * (scale / oldScale);
+    panY = my - (my - panY) * (scale / oldScale);
+    applyTransform();
+  }, {passive:false});
+
+  c.addEventListener('mousedown', function(e){
+    if(e.target.closest('.node-sel')) return;
+    if(e.button!==0) return;
+    isPanning = true;
+    panStartX = e.clientX - panX;
+    panStartY = e.clientY - panY;
+  });
+
+  window.addEventListener('mousemove', function(e){
+    if(!isPanning) return;
+    panX = e.clientX - panStartX;
+    panY = e.clientY - panStartY;
+    applyTransform();
+  });
+
+  window.addEventListener('mouseup', function(){isPanning=false});
+
+  c.addEventListener('touchstart', function(e){
+    if(e.touches.length===1 && !e.target.closest('.node-sel')){
+      isPanning=true;
+      panStartX=e.touches[0].clientX-panX;
+      panStartY=e.touches[0].clientY-panY;
+    }
+  },{passive:true});
+  c.addEventListener('touchmove', function(e){
+    if(!isPanning||e.touches.length!==1) return;
+    panX=e.touches[0].clientX-panStartX;
+    panY=e.touches[0].clientY-panStartY;
+    applyTransform();
+  },{passive:true});
+  c.addEventListener('touchend', function(){isPanning=false});
+}
+
+function zoomIn(){scale=Math.min(2.5,scale*1.2);applyTransform()}
+function zoomOut(){scale=Math.max(0.25,scale/1.2);applyTransform()}
+
+function fitView(){
+  const c = $('canvas');
+  const cw = c.clientWidth, ch = c.clientHeight;
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  for(const s of STAGES){
+    if(s.x<minX) minX=s.x;
+    if(s.y<minY) minY=s.y;
+    if(s.x+NODE_W>maxX) maxX=s.x+NODE_W;
+    const n=$('node_'+s.key);
+    const h=n?n.offsetHeight:NODE_H;
+    if(s.y+h>maxY) maxY=s.y+h;
+  }
+  const pad=40;
+  minX-=pad; minY-=pad; maxX+=pad; maxY+=pad;
+  const gw=maxX-minX, gh=maxY-minY;
+  scale = Math.min(cw/gw, ch/gh, 1.3);
+  panX = (cw - gw*scale)/2 - minX*scale;
+  panY = (ch - gh*scale)/2 - minY*scale;
+  applyTransform();
+}
+
+/* ═══════════════════════════════════════════
+   Pipeline Execution
+   ═══════════════════════════════════════════ */
+
+function setNodeState(key, state, text){
+  const dot = $('dot_'+key);
+  const stat = $('stat_'+key);
+  const badge = $('badge_'+key);
+  const node = $('node_'+key);
+  if(!node) return;
+
+  node.classList.remove('running','done','error');
+  if(dot) dot.classList.remove('running','done','error');
+  if(badge) badge.classList.remove('running','done','error');
+
+  if(state){
+    node.classList.add(state);
+    if(dot) dot.classList.add(state);
+    if(badge){badge.classList.add(state);badge.textContent=text||state}
+  } else {
+    const orig = STAGES.find(s=>s.key===key);
+    if(badge) badge.textContent = orig?orig.desc:'';
+  }
+  if(stat) stat.textContent = text || '就绪';
+}
+
+function setEdgeState(from, to, state){
+  const paths = $('svgLayer').querySelectorAll('path[data-from="'+from+'"][data-to="'+to+'"]');
+  paths.forEach(p=>{
+    p.classList.remove('running','done','error');
+    if(state) p.classList.add(state);
+  });
+}
+
+function resetAllStates(){
+  for(const s of STAGES) setNodeState(s.key, null);
+  $('svgLayer').querySelectorAll('.edge').forEach(p=>{
+    p.classList.remove('running','done','error');
+  });
+}
+
+function stopTaskStreams(){
+  if(eventSource){ eventSource.close(); eventSource = null; }
+  if(taskEventSource){ taskEventSource.close(); taskEventSource = null; }
+  if(taskPollTimer){ clearInterval(taskPollTimer); taskPollTimer = null; }
+}
+
+function stageLabel(stage){
+  const s = String(stage || '').toLowerCase();
+  const labels = {
+    queued:'等待调度', starting:'启动中', step0:'字幕处理中', 'step0.5':'分镜处理中', 'step0.8':'锚点处理中',
+    step1:'三角分析中', step1_ops:'运营汇总中', step3:'蒸馏中', 'step3.5':'自审中', 'step3.6':'修正中',
+    write_report:'写入报告', pipeline_done:'主流程完成', sync_assets:'同步前端中', sync_assets_retrying:'重试同步中',
+    completed:'任务完成', failed:'执行失败'
+  };
+  return labels[s] || (stage || '处理中');
+}
+
+function setNodeGroupState(keys, state, text){ (keys || []).forEach(key => setNodeState(key, state, text)); }
+
+function markCompletedByStage(stage){
+  const s = String(stage || '').toLowerCase();
+  if(['step1','step1_ops','step3','step3.5','step3.6','write_report','pipeline_done','sync_assets','sync_assets_retrying','completed','failed'].includes(s)){
+    setNodeState('translate','done','完成');
+    setEdgeState('translate','step1_a','done');
+    setEdgeState('translate','step1_b','done');
+    setEdgeState('translate','cover','done');
+  }
+  if(['step1_ops','step3','step3.5','step3.6','write_report','pipeline_done','sync_assets','sync_assets_retrying','completed','failed'].includes(s)){
+    setNodeState('step1_a','done','完成');
+    setNodeState('step1_b','done','完成');
+    setNodeState('cover','done','完成');
+  }
+  if(['step3','step3.5','step3.6','write_report','pipeline_done','sync_assets','sync_assets_retrying','completed','failed'].includes(s)){
+    setNodeState('step3','done','完成');
+    setEdgeState('step1_a','step3','done');
+  }
+}
+
+function applyTaskEvent(data){
+  if(!data || (activeTaskId && data.task_id !== activeTaskId)) return;
+  const stage = String(data.stage || data.status || 'queued').toLowerCase();
+  const progress = Math.max(0, Math.min(100, parseInt(data.progress, 10) || 0));
+  const line = String(data.line || data.last_line || '');
+  const error = String(data.error || '');
+  setNodeGroupState(RUNTIME_STAGES, null, '');
+  $('svgLayer').querySelectorAll('.edge').forEach(p=>p.classList.remove('running','error'));
+  markCompletedByStage(stage);
+
+  const activeKeys = STAGE_TO_ACTIVE_KEYS[stage] || [];
+  if(stage === 'completed'){
+    RUNTIME_STAGES.forEach(key => setNodeState(key, 'done', '完成'));
+    EDGES.forEach(ed => setEdgeState(ed.from, ed.to, 'done'));
+  }else if(stage === 'failed'){
+    (activeKeys.length ? activeKeys : ['report']).forEach(key => setNodeState(key, 'error', '失败'));
+    setNodeState('report','error','失败');
+  }else{
+    activeKeys.forEach(key => setNodeState(key, 'running', stageLabel(stage)));
+  }
+
+  if(stage === 'step1'){
+    setEdgeState('translate','step1_a','running');
+    setEdgeState('translate','step1_b','running');
+    setEdgeState('translate','cover','running');
+  }
+  if(stage === 'step3'){
+    setEdgeState('step1_a','step3','running');
+  }
+  if(stage === 'write_report' || stage === 'pipeline_done' || stage === 'sync_assets' || stage === 'sync_assets_retrying'){
+    setEdgeState('step3','report','running');
+    setEdgeState('cover','report','running');
+  }
+
+  if(stage === 'completed'){
+    setProgress(100);
+    appendLog('success', line || 'Pipeline 完成');
+    stopTaskStreams();
+    isRunning = false;
+    updateRunUI();
+    return;
+  }
+  if(stage === 'failed'){
+    setProgress(progress || 100);
+    appendLog('error', error || line || '任务失败');
+    stopTaskStreams();
+    isRunning = false;
+    updateRunUI();
+    return;
+  }
+
+  setProgress(progress);
+  if(line) appendLog('info', line);
+}
+
+function startTaskPolling(){
+  if(taskPollTimer || !activeTaskId) return;
+  taskPollTimer = setInterval(async function(){
+    try{
+      const r = await fetch('/api/tasks/'+encodeURIComponent(activeTaskId)+'?_=' + Date.now(), {cache:'no-store'});
+      if(!r.ok) return;
+      const data = await r.json();
+      if(data && data.task) applyTaskEvent(data.task);
+    }catch(_){ }
+  }, 2500);
+}
+
+function connectTaskEvents(){
+  if(!activeTaskId) return;
+  if(taskEventSource){ taskEventSource.close(); }
+  taskEventSource = new EventSource('/api/tasks/events');
+  taskEventSource.onmessage = function(e){
+    if(!e || !e.data) return;
+    try{
+      const data = JSON.parse(e.data);
+      if(data && data.type === 'snapshot' && Array.isArray(data.tasks)){
+        const task = data.tasks.find(item => item && item.task_id === activeTaskId);
+        if(task) applyTaskEvent(task);
+        return;
+      }
+      applyTaskEvent(data);
+    }catch(_){ }
+  };
+  taskEventSource.onerror = function(){
+    appendLog('warn','任务事件连接断开，改用轮询');
+    if(taskEventSource){ taskEventSource.close(); taskEventSource = null; }
+    startTaskPolling();
+  };
+}
+
+async function runPipeline(){
+  if(isRunning) return;
+  isRunning = true;
+  updateRunUI();
+  resetAllStates();
+  stopTaskStreams();
+  activeTaskId = '';
+
+  $('logDrawer').classList.add('open');
+  $('logBody').innerHTML = '';
+  appendLog('info','正在启动 Pipeline...');
+
+  try{
+    const r = await fetch('/api/pipeline-run',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({})
+    });
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const data = await r.json();
+    activeTaskId = String(data.task_id || '');
+    appendLog('info','任务已创建：'+activeTaskId);
+    connectTaskEvents();
+    startTaskPolling();
+  }catch(e){
+    appendLog('error','启动失败: '+e.message);
+    stopTaskStreams();
+    isRunning = false;
+    updateRunUI();
+  }
+}
+
+function stopPipeline(){
+  if(!isRunning) return;
+  fetch('/api/pipeline-stop',{method:'POST'}).catch(()=>{});
+  stopTaskStreams();
+  isRunning = false;
+  updateRunUI();
+}
+
+function updateRunUI(){
+  $('runBtn').disabled = isRunning;
+  $('stopBtn').disabled = !isRunning;
+  $('progressInfo').textContent = isRunning ? 'Pipeline 运行中...':'就绪';
+  if(!isRunning) $('progressFill').style.width='0%';
+}
+
+function setProgress(pct){
+  $('progressFill').style.width = pct+'%';
+  $('progressInfo').textContent = '进度 '+pct+'%';
+}
+
+/* ═══════════════════════════════════════════
+   Log & Toast
+   ═══════════════════════════════════════════ */
+
+function toggleLog(){$('logDrawer').classList.toggle('open')}
+
+function appendLog(type, msg){
+  const time = new Date().toLocaleTimeString();
+  const line = document.createElement('div');
+  line.className='log-line';
+  line.innerHTML='<span class="time">['+time+']</span><span class="'+type+'">'+esc(msg)+'</span>';
+  $('logBody').appendChild(line);
+  $('logBody').scrollTop=$('logBody').scrollHeight;
+}
+
+function toast(msg,type){
+  const t=$('toast');
+  t.textContent=msg;t.className='toast show '+(type||'');
+  clearTimeout(t._tid);
+  t._tid=setTimeout(()=>t.className='toast',2500);
+}
+
+/* ═══════════════════════════════════════════
+   Boot
+   ═══════════════════════════════════════════ */
+
+init();
+</script>
+</body>
+</html>
