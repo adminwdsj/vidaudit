@@ -10,7 +10,8 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-CACHE_DIR = BASE_DIR / "docs" / ".sub_cache"
+_cache_override = os.environ.get("VIDAUDIT_CACHE_DIR", "").strip()
+CACHE_DIR = Path(_cache_override) if _cache_override else (BASE_DIR / "docs" / ".sub_cache")
 
 
 def safe_read_text(path: Path, encoding: str = "utf-8") -> str:
@@ -60,26 +61,41 @@ def extract_vid(url_or_vid: str, fallback_vid: str = "") -> str:
     return ""
 
 
+def _read_env_file(path: Path, name: str) -> str | None:
+    """从单个 .env 文件中读取指定变量，找不到返回 None。"""
+    if not path.exists():
+        return None
+    try:
+        for raw_line in path.read_text("utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            if key.strip() == name:
+                return value.strip().strip('"').strip("'")
+    except Exception:
+        pass
+    return None
+
+
 def load_env_value(name: str, *, default: str = "", env_path: Path | None = None) -> str:
     direct = os.environ.get(name, "").strip()
     if direct:
         return direct
 
-    target = env_path or (BASE_DIR / ".env")
-    if not target.exists():
-        return default
+    candidates = []
+    if env_path:
+        candidates.append(env_path)
+    candidates.append(BASE_DIR / ".env")
+    # 生产部署时 etc/.env 由环境变量 VIDAUDIT_ENV_FILE 指定，或按约定路径查找
+    srv_env = os.environ.get("VIDAUDIT_ENV_FILE", "").strip()
+    if srv_env:
+        candidates.append(Path(srv_env))
 
-    try:
-        for raw_line in target.read_text("utf-8").splitlines():
-            line = raw_line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, value = line.split("=", 1)
-            if key.strip() != name:
-                continue
-            return value.strip().strip('"').strip("'")
-    except Exception:
-        return default
+    for path in candidates:
+        val = _read_env_file(path, name)
+        if val is not None:
+            return val
 
     return default
 

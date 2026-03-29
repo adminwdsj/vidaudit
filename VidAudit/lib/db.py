@@ -12,7 +12,9 @@ import re
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parent.parent / "data" / "audit.db"
+import os as _os
+_db_override = _os.environ.get("VIDAUDIT_DB_PATH", "").strip()
+DB_PATH = Path(_db_override) if _db_override else (Path(__file__).resolve().parent.parent / "data" / "audit.db")
 
 _SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS videos (

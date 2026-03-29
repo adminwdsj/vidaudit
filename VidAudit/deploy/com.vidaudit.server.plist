@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.vidaudit.server</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/macminim4/srv/vidaudit/code/VidAudit/.venv/bin/python3</string>
+    <string>/Users/macminim4/srv/vidaudit/code/VidAudit/serve_settings.py</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/macminim4/srv/vidaudit/code/VidAudit</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>VIDAUDIT_CACHE_DIR</key>
+    <string>/Users/macminim4/srv/vidaudit/data/cache</string>
+    <key>VIDAUDIT_DB_PATH</key>
+    <string>/Users/macminim4/srv/vidaudit/data/db/audit.db</string>
+    <key>VIDAUDIT_ENV_FILE</key>
+    <string>/Users/macminim4/srv/vidaudit/etc/.env</string>
+    <key>PORT</key>
+    <string>25400</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>/Users/macminim4/srv/vidaudit/data/logs/server.out.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>/Users/macminim4/srv/vidaudit/data/logs/server.err.log</string>
+
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+</dict>
+</plist>
