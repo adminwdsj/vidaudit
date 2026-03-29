@@ -16,21 +16,6 @@ ENV_PATH = BASE_DIR / ".env"
 PROMPT_BASE = BASE_DIR / "prompts"
 SETTINGS_PATH = BASE_DIR / "model-settings.json"
 
-PROMPT_STAGE_ALIASES = {
-    "step0_5": "step-00-05-scene-tag",
-    "step0_9": "step-00-09-premise",
-    "step1_story": "step-01-01-story",
-    "step1_data": "step-01-02-data",
-    "step1_cover": "step-01-03-cover",
-    "step1_ops_pre": "step-01-04-visual-precheck",
-    "step1_diagnosis": "step-01-05-diagnosis",
-    "step1_scoring": "step-01-06-scoring",
-    "step1_ops": "step-01-06-scoring",
-    "step3": "step-03-01-distill",
-    "step3_5": "step-03-05-grade-fix",
-    "step3_7": "step-03-07-highlight-calibration",
-}
-
 _ZG_MODEL_ALIASES = {
     "Gemini-3-Flash",
     "Gemini-31-Pro",
@@ -350,6 +335,18 @@ def get_llm_call_policy(model: str, endpoint: str = "", base_url: str = "") -> d
             "force_stream": False,
             "max_parallel_hint": 4,
         }
+    if model_name == "Claude-S-46":
+        return {
+            "kind": "cursor2api_claude",
+            "route": route,
+            "serial_queue": False,
+            "cooldown_sec": _REQUEST_COOLDOWN_SEC if via_cliproxy else 0.0,
+            "min_timeout": 300,
+            "stream_stall_cap": 120,
+            "prefer_non_stream": True,
+            "force_stream": False,
+            "max_parallel_hint": 4,
+        }
     if model_name.endswith("-F"):
         return {
             "kind": "cursor2api_free",
@@ -444,8 +441,6 @@ def _reasoning_effort_for(model: str) -> str | None:
     model_name = _normalize_model_for_request(model)
     if model_name.endswith("-F"):
         return None
-    if model_name == "Claude-S-46":
-        return "medium"
     return None
 
 
@@ -1114,8 +1109,8 @@ def format_duration(sec) -> str:
 _safe_read = safe_read_text
 
 def load_prompt(step: str, model: str | None = None) -> str:
-    """加载提示词，支持旧 stage key 与新规范目录名。"""
-    step_dir = PROMPT_BASE / PROMPT_STAGE_ALIASES.get(step, step)
+    """加载提示词，直接按 step 对应目录读取。"""
+    step_dir = PROMPT_BASE / step
     common = _safe_read(step_dir / "common.md")
     if model:
         model_file = step_dir / f"{model}.md"

@@ -12,7 +12,7 @@ OUT = BASE / "audit-web-astro" / "public" / "model-manifest.json"
 
 
 def list_translate_models() -> set[str]:
-    root = PROMPTS / "translate"
+    root = PROMPTS / "_archived_v1_prompts" / "translate"
     if not root.exists():
         return set()
     return {p.name for p in root.iterdir() if p.is_dir()}

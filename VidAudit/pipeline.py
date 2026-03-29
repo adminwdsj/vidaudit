@@ -215,16 +215,16 @@ def _resolve_models() -> dict[str, list[dict]]:
     global _stage_cache
     if _stage_cache is not None:
         return _stage_cache
-    keys = ["translate", "step1_a", "step1_b", "step3", "cover", "audit", "ops"]
+    keys = ["translate", "scene_tag", "premise", "story", "data", "cover", "visual_pre", "diagnosis", "scoring", "distill", "audit", "highlight_cal"]
     _stage_cache = {k: get_stage_candidates(k) for k in keys}
 
-    # audit 兼容回退：如果 model-settings 没配 audit，复用 step1_b 候选链
-    if (_stage_cache.get("audit") or [{}])[0].get("model") == "coder-model" and (_stage_cache.get("step1_b") or [{}])[0].get("model") != "coder-model":
-        _stage_cache["audit"] = list(_stage_cache["step1_b"])
+    # audit 兼容回退：如果 model-settings 没配 audit，复用 data 候选链
+    if (_stage_cache.get("audit") or [{}])[0].get("model") == "coder-model" and (_stage_cache.get("data") or [{}])[0].get("model") != "coder-model":
+        _stage_cache["audit"] = list(_stage_cache["data"])
 
-    # ops 兼容回退：如果 model-settings 没配 ops，复用 step1_a 候选链
-    if (_stage_cache.get("ops") or [{}])[0].get("model") == "coder-model" and (_stage_cache.get("step1_a") or [{}])[0].get("model") != "coder-model":
-        _stage_cache["ops"] = list(_stage_cache["step1_a"])
+    # scoring 兼容回退：如果 model-settings 没配 scoring，复用 story 候选链
+    if (_stage_cache.get("scoring") or [{}])[0].get("model") == "coder-model" and (_stage_cache.get("story") or [{}])[0].get("model") != "coder-model":
+        _stage_cache["scoring"] = list(_stage_cache["story"])
     return _stage_cache
 
 
@@ -238,13 +238,13 @@ def _primary_candidate(stage_key: str) -> dict:
 
 
 
-def _model_a_name() -> str:
-    return str(_primary_candidate("step1_a").get("model") or "")
+def _model_story_name() -> str:
+    return str(_primary_candidate("story").get("model") or "")
 
 
 
-def _model_b_name() -> str:
-    return str(_primary_candidate("step1_b").get("model") or "")
+def _model_data_name() -> str:
+    return str(_primary_candidate("data").get("model") or "")
 
 
 
@@ -730,7 +730,7 @@ def step0_5_scene_tag(
             return cached, scene_path
 
     stages = _resolve_models()
-    stage_candidates = stages["step1_a"]
+    stage_candidates = stages["scene_tag"]
     primary = stage_candidates[0]
     model = str(primary.get("model") or "")
     prompt = _load_scene_tagger_prompt()
@@ -789,7 +789,7 @@ def step_00_09_premise(
             return cached
 
     stages = _resolve_models()
-    candidates = stages["step1_a"]
+    candidates = stages["premise"]
     primary = candidates[0]
     model = str(primary.get("model") or "")
     prompt = _load_premise_prompt()
@@ -985,13 +985,14 @@ def step1_triangle(
     stage_metrics: dict[str, dict] | None = None,
     premise_out: str = "",
     cover_mode: str = DEFAULT_COVER_MODE,
+    phase1_outputs: dict[str, str] | None = None,
 ) -> dict[str, str]:
     """三角架构：编剧+数据+封面并行 → 运营综合。"""
     stages = _resolve_models()
     results = {}
 
-    story_candidates = stages["step1_a"]
-    data_candidates = stages["step1_b"]
+    story_candidates = stages["story"]
+    data_candidates = stages["data"]
     story_primary = story_candidates[0]
     data_primary = data_candidates[0]
     story_model = str(story_primary.get("model") or "")
@@ -999,67 +1000,71 @@ def step1_triangle(
 
     is_text_vid = vid.startswith("txt_")
 
-    story_prompt = load_prompt("step1_story", story_model) or load_prompt("step1_story")
-    if is_text_vid:
-        _text_data_prompt_path = BASE_DIR / "prompts" / "step-01-02-data" / "common_text.md"
-        data_prompt = _text_data_prompt_path.read_text(encoding="utf-8") if _text_data_prompt_path.exists() else load_prompt("step1_data")
+    if phase1_outputs is None:
+        story_prompt = load_prompt("step-01-01-story", story_model) or load_prompt("step-01-01-story")
+        if is_text_vid:
+            _text_data_prompt_path = BASE_DIR / "prompts" / "step-01-02-data" / "common_text.md"
+            data_prompt = _text_data_prompt_path.read_text(encoding="utf-8") if _text_data_prompt_path.exists() else load_prompt("step-01-02-data")
+        else:
+            data_prompt = load_prompt("step-01-02-data", data_model) or load_prompt("step-01-02-data")
+
+        story_user = _build_story_user_msg(vid, sub_text, meta)
+        if premise_out:
+            story_user += f"\n\n## 前提诊断结论（前置阶段产出，请参考）\n\n{premise_out}\n"
+        data_user = _build_data_user_msg(vid, meta, anchors, sub_text=sub_text)
+
+        def _data_call():
+            return llm_chat(
+                data_model, data_prompt, data_user,
+                max_tokens=3000, temperature=0.3, timeout=180,
+                base_url=data_primary.get("base_url"), api_key=data_primary.get("api_key"),
+                candidates=data_candidates,
+            )
+
+        _cover_opening = (sub_text or "").strip()[:400] if sub_text else ""
+
+        def _cover_call():
+            return step_cover(
+                vid,
+                meta,
+                cover_candidates=stages["cover"],
+                metrics_sink=stage_metrics,
+                subtitle_first_30s=_cover_opening or None,
+                cover_mode=cover_mode,
+            )
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            fut_story = pool.submit(
+                llm_chat, story_model, story_prompt, story_user,
+                max_tokens=4000, temperature=0.5, timeout=180,
+                base_url=story_primary.get("base_url"), api_key=story_primary.get("api_key"),
+                candidates=story_candidates,
+            )
+            fut_data = pool.submit(_data_call)
+            fut_cover = pool.submit(_cover_call) if not is_text_vid else None
+
+            story_out, story_elapsed, story_usage = fut_story.result()
+            story_tokens = story_usage.get('total_tokens', '?')
+            _record_stage_metric(stage_metrics, "step_01_01_story", sec=story_elapsed, tokens=story_tokens, usage=story_usage)
+            print(f"    📖 编剧 [{story_model}] ✓ {len(story_out)}字 | {story_elapsed:.1f}s | tokens: {story_tokens}", flush=True)
+            results["story"] = story_out
+
+            data_out, data_elapsed, data_usage = fut_data.result()
+            data_tokens = data_usage.get('total_tokens', '?')
+            _record_stage_metric(stage_metrics, "step_01_02_data", sec=data_elapsed, tokens=data_tokens, usage=data_usage)
+            print(f"    📊 数据 [{data_model}] ✓ {len(data_out)}字 | {data_elapsed:.1f}s | tokens: {data_tokens}", flush=True)
+            results["data"] = data_out
+
+            cover_out = fut_cover.result() if fut_cover else ""
+            if cover_out:
+                print(f"    🖼️ 封面 ✓ {len(cover_out)}字", flush=True)
+            results["cover"] = cover_out
     else:
-        data_prompt = load_prompt("step1_data", data_model) or load_prompt("step1_data")
-
-    story_user = _build_story_user_msg(vid, sub_text, meta)
-    if premise_out:
-        story_user += f"\n\n## 前提诊断结论（前置阶段产出，请参考）\n\n{premise_out}\n"
-    data_user = _build_data_user_msg(vid, meta, anchors, sub_text=sub_text)
-
-    # Phase 1: 编剧 + 数据 + 封面 并行（数据延迟 1s 启动，避免同时打满 API）
-    def _delayed_data_call():
-        time.sleep(1.0)
-        return llm_chat(
-            data_model, data_prompt, data_user,
-            max_tokens=3000, temperature=0.3, timeout=180,
-            base_url=data_primary.get("base_url"), api_key=data_primary.get("api_key"),
-            candidates=data_candidates,
-        )
-
-    # 开头约30秒字幕用于 v6 点击契约评估（取前 400 字作为近似）
-    _cover_opening = (sub_text or "").strip()[:400] if sub_text else ""
-
-    def _delayed_cover_call():
-        time.sleep(0.5)
-        return step_cover(
-            vid,
-            meta,
-            cover_candidates=stages["cover"],
-            metrics_sink=stage_metrics,
-            subtitle_first_30s=_cover_opening or None,
-            cover_mode=cover_mode,
-        )
-
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        fut_story = pool.submit(
-            llm_chat, story_model, story_prompt, story_user,
-            max_tokens=4000, temperature=0.5, timeout=180,
-            base_url=story_primary.get("base_url"), api_key=story_primary.get("api_key"),
-            candidates=story_candidates,
-        )
-        fut_data = pool.submit(_delayed_data_call)
-        fut_cover = pool.submit(_delayed_cover_call) if not is_text_vid else None
-
-        story_out, story_elapsed, story_usage = fut_story.result()
-        story_tokens = story_usage.get('total_tokens', '?')
-        _record_stage_metric(stage_metrics, "step_01_01_story", sec=story_elapsed, tokens=story_tokens, usage=story_usage)
-        print(f"    📖 编剧 [{story_model}] ✓ {len(story_out)}字 | {story_elapsed:.1f}s | tokens: {story_tokens}", flush=True)
+        story_out = str(phase1_outputs.get("story") or "")
+        data_out = str(phase1_outputs.get("data") or "")
+        cover_out = str(phase1_outputs.get("cover") or "")
         results["story"] = story_out
-
-        data_out, data_elapsed, data_usage = fut_data.result()
-        data_tokens = data_usage.get('total_tokens', '?')
-        _record_stage_metric(stage_metrics, "step_01_02_data", sec=data_elapsed, tokens=data_tokens, usage=data_usage)
-        print(f"    📊 数据 [{data_model}] ✓ {len(data_out)}字 | {data_elapsed:.1f}s | tokens: {data_tokens}", flush=True)
         results["data"] = data_out
-
-        cover_out = fut_cover.result() if fut_cover else ""
-        if cover_out:
-            print(f"    🖼️ 封面 ✓ {len(cover_out)}字", flush=True)
         results["cover"] = cover_out
 
     # Phase 1.5: 画面依赖度预评估（仅视频模式，失败不阻断主流程）
@@ -1068,7 +1073,7 @@ def step1_triangle(
         try:
             vp_prompt = VISUAL_PRE_PROMPT.read_text(encoding="utf-8")
             vp_user = _build_visual_pre_user_msg(vid, meta, story_out, data_out)
-            vp_candidates = stages["ops"]
+            vp_candidates = stages["visual_pre"]
             vp_primary = vp_candidates[0]
             vp_model = str(vp_primary.get("model") or "")
             vp_out, vp_elapsed, vp_usage = llm_chat(
@@ -1086,10 +1091,10 @@ def step1_triangle(
     results["ops_pre"] = visual_pre_out
 
     # Phase 2a: 诊断阶段
-    diagnosis_candidates = stages["ops"]
+    diagnosis_candidates = stages["diagnosis"]
     diagnosis_primary = diagnosis_candidates[0]
     diagnosis_model = str(diagnosis_primary.get("model") or "")
-    diagnosis_prompt = load_prompt("step1_diagnosis", diagnosis_model) or load_prompt("step1_diagnosis")
+    diagnosis_prompt = load_prompt("step-01-05-diagnosis", diagnosis_model) or load_prompt("step-01-05-diagnosis")
     diagnosis_user = _build_diagnosis_user_msg(
         vid,
         meta,
@@ -1116,14 +1121,14 @@ def step1_triangle(
     results["diagnosis"] = diagnosis_out
 
     # Phase 2b: 评分阶段
-    ops_candidates = stages["ops"]
+    ops_candidates = stages["scoring"]
     ops_primary = ops_candidates[0]
     ops_model = str(ops_primary.get("model") or "")
     if is_text_vid:
         _text_ops_prompt_path = BASE_DIR / "prompts" / "step-01-06-scoring" / "common_text.md"
-        ops_prompt = _text_ops_prompt_path.read_text(encoding="utf-8") if _text_ops_prompt_path.exists() else load_prompt("step1_scoring")
+        ops_prompt = _text_ops_prompt_path.read_text(encoding="utf-8") if _text_ops_prompt_path.exists() else load_prompt("step-01-06-scoring")
     else:
-        ops_prompt = load_prompt("step1_scoring", ops_model) or load_prompt("step1_scoring")
+        ops_prompt = load_prompt("step-01-06-scoring", ops_model) or load_prompt("step-01-06-scoring")
     ops_user = _build_scoring_user_msg(
         vid,
         meta,
@@ -1190,7 +1195,7 @@ def step3_distill(
 ) -> str:
     """主编顾问生成最终报告。材料来源：编剧+数据+运营三角 + 锚点分。"""
     stages = _resolve_models()
-    s3_candidates = stages["step3"]
+    s3_candidates = stages["distill"]
     s3_primary = s3_candidates[0]
     s3_model = str(s3_primary.get("model") or "")
 
@@ -1283,7 +1288,7 @@ def step3_distill(
 
     user_msg = "\n".join(user_parts)
 
-    prompt = load_prompt("step3")
+    prompt = load_prompt("step-03-01-distill")
     out, elapsed, usage = llm_chat(
         s3_model, prompt, user_msg,
         temperature=0.3, timeout=300,
@@ -1320,7 +1325,7 @@ def step3_5_audit(
     title = load_title(vid)
     data_out = triangle_outputs.get("data", "")
 
-    audit_prompt = load_prompt("step3_5") or load_prompt("step3_5", audit_model)
+    audit_prompt = load_prompt("step-03-05-grade-fix") or load_prompt("step-03-05-grade-fix", audit_model)
     if not audit_prompt:
         audit_prompt = _default_audit_prompt()
 
@@ -1452,10 +1457,10 @@ def step3_7_highlight_calibration(
         highlight_section = hl_match.group(1).strip()
 
     stages = _resolve_models()
-    s3_candidates = stages["step3"]
+    s3_candidates = stages["highlight_cal"]
     s3_primary = s3_candidates[0]
     s3_model = str(s3_primary.get("model") or "")
-    system_prompt = load_prompt("step3_7") or load_prompt("step3_7", s3_model) or (
+    system_prompt = load_prompt("step-03-07-highlight-calibration") or load_prompt("step-03-07-highlight-calibration", s3_model) or (
         "你是重播热点校准员。根据 heatmap 数据，为报告的《亮点深拆》章节写一段补充说明。\n"
         "规则：\n"
         "1. 只输出补充段落本身，不要输出完整报告，不要重复已有内容\n"
@@ -1604,10 +1609,29 @@ def run_pipeline(
         sub_text, scene_path = step0_5_scene_tag(vid, sub_text, meta, metrics_sink=stage_metrics)
         print(f"    ✓ 使用分镜稿 | {scene_path.name} | {len(sub_text)}字", flush=True)
 
-    _emit_progress("step-00-08-09", 30, "Step 00.08+00.09: 锚点参考线 + 前提解剖")
+    _emit_progress("step-00-08-09", 30, "Step 00.08+00.09 + Step 01 前半段：锚点 / 前提 / 编剧 / 数据 / 封面")
     _log("  📐 Step 00.08: 锚点参考线...")
     _log("  🧠 Step 00.09: 前提解剖...")
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    _log("  🔺 Step 01: 编剧 / 数据 / 封面（与锚点/前提并行启动）...")
+
+    stages = _resolve_models()
+    story_candidates = stages["story"]
+    data_candidates = stages["data"]
+    story_primary = story_candidates[0]
+    data_primary = data_candidates[0]
+    story_model = str(story_primary.get("model") or "")
+    data_model = str(data_primary.get("model") or "")
+    is_text_vid = vid.startswith("txt_")
+    story_prompt = load_prompt("step-01-01-story", story_model) or load_prompt("step-01-01-story")
+    if is_text_vid:
+        _text_data_prompt_path = BASE_DIR / "prompts" / "step-01-02-data" / "common_text.md"
+        data_prompt = _text_data_prompt_path.read_text(encoding="utf-8") if _text_data_prompt_path.exists() else load_prompt("step-01-02-data")
+    else:
+        data_prompt = load_prompt("step-01-02-data", data_model) or load_prompt("step-01-02-data")
+    story_user = _build_story_user_msg(vid, sub_text, meta)
+    _cover_opening = (sub_text or "").strip()[:400] if sub_text else ""
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
         def _do_anchors():
             t0 = time.time()
             result = compute_anchor_scores(vid, meta)
@@ -1615,14 +1639,62 @@ def run_pipeline(
             return result
 
         fut_anchors = pool.submit(_do_anchors)
+
+        def _do_data():
+            anchors_for_data = fut_anchors.result()
+            data_user = _build_data_user_msg(vid, meta, anchors_for_data, sub_text=sub_text)
+            return llm_chat(
+                data_model,
+                data_prompt,
+                data_user,
+                max_tokens=3000,
+                temperature=0.3,
+                timeout=180,
+                base_url=data_primary.get("base_url"),
+                api_key=data_primary.get("api_key"),
+                candidates=data_candidates,
+            )
+
         fut_premise = pool.submit(step_00_09_premise, vid, sub_text, meta, stage_metrics)
+        fut_story = pool.submit(
+            llm_chat, story_model, story_prompt, story_user,
+            max_tokens=4000, temperature=0.5, timeout=180,
+            base_url=story_primary.get("base_url"), api_key=story_primary.get("api_key"),
+            candidates=story_candidates,
+        )
+        fut_data = pool.submit(_do_data)
+        fut_cover = pool.submit(
+            step_cover,
+            vid,
+            meta,
+            cover_candidates=stages["cover"],
+            metrics_sink=stage_metrics,
+            subtitle_first_30s=_cover_opening or None,
+            cover_mode=cover_mode,
+        ) if not is_text_vid else None
+
         anchors = fut_anchors.result()
         premise_out = fut_premise.result()
+
+        story_out, story_elapsed, story_usage = fut_story.result()
+        story_tokens = story_usage.get('total_tokens', '?')
+        _record_stage_metric(stage_metrics, "step_01_01_story", sec=story_elapsed, tokens=story_tokens, usage=story_usage)
+        print(f"    📖 编剧 [{story_model}] ✓ {len(story_out)}字 | {story_elapsed:.1f}s | tokens: {story_tokens}", flush=True)
+
+        data_out, data_elapsed, data_usage = fut_data.result()
+        data_tokens = data_usage.get('total_tokens', '?')
+        _record_stage_metric(stage_metrics, "step_01_02_data", sec=data_elapsed, tokens=data_tokens, usage=data_usage)
+        print(f"    📊 数据 [{data_model}] ✓ {len(data_out)}字 | {data_elapsed:.1f}s | tokens: {data_tokens}", flush=True)
+
+        cover_out = fut_cover.result() if fut_cover else ""
+        if cover_out:
+            print(f"    🖼️ 封面 ✓ {len(cover_out)}字", flush=True)
+
     anchor_info = " | ".join(f"{k}={v['anchor']:.1f}" for k, v in anchors.items() if isinstance(v, dict) and "anchor" in v)
     print(f"    ✓ mode={anchors.get('mode','?')} conf={anchors.get('confidence',0):.2f} | {anchor_info}", flush=True)
     print(f"    ✓ 前提解剖完成 | {len(premise_out)}字", flush=True)
 
-    _emit_progress("step-01", 42, "Step 01: 编剧 / 数据 / 封面 / 诊断 / 评分")
+    _emit_progress("step-01", 42, "Step 01: 进入画面预评估 / 诊断 / 评分")
     _log("  🔺 Step 01: 内容诊断链路...")
     step_started = time.time()
     triangle = step1_triangle(
@@ -1633,6 +1705,7 @@ def run_pipeline(
         stage_metrics=stage_metrics,
         premise_out=premise_out,
         cover_mode=cover_mode,
+        phase1_outputs={"story": story_out, "data": data_out, "cover": cover_out},
     )
     _record_stage_metric(stage_metrics, "step_01_total", sec=time.time() - step_started)
     _emit_progress("step-01-06", 70, "Step 01 完成：进入主编顾问")
@@ -1722,20 +1795,32 @@ def run_pipeline(
     translate_used_ref = _load_translation_model_ref(vid) or _usage_model_ref(stage_metrics.get("step_00_01_translate"), {})
     pm = {
         "translate": translate_used_ref or _usage_model_ref(stage_metrics.get("step_00_01_translate"), _primary_candidate("translate")),
-        "step1_a": _usage_model_ref(stage_metrics.get("step_01_01_story"), _primary_candidate("step1_a")),
-        "step1_b": _usage_model_ref(stage_metrics.get("step_01_02_data"), _primary_candidate("step1_b")),
-        "ops": _usage_model_ref(stage_metrics.get("step_01_06_scoring"), _primary_candidate("ops")),
-        "step3": _usage_model_ref(stage_metrics.get("step_03_01_distill"), _primary_candidate("step3")),
-        "step3_5": "程序修正",
+        "scene_tag": _usage_model_ref(stage_metrics.get("step_00_05_scene_tag"), _primary_candidate("scene_tag")),
+        "premise": _usage_model_ref(stage_metrics.get("step_00_09_premise"), _primary_candidate("premise")),
+        "story": _usage_model_ref(stage_metrics.get("step_01_01_story"), _primary_candidate("story")),
+        "data": _usage_model_ref(stage_metrics.get("step_01_02_data"), _primary_candidate("data")),
         "cover": _usage_model_ref(stage_metrics.get("step_01_03_cover"), _primary_candidate("cover")),
+        "visual_pre": _usage_model_ref(stage_metrics.get("step_01_04_visual_precheck"), _primary_candidate("visual_pre")),
+        "diagnosis": _usage_model_ref(stage_metrics.get("step_01_05_diagnosis"), _primary_candidate("diagnosis")),
+        "scoring": _usage_model_ref(stage_metrics.get("step_01_06_scoring"), _primary_candidate("scoring")),
+        "distill": _usage_model_ref(stage_metrics.get("step_03_01_distill"), _primary_candidate("distill")),
+        "audit": _usage_model_ref(stage_metrics.get("step_03_05_grade_fix"), _primary_candidate("audit")),
+        "highlight_cal": _usage_model_ref(stage_metrics.get("step_03_07_highlight_calibration"), _primary_candidate("highlight_cal")),
+        "step3_5": "程序修正",
     }
     pipeline_used_models = {
         "translate": translate_used_ref,
-        "step1_a": _usage_model_ref(stage_metrics.get("step_01_01_story"), {}),
-        "step1_b": _usage_model_ref(stage_metrics.get("step_01_02_data"), {}),
-        "ops": _usage_model_ref(stage_metrics.get("step_01_06_scoring"), {}),
-        "step3": _usage_model_ref(stage_metrics.get("step_03_01_distill"), {}),
+        "scene_tag": _usage_model_ref(stage_metrics.get("step_00_05_scene_tag"), {}),
+        "premise": _usage_model_ref(stage_metrics.get("step_00_09_premise"), {}),
+        "story": _usage_model_ref(stage_metrics.get("step_01_01_story"), {}),
+        "data": _usage_model_ref(stage_metrics.get("step_01_02_data"), {}),
         "cover": _usage_model_ref(stage_metrics.get("step_01_03_cover"), {}),
+        "visual_pre": _usage_model_ref(stage_metrics.get("step_01_04_visual_precheck"), {}),
+        "diagnosis": _usage_model_ref(stage_metrics.get("step_01_05_diagnosis"), {}),
+        "scoring": _usage_model_ref(stage_metrics.get("step_01_06_scoring"), {}),
+        "distill": _usage_model_ref(stage_metrics.get("step_03_01_distill"), {}),
+        "audit": _usage_model_ref(stage_metrics.get("step_03_05_grade_fix"), {}),
+        "highlight_cal": _usage_model_ref(stage_metrics.get("step_03_07_highlight_calibration"), {}),
     }
     if active_preset:
         pm["preset"] = active_preset
@@ -1750,10 +1835,10 @@ def run_pipeline(
     models_header += f"<!--step3-config:{json.dumps({'include_ops': include_ops, 'mode': step3_ops_mode}, ensure_ascii=False)}-->\n"
     models_header += (
         f"- 架构: 三角架构v1（编剧+数据+封面→运营→主编顾问→评级格式修正→重播热点校准）\n"
-        f"- 编剧: {pm.get('step1_a','?')}"
-        f" | 数据: {pm.get('step1_b','?')}"
-        f" | 运营: {pm.get('ops','?')}"
-        f" | 主编顾问: {pm.get('step3','?')}"
+        f"- story: {pm.get('story','?')}"
+        f" | data: {pm.get('data','?')}"
+        f" | scoring: {pm.get('scoring','?')}"
+        f" | distill: {pm.get('distill','?')}"
         f" | Step3.5: {pm.get('step3_5','?')}"
         f" | 封面: {pm.get('cover','?')}"
         f" | Step3使用ops: {'yes' if include_ops else 'no'}\n\n"
@@ -2054,10 +2139,15 @@ def main():
     _log(
         f"   视频: {len(vids)} 个 | 并行: {args.parallel} | Step3 ops模式: {args.step3_ops_mode}"
         f" | 封面模式: {args.cover_mode}"
-        f" | 编剧: {_primary_candidate('step1_a').get('model','?')}"
-        f" | 数据: {_primary_candidate('step1_b').get('model','?')}"
-        f" | 运营: {_primary_candidate('ops').get('model','?')}"
-        f" | 主编顾问: {_primary_candidate('step3').get('model','?')}"
+        f" | scene_tag: {_primary_candidate('scene_tag').get('model','?')}"
+        f" | premise: {_primary_candidate('premise').get('model','?')}"
+        f" | story: {_primary_candidate('story').get('model','?')}"
+        f" | data: {_primary_candidate('data').get('model','?')}"
+        f" | visual_pre: {_primary_candidate('visual_pre').get('model','?')}"
+        f" | diagnosis: {_primary_candidate('diagnosis').get('model','?')}"
+        f" | scoring: {_primary_candidate('scoring').get('model','?')}"
+        f" | distill: {_primary_candidate('distill').get('model','?')}"
+        f" | highlight_cal: {_primary_candidate('highlight_cal').get('model','?')}"
     )
 
     results = []

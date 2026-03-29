@@ -63,7 +63,7 @@ def _normalize_model_name(model: str) -> str:
 def _model_prompt_dir(model: str) -> Path:
     """将模型名映射到提示词目录；若不存在则回退 default。"""
     m = _normalize_model_name(model)
-    prompt_root = BASE_DIR / "prompts" / "translate"
+    prompt_root = BASE_DIR / "prompts" / "_archived_v1_prompts" / "translate"
     if m:
         direct = prompt_root / m
         if direct.exists():
