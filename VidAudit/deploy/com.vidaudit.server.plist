@@ -17,6 +17,8 @@
 
   <key>EnvironmentVariables</key>
   <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     <key>VIDAUDIT_CACHE_DIR</key>
     <string>/Users/macminim4/srv/vidaudit/data/cache</string>
     <key>VIDAUDIT_DB_PATH</key>
@@ -24,7 +26,7 @@
     <key>VIDAUDIT_ENV_FILE</key>
     <string>/Users/macminim4/srv/vidaudit/etc/.env</string>
     <key>PORT</key>
-    <string>25400</string>
+    <string>25888</string>
   </dict>
 
   <key>RunAtLoad</key>

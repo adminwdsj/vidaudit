@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from prompt_fingerprint import check_prompt_fingerprints
 
 BASE = Path(__file__).resolve().parent.parent
-CACHE_DIR = BASE / "docs" / ".sub_cache"
+_cache_override = os.environ.get("VIDAUDIT_CACHE_DIR", "").strip()
+CACHE_DIR = Path(_cache_override) if _cache_override else (BASE / "docs" / ".sub_cache")
 
 SAMPLES = [
     {
