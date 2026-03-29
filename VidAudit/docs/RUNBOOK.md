@@ -258,3 +258,165 @@ PORT=4101 python3 "VidAudit/serve_settings.py"
 ```
 
 - 如果你本地长期占用了 `4100`，也可以固定改成自己常用端口，但不要改代码里的默认值。
+
+## macminim4 生产运维
+
+这部分是当前 **核心生产环境** 的真实口径，不是本地开发口径。
+
+另外，当前仓库已启用一条项目级规则：**以后所有 agent 只要改了文件，就必须同时更新 `VidAudit/docs/AGENT_CHANGELOG.md`，并把改动提交、推送到 GitHub。**
+
+### 1. 生产目录结构
+
+```text
+/Users/macminim4/srv/vidaudit/
+├── code/                      # Git 仓库（可重拉）
+├── data/                      # 持久数据（不能丢）
+│   ├── db/audit.db
+│   ├── cache/
+│   └── logs/
+├── etc/
+│   └── .env                   # 生产环境变量
+└── bin/
+    ├── deploy.sh              # 一键更新
+    └── backup-to-gdrive.sh    # 备份到 Google Drive
+```
+
+### 2. 生产入口
+
+- 前端首页：`http://localhost:25888/`
+- 生产端口：`25888`
+- launchd 服务名：`com.vidaudit.server`
+- 备份任务名：`com.vidaudit.backup`
+
+### 3. 当前生产环境变量
+
+生产 `.env` 位置：
+
+- `/Users/macminim4/srv/vidaudit/etc/.env`
+
+关键变量：
+
+- `YOUTUBE_API_KEY`
+- `AUDIT_BEARER_TOKEN`
+- `VIDAUDIT_CACHE_DIR=/Users/macminim4/srv/vidaudit/data/cache`
+- `VIDAUDIT_DB_PATH=/Users/macminim4/srv/vidaudit/data/db/audit.db`
+- `PORT=25888`
+
+### 4. 当前备份路径与频率
+
+Google Drive 备份路径：
+
+- `/Users/macminim4/Library/CloudStorage/GoogleDrive-huangzhen920@gmail.com/共享云端硬盘/PH-Max/VidAudit`
+
+备份策略：
+
+- 每 **1 小时** 自动执行一次
+- 数据库备份到：`db/`
+- 报告缓存同步到：`cache/`
+- 日志写到：`/Users/macminim4/srv/vidaudit/data/logs/backup.log`
+
+### 5. 最常用生产命令
+
+#### 看服务状态
+
+```bash
+ssh macmini-jump "launchctl list | grep vidaudit"
+```
+
+#### 重启服务
+
+```bash
+ssh macmini-jump "launchctl kickstart -k gui/\$(id -u)/com.vidaudit.server"
+```
+
+#### 看服务日志
+
+```bash
+ssh macmini-jump "tail -50 ~/srv/vidaudit/data/logs/server.err.log"
+ssh macmini-jump "tail -50 ~/srv/vidaudit/data/logs/server.out.log"
+```
+
+#### 手动触发一次备份
+
+```bash
+ssh macmini-jump "bash ~/srv/vidaudit/bin/backup-to-gdrive.sh"
+```
+
+#### 看备份日志
+
+```bash
+ssh macmini-jump "tail -20 ~/srv/vidaudit/data/logs/backup.log"
+```
+
+#### 看共享盘里有没有备份
+
+```bash
+ssh macmini-jump "ls /Users/macminim4/Library/CloudStorage/GoogleDrive-huangzhen920@gmail.com/共享云端硬盘/PH-Max/VidAudit/"
+```
+
+#### 一键更新生产环境
+
+```bash
+ssh macmini-jump "~/srv/vidaudit/bin/deploy.sh"
+```
+
+### 6. 更新流程（推荐口径）
+
+1. 在开发机改代码并 push 到 GitHub
+2. 在 macmini 执行：`~/srv/vidaudit/bin/deploy.sh`
+3. 脚本会自动：
+   - `git pull`
+   - 更新 Python 依赖
+   - 同步前端报告资产
+   - 构建 Astro 前端
+   - 跑 `regression_check.py`
+   - 重启服务
+4. 最后确认 `http://localhost:25888/` 返回 200
+
+### 7. 生产环境故障排查
+
+#### 首页打不开
+
+先看：
+
+```bash
+ssh macmini-jump "curl -I http://localhost:25888/"
+```
+
+如果不是 200，再看：
+
+```bash
+ssh macmini-jump "launchctl list | grep vidaudit"
+ssh macmini-jump "tail -50 ~/srv/vidaudit/data/logs/server.err.log"
+```
+
+#### 备份没跑
+
+先看：
+
+```bash
+ssh macmini-jump "launchctl list | grep com.vidaudit.backup"
+ssh macmini-jump "tail -20 ~/srv/vidaudit/data/logs/backup.log"
+```
+
+再看共享盘目录：
+
+```bash
+ssh macmini-jump "ls /Users/macminim4/Library/CloudStorage/GoogleDrive-huangzhen920@gmail.com/共享云端硬盘/PH-Max/VidAudit/db/"
+```
+
+#### 回归检查失败
+
+生产环境固定跑：
+
+```bash
+ssh macmini-jump "cd ~/srv/vidaudit/code/VidAudit && source .venv/bin/activate && set -a && source ~/srv/vidaudit/etc/.env && set +a && python3 scripts/regression_check.py"
+```
+
+如果只是提示 prompt 指纹变化，先执行：
+
+```bash
+ssh macmini-jump "cd ~/srv/vidaudit/code/VidAudit && source .venv/bin/activate && python3 scripts/prompt_fingerprint.py --update"
+```
+
+只有 `4/4 PASS`，才算生产环境健康。

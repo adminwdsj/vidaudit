@@ -12,13 +12,8 @@
     <string>/Users/macminim4/srv/vidaudit/bin/backup-to-gdrive.sh</string>
   </array>
 
-  <key>StartCalendarInterval</key>
-  <dict>
-    <key>Hour</key>
-    <integer>3</integer>
-    <key>Minute</key>
-    <integer>0</integer>
-  </dict>
+  <key>StartInterval</key>
+  <integer>3600</integer>
 
   <key>StandardOutPath</key>
   <string>/Users/macminim4/srv/vidaudit/data/logs/backup.launchd.out</string>

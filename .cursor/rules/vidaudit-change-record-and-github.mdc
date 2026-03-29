@@ -1,0 +1,57 @@
+---
+description: VidAudit 变更记录与 GitHub 提交规则
+alwaysApply: true
+---
+
+# VidAudit 变更记录与 GitHub 提交规则
+
+这是一条 **强制规则**。
+
+只要 AI agent 在这个仓库里做了**实际文件改动**，就必须同时完成下面 4 件事：
+
+1. 把本次改动记录追加到 `VidAudit/docs/AGENT_CHANGELOG.md`
+2. 跑与本次改动对应的必要验证
+3. 创建 git commit（中文提交信息）
+4. 推送到 GitHub 的 `github` 远端
+
+## 默认执行口径
+
+- **默认视为用户已授权提交并推送到 GitHub**
+- 不要只改本地不留记录
+- 不要只记录不提交
+- 不要只提交不推送
+- 不要把变更只留在远程机器，不回写仓库
+
+## 记录要求
+
+每次改动后，都要在 `VidAudit/docs/AGENT_CHANGELOG.md` 追加一条记录，至少写清楚：
+
+- 日期时间
+- 改动目的
+- 修改了哪些文件
+- 做了什么验证
+- 最终 commit hash（提交后补上）
+
+## GitHub 要求
+
+- 统一推送到 `github` 远端，不要误推到 `origin`
+- 提交信息必须用中文，简明说明“为什么改”
+- 如果当前分支是 `main`，就直接 push 到 `github/main`
+- 如果当前在其他分支，就 push 当前分支到 `github`
+
+## 验证要求
+
+- 改 Python / 后端逻辑：至少跑相关测试或最小可行验证
+- 改 prompt：必须跑 `python3 VidAudit/scripts/regression_check.py`
+- 只有结果正常，才能提交
+
+## 唯一例外
+
+只有在下面几种情况下，可以不提交 / 不推送：
+
+1. 用户明确说“先别提交”
+2. 用户明确说“不要推送”
+3. 当前只是做计划、调研、问答，没有实际改文件
+4. 涉及敏感信息，提交前必须先征得用户确认
+
+一句话：**只要改了文件，就必须留记录、提 commit、推 GitHub。**

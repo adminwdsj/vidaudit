@@ -86,6 +86,8 @@ python3 "VidAudit/tests/test_benchmark_store.py"
 ## 下一步怎么找
 
 - 要看“具体怎么跑”：看 `VidAudit/docs/RUNBOOK.md`
+- 要看 macminim4 生产部署与运维：看 `VidAudit/docs/RUNBOOK.md` 里的“macminim4 生产运维”章节
+- 要看 agent 每次改动记录：看 `VidAudit/docs/AGENT_CHANGELOG.md`
 - 要做发布前自检：看 `VidAudit/docs/RELEASE_CHECKLIST.md`
 - 要看主线 / 实验 / 冻结边界：看 `VidAudit/docs/MAINLINE_STATUS.md`
 - 要看迁移边界：看仓库根目录 `VIDAUDIT-MIGRATION.md`
