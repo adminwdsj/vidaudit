@@ -13,7 +13,13 @@ FINGERPRINTS_PATH = BASE / "data" / "prompt_fingerprints.json"
 
 def _iter_prompt_files() -> list[Path]:
     files = list(PROMPTS_DIR.glob("**/common*.md")) + list(PROMPTS_DIR.glob("**/distiller.md"))
-    deduped = sorted({path.resolve(): path for path in files}.values(), key=lambda p: str(p.relative_to(BASE)))
+    filtered = []
+    for path in files:
+        rel = path.relative_to(BASE).as_posix()
+        if "_archived" in rel:
+            continue
+        filtered.append(path)
+    deduped = sorted({path.resolve(): path for path in filtered}.values(), key=lambda p: str(p.relative_to(BASE)))
     return deduped
 
 
