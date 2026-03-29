@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -11,6 +12,8 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
 REPORTS_DST = BASE / "audit-web-astro" / "public" / "reports"
+_cache_override = os.environ.get("VIDAUDIT_CACHE_DIR", "").strip()
+CACHE_SRC = Path(_cache_override) if _cache_override else (BASE / "docs" / ".sub_cache")
 
 STAGE_RESULT_FILES = {
     "step_00_09_premise": ".step-00-09-premise.md",
@@ -36,8 +39,8 @@ def main() -> None:
 
 
 def sync_reports() -> None:
-    """把 docs/.sub_cache 里的最终报告与阶段产物同步到 Astro public/reports。"""
-    src = BASE / "docs" / ".sub_cache"
+    """把缓存目录里的最终报告与阶段产物同步到 Astro public/reports。"""
+    src = CACHE_SRC
     dst = REPORTS_DST
     dst.mkdir(parents=True, exist_ok=True)
 
