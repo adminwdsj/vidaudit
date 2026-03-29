@@ -16,7 +16,7 @@ ENV_PATH = BASE_DIR / ".env"
 PROMPT_BASE = BASE_DIR / "prompts"
 SETTINGS_PATH = BASE_DIR / "model-settings.json"
 
-_ZG_MODEL_ALIASES = {
+_ZG_ROUTE_MODELS = {
     "Gemini-3-Flash",
     "Gemini-31-Pro",
     "Gemini-31-Pro-High",
@@ -359,7 +359,7 @@ def get_llm_call_policy(model: str, endpoint: str = "", base_url: str = "") -> d
             "force_stream": False,
             "max_parallel_hint": 3,
         }
-    if model_name in _ZG_MODEL_ALIASES:
+    if model_name in _ZG_ROUTE_MODELS:
         return {
             "kind": "zg",
             "route": route,

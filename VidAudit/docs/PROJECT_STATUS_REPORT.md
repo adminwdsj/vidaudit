@@ -116,6 +116,7 @@ PASS  txt_9fe011950538_013112 grade=D (低评级，跳过V7) | architecture=tria
 | **P2-3** Cover v11b 实验 | 已完成，实验文档与 JSON/HTML 产物齐备，结论为“继续冻结，不升级默认值” |
 | **P2-4** 命名统一 + 模型配置拆分 | 已完成，12 个 stage key 已落地；旧 prompt 已统一归档到 `_archived_v1_prompts/`；`pipeline_models / pipeline_used_models` 已切新 key |
 | **P2-5** 翻译后 5 路并行优化 | 已完成，翻译后改为“锚点 / 前提 / 编剧 / 数据 / 封面”同时发起，`main` 上已重验通过 |
+| **维护收口** 主线命名与低风险垃圾清理 | 已完成，本轮将新产物 schema 统一为 `audit / highlight_cal / distill` 口径；前端保留旧字段兼容读取；`_pipeline_running` 等低风险残片已清理 |
 | 文档体系 | README / RUNBOOK / MAINLINE_STATUS / RELEASE_CHECKLIST / PROJECT_STATUS_REPORT / COVER_V11B_EXPERIMENT 齐备 |
 
 ### 待执行（进入 P3 按需评估）
@@ -140,8 +141,10 @@ PASS  txt_9fe011950538_013112 grade=D (低评级，跳过V7) | architecture=tria
 | LLM 容错策略 | 墙钟超时 600s + 429 退避 ≤60s + 网络退避 ≤45s | 2026-03-28 |
 | 模型路由命名 | 统一为 `translate / scene_tag / premise / story / data / cover / visual_pre / diagnosis / scoring / distill / audit / highlight_cal` | 2026-03-29 |
 | Prompt 目录策略 | 旧目录统一迁入 `prompts/_archived_v1_prompts/`，新主链只保留 `step-xx-xx-*` 目录名 | 2026-03-29 |
+| 封面模块定位 | `cover` 是当前主线关键支线；`prompts/cover/` 是专项核心资产，未来预留演进为与视频分析平级的独立封面分析板块 | 2026-03-29 |
 | 并行策略 | 翻译后改为 5 路并行：锚点 / 前提 / 编剧 / 数据 / 封面；后续阶段仍按依赖串行 | 2026-03-29 |
 | 主线复验结果 | `main` 已完成 `37 passed`、`4/4 PASS`、`pipeline -7AhPzV6yi8` 跑通，且 `step_03_01_distill.used_model = Claude-S-46` | 2026-03-29 |
+| 命名兼容策略 | 新产物统一输出 `audit / highlight_cal / distill` 口径；前端继续兼容读取历史 `step3_* / grade_fix_*` 字段，不批量手改旧报告 | 2026-03-29 |
 
 ---
 
@@ -164,6 +167,7 @@ PASS  txt_9fe011950538_013112 grade=D (低评级，跳过V7) | architecture=tria
 ### 日常维护（持续）
 1. 每次改 prompt 后，必须跑一次 `python3 VidAudit/scripts/regression_check.py`，`4/4 PASS` 才算安全。
 2. 有人报管线崩溃时，先看对应样本 `pipeline_metrics.json` 的时间戳，判断卡在哪一步，再决定是否修复。
+3. 封面相关目录与实验脚本按“主线支线资产”管理，不按普通历史杂项处理；未来如果单列封面入口，优先复用现有 `cover` 能力而不是另起一套。
 
 ### 触发式启动
 
@@ -173,6 +177,7 @@ PASS  txt_9fe011950538_013112 grade=D (低评级，跳过V7) | architecture=tria
 | 日常批跑量 ≥20 个视频 | 启动 P3-2 批量仪表盘 | 2-3 天 |
 | 服务重启丢任务成为痛点 | 启动 P3-3 任务队列持久化 | 1-2 天 |
 | V7/V6 样本积累到 10+ 且偏离仍可控 | 启动 P3-4 V6 淘汰审批 | 需审批 |
+| 前端架构支持多入口，或业务明确提出独立测图需求 | 启动 P3-5 独立封面分析板块 | 需评估 |
 | 文本模式明确要求 V7 评分 | 修文本评分 prompt，补 `R1 / M1 / M2` 维度 | 半天 |
 
 ### 当前不做

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-统一审计流水线：翻译 → Step1 双模型并行 → Step2 双模型 → Step3 主编顾问
+统一审计流水线：翻译 → 内容分析 → 主编顾问 → 校准收口
 输出：每个视频一份 Markdown 报告 + <!--meta:{...}-->，落盘到 docs/.sub_cache/<vid>.report.md
 
 用法：
@@ -35,7 +35,7 @@ from lib.score_grading import auto_fix_score_grade, check_score_deviation, compu
 from lib.common_utils import atomic_write_json, extract_comment_json
 from lib.few_shot_highlights import build_few_shot_block
 from lib.benchmark_store import match_benchmarks, format_benchmark_block
-from scripts.heatmap_calibrate import calibrate_video, extract_highlights
+from lib.heatmap_calibration import calibrate_video, extract_highlights
 
 sys.stdout.reconfigure(line_buffering=True)
 
@@ -99,7 +99,7 @@ _INVALID_LLM_PATTERNS = (
 )
 
 
-def _validate_ops_output(text: str) -> str:
+def _validate_scoring_output(text: str) -> str:
     src = str(text or "").strip()
     if not src:
         return "评分结果为空"
@@ -156,7 +156,7 @@ def _validate_ops_output(text: str) -> str:
     return ""
 
 
-def _validate_step3_output(text: str) -> str:
+def _validate_distill_output(text: str) -> str:
     src = str(text or "").strip()
     if not src:
         return "报告输出为空"
@@ -235,16 +235,6 @@ def _primary_candidate(stage_key: str) -> dict:
         return candidates[0]
     model, base_url, api_key = get_stage_config(stage_key)
     return {"model": model, "base_url": base_url, "api_key": api_key, "endpoint": "", "candidate_index": 0}
-
-
-
-def _model_story_name() -> str:
-    return str(_primary_candidate("story").get("model") or "")
-
-
-
-def _model_data_name() -> str:
-    return str(_primary_candidate("data").get("model") or "")
 
 
 
@@ -524,7 +514,7 @@ def _compute_v7_grade(final_score: float, g1: float | None, g2: float | None) ->
     return grade
 
 
-def _extract_ops_v7_context(text: str) -> dict[str, object]:
+def _extract_scoring_v7_context(text: str) -> dict[str, object]:
     """从 ops 原文里提取 v7 结论，并优先在 Python 侧重算最终分与评级。"""
     scores = _parse_ops_v7_scores(text)
     text_str = str(text or "")
@@ -620,11 +610,11 @@ def _coerce_improvement_count(value, fallback: int) -> int:
         return min(max(int(fallback), 0), 3)
 
 
-def _normalize_step3_report(
+def _normalize_distill_report(
     report: str,
     *,
-    ops_context: dict[str, object] | None = None,
-    include_ops: bool = True,
+    scoring_context: dict[str, object] | None = None,
+    include_scoring: bool = True,
     vid: str = "",
     meta: dict | None = None,
 ) -> str:
@@ -643,10 +633,10 @@ def _normalize_step3_report(
         _infer_improvement_count(report),
     )
 
-    if include_ops and ops_context:
-        score_token = str(ops_context.get("grade") or llm_meta.get("score") or "—")
-        final_score = ops_context.get("final_score")
-        scores = dict(ops_context.get("scores") or {})
+    if include_scoring and scoring_context:
+        score_token = str(scoring_context.get("grade") or llm_meta.get("score") or "—")
+        final_score = scoring_context.get("final_score")
+        scores = dict(scoring_context.get("scores") or {})
         scores_payload = {
             "G1": scores.get("G1"),
             "G2": scores.get("G2"),
@@ -656,10 +646,10 @@ def _normalize_step3_report(
             "M2": scores.get("M2"),
             "final_score": final_score,
             "grade": score_token if score_token != "—" else "",
-            "weighted": ops_context.get("weighted"),
-            "d2": ops_context.get("d2"),
-            "d3": ops_context.get("d3"),
-            "d6": ops_context.get("d6"),
+            "weighted": scoring_context.get("weighted"),
+            "d2": scoring_context.get("d2"),
+            "d3": scoring_context.get("d3"),
+            "d6": scoring_context.get("d6"),
         }
         scores_obj.update(scores_payload)
 
@@ -694,21 +684,21 @@ def _normalize_step3_report(
     return report
 
 
-def _step3_compare_path(vid: str, variant: str) -> Path:
-    return REPORT_DIR / f"{vid}.step3.{variant}.md"
+def _distill_compare_path(vid: str, variant: str) -> Path:
+    return REPORT_DIR / f"{vid}.distill.{variant}.md"
 
 
-def _write_step3_compare_output(vid: str, variant: str, content: str, *, include_ops: bool) -> Path:
-    path = _step3_compare_path(vid, variant)
+def _write_distill_compare_output(vid: str, variant: str, content: str, *, include_scoring: bool) -> Path:
+    path = _distill_compare_path(vid, variant)
     payload = {
         "variant": variant,
-        "include_ops": include_ops,
-        "kind": "step3_distill_only",
+        "include_scoring": include_scoring,
+        "kind": "distill_only",
         "generated_at": datetime.now().isoformat(),
     }
     text = str(content or "").strip()
     path.write_text(
-        f"<!--step3-compare:{json.dumps(payload, ensure_ascii=False)}-->\n{text}\n",
+        f"<!--distill-compare:{json.dumps(payload, ensure_ascii=False)}-->\n{text}\n",
         encoding="utf-8",
     )
     return path
@@ -977,7 +967,7 @@ def _build_scoring_user_msg(
     return "".join(parts)
 
 
-def step1_triangle(
+def run_stage_01_content_pipeline(
     vid: str,
     sub_text: str,
     meta: dict,
@@ -1088,7 +1078,7 @@ def step1_triangle(
             visual_pre_out = vp_out
         except Exception as e:
             print(f"    ⚠️ 画面预评估跳过: {e}", flush=True)
-    results["ops_pre"] = visual_pre_out
+    results["visual_pre"] = visual_pre_out
 
     # Phase 2a: 诊断阶段
     diagnosis_candidates = stages["diagnosis"]
@@ -1141,18 +1131,18 @@ def step1_triangle(
         visual_pre=visual_pre_out,
     )
 
-    ops_out, ops_elapsed, ops_usage = llm_chat(
+    scoring_out, ops_elapsed, ops_usage = llm_chat(
         ops_model, ops_prompt, ops_user,
         max_tokens=8000, temperature=0.35, timeout=300,
         base_url=ops_primary.get("base_url"), api_key=ops_primary.get("api_key"),
         candidates=ops_candidates,
         min_result_len=1500,
-        result_validator=_validate_ops_output,
+        result_validator=_validate_scoring_output,
     )
     ops_tokens = ops_usage.get('total_tokens', '?')
     _record_stage_metric(stage_metrics, "step_01_06_scoring", sec=ops_elapsed, tokens=ops_tokens, usage=ops_usage)
-    print(f"    🎯 评分 [{ops_model}] ✓ {len(ops_out)}字 | {ops_elapsed:.1f}s | tokens: {ops_tokens}", flush=True)
-    results["ops"] = ops_out
+    print(f"    🎯 评分 [{ops_model}] ✓ {len(scoring_out)}字 | {ops_elapsed:.1f}s | tokens: {ops_tokens}", flush=True)
+    results["scoring"] = scoring_out
 
     return results
 
@@ -1183,15 +1173,15 @@ def _extract_benchmark_dims(premise_out: str, meta: dict, vid: str) -> dict:
 # Step 3: 主编顾问（基于三角架构的三份材料）
 # ═══════════════════════════════════════════
 
-def step3_distill(
+def run_stage_03_01_distill(
     vid: str,
     triangle_outputs: dict[str, str],
     anchors: dict,
     meta: dict | None = None,
     corrections: str | None = None,
     metrics_sink: dict[str, dict] | None = None,
-    metrics_stage_name: str = "step3",
-    include_ops: bool = True,
+    metrics_stage_name: str = "step_03_01_distill",
+    include_scoring: bool = True,
 ) -> str:
     """主编顾问生成最终报告。材料来源：编剧+数据+运营三角 + 锚点分。"""
     stages = _resolve_models()
@@ -1202,12 +1192,12 @@ def step3_distill(
     title = load_title(vid)
     story_out = triangle_outputs.get("story", "")
     data_out = triangle_outputs.get("data", "")
-    ops_out = triangle_outputs.get("ops", "")
-    ops_pre_out = triangle_outputs.get("ops_pre", "")
+    scoring_out = triangle_outputs.get("scoring", "")
+    visual_pre_out = triangle_outputs.get("visual_pre", "")
     cover_out = triangle_outputs.get("cover", "")
     premise_out = triangle_outputs.get("premise", "")
     diagnosis_out = triangle_outputs.get("diagnosis", "")
-    ops_context = _extract_ops_v7_context(ops_out) if include_ops and ops_out else {}
+    scoring_context = _extract_scoring_v7_context(scoring_out) if include_scoring and scoring_out else {}
 
     is_text_vid = vid.startswith("txt_")
     heatmap_summary = build_heatmap_summary(vid, (meta or {}).get("view_count", 0) or 0)
@@ -1223,11 +1213,11 @@ def step3_distill(
         ]
         if premise_out:
             user_parts.append(f"\n## 材料F: 前提诊断结论\n\n{premise_out}\n")
-        if include_ops:
+        if include_scoring:
             if diagnosis_out:
                 user_parts.append(f"\n## 材料C: 诊断阶段\n\n{diagnosis_out}\n")
             user_parts.append(
-                f"\n## 材料D: 评分阶段（评分+亮点确认+薄弱段加固建议+整体节奏优化）\n\n{ops_out}\n"
+                f"\n## 材料D: 评分阶段（评分+亮点确认+薄弱段加固建议+整体节奏优化）\n\n{scoring_out}\n"
             )
     else:
         user_parts = [
@@ -1239,14 +1229,14 @@ def step3_distill(
         ]
         if premise_out:
             user_parts.append(f"\n## 材料F: 前提诊断结论\n\n{premise_out}\n")
-        if include_ops:
-            if ops_context:
+        if include_scoring:
+            if scoring_context:
                 score_lines = [
                     "## 评分最终结论（直接沿用，不要重判）",
-                    f"- 最终评级: {ops_context.get('grade') or '—'}",
-                    f"- 最终分: {ops_context.get('final_score') if ops_context.get('final_score') is not None else '—'}",
+                    f"- 最终评级: {scoring_context.get('grade') or '—'}",
+                    f"- 最终分: {scoring_context.get('final_score') if scoring_context.get('final_score') is not None else '—'}",
                 ]
-                score_map = ops_context.get("scores") or {}
+                score_map = scoring_context.get("scores") or {}
                 dims = []
                 for key in ["G1", "G2", "B1", "R1", "M1", "M2"]:
                     if key in score_map:
@@ -1254,16 +1244,16 @@ def step3_distill(
                 if dims:
                     score_lines.append("- 维度分: " + " | ".join(dims))
                 user_parts.append("\n" + "\n".join(score_lines) + "\n")
-            if ops_pre_out:
+            if visual_pre_out:
                 user_parts.append(
-                    f"\n## 画面条件备注（直接沿用，不要重判）\n\n{ops_pre_out}\n"
+                    f"\n## 画面条件备注（直接沿用，不要重判）\n\n{visual_pre_out}\n"
                 )
             if diagnosis_out:
                 user_parts.append(
                     f"\n## 材料C: 诊断阶段\n\n{diagnosis_out}\n"
                 )
             user_parts.append(
-                f"\n## 材料D: 评分阶段\n\n{ops_out}\n"
+                f"\n## 材料D: 评分阶段\n\n{scoring_out}\n"
             )
     if cover_out:
         user_parts.append(f"\n## 材料E: 封面分析\n\n{cover_out}\n")
@@ -1295,58 +1285,13 @@ def step3_distill(
         base_url=s3_primary.get("base_url"), api_key=s3_primary.get("api_key"),
         candidates=s3_candidates,
         min_result_len=1600,
-        result_validator=_validate_step3_output,
+        result_validator=_validate_distill_output,
     )
     tokens = usage.get("total_tokens", "?")
     _record_stage_metric(metrics_sink, metrics_stage_name, sec=elapsed, tokens=tokens, usage=usage)
-    print(f"    📋 Step3 主编顾问 ✓ {len(out)}字 | {elapsed:.1f}s | tokens: {tokens}", flush=True)
+    print(f"    📋 主编顾问 ✓ {len(out)}字 | {elapsed:.1f}s | tokens: {tokens}", flush=True)
     return out
 
-
-# ═══════════════════════════════════════════
-# Step 3.5: 报告自审（另一个 LLM 复核）
-# ═══════════════════════════════════════════
-
-def step3_5_audit(
-    vid: str,
-    report: str,
-    triangle_outputs: dict[str, str],
-    anchors: dict,
-    meta: dict | None = None,
-    metrics_sink: dict[str, dict] | None = None,
-    metrics_stage_name: str = "step3_5",
-) -> str:
-    """主编审校：审报告能不能直接发给用户，不审分数标签。"""
-    stages = _resolve_models()
-    audit_candidates = stages["audit"]
-    audit_primary = audit_candidates[0]
-    audit_model = str(audit_primary.get("model") or "")
-
-    title = load_title(vid)
-    data_out = triangle_outputs.get("data", "")
-
-    audit_prompt = load_prompt("step-03-05-grade-fix") or load_prompt("step-03-05-grade-fix", audit_model)
-    if not audit_prompt:
-        audit_prompt = _default_audit_prompt()
-
-    user_msg = (
-        f"## 待审校报告\n\n{report}\n\n"
-        f"---\n\n"
-        f"## 数据分析师原始报告（用于核实报告是否失实）\n\n{data_out}\n\n"
-        f"## 视频: {title}\n"
-        f"## 播放量: {format_count((meta or {}).get('view_count'))}\n"
-    )
-
-    out, elapsed, usage = llm_chat(
-        audit_model, audit_prompt, user_msg,
-        max_tokens=2000, temperature=0.2, timeout=180,
-        base_url=audit_primary.get("base_url"), api_key=audit_primary.get("api_key"),
-        candidates=audit_candidates,
-    )
-    tokens = usage.get("total_tokens", "?")
-    _record_stage_metric(metrics_sink, metrics_stage_name, sec=elapsed, tokens=tokens, usage=usage)
-    print(f"    🔍 Step3.5 自审 [{audit_model}] ✓ {len(out)}字 | {elapsed:.1f}s | tokens: {tokens}", flush=True)
-    return out
 
 
 def _default_audit_prompt() -> str:
@@ -1376,7 +1321,7 @@ def _default_audit_prompt() -> str:
     )
 
 
-def step3_7_highlight_calibration(
+def run_stage_03_07_highlight_calibration(
     vid: str,
     report: str,
     meta: dict,
@@ -1398,7 +1343,7 @@ def step3_7_highlight_calibration(
     misses = [h for h in cal.get("hits", []) if isinstance(h, dict) and not h.get("hit")]
     highlights = extract_highlights(report)
     if len(highlights) < 2:
-        print(f"    ⏭️ 亮点深拆不足 2 个（当前 {len(highlights)} 个），跳过 Step3.7", flush=True)
+        print(f"    ⏭️ 亮点深拆不足 2 个（当前 {len(highlights)} 个），跳过 03.07 热点校准", flush=True)
         return report, ""
     peaks = [
         p for p in cal.get("heatmap", [])
@@ -1424,7 +1369,7 @@ def step3_7_highlight_calibration(
     uncovered = sorted(uncovered, key=lambda x: float(x.get("value") or 0), reverse=True)[:5]
 
     if not misses and not uncovered:
-        print("    ℹ️ 无明确误报/漏报，跳过 Step3.7", flush=True)
+        print("    ℹ️ 无明确误报/漏报，跳过 03.07 热点校准", flush=True)
         return report, ""
 
     correction_parts = [f"当前重播热点命中率仅 {hit_rate:.0%}，请只修正《亮点深拆》章节中的片段选择。"]
@@ -1490,7 +1435,7 @@ def step3_7_highlight_calibration(
 
     supplement = (out or "").strip()
     if not supplement or len(supplement) < 20:
-        print(f"    ⚠ Step3.7 补充内容过短（{len(supplement)}字），跳过插入", flush=True)
+        print(f"    ⚠ 03.07 补充内容过短（{len(supplement)}字），跳过插入", flush=True)
         return report, ""
 
     insert_block = (
@@ -1519,40 +1464,9 @@ def step3_7_highlight_calibration(
         else:
             report += insert_block
 
-    print(f"    🎯 Step3.7 校准补充已插入 | {len(supplement)}字 | {elapsed:.1f}s | tokens: {tokens}", flush=True)
+    print(f"    🎯 03.07 校准补充已插入 | {len(supplement)}字 | {elapsed:.1f}s | tokens: {tokens}", flush=True)
     return report, stage_output
 
-
-_AUDIT_VERDICT_RE = re.compile(r"<!--audit-verdict:(\{.*?\})-->", re.DOTALL)
-
-
-def _parse_audit_verdict(audit_text: str) -> tuple[dict, str]:
-    """解析 Step3.5 自审 verdict，返回(结构化结果, 剥离标签后的正文)。"""
-    fallback = {"verdict": "UNKNOWN", "issues": []}
-    text = audit_text or ""
-    matches = list(_AUDIT_VERDICT_RE.finditer(text))
-    cleaned_text = _AUDIT_VERDICT_RE.sub("", text).strip()
-    if not matches:
-        return fallback, cleaned_text
-
-    raw_json = matches[-1].group(1)
-    try:
-        payload = json.loads(raw_json)
-    except (json.JSONDecodeError, TypeError):
-        return fallback, cleaned_text
-
-    if not isinstance(payload, dict):
-        return fallback, cleaned_text
-
-    verdict = str(payload.get("verdict", "")).strip().upper()
-    if verdict not in {"PASS", "WARN", "FAIL"}:
-        verdict = "UNKNOWN"
-
-    issues = payload.get("issues", [])
-    if not isinstance(issues, list):
-        issues = []
-
-    return {"verdict": verdict, "issues": issues}, cleaned_text
 
 
 
@@ -1565,15 +1479,15 @@ def run_pipeline(
     vid: str,
     *,
     on_progress: Callable | None = None,
-    step3_ops_mode: str = "with_ops",
+    distill_scoring_mode: str = "with_ops",
     cover_mode: str = DEFAULT_COVER_MODE,
 ) -> dict:
     """对单个视频跑完整流水线（三角架构），返回结果 dict。"""
 
-    step3_ops_mode = str(step3_ops_mode or "with_ops").strip().lower()
+    distill_scoring_mode = str(distill_scoring_mode or "with_ops").strip().lower()
     cover_mode = normalize_cover_mode(cover_mode)
-    if step3_ops_mode not in {"with_ops", "no_ops", "compare"}:
-        raise ValueError(f"不支持的 step3_ops_mode: {step3_ops_mode}")
+    if distill_scoring_mode not in {"with_ops", "no_ops", "compare"}:
+        raise ValueError(f"不支持的 distill_scoring_mode: {distill_scoring_mode}")
 
     def _emit_progress(stage: str, percent: int, detail: str) -> None:
         if on_progress is None:
@@ -1697,7 +1611,7 @@ def run_pipeline(
     _emit_progress("step-01", 42, "Step 01: 进入画面预评估 / 诊断 / 评分")
     _log("  🔺 Step 01: 内容诊断链路...")
     step_started = time.time()
-    triangle = step1_triangle(
+    triangle = run_stage_01_content_pipeline(
         vid,
         sub_text,
         meta,
@@ -1715,76 +1629,74 @@ def run_pipeline(
         "step_01_01_story": triangle.get("story", ""),
         "step_01_02_data": triangle.get("data", ""),
         "step_01_03_cover": triangle.get("cover", ""),
-        "step_01_04_visual_precheck": triangle.get("ops_pre", ""),
+        "step_01_04_visual_precheck": triangle.get("visual_pre", ""),
         "step_01_05_diagnosis": triangle.get("diagnosis", ""),
-        "step_01_06_scoring": triangle.get("ops", ""),
+        "step_01_06_scoring": triangle.get("scoring", ""),
     }
 
     _emit_progress("step-03-01", 82, "Step 03.01: 主编顾问生成报告")
     _log("  📋 Step 03.01: 主编顾问生成报告...")
-    compare_reports: dict[str, str] = {}
-    include_ops = step3_ops_mode != "no_ops"
-    step3_ops_context = _extract_ops_v7_context(triangle.get("ops", "")) if include_ops else {}
-    report = step3_distill(
+    distill_compare_reports: dict[str, str] = {}
+    include_scoring = distill_scoring_mode != "no_ops"
+    distill_scoring_context = _extract_scoring_v7_context(triangle.get("scoring", "")) if include_scoring else {}
+    report = run_stage_03_01_distill(
         vid,
         triangle,
         anchors,
         meta,
         metrics_sink=stage_metrics,
         metrics_stage_name="step_03_01_distill",
-        include_ops=include_ops,
+        include_scoring=include_scoring,
     )
-    report = _normalize_step3_report(report, ops_context=step3_ops_context, include_ops=include_ops, vid=vid, meta=meta)
+    report = _normalize_distill_report(report, scoring_context=distill_scoring_context, include_scoring=include_scoring, vid=vid, meta=meta)
     stage_outputs["step_03_01_distill"] = report
-    if step3_ops_mode == "compare":
-        compare_reports["with_ops"] = report
-        _log("  🧪 Step 03 对照：额外生成 no_ops 版本...")
-        compare_reports["no_ops"] = step3_distill(
+    if distill_scoring_mode == "compare":
+        distill_compare_reports["with_ops"] = report
+        _log("  🧪 主编顾问对照：额外生成不带评分上下文版本...")
+        distill_compare_reports["no_ops"] = run_stage_03_01_distill(
             vid,
             triangle,
             anchors,
             meta,
-            metrics_stage_name="step3_compare_no_ops",
-            include_ops=False,
+            metrics_stage_name="distill_compare_no_scoring",
+            include_scoring=False,
         )
-        compare_reports["no_ops"] = _normalize_step3_report(compare_reports["no_ops"], ops_context=None, include_ops=False, vid=vid, meta=meta)
+        distill_compare_reports["no_ops"] = _normalize_distill_report(distill_compare_reports["no_ops"], scoring_context=None, include_scoring=False, vid=vid, meta=meta)
 
     _emit_progress("step-03-05", 90, "Step 03.05: 评级格式修正")
     _log("  🔧 Step 03.05: 评级格式修正...")
-    step35_started = time.time()
+    audit_fix_started = time.time()
     fixed_report = auto_fix_score_grade(report)
-    step35_changed = fixed_report != report
+    audit_changed = fixed_report != report
     report = fixed_report
     audit_verdict = {"verdict": "SKIP", "issues": []}
-    audit_result_clean = ""
     audit_result = {
         "mode": "programmatic_fix",
         "label": "程序修正",
-        "changed": step35_changed,
+        "changed": audit_changed,
         "issues": [],
     }
     stage_outputs["step_03_05_grade_fix"] = (
         "## Step 03.05 评级格式修正\n\n"
         "本阶段由程序直接校正评级格式，不调用 LLM。\n\n"
-        f"- 执行结果：{'已修正报告中的评级格式' if step35_changed else '无需改动'}\n"
+        f"- 执行结果：{'已修正报告中的评级格式' if audit_changed else '无需改动'}\n"
         "- 作用范围：仅修正评分术语与等级映射，不改写正文内容\n"
     )
-    print(f"    ✓ 评级格式{'已校正' if step35_changed else '无需改动'}", flush=True)
-    _record_stage_metric(stage_metrics, "step_03_05_grade_fix", sec=time.time() - step35_started)
+    print(f"    ✓ 评级格式{'已校正' if audit_changed else '无需改动'}", flush=True)
+    _record_stage_metric(stage_metrics, "step_03_05_grade_fix", sec=time.time() - audit_fix_started)
 
-    step37_output = ""
+    highlight_cal_output = ""
     if not is_text_vid:
         _emit_progress("step-03-07", 97, "Step 03.07: 重播热点校准")
         _log("  🎯 Step 03.07: 重播热点校准...")
-        report, step37_output = step3_7_highlight_calibration(vid, report, meta, metrics_sink=stage_metrics)
-        if step37_output:
-            stage_outputs["step_03_07_highlight_calibration"] = step37_output
+        report, highlight_cal_output = run_stage_03_07_highlight_calibration(vid, report, meta, metrics_sink=stage_metrics)
+        if highlight_cal_output:
+            stage_outputs["step_03_07_highlight_calibration"] = highlight_cal_output
 
     total = time.time() - start
-    mode_suffix = ".no_ops" if step3_ops_mode == "no_ops" else ""
+    mode_suffix = ".no_ops" if distill_scoring_mode == "no_ops" else ""
 
     # 构建 pipeline-models 头部
-    stages = _resolve_models()
     settings = load_model_settings()
     active_preset = ""
     for p in settings.get("presets", []):
@@ -1804,9 +1716,8 @@ def run_pipeline(
         "diagnosis": _usage_model_ref(stage_metrics.get("step_01_05_diagnosis"), _primary_candidate("diagnosis")),
         "scoring": _usage_model_ref(stage_metrics.get("step_01_06_scoring"), _primary_candidate("scoring")),
         "distill": _usage_model_ref(stage_metrics.get("step_03_01_distill"), _primary_candidate("distill")),
-        "audit": _usage_model_ref(stage_metrics.get("step_03_05_grade_fix"), _primary_candidate("audit")),
+        "audit": "程序修正",
         "highlight_cal": _usage_model_ref(stage_metrics.get("step_03_07_highlight_calibration"), _primary_candidate("highlight_cal")),
-        "step3_5": "程序修正",
     }
     pipeline_used_models = {
         "translate": translate_used_ref,
@@ -1825,23 +1736,23 @@ def run_pipeline(
     if active_preset:
         pm["preset"] = active_preset
     pm["architecture"] = "triangle_v2"
-    pm["step3_include_ops"] = include_ops
+    pm["distill_include_scoring"] = include_scoring
     pm["cover_mode"] = cover_mode
     pm_json = json.dumps(pm, ensure_ascii=False)
     audit_verdict_json = json.dumps(audit_verdict, ensure_ascii=False)
     models_header = f"<!--pipeline-models:{pm_json}-->\n"
     models_header += f"<!--audit-verdict:{audit_verdict_json}-->\n"
-    models_header += f"<!--step3_5-status:{json.dumps(audit_result, ensure_ascii=False)}-->\n"
-    models_header += f"<!--step3-config:{json.dumps({'include_ops': include_ops, 'mode': step3_ops_mode}, ensure_ascii=False)}-->\n"
+    models_header += f"<!--audit-status:{json.dumps(audit_result, ensure_ascii=False)}-->\n"
+    models_header += f"<!--distill-config:{json.dumps({'include_scoring': include_scoring, 'mode': distill_scoring_mode}, ensure_ascii=False)}-->\n"
     models_header += (
-        f"- 架构: 三角架构v1（编剧+数据+封面→运营→主编顾问→评级格式修正→重播热点校准）\n"
+        f"- 架构: triangle_v2（编剧+数据+封面→评分→主编顾问→评级格式修正→重播热点校准）\n"
         f"- story: {pm.get('story','?')}"
         f" | data: {pm.get('data','?')}"
         f" | scoring: {pm.get('scoring','?')}"
         f" | distill: {pm.get('distill','?')}"
-        f" | Step3.5: {pm.get('step3_5','?')}"
-        f" | 封面: {pm.get('cover','?')}"
-        f" | Step3使用ops: {'yes' if include_ops else 'no'}\n\n"
+        f" | audit: {pm.get('audit','?')}"
+        f" | cover: {pm.get('cover','?')}"
+        f" | 主编顾问带评分上下文: {'yes' if include_scoring else 'no'}\n\n"
     )
 
     # 落盘（报告 + 封面 + 偏离告警）
@@ -1871,21 +1782,21 @@ def run_pipeline(
 
     _emit_progress("write_report", 98, "写入报告文件")
     report_filename = f"{vid}.report.md"
-    if step3_ops_mode == "no_ops":
+    if distill_scoring_mode == "no_ops":
         report_filename = f"{vid}.report.no_ops.md"
     report_path = REPORT_DIR / report_filename
     step_started = time.time()
     report_path.write_text(models_header + full_report, encoding="utf-8")
-    if step3_ops_mode == "compare":
-        _write_step3_compare_output(vid, "with_ops", compare_reports.get("with_ops", report), include_ops=True)
-        _write_step3_compare_output(vid, "no_ops", compare_reports.get("no_ops", ""), include_ops=False)
+    if distill_scoring_mode == "compare":
+        _write_distill_compare_output(vid, "with_ops", distill_compare_reports.get("with_ops", report), include_scoring=True)
+        _write_distill_compare_output(vid, "no_ops", distill_compare_reports.get("no_ops", ""), include_scoring=False)
     _record_stage_metric(stage_metrics, "write_report", sec=time.time() - step_started)
     print(f"\n  ✅ 报告已写入: {report_path} ({total:.0f}s)", flush=True)
-    if step3_ops_mode == "compare":
-        print(f"    🧪 Step3 对照已写入: {_step3_compare_path(vid, 'with_ops').name} / {_step3_compare_path(vid, 'no_ops').name}", flush=True)
+    if distill_scoring_mode == "compare":
+        print(f"    🧪 主编顾问对照已写入: {_distill_compare_path(vid, 'with_ops').name} / {_distill_compare_path(vid, 'no_ops').name}", flush=True)
 
     # 回写 title_zh 到 .sub_cache/meta.json（仅默认 with_ops 模式）
-    if step3_ops_mode == "with_ops":
+    if distill_scoring_mode == "with_ops":
         try:
             rm, _ = extract_comment_json(report, "meta")
             if rm.get("title_zh"):
@@ -1913,7 +1824,7 @@ def run_pipeline(
     except OSError as e:
         print(f"  ⚠ pipeline_metrics 写入失败: {e}", flush=True)
 
-    if step3_ops_mode == "with_ops":
+    if distill_scoring_mode == "with_ops":
         try:
             _write_stage_result_files(vid, stage_outputs)
         except OSError as e:
@@ -1967,10 +1878,10 @@ def run_pipeline(
             "cover_grade": cover_grade,
             "cover_model": str(pipeline_models_obj.get("cover", "")),
             "audit_verdict": audit_verdict,
-            "step3_5_mode": "programmatic_fix",
-            "step3_5_label": "程序修正",
-            "step3_5_changed": step35_changed,
-            "step3_7_supplemented": bool(step37_output),
+            "audit_mode": "programmatic_fix",
+            "audit_label": "程序修正",
+            "audit_changed": audit_changed,
+            "highlight_cal_supplemented": bool(highlight_cal_output),
             "pipeline_models": pipeline_models_obj,
             "pipeline_used_models": pipeline_used_models,
             "scores": report_scores,
@@ -1980,10 +1891,10 @@ def run_pipeline(
             "d6": report_scores.get("d6"),
             "final_score_v7": report_scores.get("final_score_v7"),
             "grade_v7": report_scores.get("grade_v7"),
-            "predictions": step3_ops_context.get("predictions") or {},
+            "predictions": distill_scoring_context.get("predictions") or {},
             "architecture": "triangle_v2",
-            "step3_include_ops": include_ops,
-            "step3_ops_mode": step3_ops_mode,
+            "distill_include_scoring": include_scoring,
+            "distill_scoring_mode": distill_scoring_mode,
             "cover_mode": cover_mode,
             "total_sec": round(total, 3),
             "content_kind": meta.get("content_kind") or ("text" if str(vid).startswith("txt_") else "video"),
@@ -2000,7 +1911,7 @@ def run_pipeline(
         print(f"  ⚠ report_summary 写入失败（不影响报告）: {e}", flush=True)
 
     # ── 同步到 SQLite 索引层（仅默认 with_ops 模式） ──
-    if step3_ops_mode == "with_ops":
+    if distill_scoring_mode == "with_ops":
         try:
             from lib.db import sync_video
             trans_metrics_path = REPORT_DIR / f"{vid}.translation_metrics.json"
@@ -2025,34 +1936,34 @@ def run_pipeline(
     return {
         "vid": vid, "title": title, "report": report,
         "report_path": str(report_path),
-        "step3_ops_mode": step3_ops_mode,
+        "distill_scoring_mode": distill_scoring_mode,
         "cover_mode": cover_mode,
-        "step3_compare_paths": {
-            "with_ops": str(_step3_compare_path(vid, "with_ops")) if step3_ops_mode == "compare" else "",
-            "no_ops": str(_step3_compare_path(vid, "no_ops")) if step3_ops_mode == "compare" else "",
+        "distill_compare_paths": {
+            "with_ops": str(_distill_compare_path(vid, "with_ops")) if distill_scoring_mode == "compare" else "",
+            "no_ops": str(_distill_compare_path(vid, "no_ops")) if distill_scoring_mode == "compare" else "",
         },
         "sub_kind": sub_kind, "sub_path": str(sub_path),
         "scene_path": str(scene_path) if scene_path else "",
         "elapsed": total,
         "architecture": "triangle_v2",
         "anchors": anchors,
-        "step3_5": audit_result,
         "audit": audit_result,
     }
 
 
 def main():
-    parser = argparse.ArgumentParser(description="审计流水线：翻译→Step1→Step3（三角架构）")
+    parser = argparse.ArgumentParser(description="审计流水线：翻译→内容分析→主编顾问（triangle_v2）")
     parser.add_argument("inputs", nargs="*", help="YouTube 视频 ID 或 URL")
     parser.add_argument("--all", action="store_true", help="跑默认视频列表")
     parser.add_argument("--file", type=str, help="从文件读取 URL/vid 列表（每行一个）")
     parser.add_argument("--retry-failed", action="store_true", help="仅重跑 run_manifest.json 中标记失败的视频")
     parser.add_argument("--parallel", "-j", type=int, default=2, help="同时并行的视频数（默认2）")
     parser.add_argument(
-        "--step3-ops-mode",
+        "--distill-scoring-mode", "--step3-ops-mode",
+        dest="distill_scoring_mode",
         choices=["with_ops", "no_ops", "compare"],
         default="with_ops",
-        help="Step 3 是否使用 ops：with_ops=默认主流程，no_ops=仅产出无ops报告，compare=额外产出with/no两版Step3对照",
+        help="主编顾问是否带评分上下文：with_ops=默认主流程，no_ops=仅产出不带评分上下文的报告，compare=额外产出两版主编顾问对照",
     )
     parser.add_argument(
         "--cover-mode",
@@ -2134,10 +2045,9 @@ def main():
         print("❌ 没有有效的视频可处理"); sys.exit(1)
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
-    stages = _resolve_models()
     _log(f"\n🚀 审计流水线启动 ({now})")
     _log(
-        f"   视频: {len(vids)} 个 | 并行: {args.parallel} | Step3 ops模式: {args.step3_ops_mode}"
+        f"   视频: {len(vids)} 个 | 并行: {args.parallel} | 主编顾问评分上下文模式: {args.distill_scoring_mode}"
         f" | 封面模式: {args.cover_mode}"
         f" | scene_tag: {_primary_candidate('scene_tag').get('model','?')}"
         f" | premise: {_primary_candidate('premise').get('model','?')}"
@@ -2237,7 +2147,7 @@ def main():
         for vid_attempt in range(1, max_vid_retries + 1):
             vid_start = time.time()
             try:
-                r = run_pipeline(vid, step3_ops_mode=args.step3_ops_mode, cover_mode=args.cover_mode)
+                r = run_pipeline(vid, distill_scoring_mode=args.distill_scoring_mode, cover_mode=args.cover_mode)
                 _append_run_manifest({
                     "vid": vid,
                     "title": title,

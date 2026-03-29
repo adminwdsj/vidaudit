@@ -287,7 +287,7 @@ def _record_cover_metric(
 
 def _postprocess_cover_output(text: str, vid: str, cover_profile: str) -> str:
     try:
-        from scripts.rerun_cover_coder import waterfall_grade
+        from lib.cover_postprocess import waterfall_grade
 
         return waterfall_grade(text, vid=vid, profile=cover_profile)
     except Exception as wf_err:

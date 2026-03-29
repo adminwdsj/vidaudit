@@ -1,26 +1,45 @@
 # 提示词库
 
-## 活跃模型
+## 当前活跃目录
 
-`kimi`, `coder-model`, `gemini-3.0-pro`, `gpt-5.2`
+当前主线 prompt 目录分三类：
 
-模型配置见 `model-settings.json`。
+1. 阶段目录（按 V2 阶段名组织）
+2. `translate/`（按模型子目录组织）
+3. `cover/`（封面专项模板目录，服务当前主线封面链路，并作为未来独立封面分析板块的基础资产）
+
+模型配置以 `model-settings.json` 为准，不再以旧的 `step1/step2/step3` 目录结构为准。
+`cover/` 虽然不走通用阶段目录命名，但它不是历史遗留，更不是可清理目录，而是当前主线依赖与未来能力演进的受保护目录。
 
 ## 目录结构
 
 ```
 prompts/
-  step1/          # Step 1 发散分析
-    common.md     # 公共基础提示词
-    <model>.md    # 模型特化（模板变量：{{common}}）
-  step2/          # Step 2 ROI 决策
+  step-00-05-scene-tag/
     common.md
-    <model>.md
-  step3/          # Step 3 主编顾问
-    distiller.md  # 唯一提示词（无模型特化）
-  cover/          # 封面分析（视觉模型）
-    analyst.md    # 唯一提示词（无模型特化）
-  translate/      # 字幕翻译（中文二配台本）
+  step-00-09-premise/
+    common.md
+  step-01-01-story/
+    common.md
+  step-01-02-data/
+    common.md
+    common_text.md
+  step-01-03-cover/
+    common.md
+  step-01-04-visual-precheck/
+    common.md
+  step-01-05-diagnosis/
+    common.md
+  step-01-06-scoring/
+    common.md
+    common_text.md
+  step-03-01-distill/
+    distiller.md
+  step-03-05-grade-fix/
+    common.md
+  step-03-07-highlight-calibration/
+    common.md
+  translate/
     <model>/
       system.md
       user_full.md
@@ -28,17 +47,22 @@ prompts/
       translate_rules.md
       polish_system.md
       polish_user.md
+  cover/
+    analyst_minecraft.md
+    red_lines.json
+    ... 封面专项模板与规则，当前主线依赖，未来独立封面分析板块继续复用
+  _archived_v1_prompts/
+    ... 历史归档，仅作参考
 ```
 
 ## 加载逻辑
 
-- Step1/2: `load_prompt(step, model)` 读 `common.md` + `{model}.md`，支持前缀匹配回退
-- Step3: 只读 `distiller.md`
-- Cover: 只读 `cover/analyst.md`（视觉模型，输入封面图片+元数据）
-- Translate: 读 `translate/{model}/` 下 6 个文件，若目录不存在则回退到 `gpt-5.2/`
+- 阶段 prompt：`load_prompt(step, model)` 直接按阶段目录读取，优先 `{model}.md`，否则回退 `common.md` 或 `distiller.md`
+- Translate：读取 `translate/{model}/` 下的模板文件；若模型目录不存在，则回退到默认目录
+- `cover/`：由封面分析链路按专项规则读取，不走当前 V2 通用阶段目录命名，但它属于当前主线正式依赖，不可按“非标准目录”误判为历史遗留或清理对象
+- `_archived_v1_prompts/`：纯历史归档，仅作参考，不参与当前主线 prompt 路由
 
 模板变量：
-- Step1/2: `{{common}}` — 公共提示词内容
 - Translate: `{{style_note}}`, `{{all_text}}`, `{{chunk_text}}`, `{{context_section}}`, `{{script_text}}`
 
 ## 封面模型约定

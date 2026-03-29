@@ -73,13 +73,8 @@ MANUAL_ALLOWED_MODELS = {
 _NO_CHANGE = object()
 
 # Pipeline 运行状态（保留给现有 pipeline-run / pipeline-logs 使用）
-PIPELINE_MAX_CONCURRENCY = 2
 TASK_WORKER_CONCURRENCY = 2
 
-_pipeline_owners = set()
-_pipeline_running = threading.Event()
-_pipeline_running_count = 0
-_pipeline_slot_lock = threading.Lock()
 _frontend_sync_lock = threading.Lock()
 _log_buffer = []
 _log_lock = threading.Lock()
@@ -1369,9 +1364,7 @@ class Handler(SimpleHTTPRequestHandler):
 
         # POST /api/pipeline-stop
         if path == "/api/pipeline-stop":
-            if _pipeline_running.is_set():
-                return self._json_err(501, "直调模式不支持中途停止")
-            return self._json_err(404, "Pipeline 未在运行")
+            return self._json_err(404, "当前仅支持任务队列模式，未提供可中止的直调 Pipeline")
 
         # POST /api/tasks/{task_id}/retry-sync
         if path.startswith("/api/tasks/") and path.endswith("/retry-sync"):
@@ -1381,8 +1374,6 @@ class Handler(SimpleHTTPRequestHandler):
             task = _get_task(task_id)
             if not task:
                 return self._json_err(404, "task not found")
-            if _pipeline_running.is_set():
-                return self._json_err(409, "Pipeline 正在运行，暂时不能重试同步")
             if not task.get("can_retry_sync"):
                 return self._json_err(400, "当前任务不支持仅重试同步")
 

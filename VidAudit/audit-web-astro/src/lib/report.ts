@@ -74,9 +74,24 @@ function normalizeSummary(data: ReportSummaryData): ReportSummaryData {
     final_score_v7: toNullableNumber(data.final_score_v7),
     grade_v7: typeof data.grade_v7 === 'string' ? data.grade_v7 : undefined,
     predictions: (data.predictions && typeof data.predictions === 'object') ? data.predictions : undefined,
-    step3_5_changed: toBoolean(data.step3_5_changed),
-    step3_7_supplemented: toBoolean(data.step3_7_supplemented),
-    step3_include_ops: toBoolean(data.step3_include_ops),
+    audit_mode: typeof (data.audit_mode ?? data.grade_fix_mode ?? data.step3_5_mode) === 'string'
+      ? String(data.audit_mode ?? data.grade_fix_mode ?? data.step3_5_mode)
+      : undefined,
+    audit_label: typeof (data.audit_label ?? data.grade_fix_label ?? data.step3_5_label) === 'string'
+      ? String(data.audit_label ?? data.grade_fix_label ?? data.step3_5_label)
+      : undefined,
+    audit_changed: toBoolean(data.audit_changed ?? data.grade_fix_changed ?? data.step3_5_changed),
+    highlight_cal_supplemented: toBoolean(data.highlight_cal_supplemented ?? data.highlight_calibration_supplemented ?? data.step3_7_supplemented),
+    distill_include_scoring: toBoolean(data.distill_include_scoring ?? data.step3_include_ops),
+    distill_scoring_mode: typeof (data.distill_scoring_mode ?? data.step3_ops_mode) === 'string'
+      ? String(data.distill_scoring_mode ?? data.step3_ops_mode)
+      : undefined,
+    step3_5_changed: toBoolean(data.step3_5_changed ?? data.audit_changed ?? data.grade_fix_changed),
+    step3_7_supplemented: toBoolean(data.step3_7_supplemented ?? data.highlight_cal_supplemented ?? data.highlight_calibration_supplemented),
+    step3_include_ops: toBoolean(data.step3_include_ops ?? data.distill_include_scoring),
+    step3_ops_mode: typeof (data.step3_ops_mode ?? data.distill_scoring_mode) === 'string'
+      ? String(data.step3_ops_mode ?? data.distill_scoring_mode)
+      : undefined,
   };
 }
 
@@ -220,7 +235,7 @@ export function buildReportDetailOverview(data: ReportDetailData): ReportDetailO
     confidence: data.summary.confidence || data.entry.confidence || '—',
     riskLevel: String(data.entry.risk_level || 'low'),
     learningValue: String(data.entry.learning_value || 'medium'),
-    architecture: data.summary.architecture || 'triangle_v1',
+    architecture: data.summary.architecture || 'triangle_v2',
     hasSubtitles: Boolean(data.entry.has_subs) || Boolean(data.assetUrls.zhSubtitle),
     hasHotspotSupplement: data.reportMarkdown.includes('重播热点校准补充'),
   };

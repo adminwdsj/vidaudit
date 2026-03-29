@@ -179,6 +179,12 @@ export interface ReportSummaryData {
   submitted_at?: string;
   source_type?: string;
   text_length?: number | null;
+  audit_mode?: string;
+  audit_label?: string;
+  audit_changed?: boolean;
+  highlight_cal_supplemented?: boolean;
+  distill_include_scoring?: boolean;
+  distill_scoring_mode?: string;
   step3_5_mode?: string;
   step3_5_label?: string;
   step3_5_changed?: boolean;
