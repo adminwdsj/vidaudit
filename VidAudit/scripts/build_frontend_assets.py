@@ -7,10 +7,16 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
+if str(BASE) not in sys.path:
+    sys.path.insert(0, str(BASE))
+
+from lib.content_taxonomy import classify_content_taxonomy
+
 REPORTS_DST = BASE / "audit-web-astro" / "public" / "reports"
 _cache_override = os.environ.get("VIDAUDIT_CACHE_DIR", "").strip()
 CACHE_SRC = Path(_cache_override) if _cache_override else (BASE / "docs" / ".sub_cache")
@@ -130,6 +136,17 @@ def sync_reports() -> None:
         except Exception:
             return 1
 
+    def derive_classification_fields(*, title: str, title_zh: str, channel: str, content_kind: str, source_type: str) -> dict[str, str]:
+        return classify_content_taxonomy(
+            {
+                "title": title,
+                "title_zh": title_zh,
+                "channel": channel,
+                "content_kind": content_kind,
+                "source_type": source_type,
+            }
+        )
+
     videos = []
     for vid in sorted(vids):
         md_path = dst / f"{vid}.report.md"
@@ -150,12 +167,25 @@ def sync_reports() -> None:
         improvement_count = to_int(summary.get("improvement_count", rm.get("improvement_count", rm.get("issues", 0))), 0)
         audit_issue_count = len(audit_obj.get("issues", [])) if isinstance(audit_obj.get("issues"), list) else 0
 
+        title = meta.get("title") or vid
+        title_zh = summary.get("title_zh") or meta.get("title_zh") or ""
+        channel = meta.get("channel") or ""
+        content_kind = summary.get("content_kind") or meta.get("content_kind") or ("text" if vid.startswith("txt_") else "video")
+        source_type = summary.get("source_type") or meta.get("source_type") or ""
+        classification_fields = derive_classification_fields(
+            title=title,
+            title_zh=title_zh,
+            channel=channel,
+            content_kind=content_kind,
+            source_type=source_type,
+        )
+
         videos.append(
             {
                 "vid": vid,
-                "title": meta.get("title") or vid,
-                "title_zh": summary.get("title_zh") or meta.get("title_zh") or "",
-                "channel": meta.get("channel") or "",
+                "title": title,
+                "title_zh": title_zh,
+                "channel": channel,
                 "duration": meta.get("duration") or meta.get("duration_sec") or 0,
                 "view_count": view_count,
                 "like_count": meta.get("like_count") or 0,
@@ -174,14 +204,15 @@ def sync_reports() -> None:
                 "cover_grade": summary.get("cover_grade") or "",
                 "has_subs": (dst / f"{vid}.zh.txt").exists(),
                 "report_schema_version": summary.get("report_schema_version", "2.0.0"),
-                "content_kind": summary.get("content_kind") or meta.get("content_kind") or ("text" if vid.startswith("txt_") else "video"),
+                "content_kind": content_kind,
                 "task_kind": summary.get("task_kind") or meta.get("task_kind") or "business",
                 "visibility": summary.get("visibility") or meta.get("visibility") or "default",
                 "created_by": summary.get("created_by") or meta.get("created_by") or "",
                 "submitted_at": summary.get("submitted_at") or meta.get("submitted_at") or meta.get("uploaded_at") or "",
-                "source_type": summary.get("source_type") or meta.get("source_type") or "",
+                "source_type": source_type,
                 "text_length": summary.get("text_length") or meta.get("text_length") or 0,
                 "audit_verdict_label": str(audit_obj.get("verdict") or "SKIP"),
+                **classification_fields,
             }
         )
 
@@ -340,13 +371,25 @@ def sync_reports() -> None:
                 improvement_count=s_improvement,
                 audit_issue_count=s_audit_issues,
             )
+            title = meta_from_file.get("title") or vid
+            title_zh = summary.get("title_zh") or meta_from_file.get("title_zh") or ""
+            channel = meta_from_file.get("channel") or ""
+            content_kind = summary.get("content_kind") or meta_from_file.get("content_kind") or ("text" if vid.startswith("txt_") else "video")
+            source_type = summary.get("source_type") or meta_from_file.get("source_type") or ""
+            classification_fields = derive_classification_fields(
+                title=title,
+                title_zh=title_zh,
+                channel=channel,
+                content_kind=content_kind,
+                source_type=source_type,
+            )
 
             videos.append(
                 {
                     "vid": vid,
-                    "title": meta_from_file.get("title") or vid,
-                    "title_zh": summary.get("title_zh") or meta_from_file.get("title_zh") or "",
-                    "channel": meta_from_file.get("channel") or "",
+                    "title": title,
+                    "title_zh": title_zh,
+                    "channel": channel,
                     "duration": meta_from_file.get("duration") or meta_from_file.get("duration_sec") or 0,
                     "view_count": s_view_count,
                     "like_count": meta_from_file.get("like_count") or 0,
@@ -365,13 +408,14 @@ def sync_reports() -> None:
                     "cover_grade": summary.get("cover_grade") or "",
                     "has_subs": (dst / f"{vid}.zh.txt").exists(),
                     "report_schema_version": summary.get("report_schema_version", ""),
-                    "content_kind": summary.get("content_kind") or meta_from_file.get("content_kind") or ("text" if vid.startswith("txt_") else "video"),
+                    "content_kind": content_kind,
                     "task_kind": summary.get("task_kind") or meta_from_file.get("task_kind") or "business",
                     "visibility": summary.get("visibility") or meta_from_file.get("visibility") or "default",
                     "created_by": summary.get("created_by") or meta_from_file.get("created_by") or "",
                     "submitted_at": summary.get("submitted_at") or meta_from_file.get("submitted_at") or meta_from_file.get("uploaded_at") or "",
-                    "source_type": summary.get("source_type") or meta_from_file.get("source_type") or "",
+                    "source_type": source_type,
                     "text_length": summary.get("text_length") or meta_from_file.get("text_length") or 0,
+                    **classification_fields,
                     **casehub_fields,
                 }
             )
@@ -419,13 +463,25 @@ def sync_reports() -> None:
                 improvement_count=improvement_count,
                 audit_issue_count=audit_count,
             )
+            title = meta.get("title") or vid
+            title_zh = meta.get("title_zh") or rm.get("title_zh") or ""
+            channel = meta.get("channel") or ""
+            content_kind = meta.get("content_kind") or ("text" if vid.startswith("txt_") else "video")
+            source_type = meta.get("source_type") or ""
+            classification_fields = derive_classification_fields(
+                title=title,
+                title_zh=title_zh,
+                channel=channel,
+                content_kind=content_kind,
+                source_type=source_type,
+            )
 
             videos.append(
                 {
                     "vid": vid,
-                    "title": meta.get("title") or vid,
-                    "title_zh": meta.get("title_zh") or rm.get("title_zh") or "",
-                    "channel": meta.get("channel") or "",
+                    "title": title,
+                    "title_zh": title_zh,
+                    "channel": channel,
                     "duration": meta.get("duration") or meta.get("duration_sec") or 0,
                     "view_count": view_count,
                     "like_count": meta.get("like_count") or 0,
@@ -444,13 +500,14 @@ def sync_reports() -> None:
                     "cover_grade": cover_grade,
                     "has_subs": (dst / f"{vid}.zh.txt").exists(),
                     "report_schema_version": "",
-                    "content_kind": meta.get("content_kind") or ("text" if vid.startswith("txt_") else "video"),
+                    "content_kind": content_kind,
                     "task_kind": meta.get("task_kind") or "business",
                     "visibility": meta.get("visibility") or "default",
                     "created_by": meta.get("created_by") or "",
                     "submitted_at": meta.get("submitted_at") or meta.get("uploaded_at") or "",
-                    "source_type": meta.get("source_type") or "",
+                    "source_type": source_type,
                     "text_length": meta.get("text_length") or 0,
+                    **classification_fields,
                     **casehub_fields,
                 }
             )

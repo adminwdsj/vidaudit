@@ -29,6 +29,7 @@ function normalizeItem(input: Record<string, unknown>): ReportListItem {
   return {
     ...input,
     vid: String(input.vid ?? '').trim(),
+    entry_kind: (input.entry_kind === 'task' ? 'task' : 'report'),
     title: typeof input.title === 'string' ? input.title : undefined,
     title_zh: typeof input.title_zh === 'string' ? input.title_zh : undefined,
     channel: typeof input.channel === 'string' ? input.channel : undefined,
@@ -62,6 +63,10 @@ function normalizeItem(input: Record<string, unknown>): ReportListItem {
     risk_level: typeof input.risk_level === 'string' ? input.risk_level : undefined,
     learning_value: typeof input.learning_value === 'string' ? input.learning_value : undefined,
     audit_verdict_label: typeof input.audit_verdict_label === 'string' ? input.audit_verdict_label : undefined,
+    content_category: typeof input.content_category === 'string' ? input.content_category as ReportListItem['content_category'] : undefined,
+    content_subcategory: typeof input.content_subcategory === 'string' ? input.content_subcategory : undefined,
+    target_age_band: typeof input.target_age_band === 'string' ? input.target_age_band as ReportListItem['target_age_band'] : undefined,
+    classification_source: typeof input.classification_source === 'string' ? input.classification_source as ReportListItem['classification_source'] : undefined,
   };
 }
 

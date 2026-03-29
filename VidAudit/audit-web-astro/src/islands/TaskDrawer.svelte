@@ -1,14 +1,24 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
-  import { getTaskLogs, listTasks, retryTaskSync, streamTaskEvents, submitAnalyze, submitAnalyzeText } from '../lib/api';
-  import type { TaskRecord, TaskSseMessage } from '../lib/report-types';
+  import { getTaskLogs, retryTaskSync, submitAnalyze, submitAnalyzeText } from '../lib/api';
+  import type { TaskRecord } from '../lib/report-types';
+  import {
+    bootstrapTaskFeed,
+    clampTaskProgress,
+    compareTasks,
+    getTaskLatestText,
+    getTaskStatusLabel,
+    getTaskStatusTone,
+    getTaskStreamStatusLabel,
+    insertOptimisticTask,
+    normalizeTask,
+    refreshTaskFeed,
+    taskFeed,
+  } from '../lib/task-feed.svelte.ts';
 
   type DrawerTab = 'video' | 'text' | 'recent';
-  type StreamState = 'idle' | 'connecting' | 'live' | 'reconnecting';
   type NoticeTone = 'neutral' | 'success' | 'danger';
 
   const MIN_TEXT_LENGTH = 20;
-  const TASK_LIMIT = 30;
   const LOG_LIMIT = 80;
 
   let isOpen = $state(false);
@@ -25,11 +35,7 @@
   let textError = $state('');
   let textSubmitting = $state(false);
 
-  let tasks = $state.raw<TaskRecord[]>([]);
-  let tasksLoading = $state(false);
-  let tasksError = $state('');
-  let streamState = $state<StreamState>('idle');
-  let streamError = $state('');
+  const taskFeedState = taskFeed;
 
   let selectedTaskId = $state('');
   let hasSelectedLogs = $state(false);
@@ -41,8 +47,6 @@
   let retryingTaskIds = $state.raw<string[]>([]);
   let recentNotice = $state('');
   let recentNoticeTone = $state<NoticeTone>('neutral');
-
-  let streamConnection: ReturnType<typeof streamTaskEvents> | null = null;
 
   let trimmedVideoUrl = $derived(videoUrl.trim());
   let trimmedVideoTitle = $derived(videoTitle.trim());
@@ -65,12 +69,13 @@
   );
   let canSubmitText = $derived(!textSubmitting && textLength >= MIN_TEXT_LENGTH);
 
-  let sortedTasks = $derived.by(() => [...tasks].sort(compareTasks));
+  let sortedTasks = $derived.by(() => [...taskFeedState.tasks].sort(compareTasks));
   let hasTasks = $derived(sortedTasks.length > 0);
-  let recentIsEmpty = $derived(hasBootstrappedRecent && !tasksLoading && !tasksError && sortedTasks.length === 0);
+  let recentIsEmpty = $derived(hasBootstrappedRecent && !taskFeedState.loading && !taskFeedState.error && sortedTasks.length === 0);
   let selectedTask = $derived.by(() => sortedTasks.find((task) => task.task_id === selectedTaskId) ?? null);
   let selectedTaskLatestText = $derived(selectedTask ? getTaskLatestText(selectedTask) : '');
-  let streamBadgeText = $derived(getStreamStatusLabel(streamState));
+  let streamBadgeText = $derived(getTaskStreamStatusLabel(taskFeedState.streamState));
+  let streamError = $derived(taskFeedState.streamError);
   let showLogsPanel = $derived(hasSelectedLogs || logsLoading || Boolean(logsError) || taskLogs.length > 0);
 
   function openDrawer(nextTab?: DrawerTab) {
@@ -109,131 +114,19 @@
   }
 
   async function bootstrapRecentTasks() {
-    await refreshTasks();
-    startTaskStream();
-  }
+    await bootstrapTaskFeed();
 
-  function startTaskStream() {
-    if (streamConnection) return;
-
-    streamState = 'connecting';
-    streamError = '';
-
-    streamConnection = streamTaskEvents({
-      onOpen: () => {
-        streamState = 'live';
-        streamError = '';
-      },
-      onError: () => {
-        streamState = 'reconnecting';
-        streamError = '实时连接有点抖，系统会自动重连。';
-      },
-      onMessage: (message) => {
-        applyTaskMessage(message);
-      },
-    });
+    if (!selectedTaskId && taskFeedState.tasks.length > 0) {
+      selectedTaskId = taskFeedState.tasks[0].task_id;
+    }
   }
 
   async function refreshTasks() {
-    if (tasksLoading) return;
+    await refreshTaskFeed();
 
-    tasksLoading = true;
-    tasksError = '';
-
-    try {
-      const response = await listTasks(TASK_LIMIT);
-      applyTaskSnapshot(response.tasks ?? []);
-
-      if (!selectedTaskId && response.tasks.length > 0) {
-        selectedTaskId = response.tasks[0].task_id;
-      }
-    } catch (error) {
-      tasksError = toErrorMessage(error, '最近任务加载失败，请稍后再试。');
-    } finally {
-      tasksLoading = false;
+    if (!selectedTaskId && taskFeedState.tasks.length > 0) {
+      selectedTaskId = taskFeedState.tasks[0].task_id;
     }
-  }
-
-  function applyTaskSnapshot(snapshot: TaskRecord[]) {
-    const normalized = snapshot.map((task) => normalizeTask(task));
-    const knownIds = normalized.map((task) => task.task_id);
-    const merged = normalized.slice();
-
-    for (const existing of tasks) {
-      if (!knownIds.includes(existing.task_id)) {
-        merged.push(existing);
-      }
-    }
-
-    tasks = merged;
-  }
-
-  function applyTaskMessage(message: TaskSseMessage) {
-    if ('tasks' in message) {
-      applyTaskSnapshot(message.tasks ?? []);
-
-      if (!selectedTaskId && message.tasks.length > 0) {
-        selectedTaskId = message.tasks[0].task_id;
-      }
-
-      return;
-    }
-
-    const current = tasks.find((task) => task.task_id === message.task_id);
-    const merged = normalizeTask({
-      ...current,
-      task_id: message.task_id,
-      vid: message.vid || current?.vid,
-      type: current?.type || message.type,
-      title: message.title || current?.title,
-      status: message.status,
-      progress: message.progress,
-      stage: message.stage,
-      error: message.error,
-      line: message.line,
-      last_line: message.line,
-      can_retry_sync: message.can_retry_sync ?? current?.can_retry_sync,
-      updated_at: Number.isFinite(message.ts) ? new Date(message.ts).toISOString() : current?.updated_at,
-    });
-
-    upsertTask(merged);
-  }
-
-  function upsertTask(nextTask: TaskRecord) {
-    const index = tasks.findIndex((task) => task.task_id === nextTask.task_id);
-
-    if (index === -1) {
-      tasks = [nextTask, ...tasks];
-      return;
-    }
-
-    const nextTasks = tasks.slice();
-    nextTasks[index] = nextTask;
-    tasks = nextTasks;
-  }
-
-  function normalizeTask(task: Partial<TaskRecord> & Pick<TaskRecord, 'task_id'>): TaskRecord {
-    const fallbackLine =
-      typeof task.last_line === 'string' && task.last_line
-        ? task.last_line
-        : typeof task.line === 'string'
-          ? task.line
-          : '';
-
-    return {
-      ...task,
-      task_id: task.task_id,
-      vid: typeof task.vid === 'string' && task.vid ? task.vid : '—',
-      type: typeof task.type === 'string' && task.type ? task.type : 'unknown',
-      title: typeof task.title === 'string' && task.title ? task.title : '未命名任务',
-      status: typeof task.status === 'string' && task.status ? task.status : 'queued',
-      progress: clampProgress(task.progress),
-      stage: typeof task.stage === 'string' && task.stage ? task.stage : '等待开始',
-      error: typeof task.error === 'string' ? task.error : '',
-      line: typeof task.line === 'string' ? task.line : fallbackLine,
-      last_line: fallbackLine,
-      can_retry_sync: Boolean(task.can_retry_sync),
-    } as TaskRecord;
   }
 
   async function handleVideoSubmit(event: SubmitEvent) {
@@ -272,11 +165,11 @@
         updated_at: new Date().toISOString(),
       });
 
-      upsertTask(optimisticTask);
+      insertOptimisticTask(optimisticTask);
       selectedTaskId = response.task_id;
       activeTab = 'recent';
       recentNoticeTone = 'success';
-      recentNotice = '视频任务已提交，可以在最近任务里看实时进度。';
+      recentNotice = '视频任务已提交，首页主列表和抽屉都会同步出现。';
       videoUrl = '';
       videoTitle = '';
     } catch (error) {
@@ -321,11 +214,11 @@
         updated_at: new Date().toISOString(),
       });
 
-      upsertTask(optimisticTask);
+      insertOptimisticTask(optimisticTask);
       selectedTaskId = response.task_id;
       activeTab = 'recent';
       recentNoticeTone = 'success';
-      recentNotice = '文本任务已提交，可以在最近任务里看实时进度。';
+      recentNotice = '文本任务已提交，首页主列表和抽屉都会同步出现。';
       textContent = '';
       textTitle = '';
     } catch (error) {
@@ -369,7 +262,7 @@
 
     try {
       const response = await retryTaskSync(task.task_id);
-      upsertTask(normalizeTask(response.task));
+      insertOptimisticTask(normalizeTask(response.task));
       recentNoticeTone = 'success';
       recentNotice = `已重新发起同步：${task.title || task.vid}`;
     } catch (error) {
@@ -408,78 +301,6 @@
     if (typeof error === 'string' && error.trim()) return error;
     return fallback;
   }
-
-  function clampProgress(value: number | null | undefined) {
-    const safe = typeof value === 'number' && Number.isFinite(value) ? value : 0;
-    return Math.max(0, Math.min(100, Math.round(safe)));
-  }
-
-  function compareTasks(a: TaskRecord, b: TaskRecord) {
-    return getTaskSortTime(b) - getTaskSortTime(a);
-  }
-
-  function getTaskSortTime(task: TaskRecord) {
-    const source = task.updated_at || task.finished_at || task.started_at || task.created_at || '';
-    const time = Date.parse(source);
-    return Number.isFinite(time) ? time : 0;
-  }
-
-  function getTaskStatusLabel(status: string) {
-    switch (status) {
-      case 'queued':
-        return '排队中';
-      case 'running':
-        return '进行中';
-      case 'completed':
-        return '已完成';
-      case 'failed':
-        return '失败';
-      default:
-        return status || '未知';
-    }
-  }
-
-  function getTaskStatusTone(status: string) {
-    switch (status) {
-      case 'completed':
-        return 'success';
-      case 'failed':
-        return 'danger';
-      case 'running':
-        return 'accent';
-      default:
-        return 'neutral';
-    }
-  }
-
-  function getTaskLatestText(task: TaskRecord) {
-    if (task.error) return task.error;
-    if (task.last_line) return task.last_line;
-    if (task.line) return task.line;
-    return '还没有新的进度输出。';
-  }
-
-  function getStreamStatusLabel(state: StreamState) {
-    switch (state) {
-      case 'live':
-        return '实时已连接';
-      case 'reconnecting':
-        return '正在重连';
-      case 'connecting':
-        return '正在连接';
-      default:
-        return '未启动';
-    }
-  }
-
-  onDestroy(() => {
-    if (streamConnection) {
-      streamConnection.close();
-      streamConnection = null;
-    }
-
-    streamState = 'idle';
-  });
 
   $effect(() => {
     if (!isOpen) return;
@@ -659,9 +480,9 @@
               </div>
 
               <div class="section-actions">
-                <span class="live-badge" data-state={streamState}>{streamBadgeText}</span>
-                <button class="secondary-button" type="button" onclick={refreshTasks} disabled={tasksLoading}>
-                  {tasksLoading ? '加载中…' : '刷新'}
+                <span class="live-badge" data-state={taskFeedState.streamState}>{streamBadgeText}</span>
+                <button class="secondary-button" type="button" onclick={refreshTasks} disabled={taskFeedState.loading}>
+                  {taskFeedState.loading ? '加载中…' : '刷新'}
                 </button>
               </div>
             </div>
@@ -670,17 +491,17 @@
               <div class="notice" data-tone={recentNoticeTone}>{recentNotice}</div>
             {/if}
 
-            {#if streamError && !tasksError}
+            {#if streamError && !taskFeedState.error}
               <div class="notice" data-tone="neutral">{streamError}</div>
             {/if}
 
-            {#if tasksError}
+            {#if taskFeedState.error}
               <div class="state-panel" data-tone="danger">
                 <div class="state-title">任务列表加载失败</div>
-                <p>{tasksError}</p>
-                <button class="secondary-button" type="button" onclick={refreshTasks} disabled={tasksLoading}>重新加载</button>
+                <p>{taskFeedState.error}</p>
+                <button class="secondary-button" type="button" onclick={refreshTasks} disabled={taskFeedState.loading}>重新加载</button>
               </div>
-            {:else if tasksLoading && !hasTasks}
+            {:else if taskFeedState.loading && !hasTasks}
               <div class="loading-list" aria-label="最近任务加载中">
                 {#each Array.from({ length: 3 }) as _, index (`loading-${index}`)}
                   <div class="loading-card">
@@ -714,9 +535,9 @@
                       <div class="progress-row">
                         <span>进度</span>
                         <div class="progress-track" aria-hidden="true">
-                          <div class="progress-fill" style={`width: ${clampProgress(task.progress)}%`}></div>
+                          <div class="progress-fill" style={`width: ${clampTaskProgress(task.progress)}%`}></div>
                         </div>
-                        <span class="mono">{clampProgress(task.progress)}%</span>
+                        <span class="mono">{clampTaskProgress(task.progress)}%</span>
                       </div>
 
                       <p class="task-detail">{getTaskLatestText(task)}</p>
@@ -1033,10 +854,11 @@
     background: color-mix(in srgb, var(--success) 10%, transparent);
   }
 
-  .live-badge[data-state='reconnecting'] {
+  .live-badge[data-state='reconnecting'],
+  .live-badge[data-state='connecting'] {
     color: var(--accent);
-    border-color: rgba(207, 154, 99, 0.28);
-    background: rgba(207, 154, 99, 0.1);
+    border-color: color-mix(in srgb, var(--accent) 32%, var(--line-strong) 68%);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
   }
 
   .section-actions {
@@ -1084,8 +906,9 @@
   }
 
   .field-input:focus {
-    border-color: rgba(207, 154, 99, 0.38);
-    background: rgba(255, 255, 255, 0.04);
+    border-color: var(--highlight-border);
+    background: color-mix(in srgb, var(--panel) 98%, white 2%);
+    box-shadow: 0 0 0 1px var(--highlight-border);
   }
 
   .field-textarea {
@@ -1318,8 +1141,8 @@
 
   .status-badge[data-tone='accent'] {
     color: var(--accent);
-    border-color: rgba(207, 154, 99, 0.28);
-    background: rgba(207, 154, 99, 0.1);
+    border-color: color-mix(in srgb, var(--accent) 30%, var(--line-strong) 70%);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
   }
 
   .progress-row {

@@ -116,7 +116,7 @@
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0.85rem 1rem;
-    border-bottom: 1px solid rgba(39, 39, 42, 0.5);
+    border-bottom: 1px solid rgba(126, 140, 160, 0.16);
     flex-shrink: 0;
   }
 
@@ -130,8 +130,8 @@
     width: 1.25rem;
     height: 1.25rem;
     border-radius: 4px;
-    background: rgba(167, 139, 250, 0.15);
-    color: #a78bfa;
+    background: rgba(138, 164, 255, 0.16);
+    color: #c7d2fe;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -149,29 +149,29 @@
   .subtitle-panel__count {
     font-family: var(--font-mono, monospace);
     font-size: 0.7rem;
-    color: rgba(113, 113, 122, 1);
+    color: var(--text-muted);
     padding: 0.1rem 0.4rem;
-    border: 1px solid rgba(39, 39, 42, 0.5);
+    border: 1px solid rgba(126, 140, 160, 0.18);
     border-radius: 4px;
-    background: rgba(24, 24, 27, 0.5);
+    background: rgba(31, 37, 46, 0.76);
   }
 
   .subtitle-panel__follow-btn {
     padding: 0.3rem 0.65rem;
-    border: 1px solid rgba(39, 39, 42, 0.8);
+    border: 1px solid rgba(126, 140, 160, 0.22);
     border-radius: 6px;
-    background: rgba(24, 24, 27, 0.5);
+    background: rgba(31, 37, 46, 0.76);
     font-size: 0.7rem;
     font-weight: 500;
-    color: rgba(161, 161, 170, 1);
+    color: var(--text-secondary);
     cursor: pointer;
     transition: all 150ms;
   }
 
   .subtitle-panel__follow-btn:hover {
-    border-color: rgba(63, 63, 70, 1);
-    color: rgba(228, 228, 231, 1);
-    background: rgba(39, 39, 42, 0.6);
+    border-color: rgba(147, 163, 184, 0.3);
+    color: var(--text-primary);
+    background: rgba(46, 54, 66, 0.92);
   }
 
   .subtitle-panel__follow-btn.is-active {
@@ -197,7 +197,7 @@
   }
 
   .subtitle-cue:hover {
-    background: rgba(39, 39, 42, 0.35);
+    background: rgba(54, 64, 78, 0.32);
   }
 
   .subtitle-cue.is-active {
@@ -225,7 +225,7 @@
     margin: 0;
     font-size: 0.82rem;
     line-height: 1.55;
-    color: rgba(212, 212, 216, 0.9);
+    color: rgba(223, 229, 238, 0.92);
   }
 
   .subtitle-panel__empty {

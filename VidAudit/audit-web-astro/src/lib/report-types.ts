@@ -13,9 +13,20 @@ export const STAGE_RESULT_KEYS = [
 
 export type StageResultKey = (typeof STAGE_RESULT_KEYS)[number];
 export type ReportSortKey = 'recent' | 'score' | 'views' | 'daily_views' | 'duration';
-export type ReportKindFilter = 'all' | 'video' | 'text';
+export type ReportKindFilter = 'all' | 'task' | 'report' | 'video' | 'text';
 export type ReportViewMode = 'rows' | 'cards';
 export type RiskLevel = 'low' | 'medium' | 'high' | string;
+export type ContentCategory =
+  | 'games'
+  | 'kids'
+  | 'story'
+  | 'challenge'
+  | 'education'
+  | 'entertainment'
+  | 'performance'
+  | 'uncategorized';
+export type TargetAgeBand = '3-6' | '6-10' | '10-14' | '14+' | 'unknown';
+export type ClassificationSource = 'rule' | 'manual' | 'unknown';
 
 export interface MarkdownHeading {
   depth: number;
@@ -47,12 +58,15 @@ export interface ReportCollectionMetrics {
   total: number;
   videoCount: number;
   textCount: number;
+  taskCount: number;
+  reportCount: number;
   highScoreCount: number;
   flaggedCount: number;
 }
 
 export interface ReportListItem {
   vid: string;
+  entry_kind?: 'report' | 'task';
   title?: string;
   title_zh?: string;
   channel?: string;
@@ -86,6 +100,19 @@ export interface ReportListItem {
   risk_level?: RiskLevel;
   learning_value?: string;
   audit_verdict_label?: string;
+  content_category?: ContentCategory;
+  content_subcategory?: string;
+  target_age_band?: TargetAgeBand;
+  classification_source?: ClassificationSource;
+  task_id?: string;
+  task_status?: TaskRecord['status'];
+  task_stage?: string;
+  task_progress?: number;
+  task_error?: string;
+  task_updated_at?: string;
+  task_created_at?: string;
+  task_finished_at?: string | null;
+  report_ready?: boolean;
   [key: string]: unknown;
 }
 

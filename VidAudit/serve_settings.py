@@ -24,6 +24,13 @@ from lib.common_utils import (
     extract_vid,
     load_env_value,
 )
+from lib.report_storage import (
+    cleanup_expired_trash,
+    delete_report_forever,
+    list_trash_items,
+    move_report_to_trash,
+    restore_report_from_trash,
+)
 from pipeline import DEFAULT_COVER_MODE, DEFAULT_VIDEOS, normalize_cover_mode, run_pipeline, reload_model_config
 
 REPORTS_WEB_DIR = BASE_DIR / "audit-web-astro" / "public" / "reports"
@@ -521,7 +528,6 @@ def _run_task_pipeline(task_id: str) -> None:
     vid = str(task.get("vid") or "").strip()
     source_type = str(task.get("source_type") or "")
     source_url = str(task.get("source_url") or "").strip()
-    # 展示名 v10.5 ↔ API/CLI 参数值 v10_5，两者等价；任务内统一归一成 v10_5。
     cover_mode = normalize_cover_mode(task.get("cover_mode") or DEFAULT_COVER_MODE)
 
     _update_task(task_id, status="running", stage="starting", progress=3, error="", error_code="", line="任务已开始，准备读取输入")
@@ -640,6 +646,21 @@ def _verify_synced_report_exists(vid: str) -> None:
         raise RuntimeError(f"同步后报告为空: {report_path.name}")
 
 
+def _refresh_frontend_assets() -> None:
+    cleanup_expired_trash()
+    scripts_dir = BASE_DIR / "scripts"
+    proc = subprocess.run(["python3", str(scripts_dir / "build_frontend_assets.py")], capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        msg = (proc.stderr or proc.stdout or "").strip()
+        raise RuntimeError(f"刷新前端资源失败(code={proc.returncode}): {msg}")
+
+
+def _rerun_report(vid: str) -> dict:
+    task = _create_task(vid=vid, task_type="video", title=f"重新跑报告 {vid}", source_type="rerun", task_kind="business", visibility="default")
+    _enqueue_task(task["task_id"])
+    return task
+
+
 class Handler(SimpleHTTPRequestHandler):
     def handle(self):
         try:
@@ -693,10 +714,9 @@ class Handler(SimpleHTTPRequestHandler):
             return str(special)
         return super().translate_path(path)
 
-    # ---------- CORS ----------
     def end_headers(self):
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         super().end_headers()
 
@@ -704,7 +724,6 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(204)
         self.end_headers()
 
-    # ---------- helpers ----------
     def _json_ok(self, data):
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -769,7 +788,6 @@ class Handler(SimpleHTTPRequestHandler):
         return None
 
     def _validate_settings_payload(self, data):
-        """基础 schema 校验，返回错误信息；通过时返回 None。"""
         if not isinstance(data, dict):
             return "settings 必须是 JSON 对象"
 
@@ -810,7 +828,6 @@ class Handler(SimpleHTTPRequestHandler):
 
         return None
 
-    # ---------- GET ----------
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path.rstrip("/")
@@ -823,7 +840,6 @@ class Handler(SimpleHTTPRequestHandler):
             if not self._require_auth():
                 return
 
-        # GET /api/tasks/events - 全局任务 SSE
         if path == "/api/tasks/events":
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -836,7 +852,6 @@ class Handler(SimpleHTTPRequestHandler):
             with _task_subscribers_lock:
                 _task_subscribers.add(sub_q)
 
-            # 首包推送最近任务快照，便于页面立即渲染
             snapshot = {
                 "type": "snapshot",
                 "tasks": _list_tasks(30),
@@ -865,7 +880,6 @@ class Handler(SimpleHTTPRequestHandler):
                     _task_subscribers.discard(sub_q)
             return
 
-        # GET /api/tasks?limit=30
         if path == "/api/tasks":
             qs = urllib.parse.parse_qs(parsed.query)
             try:
@@ -875,7 +889,9 @@ class Handler(SimpleHTTPRequestHandler):
             limit = max(1, min(200, limit))
             return self._json_ok({"tasks": _list_tasks(limit)})
 
-        # GET /api/tasks/{task_id}/logs?limit=100
+        if path == "/api/trash":
+            return self._json_ok({"items": list_trash_items()})
+
         if path.startswith("/api/tasks/") and path.endswith("/logs"):
             task_id = path[len("/api/tasks/") : -len("/logs")].strip().strip("/")
             if not task_id:
@@ -895,7 +911,6 @@ class Handler(SimpleHTTPRequestHandler):
                 logs = logs[-limit:]
             return self._json_ok({"task_id": task_id, "logs": logs, "truncated": truncated})
 
-        # GET /api/tasks/{task_id}
         if path.startswith("/api/tasks/"):
             task_id = path[len("/api/tasks/") :].strip()
             if not task_id:
@@ -906,7 +921,6 @@ class Handler(SimpleHTTPRequestHandler):
             task["artifact_summary"] = _build_task_artifact_summary(task)
             return self._json_ok({"task": task})
 
-        # GET /api/prompts — 列出所有提示词文件
         if path == "/api/prompts":
             tree = {}
             for md in sorted(PROMPTS_DIR.rglob("*.md")):
@@ -915,15 +929,9 @@ class Handler(SimpleHTTPRequestHandler):
                     continue
                 parts = rel.split("/")
                 group = parts[0] if len(parts) > 1 else "_root"
-                tree.setdefault(group, []).append(
-                    {
-                        "path": rel,
-                        "size": md.stat().st_size,
-                    }
-                )
+                tree.setdefault(group, []).append({"path": rel, "size": md.stat().st_size})
             return self._json_ok(tree)
 
-        # GET /api/prompts/content?file=step1/common.md
         if path == "/api/prompts/content":
             qs = urllib.parse.parse_qs(parsed.query)
             file_rel = qs.get("file", [""])[0]
@@ -937,7 +945,6 @@ class Handler(SimpleHTTPRequestHandler):
             content = target.read_text(encoding="utf-8")
             return self._json_ok({"file": file_rel, "content": content})
 
-        # GET /api/test-endpoint
         if path == "/api/test-endpoint":
             qs = urllib.parse.parse_qs(parsed.query)
             base_url = qs.get("url", [""])[0].rstrip("/")
@@ -949,14 +956,11 @@ class Handler(SimpleHTTPRequestHandler):
             if err:
                 return self._json_err(502, err)
 
-            return self._json_ok(
-                {
-                    "object": "list",
-                    "data": [{"id": model_id, "object": "model"} for model_id in models],
-                }
-            )
+            return self._json_ok({
+                "object": "list",
+                "data": [{"id": model_id, "object": "model"} for model_id in models],
+            })
 
-        # GET /api/pipeline-logs - SSE
         if path == "/api/pipeline-logs":
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -964,21 +968,18 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
 
-            # 先发已有日志，并初始化游标，后续只推送增量
             with _log_lock:
                 snapshot = list(_log_buffer)
             for line in snapshot:
                 self.wfile.write(f"data: {line}\n\n".encode())
             last_idx = len(snapshot)
 
-            # 保持连接推送新日志（基于游标，避免切片永远为空）
             try:
                 for _ in range(300):
                     time.sleep(1)
                     with _log_lock:
                         current_len = len(_log_buffer)
                         if current_len < last_idx:
-                            # 运行新任务时日志缓冲可能被 clear，游标回退
                             last_idx = 0
                         new_logs = list(_log_buffer[last_idx:current_len])
                         last_idx = current_len
@@ -989,7 +990,6 @@ class Handler(SimpleHTTPRequestHandler):
                 pass
             return
 
-        # GET /api/compare?vids=vid1,vid2
         if path == "/api/compare":
             qs = urllib.parse.parse_qs(parsed.query)
             vids_str = qs.get("vids", [""])[0]
@@ -1002,7 +1002,6 @@ class Handler(SimpleHTTPRequestHandler):
             conn = None
             try:
                 from lib.db import get_connection
-
                 conn = get_connection()
             except Exception:
                 conn = None
@@ -1034,10 +1033,8 @@ class Handler(SimpleHTTPRequestHandler):
                         "duration": 0,
                         "source": "fallback",
                     }
-
                     summary = _safe_load_json(summary_path) or {}
                     meta = _safe_load_json(meta_path) or {}
-
                     db_row = None
                     if conn is not None:
                         try:
@@ -1047,7 +1044,6 @@ class Handler(SimpleHTTPRequestHandler):
                             ).fetchone()
                         except Exception:
                             db_row = None
-
                     if db_row is not None:
                         entry["score"] = db_row["grade"] or entry["score"]
                         entry["weighted"] = db_row["weighted"]
@@ -1065,7 +1061,6 @@ class Handler(SimpleHTTPRequestHandler):
                         entry["view_count"] = db_row["view_count"] or 0
                         entry["duration"] = db_row["duration"] or 0
                         entry["source"] = "sqlite"
-
                     if summary:
                         score_obj = summary.get("scores") if isinstance(summary.get("scores"), dict) else {}
                         if entry["score"] in ("", "—"):
@@ -1096,13 +1091,7 @@ class Handler(SimpleHTTPRequestHandler):
                             entry["title_zh"] = summary.get("title_zh", "")
                         if entry["source"] == "fallback":
                             entry["source"] = "summary"
-
-                    if report_path.exists() and (
-                        entry["weighted"] is None
-                        or entry["d2"] is None
-                        or entry["d3"] is None
-                        or entry["score"] in ("", "—")
-                    ):
+                    if report_path.exists() and (entry["weighted"] is None or entry["d2"] is None or entry["d3"] is None or entry["score"] in ("", "—")):
                         try:
                             md = report_path.read_text(encoding="utf-8")
                             rm, _ = extract_comment_json(md, "meta")
@@ -1127,28 +1116,52 @@ class Handler(SimpleHTTPRequestHandler):
                                 entry["source"] = "report"
                         except Exception:
                             pass
-
                     entry["title"] = meta.get("title") or entry["title"]
                     entry["title_zh"] = meta.get("title_zh") or entry["title_zh"]
                     entry["channel"] = meta.get("channel") or entry["channel"]
                     entry["view_count"] = meta.get("view_count") or entry["view_count"] or 0
                     entry["duration"] = meta.get("duration") or meta.get("duration_sec") or entry["duration"] or 0
-
                     results.append(entry)
-
                 return self._json_ok({"videos": results})
             finally:
                 if conn is not None:
                     conn.close()
 
-        # 静态文件
         super().do_GET()
 
-    # ---------- PUT ----------
+    def do_DELETE(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path.rstrip("/")
+        if not self._require_auth():
+            return
+
+        if path.startswith("/api/reports/"):
+            vid = path[len("/api/reports/") :].strip().strip("/")
+            if not vid:
+                return self._json_err(400, "missing vid")
+            try:
+                result = move_report_to_trash(vid)
+                _refresh_frontend_assets()
+                return self._json_ok({"ok": True, "trashed": result})
+            except Exception as e:
+                return self._json_err(400, str(e))
+
+        if path.startswith("/api/trash/"):
+            vid = path[len("/api/trash/") :].strip().strip("/")
+            if not vid:
+                return self._json_err(400, "missing vid")
+            try:
+                result = delete_report_forever(vid, from_trash=True)
+                _refresh_frontend_assets()
+                return self._json_ok({"ok": True, "deleted": result})
+            except Exception as e:
+                return self._json_err(400, str(e))
+
+        self._json_err(404, "not found")
+
     def do_PUT(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path.rstrip("/")
-
         if not self._require_auth():
             return
 
@@ -1171,52 +1184,36 @@ class Handler(SimpleHTTPRequestHandler):
 
         self._json_err(404, "not found")
 
-    # ---------- POST ----------
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path.rstrip("/")
-
         if not self._require_auth():
             return
 
-        # POST /api/validate-settings - 校验 settings JSON
         if path == "/api/validate-settings":
             body = self._read_body()
             try:
                 data = json.loads(body)
             except Exception:
                 return self._json_err(400, "invalid JSON")
-
             err = self._validate_settings_payload(data)
             if err:
                 return self._json_err(400, err)
-
             model_validation = _validate_model_refs(data, include_presets=True)
             if not model_validation.get("valid") and not ALLOW_UNVERIFIED_MODEL_SAVE:
-                return self._json_err(
-                    400,
-                    "模型配置校验失败",
-                    {
-                        "invalid_refs": model_validation.get("invalid_refs", []),
-                        "model_validation": model_validation,
-                    },
-                )
+                return self._json_err(400, "模型配置校验失败", {"invalid_refs": model_validation.get("invalid_refs", []), "model_validation": model_validation})
             return self._json_ok({"ok": True, "model_validation": model_validation})
 
-        # POST /api/analyze - 提交视频分析任务（统一入队）
-        # 展示名 v10.5 ↔ API/CLI 参数值 v10_5，两者等价。
         if path == "/api/analyze":
             body = self._read_body()
             try:
                 data = json.loads(body)
             except Exception:
                 return self._json_err(400, "invalid JSON")
-
             url = data.get("url", "")
             vid = extract_vid(url, data.get("vid", ""))
             if not vid:
                 return self._json_err(400, "无法解析视频 ID")
-
             title = (data.get("title", "") or "").strip() or f"视频分析 {vid}"
             source_kind = str(data.get("task_kind") or "business").strip() or "business"
             visibility = str(data.get("visibility") or "default").strip() or "default"
@@ -1233,59 +1230,38 @@ class Handler(SimpleHTTPRequestHandler):
                     _persist_tasks_locked()
                     task = _json_clone(stored)
             _enqueue_task(task["task_id"])
+            return self._json_ok({
+                "ok": True,
+                "queued": True,
+                "vid": vid,
+                "task_id": task["task_id"],
+                "status": task["status"],
+                "progress": task["progress"],
+                "stage": task["stage"],
+            })
 
-            return self._json_ok(
-                {
-                    "ok": True,
-                    "queued": True,
-                    "vid": vid,
-                    "task_id": task["task_id"],
-                    "status": task["status"],
-                    "progress": task["progress"],
-                    "stage": task["stage"],
-                }
-            )
-
-        # POST /api/analyze-text - 分析文本/剧本内容（统一入队）
-        # 展示名 v10.5 ↔ API/CLI 参数值 v10_5，两者等价。
         if path == "/api/analyze-text":
             body = self._read_body()
             try:
                 data = json.loads(body)
             except Exception:
                 return self._json_err(400, "invalid JSON")
-
             text = (data.get("text", "") or "").strip()
             title = (data.get("title", "") or "").strip()
             source_type = data.get("source_type", "paste") or "paste"
             cover_mode = normalize_cover_mode(data.get("cover_mode") or DEFAULT_COVER_MODE)
-
             if not text or len(text) < 50:
                 return self._json_err(400, "内容太短，至少 50 个字符")
-
-            # 文本长度上限，避免超大输入拖垮流水线
             max_len = 200000
             if len(text) > max_len:
                 return self._json_err(400, f"内容过长，最多 {max_len} 字符")
-
-            # 生成更稳妥的文本 vid（hash + 时间戳）
             vid_hash = hashlib.md5(text[:500].encode("utf-8")).hexdigest()[:12]
             vid_suffix = time.strftime("%H%M%S")
             vid = f"txt_{vid_hash}_{vid_suffix}"
-
-            # 写入统一缓存目录 docs/.sub_cache
             cache_dir = CACHE_DIR
             cache_dir.mkdir(parents=True, exist_ok=True)
-
-            # 写入源字幕占位（default-only.txt），供 pipeline_guard 通过校验
-            source_path = cache_dir / f"{vid}.default-only.txt"
-            source_path.write_text(text, encoding="utf-8")
-
-            # 写入中文文本（与源一致）
-            zh_path = cache_dir / f"{vid}.zh.txt"
-            zh_path.write_text(text, encoding="utf-8")
-
-            # 写入 meta.json（前端列表依赖这些字段）
+            (cache_dir / f"{vid}.default-only.txt").write_text(text, encoding="utf-8")
+            (cache_dir / f"{vid}.zh.txt").write_text(text, encoding="utf-8")
             meta_path = cache_dir / f"{vid}.meta.json"
             task_kind = str(data.get("task_kind") or "business").strip() or "business"
             visibility = str(data.get("visibility") or "default").strip() or "default"
@@ -1311,7 +1287,6 @@ class Handler(SimpleHTTPRequestHandler):
                 "cover_mode": cover_mode,
             }
             meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-
             task_title = meta.get("title_zh") or meta.get("title") or vid
             task = _create_task(vid=vid, task_type="text", title=task_title, source_type=source_type, task_kind=task_kind, visibility=visibility)
             with _task_lock:
@@ -1323,50 +1298,38 @@ class Handler(SimpleHTTPRequestHandler):
                     _persist_tasks_locked()
                     task = _json_clone(stored)
             _enqueue_task(task["task_id"])
+            return self._json_ok({
+                "ok": True,
+                "queued": True,
+                "vid": vid,
+                "task_id": task["task_id"],
+                "status": task["status"],
+                "progress": task["progress"],
+                "stage": task["stage"],
+            })
 
-            return self._json_ok(
-                {
-                    "ok": True,
-                    "queued": True,
-                    "vid": vid,
-                    "task_id": task["task_id"],
-                    "status": task["status"],
-                    "progress": task["progress"],
-                    "stage": task["stage"],
-                }
-            )
-
-        # POST /api/pipeline-run
         if path == "/api/pipeline-run":
             body = self._read_body()
             try:
                 data = json.loads(body)
             except Exception:
                 return self._json_err(400, "invalid JSON")
-
-            vid = str(data.get("vid", "") or "").strip()
-            if not vid:
-                vid = DEFAULT_VIDEOS[0]
-
+            vid = str(data.get("vid", "") or "").strip() or DEFAULT_VIDEOS[0]
             task = _create_task(vid=vid, task_type="video", title=f"Pipeline 运行 {vid}", source_type="pipeline_run")
             _enqueue_task(task["task_id"])
-            return self._json_ok(
-                {
-                    "ok": True,
-                    "task_id": task["task_id"],
-                    "status": task["status"],
-                    "stage": task["stage"],
-                    "progress": task["progress"],
-                    "run_mode": "task",
-                    "stoppable": False,
-                }
-            )
+            return self._json_ok({
+                "ok": True,
+                "task_id": task["task_id"],
+                "status": task["status"],
+                "stage": task["stage"],
+                "progress": task["progress"],
+                "run_mode": "task",
+                "stoppable": False,
+            })
 
-        # POST /api/pipeline-stop
         if path == "/api/pipeline-stop":
             return self._json_err(404, "当前仅支持任务队列模式，未提供可中止的直调 Pipeline")
 
-        # POST /api/tasks/{task_id}/retry-sync
         if path.startswith("/api/tasks/") and path.endswith("/retry-sync"):
             task_id = path[len("/api/tasks/") : -len("/retry-sync")].strip().strip("/")
             if not task_id:
@@ -1376,70 +1339,75 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json_err(404, "task not found")
             if not task.get("can_retry_sync"):
                 return self._json_err(400, "当前任务不支持仅重试同步")
-
             vid = str(task.get("vid") or "").strip()
             if not vid:
                 return self._json_err(400, "任务缺少 vid")
-
             try:
-                _update_task(
-                    task_id,
-                    status="running",
-                    stage="sync_assets_retrying",
-                    progress=max(99, int(task.get("progress", 99) or 99)),
-                    error="",
-                    line="正在重试同步前端资源",
-                )
+                _update_task(task_id, status="running", stage="sync_assets_retrying", progress=max(99, int(task.get("progress", 99) or 99)), error="", line="正在重试同步前端资源")
                 _append_pipeline_log(f"🔁 retry_sync: {task_id} -> {vid}")
                 _sync_frontend_assets_for_vid(vid)
                 _verify_synced_report_exists(vid)
-                snap = _update_task(
-                    task_id,
-                    status="completed",
-                    stage="completed",
-                    progress=100,
-                    error="",
-                    line="重试同步成功，任务完成",
-                )
+                snap = _update_task(task_id, status="completed", stage="completed", progress=100, error="", line="重试同步成功，任务完成")
                 return self._json_ok({"ok": True, "task": snap})
             except Exception as e:
-                snap = _update_task(
-                    task_id,
-                    status="failed",
-                    stage="failed",
-                    progress=99,
-                    error=str(e),
-                    line=f"同步重试失败：{e}",
-                )
+                snap = _update_task(task_id, status="failed", stage="failed", progress=99, error=str(e), line=f"同步重试失败：{e}")
                 return self._json_err(400, str(e), {"task": snap})
 
-        # POST /model-settings.json
+        if path.startswith("/api/reports/") and path.endswith("/restore"):
+            vid = path[len("/api/reports/") : -len("/restore")].strip().strip("/")
+            if not vid:
+                return self._json_err(400, "missing vid")
+            try:
+                result = restore_report_from_trash(vid)
+                _refresh_frontend_assets()
+                return self._json_ok({"ok": True, "restored": result})
+            except Exception as e:
+                return self._json_err(400, str(e))
+
+        if path.startswith("/api/reports/") and path.endswith("/rerun"):
+            vid = path[len("/api/reports/") : -len("/rerun")].strip().strip("/")
+            if not vid:
+                return self._json_err(400, "missing vid")
+            task = _rerun_report(vid)
+            return self._json_ok({"ok": True, "task": task})
+
+        if path == "/api/reports/batch-rerun":
+            body = self._read_body()
+            try:
+                data = json.loads(body)
+            except Exception:
+                return self._json_err(400, "invalid JSON")
+            vids = [str(v).strip() for v in data.get("vids", []) if str(v).strip()]
+            tasks = [_rerun_report(vid) for vid in vids[:50]]
+            return self._json_ok({"ok": True, "tasks": tasks})
+
+        if path == "/api/reports/batch-trash":
+            body = self._read_body()
+            try:
+                data = json.loads(body)
+            except Exception:
+                return self._json_err(400, "invalid JSON")
+            vids = [str(v).strip() for v in data.get("vids", []) if str(v).strip()]
+            results = []
+            for vid in vids[:50]:
+                results.append(move_report_to_trash(vid))
+            _refresh_frontend_assets()
+            return self._json_ok({"ok": True, "trashed": results})
+
         if path == "/model-settings.json":
             body = self._read_body()
             try:
                 data = json.loads(body)
             except Exception:
                 return self._json_err(400, "invalid JSON")
-
             err = self._validate_settings_payload(data)
             if err:
                 return self._json_err(400, err)
-
             model_validation = _validate_model_refs(data, include_presets=True)
             if not model_validation.get("valid") and not ALLOW_UNVERIFIED_MODEL_SAVE:
-                return self._json_err(
-                    400,
-                    "模型配置校验失败，已阻止保存",
-                    {
-                        "invalid_refs": model_validation.get("invalid_refs", []),
-                        "model_validation": model_validation,
-                    },
-                )
-
+                return self._json_err(400, "模型配置校验失败，已阻止保存", {"invalid_refs": model_validation.get("invalid_refs", []), "model_validation": model_validation})
             try:
-                SETTINGS_FILE.write_text(
-                    json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
-                )
+                SETTINGS_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
                 reload_model_config()
                 print("  🔄 模型配置已热更新，下一个任务将使用新配置", flush=True)
                 return self._json_ok({"ok": True, "model_validation": model_validation})
@@ -1468,6 +1436,13 @@ if __name__ == "__main__":
     print("GET  /api/tasks/{id}          -> task detail")
     print("GET  /api/tasks/{id}/logs     -> task recent logs")
     print("GET  /api/tasks/events        -> task SSE events")
+    print("GET  /api/trash               -> list trash items")
+    print("DELETE /api/reports/{vid}     -> move report to trash")
+    print("POST /api/reports/{vid}/restore -> restore report from trash")
+    print("POST /api/reports/{vid}/rerun -> rerun report")
+    print("POST /api/reports/batch-rerun -> batch rerun reports")
+    print("POST /api/reports/batch-trash -> batch trash reports")
+    print("DELETE /api/trash/{vid}       -> permanently delete trashed report")
     print("POST /api/tasks/{id}/retry-sync -> retry sync only")
     print("POST /api/pipeline-run        -> run pipeline")
     print("GET  /api/pipeline-logs       -> SSE logs")
@@ -1477,13 +1452,8 @@ if __name__ == "__main__":
     else:
         print("⚠ 未配置 AUDIT_BEARER_TOKEN，接口鉴权处于关闭状态", flush=True)
 
-    class QuietServer(ThreadingHTTPServer):
-        """抑制客户端断开连接产生的 stderr 噪音"""
-        def handle_error(self, request, client_address):
-            import sys
-            exc = sys.exc_info()[1]
-            if isinstance(exc, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
-                return
-            super().handle_error(request, client_address)
-
-    QuietServer(("0.0.0.0", PORT), Handler).serve_forever()
+    httpd = ThreadingHTTPServer(("", PORT), Handler)
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nBye")

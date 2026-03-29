@@ -67,15 +67,15 @@
     padding: 0.75rem;
     border: 1px solid var(--border, #27272a);
     border-radius: var(--radius-lg, 12px);
-    background: rgba(24, 24, 27, 0.3);
+    background: rgba(31, 37, 46, 0.76);
     transition: background-color 200ms, border-color 200ms;
     text-decoration: none;
     color: inherit;
   }
 
   .row:hover {
-    background: rgba(39, 39, 42, 0.5);
-    border-color: rgba(63, 63, 70, 1);
+    background: rgba(40, 47, 58, 0.92);
+    border-color: rgba(147, 163, 184, 0.28);
   }
 
   .row__thumb {

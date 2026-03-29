@@ -89,13 +89,13 @@
 
   .card:hover {
     border-color: rgba(63, 63, 70, 1);
-    background: rgba(39, 39, 42, 0.3);
+    background: rgba(40, 47, 58, 0.92);
   }
 
   .card__thumb {
     position: relative;
     aspect-ratio: 16 / 9;
-    background: rgba(24, 24, 27, 1);
+    background: rgba(28, 33, 41, 0.96);
     overflow: hidden;
     border-bottom: 1px solid rgba(39, 39, 42, 0.5);
   }
@@ -226,7 +226,7 @@
     padding: 0.15rem 0.4rem;
     border: 1px solid var(--border, #27272a);
     border-radius: 4px;
-    background: rgba(24, 24, 27, 1);
+    background: rgba(28, 33, 41, 0.96);
     color: var(--text-muted, #71717a);
   }
 

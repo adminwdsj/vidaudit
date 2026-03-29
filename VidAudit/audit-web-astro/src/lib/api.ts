@@ -220,6 +220,50 @@ export function retryTaskSync(taskId: string) {
   });
 }
 
+export function deleteReport(vid: string) {
+  return requestJson<{ ok: true; trashed: Record<string, unknown> }>(`${API_BASE_PATH}/reports/${encodeURIComponent(vid)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function restoreReport(vid: string) {
+  return requestJson<{ ok: true; restored: Record<string, unknown> }>(`${API_BASE_PATH}/reports/${encodeURIComponent(vid)}/restore`, {
+    method: 'POST',
+  });
+}
+
+export function rerunReport(vid: string) {
+  return requestJson<{ ok: true; task: TaskRecord }>(`${API_BASE_PATH}/reports/${encodeURIComponent(vid)}/rerun`, {
+    method: 'POST',
+  });
+}
+
+export function batchRerunReports(vids: string[]) {
+  return requestJson<{ ok: true; tasks: TaskRecord[] }>(`${API_BASE_PATH}/reports/batch-rerun`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ vids }),
+  });
+}
+
+export function batchTrashReports(vids: string[]) {
+  return requestJson<{ ok: true; trashed: Record<string, unknown>[] }>(`${API_BASE_PATH}/reports/batch-trash`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ vids }),
+  });
+}
+
+export function listTrashReports() {
+  return requestJson<{ items: Array<Record<string, unknown>> }>(`${API_BASE_PATH}/trash?_=${Date.now()}`, { cache: 'no-store' });
+}
+
+export function deleteTrashReportForever(vid: string) {
+  return requestJson<{ ok: true; deleted: Record<string, unknown> }>(`${API_BASE_PATH}/trash/${encodeURIComponent(vid)}`, {
+    method: 'DELETE',
+  });
+}
+
 export function fetchCompare(vids: string[]) {
   const query = vids.filter(Boolean).join(',');
   return requestJson<{ videos: CompareVideo[] }>(`${API_BASE_PATH}/compare?vids=${encodeURIComponent(query)}&_=${Date.now()}`, {
