@@ -45,8 +45,12 @@
     }
   }
 
-  function pickActiveHeading(elements: HTMLElement[], knownIds: Set<string>): string {
-    const currentHash = getCurrentHash();
+  function pickActiveHeading(
+    elements: HTMLElement[],
+    knownIds: Set<string>,
+    preferHash = false,
+  ): string {
+    const currentHash = preferHash ? getCurrentHash() : '';
     if (currentHash && knownIds.has(currentHash)) return currentHash;
 
     const passedHeadings = elements.filter((el) => el.getBoundingClientRect().top <= ACTIVE_OFFSET);
@@ -72,19 +76,20 @@
 
       if (elements.length === 0) { activeId = ''; return; }
 
-      const sync = () => {
+      const sync = (preferHash = false) => {
         if (Date.now() < userClickLockUntil) return;
-        activeId = pickActiveHeading(elements, knownIds);
+        activeId = pickActiveHeading(elements, knownIds, preferHash);
       };
-      sync();
+      sync(true);
 
       const observer = new IntersectionObserver(() => sync(), observerOptions);
+      const handleHashChange = () => sync(true);
       for (const el of elements) observer.observe(el);
-      window.addEventListener('hashchange', sync);
+      window.addEventListener('hashchange', handleHashChange);
 
       return () => {
         observer.disconnect();
-        window.removeEventListener('hashchange', sync);
+        window.removeEventListener('hashchange', handleHashChange);
         activeId = '';
       };
     };
