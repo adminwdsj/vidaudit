@@ -51,3 +51,9 @@
 - 文件：`VidAudit/audit-web-astro/src/islands/ChapterNav.svelte`、`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`npm run build` 通过；浏览器实测建议段已改成更明显的四格块状布局；章节导航点击后高亮跟随恢复正常；已生成截图 `report-detail-fullpage.png`。
 - 提交：`c2e8c23`
+
+## 2026-03-30 12:48 CST
+- 目的：彻底修复 `themeInitScript is not defined` 前端报错，并把 4100 服务切回当前仓库版本，避免继续读取旧 worktree 的静态产物。
+- 文件：`VidAudit/audit-web-astro/src/layouts/Base.astro`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`npm run build` 通过；构建产物中不再输出字面量 `{themeInitScript}`；浏览器控制台错误数为 0；已生成修复后截图 `report-detail-fixed-fullpage.png`。
+- 提交：待本次提交后补充
