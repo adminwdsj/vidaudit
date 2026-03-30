@@ -58,61 +58,151 @@ function addHeadingIds(html: string, headings: MarkdownHeading[]): string {
   });
 }
 
-/**
- * 把"故事线×观众体验"那种 `[时间] [标签] | 描述 | 体验` 格式
- * 自动转成 Markdown 表格。
- *
- * 识别规则：连续 3 行以上，每行以 `[xx:xx` 开头且包含 `|` 分隔符。
- */
-function convertTimelineToTable(md: string): string {
-  const lines = md.split(/\r?\n/);
-  const result: string[] = [];
-  let buffer: string[] = [];
+function escapeHtml(value: string): string {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
-  function flushBuffer() {
-    if (buffer.length < 2) {
-      result.push(...buffer);
-      buffer = [];
-      return;
+function normalizeStoryLeadText(value: string): string {
+  return String(value || '')
+    .replace(/[`*]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function firstSentence(value: string): string {
+  const normalized = normalizeStoryLeadText(value);
+  const matched = normalized.match(/^(.+?[。！？!?])/);
+  if (matched?.[1]) return matched[1].trim();
+  return normalized;
+}
+
+function extractAudienceText(value: string): string {
+  const normalized = normalizeStoryLeadText(value).replace(/^\|\s*/, '');
+  return normalized.replace(/^观众(?:状态)?[：:]/, '').trim();
+}
+
+function transformAdviceMarkdown(md: string): string {
+  return (md || '').replace(
+    /(###\s*建议[^\n]*\n)([\s\S]*?)(?=\n---\s*\n|\n###\s|\n##\s|$)/g,
+    (_match, heading: string, body: string) => {
+      const normalizedBody = body.replace(
+        /^\*\*([^*\n]{1,16})\*\*[：:]\s*(.+)$/gm,
+        (_line, key: string, value: string) => `<div class="prose-kv"><span class="prose-kv__key">${escapeHtml(key.trim())}</span><span class="prose-kv__val">${escapeHtml(value.trim())}</span></div>`
+      );
+      return `${heading}${normalizedBody}`;
     }
+  );
+}
 
-    result.push('| 时间段 | 节点类型 | 剧情描述 | 观众体验 |');
-    result.push('|---|---|---|---|');
+function transformStoryTimelineMarkdown(md: string): string {
+  return (md || '').replace(
+    /(##\s*故事线×观众体验\s*\n+)([\s\S]*?)(?=\n---\s*\n|\n##\s|$)/g,
+    (_match, heading: string, body: string) => {
+      const lines = body.split(/\r?\n/);
+      if (lines.every((line) => !line.trim())) return `${heading}${body}`;
 
-    for (const line of buffer) {
-      const timeMatch = line.match(/^\[([^\]]+)\]\s*\[([^\]]+)\]/);
-      if (!timeMatch) {
-        result.push(line);
-        continue;
+      const items: string[] = [];
+      let pendingItem: {
+        time: string;
+        tag: string;
+        summary: string;
+        audience: string;
+        detailParts: string[];
+        tone: string;
+      } | null = null;
+      let hasStructuredStory = false;
+
+      const getTone = (tag: string) => {
+        if (tag.includes('钩子')) return 'hook';
+        if (tag.includes('回报') || tag.includes('反转') || tag.includes('高潮') || tag.includes('兑现')) return 'payoff';
+        if (tag.includes('低谷') || tag.includes('冷场') || tag.includes('结尾')) return 'cold';
+        if (tag.includes('铺垫')) return 'setup';
+        return 'neutral';
+      };
+
+      const flushPending = () => {
+        if (!pendingItem) return;
+        const derivedSummary = pendingItem.summary || firstSentence(pendingItem.detailParts[0] || '');
+        const detailHtml = pendingItem.detailParts.length > 0
+          ? `<div class="tl-item__detail">${pendingItem.detailParts.map((part) => `<p>${escapeHtml(part)}</p>`).join('')}</div>`
+          : '';
+
+        items.push(`<article class="tl-item tl-item--${pendingItem.tone}">
+  <div class="tl-item__row tl-item__row--meta">
+    <span class="tl-item__time">${escapeHtml(pendingItem.time)}</span>
+    <span class="tl-item__tag">${escapeHtml(pendingItem.tag)}</span>
+    <span class="tl-item__summary">${escapeHtml(derivedSummary || '—')}</span>
+    <span class="tl-item__audience">${escapeHtml(pendingItem.audience ? `观众：${pendingItem.audience}` : '观众：—')}</span>
+  </div>
+  ${detailHtml}
+</article>`);
+        pendingItem = null;
+      };
+
+      const appendDetail = (text: string) => {
+        if (!pendingItem) return;
+        const clean = normalizeStoryLeadText(text);
+        if (!clean) return;
+        pendingItem.detailParts.push(clean);
+      };
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+
+        const normalized = normalizeStoryLeadText(line);
+        const matched = normalized.match(/^\[([^\]]+)\]\s*\[([^\]]+)\]\s*(.*)$/);
+        if (matched) {
+          hasStructuredStory = true;
+          flushPending();
+
+          const tail = matched[3].trim().replace(/^\|\s*/, '');
+          const parts = tail.split('|').map((part) => part.trim()).filter(Boolean);
+          const summary = parts[0] || '';
+          const audience = parts[1] ? extractAudienceText(parts[1]) : '';
+          const leftoverDetail = parts.slice(2).join(' | ').trim();
+
+          pendingItem = {
+            time: matched[1].trim(),
+            tag: matched[2].trim(),
+            summary,
+            audience,
+            detailParts: leftoverDetail ? [leftoverDetail] : [],
+            tone: getTone(matched[2].trim()),
+          };
+          continue;
+        }
+
+        if (pendingItem) {
+          const audienceOnly = normalized.match(/^\|?\s*观众(?:状态)?[：:](.+)$/);
+          if (audienceOnly) {
+            pendingItem.audience = extractAudienceText(audienceOnly[0]);
+            continue;
+          }
+        }
+
+        appendDetail(line);
       }
 
-      const time = timeMatch[1].trim();
-      const tag = timeMatch[2].trim();
-      const rest = line.slice(timeMatch[0].length);
-      const parts = rest.split('|').map((s) => s.trim()).filter(Boolean);
-      const desc = parts[0] || '';
-      const feeling = parts[1] || '';
-
-      result.push(`| ${time} | ${tag} | ${desc} | ${feeling} |`);
+      flushPending();
+      if (!hasStructuredStory || items.length === 0) return `${heading}${body}`;
+      return `${heading}<div class="story-timeline">${items.join('')}</div>`;
     }
+  );
+}
 
-    result.push('');
-    buffer = [];
-  }
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-
-    if (/^\[\d{2}:\d{2}/.test(trimmed) && trimmed.includes('|')) {
-      buffer.push(trimmed);
-    } else {
-      flushBuffer();
-      result.push(line);
-    }
-  }
-
-  flushBuffer();
-  return result.join('\n');
+/**
+ * 对正文里的结构化段落做轻量预处理：
+ * 1. 只在建议区内部把 `**键**：值` 转成原生 HTML，避免误伤其他章节
+ * 2. 再把故事线区预先转成稳定的结构化条目
+ */
+function normalizeStructuredMarkdown(md: string): string {
+  const withAdviceBlocks = transformAdviceMarkdown(md || '');
+  return transformStoryTimelineMarkdown(withAdviceBlocks);
 }
 
 /**
@@ -121,15 +211,6 @@ function convertTimelineToTable(md: string): string {
  */
 function enhanceStructuredBlocks(html: string, ctx?: RenderContext): string {
   let result = html;
-
-  // KV 行转换（改哪里/怎么改/为什么/预期效果 等）
-  result = result.replace(
-    /<p><strong>([^<]{1,16})<\/strong>[：:]\s*([\s\S]*?)<\/p>/g,
-    (_match, key: string, value: string) => {
-      const cleanValue = value.replace(/^<br\s*\/?>\s*/, '').trim();
-      return `<div class="prose-kv"><span class="prose-kv__key">${key.trim()}</span><span class="prose-kv__val">${cleanValue}</span></div>`;
-    }
-  );
 
   // 先做封面评分卡（精确匹配表头关键词，不会误伤）
   result = transformCoverScorecard(result, ctx);
@@ -140,8 +221,14 @@ function enhanceStructuredBlocks(html: string, ctx?: RenderContext): string {
   // 建议卡片：h3 标题含"建议"→ 操作卡片
   result = transformAdviceCards(result);
 
-  // 故事线时间轴
-  result = transformStoryTimeline(result);
+  // 故事线时间轴：只在目标章节还没被预结构化时才进入 fallback
+  result = result.replace(
+    /(<h2[^>]*>[\s\S]*?故事线[\s\S]*?<\/h2>)([\s\S]*?)(?=<hr|<h2|$)/g,
+    (sectionMatch, heading: string, body: string) => {
+      if (body.includes('tl-item__row--meta')) return sectionMatch;
+      return transformStoryTimeline(`${heading}${body}`);
+    }
+  );
 
   // 用标记式方法处理章节级区块（避免嵌套 regex）
   result = transformSectionBlocks(result);
@@ -218,42 +305,123 @@ function transformAdviceCards(html: string): string {
  * 普通的 [时间] [标签] | 行 → 淡化行
  */
 function transformStoryTimeline(html: string): string {
-  // 匹配"故事线×观众体验"章节内的时间段格式
   return html.replace(
     /(<h2[^>]*>[\s\S]*?故事线[\s\S]*?<\/h2>)([\s\S]*?)(?=<hr|<h2|$)/g,
     (_match, heading: string, body: string) => {
-      // 把加粗的时间段变成高亮时间线条目
-      let timeline = body.replace(
-        /<p><strong>\[(\d{2}:\d{2}[-–]\d{2}:\d{2})\]\s*\[([^\]]+)\]<\/strong><br\s*\/?>\s*([\s\S]*?)<\/p>/g,
-        (_m, time: string, tag: string, desc: string) => {
-          const tagClass = tag.includes('钩子') ? 'hook' :
-            tag.includes('回报') || tag.includes('反转') ? 'payoff' :
-            tag.includes('兑现') ? 'payoff' : 'neutral';
-          return `<div class="tl-item tl-item--highlight tl-item--${tagClass}">
-  <span class="tl-item__time">${time}</span>
-  <span class="tl-item__tag">${tag}</span>
-  <div class="tl-item__desc">${desc.trim()}</div>
-</div>`;
-        }
-      );
+      const $ = load(`<div class="story-timeline-source">${body}</div>`);
+      const blocks = $('.story-timeline-source').children().toArray();
+      const items: string[] = [];
+      let pendingItem: {
+        time: string;
+        tag: string;
+        summary: string;
+        audience: string;
+        detailParts: string[];
+        tone: string;
+      } | null = null;
 
-      // 普通时间段行（非加粗的 [时间] [标签] | 描述 | 体验）
-      timeline = timeline.replace(
-        /<p>\[(\d{2}:\d{2}[-–]\d{2}:\d{2})\]\s*\[([^\]]+)\]\s*\|\s*(.*?)\s*\|\s*(.*?)<\/p>/g,
-        (_m, time: string, tag: string, desc: string, feel: string) => {
-          const tagClass = tag.includes('冷场') ? 'cold' :
-            tag.includes('结尾') ? 'cold' :
-            tag.includes('铺垫') ? 'setup' : 'neutral';
-          return `<div class="tl-item tl-item--${tagClass}">
-  <span class="tl-item__time">${time}</span>
-  <span class="tl-item__tag">${tag}</span>
-  <span class="tl-item__brief">${desc}</span>
-  <span class="tl-item__feel">${feel}</span>
-</div>`;
-        }
-      );
+      function normalizeInlineText(raw: string): string {
+        return raw
+          .replace(/<br\s*\/?>/gi, ' ')
+          .replace(/<[^>]+>/g, '')
+          .replace(/[`*_]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
 
-      return `${heading}<div class="story-timeline">${timeline}</div>`;
+      function getTone(tag: string): string {
+        if (tag.includes('钩子')) return 'hook';
+        if (tag.includes('回报') || tag.includes('反转') || tag.includes('高潮') || tag.includes('兑现')) return 'payoff';
+        if (tag.includes('低谷') || tag.includes('冷场') || tag.includes('结尾')) return 'cold';
+        if (tag.includes('铺垫')) return 'setup';
+        return 'neutral';
+      }
+
+      function firstSentence(text: string): string {
+        const normalized = normalizeInlineText(text);
+        const matched = normalized.match(/^(.+?[。！？!?])/);
+        if (matched?.[1]) return matched[1].trim();
+        return normalized;
+      }
+
+      function parseTimelineLead(rawHtml: string) {
+        const segments = rawHtml.split(/<br\s*\/?>/i);
+        const head = normalizeInlineText(segments.shift() || rawHtml);
+        const inlineDetailHtml = segments.join('<br>').trim();
+        const matched = head.match(/^\[([^\]]+)\]\s*\[([^\]]+)\]\s*(.*)$/);
+        if (!matched) return null;
+
+        const tail = matched[3].trim().replace(/^\|\s*/, '');
+        const parts = tail.split('|').map((part) => part.trim()).filter(Boolean);
+        const inlineDetailText = normalizeInlineText(inlineDetailHtml);
+        const summary = parts[0] || firstSentence(inlineDetailText) || '';
+        const audience = parts[1]?.replace(/^观众[：:]/, '').trim() || '';
+
+        return {
+          time: matched[1].trim(),
+          tag: matched[2].trim(),
+          summary,
+          audience,
+          inlineDetailHtml,
+        };
+      }
+
+      function flushPending() {
+        if (!pendingItem) return;
+        const detailHtml = pendingItem.detailParts.length > 0
+          ? `<div class="tl-item__detail">${pendingItem.detailParts.join('')}</div>`
+          : '';
+        items.push(`<article class="tl-item tl-item--${pendingItem.tone}">
+  <div class="tl-item__row tl-item__row--meta">
+    <span class="tl-item__time">${pendingItem.time}</span>
+    <span class="tl-item__tag">${pendingItem.tag}</span>
+    <span class="tl-item__summary">${pendingItem.summary || '—'}</span>
+    <span class="tl-item__audience">${pendingItem.audience ? `观众：${pendingItem.audience}` : '观众：—'}</span>
+  </div>
+  ${detailHtml}
+</article>`);
+        pendingItem = null;
+      }
+
+      for (const block of blocks) {
+        const tagName = block.tagName?.toLowerCase();
+        if (!tagName) continue;
+
+        if (tagName === 'p') {
+          const htmlContent = $(block).html() || '';
+          const textContent = $(block).text() || '';
+          const lead = parseTimelineLead(htmlContent || textContent);
+
+          if (lead) {
+            flushPending();
+            pendingItem = {
+              time: lead.time,
+              tag: lead.tag,
+              summary: lead.summary,
+              audience: lead.audience,
+              detailParts: lead.inlineDetailHtml ? [`<p>${lead.inlineDetailHtml}</p>`] : [],
+              tone: getTone(lead.tag),
+            };
+            continue;
+          }
+
+          if (pendingItem) {
+            pendingItem.detailParts.push(`<p>${htmlContent}</p>`);
+            continue;
+          }
+        }
+
+        if (pendingItem && ['ul', 'ol', 'blockquote', 'table'].includes(tagName)) {
+          pendingItem.detailParts.push($.html(block));
+          continue;
+        }
+
+        flushPending();
+        items.push($.html(block));
+      }
+
+      flushPending();
+      return `${heading}<div class="story-timeline">${items.join('')}</div>`;
     }
   );
 }
@@ -514,7 +682,7 @@ export interface RenderContext {
 }
 
 export function renderMarkdown(md: string, ctx?: RenderContext): string {
-  const preprocessed = convertTimelineToTable(md || '');
+  const preprocessed = normalizeStructuredMarkdown(md || '');
   const headings = extractMarkdownHeadings(preprocessed);
   let html = marked.parse(preprocessed) as string;
   html = addHeadingIds(html, headings);

@@ -33,6 +33,36 @@ const predictions = (data.summary.predictions && typeof data.summary.predictions
 const featuredSubtitleCues = subtitleCues.slice(0, 12);
 const heatmapMarkers = extractTimelineMarkers(data.reportMarkdown, overview.duration || 0);
 const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https://i.ytimg.com/vi/${data.entry.vid}/hqdefault.jpg` : undefined;
+const primaryScore = data.summary.scores?.final_score ?? data.summary.weighted ?? '—';
+const pipelineSource = ((data.summary.pipeline_used_models && Object.keys(data.summary.pipeline_used_models).length > 0)
+  ? data.summary.pipeline_used_models
+  : data.summary.pipeline_models) as Record<string, unknown> | undefined;
+
+function pickPipelineModel(source: Record<string, unknown> | undefined, aliases: string[]): string {
+  if (!source) return '';
+  for (const key of aliases) {
+    const value = source[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return '';
+}
+
+const pipelineHighlights = [
+  { label: '翻译', model: pickPipelineModel(pipelineSource, ['translate']) },
+  { label: '编剧分析', model: pickPipelineModel(pipelineSource, ['story', 'step1_a']) },
+  { label: '数据分析', model: pickPipelineModel(pipelineSource, ['data', 'step1_b']) },
+  { label: '评分阶段', model: pickPipelineModel(pipelineSource, ['scoring', 'ops']) },
+  { label: '主编顾问', model: pickPipelineModel(pipelineSource, ['distill', 'step3']) },
+  { label: '评级修正', model: pickPipelineModel(pipelineSource, ['audit', 'step3_5']) || data.summary.audit_label || data.summary.step3_5_label || '' },
+  { label: '热点校准', model: pickPipelineModel(pipelineSource, ['highlight_cal', 'step3_7']) },
+  { label: '封面分析', model: pickPipelineModel(pipelineSource, ['cover']) || data.summary.cover_model || '' },
+].filter((item) => item.model);
+
+const scoringLogicNotes = [
+  '当前评分是 6 维诊断量化：G1 / G2 / B1 / R1 / M1 / M2。',
+  'B1 决定基础分，R1 负责节奏修正，M1 / M2 决定爆发系数。',
+  'V7 参考评级用于模拟更保守的校准口径，等级分布会比旧口径更收紧。',
+];
 ---
 
 <Base title={`${overview.title}｜AI 剧本审计`} description={overview.description} image={ogImage} canonical={`/r/${data.entry.vid}`}>
@@ -79,24 +109,45 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
           <div class="detail-score-forecast__header">
             <div>
               <div class="ui-kicker">评分概览</div>
-              <h2 class="detail-score-forecast__title">评分与预测</h2>
-              <p class="detail-score-forecast__desc">主评分仍以当前评级为准，V7 仅作为新公式参考结果；预测表示系统的前瞻判断，不是实际表现。</p>
+              <h2 class="detail-score-forecast__title">评分、校准与预测</h2>
+              <p class="detail-score-forecast__desc">当前报告会同时展示“主评分”和“V7 参考评级”。主评分代表本次正式结论，V7 用来模拟更保守的新分级口径，所以同样的分数在新口径下更容易从 S / A 往下收紧。</p>
             </div>
           </div>
 
           <div class="detail-score-forecast__grid">
             <div class="detail-score-card detail-score-card--primary">
-              <span class="detail-score-card__label">主评分（当前评级）</span>
+              <span class="detail-score-card__label">主评分（正式结论）</span>
               <div class="detail-score-card__value">{data.summary.score || '—'}</div>
-              <div class="detail-score-card__sub">{data.summary.scores?.final_score ?? data.summary.weighted ?? '—'} 分</div>
+              <div class="detail-score-card__sub">{primaryScore} 分 · 当前报告正文采用这套结果</div>
             </div>
 
             <div class="detail-score-card detail-score-card--muted">
-              <span class="detail-score-card__label">V7 参考评级</span>
+              <span class="detail-score-card__label">V7 参考评级（校准口径）</span>
               <div class="detail-score-card__value">{gradeV7 || '—'}</div>
-              <div class="detail-score-card__sub">{scoreV7 ?? '—'} 分 · 新公式模拟结果</div>
+              <div class="detail-score-card__sub">{scoreV7 ?? '—'} 分 · 用更严格阈值模拟评级分布</div>
             </div>
           </div>
+
+          <div class="detail-score-logic">
+            <div class="detail-score-logic__title">评分逻辑</div>
+            <ul class="detail-score-logic__list">
+              {scoringLogicNotes.map((note) => <li>{note}</li>)}
+            </ul>
+          </div>
+
+          {pipelineHighlights.length > 0 && (
+            <div class="detail-pipeline-strip">
+              <div class="detail-pipeline-strip__title">本条报告使用的关键管线节点</div>
+              <div class="detail-pipeline-strip__list">
+                {pipelineHighlights.map((item) => (
+                  <div class="detail-pipeline-pill">
+                    <span class="detail-pipeline-pill__label">{item.label}</span>
+                    <span class="detail-pipeline-pill__value">{item.model}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div class="detail-predictions">
             <div class="detail-predictions__title">表现预测</div>
@@ -427,19 +478,73 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
     color: var(--text-secondary);
   }
 
-  .detail-predictions {
-    margin-top: 1.1rem;
+  .detail-score-logic {
+    margin-top: 1rem;
     border-top: 1px solid var(--border-subtle);
     padding-top: 1rem;
   }
 
-  .detail-predictions__title {
+  .detail-score-logic__title,
+  .detail-predictions__title,
+  .detail-pipeline-strip__title {
     font-size: 0.84rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text-primary);
     margin-bottom: 0.55rem;
+  }
+
+  .detail-score-logic__list {
+    list-style: disc;
+    margin: 0;
+    padding-left: 1.15rem;
+    display: grid;
+    gap: 0.4rem;
+    font-size: 0.88rem;
+    line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .detail-pipeline-strip {
+    margin-top: 1rem;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 1rem;
+  }
+
+  .detail-pipeline-strip__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+
+  .detail-pipeline-pill {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.85rem 0.95rem;
+    border-radius: 18px;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
+  }
+
+  .detail-pipeline-pill__label {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .detail-pipeline-pill__value {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--text-primary);
+    word-break: break-word;
+  }
+
+  .detail-predictions {
+    margin-top: 1.1rem;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 1rem;
   }
 
   .detail-predictions__list {
@@ -557,6 +662,10 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
     }
 
     .detail-score-forecast__grid {
+      grid-template-columns: 1fr;
+    }
+
+    .detail-pipeline-strip__list {
       grid-template-columns: 1fr;
     }
 
