@@ -62,4 +62,4 @@
 - 目的：继续修复高影响前端交互问题，补上移动端章节导航入口、字幕点击跳播和更准确的字幕高亮跟随。
 - 文件：`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/audit-web-astro/src/islands/ChapterNav.svelte`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`npm run build` 通过；浏览器实测窄屏已出现可用章节导航入口；字幕点击可跳播；字幕高亮改为按开始/结束区间命中。
-- 提交：待本次提交后补充
+- 提交：`3612372`
