@@ -8,15 +8,34 @@ export const playerState = {
   duration: 0,
   isPlaying: false,
   vid: '',
+  version: 0,
 };
 
 let _seekCallback: ((sec: number) => void) | null = null;
 
 export function setPlayerState(partial: Partial<typeof playerState>) {
-  if (partial.currentTime !== undefined) playerState.currentTime = partial.currentTime;
-  if (partial.duration !== undefined) playerState.duration = partial.duration;
-  if (partial.isPlaying !== undefined) playerState.isPlaying = partial.isPlaying;
-  if (partial.vid !== undefined) playerState.vid = partial.vid;
+  let changed = false;
+
+  if (partial.currentTime !== undefined && playerState.currentTime !== partial.currentTime) {
+    playerState.currentTime = partial.currentTime;
+    changed = true;
+  }
+  if (partial.duration !== undefined && playerState.duration !== partial.duration) {
+    playerState.duration = partial.duration;
+    changed = true;
+  }
+  if (partial.isPlaying !== undefined && playerState.isPlaying !== partial.isPlaying) {
+    playerState.isPlaying = partial.isPlaying;
+    changed = true;
+  }
+  if (partial.vid !== undefined && playerState.vid !== partial.vid) {
+    playerState.vid = partial.vid;
+    changed = true;
+  }
+
+  if (changed) {
+    playerState.version += 1;
+  }
 }
 
 export function registerSeekCallback(cb: (sec: number) => void) {

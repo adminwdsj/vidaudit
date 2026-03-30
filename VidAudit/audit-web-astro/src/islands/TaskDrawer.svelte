@@ -71,6 +71,10 @@
   let selectedTask = $derived.by(() => sortedTasks.find((task) => task.task_id === selectedTaskId) ?? null);
   let selectedTaskLatestText = $derived(selectedTask ? getTaskLatestText(selectedTask) : '');
   let streamBadgeText = $derived(getStreamStatusLabel(streamState));
+  let isAuthError = $derived.by(() => tasksError.includes('401') || streamError.includes('401'));
+  let authHelperText = $derived.by(() =>
+    isAuthError ? '当前服务启用了访问保护，请先在系统设置里填写访问令牌。' : '',
+  );
   let showLogsPanel = $derived(hasSelectedLogs || logsLoading || Boolean(logsError) || taskLogs.length > 0);
 
   function openDrawer(nextTab?: DrawerTab) {
@@ -108,6 +112,10 @@
     if (event.key === 'Escape') closeDrawer();
   }
 
+  function isUnauthorizedError(error: unknown): boolean {
+    return typeof error === 'object' && error !== null && 'status' in error && (error as { status?: number }).status === 401;
+  }
+
   async function bootstrapRecentTasks() {
     await refreshTasks();
     startTaskStream();
@@ -126,7 +134,7 @@
       },
       onError: () => {
         streamState = 'reconnecting';
-        streamError = '实时连接有点抖，系统会自动重连。';
+        streamError = getApiToken() ? '实时连接有点抖，系统会自动重连。' : '401 未授权';
       },
       onMessage: (message) => {
         applyTaskMessage(message);
@@ -149,6 +157,9 @@
       }
     } catch (error) {
       tasksError = toErrorMessage(error, '最近任务加载失败，请稍后再试。');
+      if (isUnauthorizedError(error)) {
+        streamError = '401 未授权';
+      }
     } finally {
       tasksLoading = false;
     }
@@ -670,11 +681,17 @@
               <div class="notice" data-tone={recentNoticeTone}>{recentNotice}</div>
             {/if}
 
-            {#if streamError && !tasksError}
+            {#if streamError && !authHelperText && !tasksError}
               <div class="notice" data-tone="neutral">{streamError}</div>
             {/if}
 
-            {#if tasksError}
+            {#if authHelperText}
+              <div class="state-panel" data-tone="neutral">
+                <div class="state-title">需要访问令牌</div>
+                <p>{authHelperText}</p>
+                <button class="secondary-button" type="button" onclick={() => (window.location.href = '/settings')}>前往系统设置</button>
+              </div>
+            {:else if tasksError}
               <div class="state-panel" data-tone="danger">
                 <div class="state-title">任务列表加载失败</div>
                 <p>{tasksError}</p>

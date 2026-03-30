@@ -63,3 +63,9 @@
 - 文件：`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/audit-web-astro/src/islands/ChapterNav.svelte`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`npm run build` 通过；浏览器实测窄屏已出现可用章节导航入口；字幕点击可跳播；字幕高亮改为按开始/结束区间命中。
 - 提交：`3612372`
+
+## 2026-03-30 13:58 CST
+- 目的：继续收尾剩余前端问题，提升字幕跟随顺滑度、补上任务面板未授权时的友好引导，并缓解移动端顶栏拥挤。
+- 文件：`VidAudit/audit-web-astro/src/lib/player-time.ts`、`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/audit-web-astro/src/islands/TaskDrawer.svelte`、`VidAudit/audit-web-astro/src/components/Nav.astro`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`npm run build` 通过；浏览器复核字幕跟随实现已更顺、未授权引导逻辑已接入、窄屏顶栏更省空间。
+- 提交：待本次提交后补充

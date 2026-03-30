@@ -53,6 +53,7 @@ const navItems = [
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.75rem;
     padding: 0 1.5rem;
     border-bottom: 1px solid var(--border);
     background: color-mix(in srgb, var(--surface) 80%, transparent);
@@ -147,6 +148,36 @@ const navItems = [
     color: var(--text-primary);
     background: rgba(39, 39, 42, 0.8);
     border-color: rgba(63, 63, 70, 1);
+  }
+
+  @media (max-width: 520px) {
+    .topbar {
+      padding: 0 0.8rem;
+    }
+
+    .topbar__left {
+      gap: 0.6rem;
+      min-width: 0;
+    }
+
+    .topbar__brand-text {
+      max-width: 6.5rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar__right {
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+
+    .topbar__task-btn {
+      padding: 0 0.55rem;
+    }
+
+    .topbar__task-btn svg {
+      display: none;
+    }
   }
 
   @media (min-width: 768px) {

@@ -16,6 +16,8 @@
   let safeCues = $derived.by(() => Array.isArray(props.cues) ? props.cues : []);
   let hasCues = $derived.by(() => safeCues.length > 0);
 
+  let currentPlayerVersion = $derived(playerState.version);
+  let currentPlayerTime = $derived(playerState.currentTime);
   let followTimer: ReturnType<typeof setInterval> | null = null;
 
   function findActiveCue(time: number): number {
@@ -35,15 +37,22 @@
     return fallbackIndex;
   }
 
-  function startFollow() {
-    stopFollow();
-    followTimer = setInterval(() => {
-      const idx = findActiveCue(playerState.currentTime);
-      if (idx !== activeCueIndex) {
-        activeCueIndex = idx;
+  function syncActiveCue(time: number) {
+    const idx = findActiveCue(time);
+    if (idx !== activeCueIndex) {
+      activeCueIndex = idx;
+      if (followMode) {
         scrollToActive(idx);
       }
-    }, 250);
+    }
+  }
+
+  function startFollow() {
+    stopFollow();
+    syncActiveCue(playerState.currentTime);
+    followTimer = setInterval(() => {
+      syncActiveCue(playerState.currentTime);
+    }, 120);
   }
 
   function stopFollow() {
@@ -76,6 +85,12 @@
     seekTo(cue.startSec);
     scrollToActive(index);
   }
+
+  $effect(() => {
+    currentPlayerVersion;
+    if (!followMode) return;
+    syncActiveCue(currentPlayerTime);
+  });
 
   onDestroy(() => {
     stopFollow();
