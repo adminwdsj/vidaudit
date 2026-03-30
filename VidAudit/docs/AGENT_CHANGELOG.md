@@ -86,4 +86,4 @@
 - 目的：修复章节目录点击后被旧 hash 锁住的问题，让目录在短暂点击锁定后恢复随滚动自动跟随。
 - 文件：`VidAudit/audit-web-astro/src/islands/ChapterNav.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`npm run build` 通过；Svelte autofixer 无 issue；`ReadLints` 无报错；无头浏览器实测点击 TOC 后继续滚动，高亮会从旧章节切换到后续章节；页面控制台无错误。
-- 提交：待本次提交后补充
+- 提交：`d275970`
