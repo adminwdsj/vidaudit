@@ -35,7 +35,7 @@
   });
 
   let playheadPercent = $derived(
-    totalDuration > 0 ? Math.min(100, (playerState.currentTime / totalDuration) * 100) : 0
+    totalDuration > 0 ? Math.min(100, ($playerState.currentTime / totalDuration) * 100) : 0
   );
 
   function clamp01(n: number) {
@@ -224,11 +224,11 @@
         <span class="hm__hover-tag">{hoveredMarker.label}</span>
       {/if}
     {:else}
-      <span class="hm__time">{formatTime(playerState.currentTime)}</span>
+      <span class="hm__time">{formatTime($playerState.currentTime)}</span>
     {/if}
     <span class="hm__sep">/</span>
     <span class="hm__dur">{formatTime(totalDuration)}</span>
-    {#if playerState.isPlaying}
+    {#if $playerState.isPlaying}
       <span class="hm__live">LIVE</span>
     {/if}
   </div>

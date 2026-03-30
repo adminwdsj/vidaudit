@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import type { SubtitleCue } from '../lib/report-types';
+  import { get } from 'svelte/store';
   import { playerState, seekTo } from '../lib/player-time';
 
   interface Props {
@@ -15,10 +16,7 @@
 
   let safeCues = $derived.by(() => Array.isArray(props.cues) ? props.cues : []);
   let hasCues = $derived.by(() => safeCues.length > 0);
-
-  let currentPlayerVersion = $derived(playerState.version);
-  let currentPlayerTime = $derived(playerState.currentTime);
-  let followTimer: ReturnType<typeof setInterval> | null = null;
+  let unsubscribePlayerState: (() => void) | null = null;
 
   function findActiveCue(time: number): number {
     let fallbackIndex = -1;
@@ -49,17 +47,15 @@
 
   function startFollow() {
     stopFollow();
-    syncActiveCue(playerState.currentTime);
-    followTimer = setInterval(() => {
-      syncActiveCue(playerState.currentTime);
-    }, 120);
+    syncActiveCue(get(playerState).currentTime);
+    unsubscribePlayerState = playerState.subscribe((state) => {
+      syncActiveCue(state.currentTime);
+    });
   }
 
   function stopFollow() {
-    if (followTimer) {
-      clearInterval(followTimer);
-      followTimer = null;
-    }
+    unsubscribePlayerState?.();
+    unsubscribePlayerState = null;
     activeCueIndex = -1;
   }
 
@@ -108,12 +104,6 @@
     seekTo(cue.startSec);
     scrollToActive(index);
   }
-
-  $effect(() => {
-    currentPlayerVersion;
-    if (!followMode) return;
-    syncActiveCue(currentPlayerTime);
-  });
 
   onDestroy(() => {
     stopFollow();

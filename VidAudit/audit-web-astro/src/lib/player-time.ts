@@ -1,9 +1,14 @@
-/**
- * 全局播放状态 store，供 VideoPlayer / HeatmapBar / SubtitlePanel 共享。
- * 使用方式：在 Svelte 5 组件中直接 import { playerState } 即可读写。
- */
+import { writable } from 'svelte/store';
 
-export const playerState = {
+export interface PlayerState {
+  currentTime: number;
+  duration: number;
+  isPlaying: boolean;
+  vid: string;
+  version: number;
+}
+
+const initialPlayerState: PlayerState = {
   currentTime: 0,
   duration: 0,
   isPlaying: false,
@@ -11,31 +16,43 @@ export const playerState = {
   version: 0,
 };
 
+/**
+ * 全局播放状态 store，供 VideoPlayer / HeatmapBar / SubtitlePanel 共享。
+ * 用 store 而不是普通对象，确保跨组件更新能被 Svelte 正确追踪。
+ */
+export const playerState = writable<PlayerState>(initialPlayerState);
+
 let _seekCallback: ((sec: number) => void) | null = null;
 
-export function setPlayerState(partial: Partial<typeof playerState>) {
-  let changed = false;
+export function setPlayerState(partial: Partial<PlayerState>) {
+  playerState.update((state) => {
+    let changed = false;
+    const next = { ...state };
 
-  if (partial.currentTime !== undefined && playerState.currentTime !== partial.currentTime) {
-    playerState.currentTime = partial.currentTime;
-    changed = true;
-  }
-  if (partial.duration !== undefined && playerState.duration !== partial.duration) {
-    playerState.duration = partial.duration;
-    changed = true;
-  }
-  if (partial.isPlaying !== undefined && playerState.isPlaying !== partial.isPlaying) {
-    playerState.isPlaying = partial.isPlaying;
-    changed = true;
-  }
-  if (partial.vid !== undefined && playerState.vid !== partial.vid) {
-    playerState.vid = partial.vid;
-    changed = true;
-  }
+    if (partial.currentTime !== undefined && next.currentTime !== partial.currentTime) {
+      next.currentTime = partial.currentTime;
+      changed = true;
+    }
+    if (partial.duration !== undefined && next.duration !== partial.duration) {
+      next.duration = partial.duration;
+      changed = true;
+    }
+    if (partial.isPlaying !== undefined && next.isPlaying !== partial.isPlaying) {
+      next.isPlaying = partial.isPlaying;
+      changed = true;
+    }
+    if (partial.vid !== undefined && next.vid !== partial.vid) {
+      next.vid = partial.vid;
+      changed = true;
+    }
 
-  if (changed) {
-    playerState.version += 1;
-  }
+    if (!changed) {
+      return state;
+    }
+
+    next.version += 1;
+    return next;
+  });
 }
 
 export function registerSeekCallback(cb: (sec: number) => void) {
