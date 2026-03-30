@@ -454,19 +454,25 @@ code, pre, kbd { font-family: var(--font-mono); }
 .advice-card:nth-child(1 of .advice-card) { counter-reset: advice-counter; }
 
 .advice-card__body {
-  padding: 0.65rem 1rem 0.85rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  padding: 0.8rem 1rem 1rem;
 }
 
 .advice-card__body .prose-kv {
-  margin: 0.45rem 0;
-  padding: 0.8rem 0.9rem;
+  margin: 0;
+  padding: 0.9rem 0.95rem;
   border-left: none;
   background: color-mix(in srgb, var(--surface) 86%, transparent);
-  border-radius: 16px;
+  border-radius: 18px;
   border: 1px solid var(--border-subtle);
   font-size: 0.92rem;
   line-height: 1.7;
-  grid-template-columns: 84px minmax(0, 1fr);
+  grid-template-columns: 1fr;
+  gap: 0.45rem;
+  align-content: start;
+  min-height: 100%;
 }
 
 .advice-card__body .prose-kv:last-child {
@@ -474,20 +480,23 @@ code, pre, kbd { font-family: var(--font-mono); }
 }
 
 .advice-card__body .prose-kv__key {
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
+  font-size: 0.7rem;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
 
 .advice-card__body .prose-kv__val {
-  font-size: 0.9rem;
+  font-size: 0.92rem;
+  line-height: 1.75;
   color: var(--text-secondary);
 }
 
-.advice-card__body p {
+.advice-card__body > p {
+  grid-column: 1 / -1;
   font-size: 0.88rem;
-  margin: 0.45rem 0;
+  margin: 0.1rem 0 0.2rem;
+  color: var(--text-secondary);
 }
 
 /* — 故事时间轴 — */
@@ -1249,6 +1258,9 @@ html[data-theme='light'] .report-prose h3 + .prose-kv .prose-kv__key {
     font-size: 15px;
   }
   .ov-dims-wrap {
+    grid-template-columns: 1fr;
+  }
+  .advice-card__body {
     grid-template-columns: 1fr;
   }
 }

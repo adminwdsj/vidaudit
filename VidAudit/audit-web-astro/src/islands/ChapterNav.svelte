@@ -14,12 +14,14 @@
     threshold: [0, 0.25, 1],
   };
 
-  let { headings }: Props = $props();
+  const props = $props<Props>();
   const uid = $props.id();
 
+  let headings = $derived.by(() => props.headings ?? []);
   let activeId = $state('');
+  let userClickLockUntil = $state(0);
 
-  let visibleHeadings = $derived(
+  let visibleHeadings = $derived.by(() =>
     headings.filter(
       (heading) =>
         heading.depth <= MAX_DEPTH && heading.id.trim().length > 0 && heading.text.trim().length > 0,
@@ -51,6 +53,7 @@
 
   function handleLinkClick(id: string) {
     activeId = id;
+    userClickLockUntil = Date.now() + 320;
   }
 
   function observeHeadings(items: MarkdownHeading[]): Attachment<HTMLElement> {
@@ -62,7 +65,10 @@
 
       if (elements.length === 0) { activeId = ''; return; }
 
-      const sync = () => { activeId = pickActiveHeading(elements, knownIds); };
+      const sync = () => {
+        if (Date.now() < userClickLockUntil) return;
+        activeId = pickActiveHeading(elements, knownIds);
+      };
       sync();
 
       const observer = new IntersectionObserver(() => sync(), observerOptions);
