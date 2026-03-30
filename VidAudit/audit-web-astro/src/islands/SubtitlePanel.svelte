@@ -60,15 +60,10 @@
   }
 
   function getOffsetTopWithinContainer(container: HTMLElement, element: HTMLElement) {
-    let top = element.offsetTop;
-    let current = element.offsetParent;
+    const containerRect = container.getBoundingClientRect();
+    const elementRect = element.getBoundingClientRect();
 
-    while (current && current instanceof HTMLElement && current !== container) {
-      top += current.offsetTop;
-      current = current.offsetParent;
-    }
-
-    return top;
+    return elementRect.top - containerRect.top + container.scrollTop - container.clientTop;
   }
 
   function scrollToActive(idx: number) {

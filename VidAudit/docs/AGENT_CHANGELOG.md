@@ -99,3 +99,9 @@
 - 文件：`VidAudit/audit-web-astro/src/lib/player-time.ts`、`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/audit-web-astro/src/islands/HeatmapBar.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 无报错；`npm run build` 通过；Svelte autofixer 对 `SubtitlePanel.svelte` 仅建议未来可把 `bind:this` 改成 attachment、无阻断 issue；对 `HeatmapBar.svelte` 仅提示既有 a11y 警告；无头浏览器在当前仓库 4322 开发预览中实测 `seek12 -> seek48 -> seek95` 时字幕高亮从 `5 -> 24 -> 49` 持续前进，字幕容器 `scrollTop` 从 `426 -> 1097 -> 1905` 持续变化，同时整页保持 `scrollY=2600` 不变。
 - 提交：`a52ce5b`
+
+## 2026-03-30 23:37 PST
+- 目的：修复字幕跟随在播放初期滚动过深的问题，避免 12 秒附近就把 20 秒前的字幕提前挤出可视区。
+- 文件：`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 无报错；`npm run build` 通过；Svelte autofixer 无阻断 issue；无头浏览器实测 `seek12 -> seek48 -> seek95` 时整页始终保持 `scrollY=700` 不变，12 秒时高亮为 `00:12` 且首条可见字幕仍为 `00:00`，后续 48 秒与 95 秒时字幕面板继续正常跟随。
+- 提交：待本次提交后补充
