@@ -50,4 +50,4 @@
 - 目的：把建议段进一步改成四格卡片，并修复右侧章节导航点击后高亮不跟随的问题，顺便输出页面截图供确认。
 - 文件：`VidAudit/audit-web-astro/src/islands/ChapterNav.svelte`、`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`npm run build` 通过；浏览器实测建议段已改成更明显的四格块状布局；章节导航点击后高亮跟随恢复正常；已生成截图 `report-detail-fullpage.png`。
-- 提交：待本次提交后补充
+- 提交：`c2e8c23`
