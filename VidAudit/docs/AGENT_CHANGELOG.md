@@ -92,4 +92,4 @@
 - 目的：修复字幕自动跟随会把整页一起拉动的问题，保证播放时只滚字幕面板，不影响正在阅读的报告正文。
 - 文件：`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`npm run build` 通过；`ReadLints` 无报错；Svelte autofixer 仅提示现有 `$effect` 可复查、无阻断 issue；无头浏览器实测页面先停在 `scrollY=2600` 时，字幕容器滚到 `scrollTop=867` 后整页仍保持 `scrollY=2600` 不变。
-- 提交：待本次提交后补充
+- 提交：`f8abff9`
