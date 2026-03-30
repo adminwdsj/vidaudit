@@ -56,4 +56,4 @@
 - 目的：彻底修复 `themeInitScript is not defined` 前端报错，并把 4100 服务切回当前仓库版本，避免继续读取旧 worktree 的静态产物。
 - 文件：`VidAudit/audit-web-astro/src/layouts/Base.astro`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`npm run build` 通过；构建产物中不再输出字面量 `{themeInitScript}`；浏览器控制台错误数为 0；已生成修复后截图 `report-detail-fixed-fullpage.png`。
-- 提交：待本次提交后补充
+- 提交：`ee0fb2a`
