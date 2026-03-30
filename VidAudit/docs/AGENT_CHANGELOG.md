@@ -39,3 +39,9 @@
 - 文件：`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`npm run build` 通过；浏览器实测 `/r/2C6omXxIcyE/` 正文层次明显增强，阅读容器留白更舒展，未出现新增报错。
 - 提交：`fca61d6`
+
+## 2026-03-30 11:58 CST
+- 目的：继续精修正文细节，把评分区中文化，并让建议段更像清晰的块状清单，进一步统一整页气质。
+- 文件：`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`npm run build` 通过；浏览器实测评分区顶部已中文化；建议段比之前更利落，块状感更强。
+- 提交：待本次提交后补充
