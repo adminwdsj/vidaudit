@@ -98,4 +98,4 @@
 - 目的：修复字幕跟随回归失效问题，把播放器共享状态改成可订阅的 store，保证字幕和热力条都能持续收到播放时间更新。
 - 文件：`VidAudit/audit-web-astro/src/lib/player-time.ts`、`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/audit-web-astro/src/islands/HeatmapBar.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 无报错；`npm run build` 通过；Svelte autofixer 对 `SubtitlePanel.svelte` 仅建议未来可把 `bind:this` 改成 attachment、无阻断 issue；对 `HeatmapBar.svelte` 仅提示既有 a11y 警告；无头浏览器在当前仓库 4322 开发预览中实测 `seek12 -> seek48 -> seek95` 时字幕高亮从 `5 -> 24 -> 49` 持续前进，字幕容器 `scrollTop` 从 `426 -> 1097 -> 1905` 持续变化，同时整页保持 `scrollY=2600` 不变。
-- 提交：待本次提交后补充
+- 提交：`a52ce5b`
