@@ -168,7 +168,7 @@
   .player-shell {
     overflow: hidden;
     border-radius: var(--radius-2xl, 20px);
-    background: #09090b;
+    background: color-mix(in srgb, var(--surface-dim) 92%, var(--surface));
     aspect-ratio: 16 / 9;
   }
 
@@ -188,9 +188,9 @@
     display: grid;
     gap: 0.4rem;
     padding: 1.2rem 1rem;
-    border: 1px dashed rgba(63, 63, 70, 0.5);
+    border: 1px dashed var(--border-subtle);
     border-radius: var(--radius-2xl, 20px);
-    background: rgba(24, 24, 27, 0.4);
+    background: var(--surface-card);
   }
 
   .empty-state strong {

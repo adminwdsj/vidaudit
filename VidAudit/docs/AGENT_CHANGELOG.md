@@ -75,3 +75,9 @@
 - 文件：`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte`、`VidAudit/audit-web-astro/src/components/Nav.astro`、`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/audit-web-astro/src/islands/ChapterNav.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`npm run build` 通过；浏览器复核显示浅色模式下大面积深黑违和感已明显减少，组件边框/背景/高亮风格更统一。
 - 提交：`45b6702`
+
+## 2026-03-30 14:32 CST
+- 目的：做最后一刀视觉微调，继续压低播放器区、热力条和详情页标签里残留的偏黑偏紫细节，并生成最终展示截图。
+- 文件：`VidAudit/audit-web-astro/src/islands/VideoPlayer.svelte`、`VidAudit/audit-web-astro/src/islands/HeatmapBar.svelte`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`npm run build` 通过；已生成最终截图 `report-detail-final-polish-real.png`；浏览器打开详情页时控制台无错误，仅剩 YouTube iframe 的外部 warning。
+- 提交：待本次提交后补充

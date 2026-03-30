@@ -182,12 +182,12 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
     font-size: 0.7rem;
     font-weight: 500;
     color: var(--text-muted);
-    background: rgba(24, 24, 27, 0.5);
+    background: var(--surface-card);
     backdrop-filter: blur(4px);
   }
   .detail-tag--mono { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-dim); }
-  .detail-tag--accent { border-color: rgba(16, 185, 129, 0.3); color: #6ee7b7; background: rgba(16, 185, 129, 0.1); }
-  .detail-tag--warn { border-color: rgba(244, 63, 94, 0.3); color: #fda4af; background: rgba(244, 63, 94, 0.1); }
+  .detail-tag--accent { border-color: color-mix(in srgb, var(--success) 30%, var(--border)); color: var(--success); background: color-mix(in srgb, var(--success) 10%, transparent); }
+  .detail-tag--warn { border-color: color-mix(in srgb, var(--danger) 28%, var(--border)); color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 
   .detail-hero__title {
     margin: 0;
@@ -220,7 +220,7 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
     width: 1.5rem;
     height: 1.5rem;
     border-radius: 999px;
-    background: rgba(39, 39, 42, 1);
+    background: var(--surface-card-hover);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -260,9 +260,9 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-2xl);
     overflow: hidden;
-    background: rgba(24, 24, 27, 0.4);
+    background: var(--surface-card);
     backdrop-filter: blur(8px);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--panel-shadow);
     display: flex;
     flex-direction: column;
   }
@@ -271,9 +271,9 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-2xl);
     overflow: hidden;
-    background: rgba(24, 24, 27, 0.4);
+    background: var(--surface-card);
     backdrop-filter: blur(8px);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--panel-shadow);
     display: flex;
     flex-direction: column;
     height: 450px;
@@ -293,8 +293,8 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
     width: 1.25rem;
     height: 1.25rem;
     border-radius: var(--radius-sm);
-    background: rgba(167, 139, 250, 0.15);
-    color: #a78bfa;
+    background: var(--accent-soft);
+    color: var(--accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -327,13 +327,13 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
   .detail-cue--active {
     opacity: 1 !important;
     padding-left: 0.85rem;
-    border-left: 2px solid #a78bfa;
+    border-left: 2px solid var(--accent);
   }
   .detail-cue--active .detail-cue__text {
     font-size: 1.1rem;
     font-weight: 500;
     color: var(--text-primary);
-    text-shadow: 0 0 20px rgba(167, 139, 250, 0.4);
+    text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 24%, transparent);
   }
 
   .detail-cue__time {
@@ -497,9 +497,9 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
   .detail-hotspot {
     margin-top: 3rem;
     padding: 2rem;
-    border: 1px dashed rgba(167, 139, 250, 0.4);
+    border: 1px dashed var(--accent-strong);
     border-radius: var(--radius-2xl);
-    background: rgba(167, 139, 250, 0.05);
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
     backdrop-filter: blur(8px);
   }
   .detail-hotspot__title {

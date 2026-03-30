@@ -266,8 +266,8 @@
 <style>
   .hm {
     padding: 0.5rem 0.75rem 0.65rem;
-    border-top: 1px solid rgba(39, 39, 42, 0.5);
-    background: rgba(9, 9, 11, 0.85);
+    border-top: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-dim) 88%, var(--surface));
   }
 
   .hm__header {
