@@ -104,4 +104,4 @@
 - 目的：修复字幕跟随在播放初期滚动过深的问题，避免 12 秒附近就把 20 秒前的字幕提前挤出可视区。
 - 文件：`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 无报错；`npm run build` 通过；Svelte autofixer 无阻断 issue；无头浏览器实测 `seek12 -> seek48 -> seek95` 时整页始终保持 `scrollY=700` 不变，12 秒时高亮为 `00:12` 且首条可见字幕仍为 `00:00`，后续 48 秒与 95 秒时字幕面板继续正常跟随。
-- 提交：待本次提交后补充
+- 提交：`e35f986`
