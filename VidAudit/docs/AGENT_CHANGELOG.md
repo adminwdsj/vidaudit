@@ -33,3 +33,9 @@
 - 文件：`VidAudit/audit-web-astro/src/islands/ReportList.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`npm run build` 通过；浏览器实测搜索 `MrBeast` / `Maizen` / `txt` 可实时筛选；列表/卡片视图切换恢复正常；工具栏高度明显收紧。
 - 提交：`3604268`
+
+## 2026-03-30 11:45 CST
+- 目的：提升报告详情页正文的阅读层次，让标题、重点、引用和正文更容易扫读，更适合长时间阅读。
+- 文件：`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`npm run build` 通过；浏览器实测 `/r/2C6omXxIcyE/` 正文层次明显增强，阅读容器留白更舒展，未出现新增报错。
+- 提交：待本次提交后补充

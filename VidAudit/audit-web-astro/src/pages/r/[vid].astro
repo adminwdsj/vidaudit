@@ -109,7 +109,12 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
           </div>
         </section>
 
-        <article class="report-prose detail-prose" set:html={reportHtml} />
+        <section class="detail-article-shell surface-panel-strong">
+          <div class="detail-article-shell__inner">
+            <div class="detail-article-shell__eyebrow">Report reading</div>
+            <article class="report-prose detail-prose" set:html={reportHtml} />
+          </div>
+        </section>
 
         {overview.hasHotspotSupplement && (
           <div class="detail-hotspot">
@@ -135,24 +140,26 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
 <style>
   .detail-page {
     min-height: calc(100dvh - var(--topbar-height));
-    background: var(--surface-dim);
+    background:
+      radial-gradient(circle at top, color-mix(in srgb, var(--accent) 7%, transparent), transparent 34%),
+      linear-gradient(180deg, color-mix(in srgb, var(--surface) 55%, var(--surface-dim)) 0%, var(--surface-dim) 100%);
   }
 
   .detail-inner {
     display: flex;
     gap: 3rem;
-    padding-top: 2.5rem;
-    padding-bottom: 2rem;
+    padding-top: 3rem;
+    padding-bottom: 3rem;
   }
 
   .detail-main {
     flex: 1;
     min-width: 0;
-    max-width: 960px;
+    max-width: 980px;
   }
 
   .detail-hero {
-    margin-bottom: 2rem;
+    margin-bottom: 2.4rem;
   }
 
   .detail-hero__tags {
@@ -180,11 +187,13 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
 
   .detail-hero__title {
     margin: 0;
-    font-size: clamp(2.2rem, 4.5vw, 3.2rem);
+    max-width: 16ch;
+    font-size: clamp(2.3rem, 4.8vw, 3.45rem);
     font-weight: 900;
-    letter-spacing: -0.03em;
-    line-height: 1.1;
+    letter-spacing: -0.045em;
+    line-height: 1.04;
     color: var(--text-primary);
+    text-wrap: balance;
   }
 
   .detail-hero__meta {
@@ -422,8 +431,38 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
     color: var(--text-secondary);
   }
 
+  .detail-article-shell {
+    margin-top: 2rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 28px;
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--surface-card) 96%, transparent), color-mix(in srgb, var(--surface) 98%, transparent));
+    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+  }
+
+  .detail-article-shell__inner {
+    padding: clamp(1.2rem, 2vw, 1.6rem) clamp(1.1rem, 3vw, 2.8rem) clamp(2rem, 3vw, 3rem);
+  }
+
+  .detail-article-shell__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.9rem;
+    padding: 0 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-card) 78%, transparent);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
   .detail-prose {
     max-width: 100%;
+    margin-top: 1.15rem;
   }
 
   .detail-hotspot {
@@ -465,6 +504,35 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
     .detail-bento__subtitle {
       height: 100%;
       max-height: 520px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .detail-inner {
+      padding-top: 1.5rem;
+      padding-bottom: 1.5rem;
+    }
+
+    .detail-hero__title {
+      max-width: none;
+      font-size: 2rem;
+      line-height: 1.08;
+    }
+
+    .detail-bento__subtitle {
+      height: 320px;
+    }
+
+    .detail-score-forecast__grid {
+      grid-template-columns: 1fr;
+    }
+
+    .detail-article-shell {
+      border-radius: 22px;
+    }
+
+    .detail-article-shell__inner {
+      padding: 1rem 1rem 1.6rem;
     }
   }
 

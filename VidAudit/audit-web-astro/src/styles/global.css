@@ -157,9 +157,10 @@ code, pre, kbd { font-family: var(--font-mono); }
    ============================================ */
 .report-prose {
   color: var(--text-secondary);
-  font-size: 15px;
-  line-height: 1.85;
-  max-width: 72ch;
+  font-size: 16px;
+  line-height: 1.95;
+  max-width: 68ch;
+  font-variant-numeric: oldstyle-nums;
 }
 
 .report-prose > :first-child { margin-top: 0; }
@@ -170,123 +171,150 @@ code, pre, kbd { font-family: var(--font-mono); }
 .report-prose h3,
 .report-prose h4 {
   color: var(--text-primary);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  scroll-margin-top: 80px;
+  letter-spacing: -0.03em;
+  scroll-margin-top: 88px;
+  text-wrap: balance;
 }
 
 .report-prose h1 {
-  margin: 3rem 0 1.25rem;
-  font-size: 26px;
-  line-height: 1.2;
-  padding-bottom: 0.75rem;
+  margin: 4rem 0 1.35rem;
+  padding-bottom: 0.9rem;
   border-bottom: 1px solid var(--border-subtle);
+  font-size: clamp(2rem, 3vw, 2.45rem);
+  font-weight: 800;
+  line-height: 1.08;
 }
 
 .report-prose h2 {
-  margin: 3rem 0 1rem;
-  padding: 0.5rem 0.85rem;
-  border-bottom: none;
-  font-size: 17px;
-  line-height: 1.3;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: rgba(39, 39, 42, 0.2);
-  border-radius: var(--radius-md);
-  border-left: 3px solid var(--accent);
+  margin: 3.2rem 0 1.15rem;
+  padding: 0 0 0.85rem;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+  font-weight: 750;
+  line-height: 1.18;
+  background: none;
+  border-radius: 0;
+  border-left: none;
+  position: relative;
 }
 
 .report-prose h2::before {
-  display: none;
+  content: '';
+  display: block;
+  width: 3.2rem;
+  height: 2px;
+  margin-bottom: 0.95rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), transparent);
 }
 
 .report-prose h3 {
-  margin: 2rem 0 0.6rem;
-  font-size: 15px;
-  line-height: 1.4;
+  margin: 2.2rem 0 0.75rem;
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.35;
   color: var(--text-primary);
-  padding-bottom: 0.35rem;
-  border-bottom: 1px solid var(--border-subtle);
 }
 
 .report-prose h4 {
-  margin: 1.25rem 0 0.4rem;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  margin: 1.5rem 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
 
 .report-prose p {
-  margin: 0.75rem 0;
+  margin: 1rem 0;
+  line-height: 1.95;
+  text-wrap: pretty;
+}
+
+.report-prose p + p {
+  margin-top: 1.1rem;
+}
+
+.report-prose ul,
+.report-prose ol {
+  padding-left: 1.35rem;
+  margin: 1rem 0 1.2rem;
+}
+
+.report-prose li {
+  margin: 0.45rem 0;
+  padding-left: 0.15rem;
   line-height: 1.85;
 }
 
-.report-prose ul, .report-prose ol { padding-left: 1.4rem; margin: 0.75rem 0; }
-.report-prose li { margin: 0.3rem 0; line-height: 1.75; }
-.report-prose li::marker { color: var(--text-dim); }
+.report-prose li::marker {
+  color: var(--text-dim);
+}
 
 .report-prose strong {
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: 700;
+  background: linear-gradient(180deg, transparent 58%, color-mix(in srgb, var(--accent) 16%, transparent) 58%);
 }
 
 .report-prose a {
   color: var(--accent);
-  text-decoration: none;
-  text-underline-offset: 2px;
-}
-.report-prose a:hover {
   text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.report-prose a:hover {
+  text-decoration-color: var(--accent);
 }
 
 .report-prose blockquote {
-  margin: 1rem 0;
-  padding: 0.75rem 1rem;
-  border-left: 3px solid rgba(167, 139, 250, 0.4);
-  background: rgba(167, 139, 250, 0.04);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  margin: 1.5rem 0;
+  padding: 1rem 1.2rem 1rem 1.05rem;
+  border-left: 3px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface-card));
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
   color: var(--text-secondary);
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: 0.95rem;
+  line-height: 1.8;
 }
 
 .report-prose hr {
   border: 0;
   height: 1px;
-  background: var(--border-subtle);
-  margin: 2.5rem 0;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  margin: 3rem 0;
 }
 
 .report-prose table {
   width: 100%;
+  margin: 1.5rem 0;
   border-collapse: separate;
   border-spacing: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  font-size: 13px;
+  font-size: 0.84rem;
   border: 1px solid var(--border-subtle);
 }
 
 .report-prose th {
-  padding: 0.5rem 0.85rem;
+  padding: 0.75rem 0.95rem;
   border-bottom: 1px solid var(--border);
-  background: rgba(24, 24, 27, 0.5);
+  background: color-mix(in srgb, var(--surface-card) 95%, transparent);
   text-align: left;
-  font-weight: 600;
-  font-size: 11px;
-  letter-spacing: 0.04em;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
 
 .report-prose td {
-  padding: 0.5rem 0.85rem;
+  padding: 0.8rem 0.95rem;
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text-secondary);
-  background: rgba(24, 24, 27, 0.15);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
 }
 
 .report-prose tr:last-child td {
@@ -295,20 +323,21 @@ code, pre, kbd { font-family: var(--font-mono); }
 
 .report-prose pre {
   overflow-x: auto;
-  padding: 0.85rem 1rem;
+  margin: 1.5rem 0;
+  padding: 1rem 1.15rem;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: rgba(24, 24, 27, 0.5);
-  font-size: 12px;
-  line-height: 1.6;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-dim) 92%, var(--surface));
+  font-size: 0.8rem;
+  line-height: 1.75;
 }
 
 .report-prose :not(pre) > code {
-  padding: 0.1rem 0.3rem;
-  border-radius: 3px;
-  background: rgba(63, 63, 70, 0.3);
+  padding: 0.12rem 0.4rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--surface-card-hover) 84%, transparent);
   color: var(--text-primary);
-  font-size: 0.85em;
+  font-size: 0.84em;
 }
 
 /* — 总评总览维度条 — */
@@ -733,8 +762,12 @@ code, pre, kbd { font-family: var(--font-mono); }
 
 /* 浅色主题 — 报告组件 */
 html[data-theme='light'] .report-prose h2 {
-  background: rgba(244, 244, 245, 0.6);
-  border-left-color: var(--accent);
+  background: none;
+  border-left-color: transparent;
+}
+
+html[data-theme='light'] .report-prose h2::before {
+  background: linear-gradient(90deg, var(--accent), transparent);
 }
 html[data-theme='light'] .ov-dim { background: rgba(244, 244, 245, 0.5); }
 html[data-theme='light'] .ov-dim__bar { background: rgba(228, 228, 231, 0.6); }
@@ -755,8 +788,8 @@ html[data-theme='light'] .info-box--synopsis { background: rgba(59, 130, 246, 0.
 html[data-theme='light'] .info-box--synopsis h2 { color: #2563eb !important; }
 html[data-theme='light'] .info-box--reference { background: rgba(244, 244, 245, 0.5); }
 html[data-theme='light'] .report-prose blockquote {
-  border-left-color: rgba(124, 58, 237, 0.3);
-  background: rgba(124, 58, 237, 0.03);
+  border-left-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
 }
 
 /* ============================================
