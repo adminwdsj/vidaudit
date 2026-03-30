@@ -63,12 +63,35 @@
     activeCueIndex = -1;
   }
 
+  function getOffsetTopWithinContainer(container: HTMLElement, element: HTMLElement) {
+    let top = element.offsetTop;
+    let current = element.offsetParent;
+
+    while (current && current instanceof HTMLElement && current !== container) {
+      top += current.offsetTop;
+      current = current.offsetParent;
+    }
+
+    return top;
+  }
+
   function scrollToActive(idx: number) {
     if (!scrollContainer || idx < 0) return;
-    const el = scrollContainer.querySelector(`[data-cue-index="${idx}"]`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+
+    const el = scrollContainer.querySelector<HTMLElement>(`[data-cue-index="${idx}"]`);
+    if (!el) return;
+
+    const targetTop = getOffsetTopWithinContainer(scrollContainer, el)
+      - (scrollContainer.clientHeight - el.offsetHeight) / 2;
+    const maxTop = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
+    const nextTop = Math.min(Math.max(targetTop, 0), maxTop);
+
+    if (Math.abs(scrollContainer.scrollTop - nextTop) < 1) return;
+
+    scrollContainer.scrollTo({
+      top: nextTop,
+      behavior: 'smooth'
+    });
   }
 
   function toggleFollow() {
@@ -217,6 +240,7 @@
   .subtitle-panel__scroll {
     flex: 1;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 0.35rem 0.5rem;
   }
 
