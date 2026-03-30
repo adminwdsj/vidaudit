@@ -69,3 +69,9 @@
 - 文件：`VidAudit/audit-web-astro/src/lib/player-time.ts`、`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/audit-web-astro/src/islands/TaskDrawer.svelte`、`VidAudit/audit-web-astro/src/components/Nav.astro`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`npm run build` 通过；浏览器复核字幕跟随实现已更顺、未授权引导逻辑已接入、窄屏顶栏更省空间。
 - 提交：`706c846`
+
+## 2026-03-30 14:11 CST
+- 目的：做最后一轮前端统一，继续清理浅色模式下残留的深色硬编码，并让卡片、导航、字幕面板和章节目录的视觉语言更一致。
+- 文件：`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte`、`VidAudit/audit-web-astro/src/components/Nav.astro`、`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/audit-web-astro/src/islands/ChapterNav.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`npm run build` 通过；浏览器复核显示浅色模式下大面积深黑违和感已明显减少，组件边框/背景/高亮风格更统一。
+- 提交：待本次提交后补充

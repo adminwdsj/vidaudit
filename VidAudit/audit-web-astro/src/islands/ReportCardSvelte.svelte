@@ -88,16 +88,16 @@
   }
 
   .card:hover {
-    border-color: rgba(63, 63, 70, 1);
-    background: rgba(39, 39, 42, 0.3);
+    border-color: var(--text-dim, #52525b);
+    background: var(--surface-card-hover, rgba(39, 39, 42, 0.3));
   }
 
   .card__thumb {
     position: relative;
     aspect-ratio: 16 / 9;
-    background: rgba(24, 24, 27, 1);
+    background: var(--surface-dim, rgba(24, 24, 27, 1));
     overflow: hidden;
-    border-bottom: 1px solid rgba(39, 39, 42, 0.5);
+    border-bottom: 1px solid var(--border-subtle, rgba(39, 39, 42, 0.5));
   }
 
   .card__img {
@@ -114,7 +114,7 @@
   .card__placeholder {
     width: 100%;
     height: 100%;
-    background: linear-gradient(135deg, rgba(39,39,42,1), rgba(24,24,27,1));
+    background: linear-gradient(135deg, var(--surface-card-hover, rgba(39,39,42,1)), var(--surface-dim, rgba(24,24,27,1)));
   }
 
   .card__duration {
@@ -216,7 +216,7 @@
     gap: 0.5rem;
     padding-top: 0.75rem;
     margin-top: 0.25rem;
-    border-top: 1px solid rgba(39, 39, 42, 0.5);
+    border-top: 1px solid var(--border-subtle, rgba(39, 39, 42, 0.5));
     font-size: 0.65rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -226,7 +226,7 @@
     padding: 0.15rem 0.4rem;
     border: 1px solid var(--border, #27272a);
     border-radius: 4px;
-    background: rgba(24, 24, 27, 1);
+    background: var(--surface-dim, rgba(24, 24, 27, 1));
     color: var(--text-muted, #71717a);
   }
 

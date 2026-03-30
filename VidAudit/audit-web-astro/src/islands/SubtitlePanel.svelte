@@ -150,7 +150,7 @@
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0.85rem 1rem;
-    border-bottom: 1px solid rgba(39, 39, 42, 0.5);
+    border-bottom: 1px solid var(--border-subtle, rgba(39, 39, 42, 0.5));
     flex-shrink: 0;
   }
 
@@ -164,8 +164,8 @@
     width: 1.25rem;
     height: 1.25rem;
     border-radius: 4px;
-    background: rgba(167, 139, 250, 0.15);
-    color: #a78bfa;
+    background: var(--accent-soft, rgba(167, 139, 250, 0.15));
+    color: var(--accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -183,18 +183,18 @@
   .subtitle-panel__count {
     font-family: var(--font-mono, monospace);
     font-size: 0.7rem;
-    color: rgba(113, 113, 122, 1);
+    color: var(--text-muted);
     padding: 0.1rem 0.4rem;
-    border: 1px solid rgba(39, 39, 42, 0.5);
+    border: 1px solid var(--border-subtle, rgba(39, 39, 42, 0.5));
     border-radius: 4px;
-    background: rgba(24, 24, 27, 0.5);
+    background: var(--surface-card, rgba(24, 24, 27, 0.5));
   }
 
   .subtitle-panel__follow-btn {
     padding: 0.3rem 0.65rem;
-    border: 1px solid rgba(39, 39, 42, 0.8);
+    border: 1px solid var(--border, rgba(39, 39, 42, 0.8));
     border-radius: 6px;
-    background: rgba(24, 24, 27, 0.5);
+    background: var(--surface-card, rgba(24, 24, 27, 0.5));
     font-size: 0.7rem;
     font-weight: 500;
     color: rgba(161, 161, 170, 1);
@@ -203,15 +203,15 @@
   }
 
   .subtitle-panel__follow-btn:hover {
-    border-color: rgba(63, 63, 70, 1);
-    color: rgba(228, 228, 231, 1);
-    background: rgba(39, 39, 42, 0.6);
+    border-color: var(--text-dim);
+    color: var(--text-primary);
+    background: var(--surface-card-hover, rgba(39, 39, 42, 0.6));
   }
 
   .subtitle-panel__follow-btn.is-active {
-    border-color: rgba(167, 139, 250, 0.4);
-    background: rgba(167, 139, 250, 0.12);
-    color: #c4b5fd;
+    border-color: var(--accent-strong, rgba(167, 139, 250, 0.4));
+    background: var(--accent-soft, rgba(167, 139, 250, 0.12));
+    color: var(--accent);
   }
 
   .subtitle-panel__scroll {

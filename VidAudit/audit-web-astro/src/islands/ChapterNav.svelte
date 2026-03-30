@@ -162,10 +162,10 @@
   .toc {
     border: 1px solid var(--border-subtle, rgba(39,39,42,0.5));
     border-radius: var(--radius-2xl, 20px);
-    background: rgba(24, 24, 27, 0.4);
+    background: var(--surface-card, rgba(24, 24, 27, 0.4));
     backdrop-filter: blur(8px);
     padding: 1.25rem;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+    box-shadow: var(--panel-shadow, 0 8px 32px rgba(0, 0, 0, 0.15));
   }
 
   .toc__heading {
@@ -210,13 +210,13 @@
 
   .toc__item:hover {
     color: var(--text-secondary, #a1a1aa);
-    background: rgba(39, 39, 42, 0.3);
+    background: var(--surface-card-hover, rgba(39, 39, 42, 0.3));
   }
 
   .toc__item.is-active {
     color: var(--text-primary, #fafafa);
     font-weight: 500;
-    background: rgba(39, 39, 42, 0.5);
+    background: var(--surface-card, rgba(39, 39, 42, 0.5));
   }
 
   .toc__item.is-sub {
@@ -240,7 +240,7 @@
   }
 
   .toc__item.is-active .toc__dot {
-    background: rgba(167, 139, 250, 1);
+    background: var(--accent);
     transform: scale(1.3);
   }
 
@@ -292,7 +292,7 @@
     border-top-right-radius: 22px;
     border: 1px solid var(--border-subtle, rgba(39,39,42,0.5));
     background: color-mix(in srgb, var(--surface) 95%, transparent);
-    box-shadow: 0 -12px 30px rgba(15, 23, 42, 0.16);
+    box-shadow: var(--panel-shadow-strong, 0 -12px 30px rgba(15, 23, 42, 0.16));
     z-index: 56;
   }
 

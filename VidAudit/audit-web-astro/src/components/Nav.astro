@@ -111,12 +111,12 @@ const navItems = [
 
   .topbar__link:hover {
     color: var(--text-primary);
-    background: rgba(39, 39, 42, 0.5);
+    background: var(--surface-card-hover);
   }
 
   .topbar__link.is-active {
     color: var(--text-primary);
-    background: rgba(39, 39, 42, 1);
+    background: var(--surface-dim);
   }
 
   .topbar__right {
@@ -133,7 +133,7 @@ const navItems = [
     padding: 0 0.75rem;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    background: rgba(24, 24, 27, 0.5);
+    background: var(--surface-card);
     font-size: 0.75rem;
     font-weight: 500;
     color: var(--text-secondary);
@@ -146,8 +146,8 @@ const navItems = [
 
   .topbar__task-btn:hover {
     color: var(--text-primary);
-    background: rgba(39, 39, 42, 0.8);
-    border-color: rgba(63, 63, 70, 1);
+    background: var(--surface-card-hover);
+    border-color: var(--text-dim);
   }
 
   @media (max-width: 520px) {
