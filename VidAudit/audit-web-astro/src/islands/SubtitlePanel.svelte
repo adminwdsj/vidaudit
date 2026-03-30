@@ -1,28 +1,38 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import type { SubtitleCue } from '../lib/report-types';
-  import { playerState } from '../lib/player-time';
+  import { playerState, seekTo } from '../lib/player-time';
 
   interface Props {
     cues: SubtitleCue[];
   }
 
-  let { cues }: Props = $props();
+  const props = $props<Props>();
 
   let followMode = $state(false);
   let scrollContainer: HTMLDivElement | undefined = $state();
   let activeCueIndex = $state(-1);
 
-  let safeCues = $derived(Array.isArray(cues) ? cues : []);
-  let hasCues = $derived(safeCues.length > 0);
+  let safeCues = $derived.by(() => Array.isArray(props.cues) ? props.cues : []);
+  let hasCues = $derived.by(() => safeCues.length > 0);
 
   let followTimer: ReturnType<typeof setInterval> | null = null;
 
   function findActiveCue(time: number): number {
-    for (let i = safeCues.length - 1; i >= 0; i--) {
-      if (time >= safeCues[i].startSec) return i;
+    let fallbackIndex = -1;
+
+    for (let i = 0; i < safeCues.length; i += 1) {
+      const cue = safeCues[i];
+      if (time >= cue.startSec) {
+        fallbackIndex = i;
+      }
+
+      if (time >= cue.startSec && time < cue.endSec) {
+        return i;
+      }
     }
-    return -1;
+
+    return fallbackIndex;
   }
 
   function startFollow() {
@@ -61,6 +71,12 @@
     }
   }
 
+  function handleCueClick(index: number, cue: SubtitleCue) {
+    activeCueIndex = index;
+    seekTo(cue.startSec);
+    scrollToActive(index);
+  }
+
   onDestroy(() => {
     stopFollow();
   });
@@ -86,14 +102,17 @@
   {#if hasCues}
     <div class="subtitle-panel__scroll custom-scrollbar" bind:this={scrollContainer}>
       {#each safeCues as cue, i (cue.index)}
-        <div
+        <button
+          type="button"
           class="subtitle-cue"
-          class:is-active={followMode && activeCueIndex === i}
+          class:is-active={activeCueIndex === i}
           data-cue-index={i}
+          onclick={() => handleCueClick(i, cue)}
+          aria-label={`跳转到 ${cue.timecode}`}
         >
           <span class="subtitle-cue__time">{cue.timecode}</span>
           <p class="subtitle-cue__text">{cue.text}</p>
-        </div>
+        </button>
       {/each}
     </div>
   {:else}
@@ -188,12 +207,16 @@
 
   .subtitle-cue {
     display: grid;
+    width: 100%;
+    border: 0;
     grid-template-columns: 3rem minmax(0, 1fr);
     gap: 0.35rem;
     padding: 0.35rem 0.5rem;
     border-radius: 4px;
-    transition: background-color 150ms;
-    cursor: default;
+    transition: background-color 150ms, transform 150ms;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
   }
 
   .subtitle-cue:hover {

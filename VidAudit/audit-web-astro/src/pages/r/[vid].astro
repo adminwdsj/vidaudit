@@ -133,6 +133,10 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
       <aside class="detail-sidebar">
         <ChapterNav client:visible headings={data.headings} />
       </aside>
+
+      <div class="detail-mobile-nav">
+        <ChapterNav client:visible headings={data.headings} mobile={true} />
+      </div>
     </div>
   </div>
 </Base>
@@ -516,6 +520,10 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
     overflow-y: auto;
   }
 
+  .detail-mobile-nav {
+    display: block;
+  }
+
   .detail-stage-results {
     margin-top: 3rem;
     padding-top: 2rem;
@@ -564,6 +572,10 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
   @media (min-width: 1280px) {
     .detail-sidebar {
       display: flex;
+    }
+
+    .detail-mobile-nav {
+      display: none;
     }
   }
 </style>

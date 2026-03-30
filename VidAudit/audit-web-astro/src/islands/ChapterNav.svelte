@@ -4,6 +4,7 @@
 
   interface Props {
     headings: MarkdownHeading[];
+    mobile?: boolean;
   }
 
   const MAX_DEPTH = 3;
@@ -18,7 +19,9 @@
   const uid = $props.id();
 
   let headings = $derived.by(() => props.headings ?? []);
+  let isMobile = $derived.by(() => Boolean(props.mobile));
   let activeId = $state('');
+  let isMobileOpen = $state(false);
   let userClickLockUntil = $state(0);
 
   let visibleHeadings = $derived.by(() =>
@@ -51,9 +54,13 @@
     return elements[0]?.id ?? '';
   }
 
-  function handleLinkClick(id: string) {
+  function handleLinkClick(id: string, shouldCloseMobile = false) {
     activeId = id;
     userClickLockUntil = Date.now() + 320;
+
+    if (shouldCloseMobile) {
+      isMobileOpen = false;
+    }
   }
 
   function observeHeadings(items: MarkdownHeading[]): Attachment<HTMLElement> {
@@ -84,30 +91,72 @@
   }
 </script>
 
-<div class="toc" aria-labelledby={`${uid}-title`}>
-  <h3 class="toc__heading" id={`${uid}-title`}>目录导航</h3>
+{#if isMobile}
+  <div class="toc-mobile" {@attach observeHeadings(visibleHeadings)}>
+    {#if visibleHeadings.length > 0}
+      <button
+        type="button"
+        class="toc-mobile__trigger"
+        aria-expanded={isMobileOpen}
+        aria-controls={`${uid}-mobile-panel`}
+        onclick={() => (isMobileOpen = true)}
+      >
+        章节导航
+      </button>
 
-  {#if visibleHeadings.length > 0}
-    <nav class="toc__list" aria-label="报告章节导航" {@attach observeHeadings(visibleHeadings)}>
-      <div class="toc__line" aria-hidden="true"></div>
-      {#each visibleHeadings as heading (heading.id)}
-        <a
-          href={`#${heading.id}`}
-          class="toc__item"
-          class:is-active={activeId === heading.id}
-          class:is-sub={heading.depth >= 3}
-          aria-current={activeId === heading.id ? 'location' : undefined}
-          onclick={() => handleLinkClick(heading.id)}
-        >
-          <span class="toc__dot" aria-hidden="true"></span>
-          <span class="toc__text">{heading.text}</span>
-        </a>
-      {/each}
-    </nav>
-  {:else}
-    <p class="toc__empty">暂无可导航章节</p>
-  {/if}
-</div>
+      {#if isMobileOpen}
+        <button type="button" class="toc-mobile__backdrop" aria-label="关闭章节导航" onclick={() => (isMobileOpen = false)}></button>
+        <div class="toc-mobile__panel" id={`${uid}-mobile-panel`}>
+          <div class="toc-mobile__header">
+            <h3 class="toc-mobile__title">章节导航</h3>
+            <button type="button" class="toc-mobile__close" onclick={() => (isMobileOpen = false)}>关闭</button>
+          </div>
+          <nav class="toc__list toc__list--mobile" aria-label="报告章节导航">
+            <div class="toc__line" aria-hidden="true"></div>
+            {#each visibleHeadings as heading (heading.id)}
+              <a
+                href={`#${heading.id}`}
+                class="toc__item"
+                class:is-active={activeId === heading.id}
+                class:is-sub={heading.depth >= 3}
+                aria-current={activeId === heading.id ? 'location' : undefined}
+                onclick={() => handleLinkClick(heading.id, true)}
+              >
+                <span class="toc__dot" aria-hidden="true"></span>
+                <span class="toc__text">{heading.text}</span>
+              </a>
+            {/each}
+          </nav>
+        </div>
+      {/if}
+    {/if}
+  </div>
+{:else}
+  <div class="toc" aria-labelledby={`${uid}-title`}>
+    <h3 class="toc__heading" id={`${uid}-title`}>目录导航</h3>
+
+    {#if visibleHeadings.length > 0}
+      <nav class="toc__list" aria-label="报告章节导航" {@attach observeHeadings(visibleHeadings)}>
+        <div class="toc__line" aria-hidden="true"></div>
+        {#each visibleHeadings as heading (heading.id)}
+          <a
+            href={`#${heading.id}`}
+            class="toc__item"
+            class:is-active={activeId === heading.id}
+            class:is-sub={heading.depth >= 3}
+            aria-current={activeId === heading.id ? 'location' : undefined}
+            onclick={() => handleLinkClick(heading.id)}
+          >
+            <span class="toc__dot" aria-hidden="true"></span>
+            <span class="toc__text">{heading.text}</span>
+          </a>
+        {/each}
+      </nav>
+    {:else}
+      <p class="toc__empty">暂无可导航章节</p>
+    {/if}
+  </div>
+{/if}
 
 <style>
   .toc {
@@ -208,5 +257,63 @@
     margin: 0;
     font-size: 0.8rem;
     color: var(--text-dim, #52525b);
+  }
+
+  .toc-mobile {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 55;
+  }
+
+  .toc-mobile__trigger,
+  .toc-mobile__close {
+    border: 1px solid var(--border, rgba(39,39,42,1));
+    background: color-mix(in srgb, var(--surface-card, rgba(24,24,27,0.5)) 92%, transparent);
+    color: var(--text-primary, #fafafa);
+    border-radius: 999px;
+    min-height: 2.75rem;
+    padding: 0 0.95rem;
+    backdrop-filter: blur(10px);
+  }
+
+  .toc-mobile__backdrop {
+    position: fixed;
+    inset: 0;
+    border: 0;
+    background: rgba(9, 9, 11, 0.32);
+  }
+
+  .toc-mobile__panel {
+    position: fixed;
+    inset: auto 0 0;
+    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
+    border: 1px solid var(--border-subtle, rgba(39,39,42,0.5));
+    background: color-mix(in srgb, var(--surface) 95%, transparent);
+    box-shadow: 0 -12px 30px rgba(15, 23, 42, 0.16);
+    z-index: 56;
+  }
+
+  .toc-mobile__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .toc-mobile__title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-primary, #fafafa);
+  }
+
+  .toc__list--mobile {
+    max-height: min(60dvh, 420px);
+    overflow-y: auto;
+    padding-right: 0.2rem;
   }
 </style>
