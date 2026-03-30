@@ -27,3 +27,9 @@
 - 文件：`.cursor/rules/vidaudit-change-record-and-github.mdc`、`VidAudit/docs/AGENT_CHANGELOG.md`、`VidAudit/docs/RUNBOOK.md`、`VidAudit/README.md`
 - 验证：规则文件已创建；README 与 RUNBOOK 已加入入口说明。
 - 提交：待本次提交后补充
+
+## 2026-03-30 11:34 CST
+- 目的：修复报告列表搜索和视图切换失效问题，并把搜索工具栏改得更紧凑，减少占高。
+- 文件：`VidAudit/audit-web-astro/src/islands/ReportList.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`npm run build` 通过；浏览器实测搜索 `MrBeast` / `Maizen` / `txt` 可实时筛选；列表/卡片视图切换恢复正常；工具栏高度明显收紧。
+- 提交：待本次提交后补充

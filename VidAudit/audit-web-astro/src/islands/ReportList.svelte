@@ -14,8 +14,8 @@
   const CARDS_STEP = 6;
 
   const VIEW_OPTIONS: Array<{ value: ReportViewMode; label: string; hint: string }> = [
-    { value: 'rows', label: '列表', hint: '高密度扫读' },
-    { value: 'cards', label: '卡片', hint: '适合对比' },
+    { value: 'rows', label: '列表', hint: '快速扫读' },
+    { value: 'cards', label: '卡片', hint: '封面对比' },
   ];
 
   const KIND_OPTIONS: Array<{ value: ReportKindFilter; label: string }> = [
@@ -32,7 +32,9 @@
     { value: 'duration', label: '时长' },
   ];
 
-  let { items }: Props = $props();
+  const props = $props<Props>();
+
+  let items = $derived.by(() => props.items ?? []);
 
   let keyword = $state('');
   let kindFilter = $state<ReportKindFilter>('all');
@@ -41,61 +43,56 @@
   let rowVisibleCount = $state(ROWS_INITIAL_COUNT);
   let cardVisibleCount = $state(CARDS_INITIAL_COUNT);
 
-  let collectionMetrics = $derived(buildReportCollectionMetrics(items));
-  let filteredItems = $derived(filterReportList(items, keyword, kindFilter));
-  let filteredMetrics = $derived(buildReportCollectionMetrics(filteredItems));
-  let sortedItems = $derived(sortReportList(filteredItems, sortKey));
-  let visibleCount = $derived(viewMode === 'rows' ? rowVisibleCount : cardVisibleCount);
-  let visibleItems = $derived(sortedItems.slice(0, visibleCount));
-  let remainingCount = $derived(Math.max(sortedItems.length - visibleCount, 0));
-  let activeQuery = $derived(keyword.trim());
-  let hasActiveFilters = $derived(activeQuery.length > 0 || kindFilter !== 'all' || sortKey !== 'recent');
+  let collectionMetrics = $derived.by(() => buildReportCollectionMetrics(items));
+  let filteredItems = $derived.by(() => filterReportList(items, keyword, kindFilter));
+  let filteredMetrics = $derived.by(() => buildReportCollectionMetrics(filteredItems));
+  let sortedItems = $derived.by(() => sortReportList(filteredItems, sortKey));
+  let visibleCount = $derived.by(() => (viewMode === 'rows' ? rowVisibleCount : cardVisibleCount));
+  let visibleItems = $derived.by(() => sortedItems.slice(0, visibleCount));
+  let remainingCount = $derived.by(() => Math.max(sortedItems.length - visibleCount, 0));
+  let activeQuery = $derived.by(() => keyword.trim());
+  let hasActiveFilters = $derived.by(() => activeQuery.length > 0 || kindFilter !== 'all' || sortKey !== 'recent');
   let helperText = $derived.by(() => {
     if (sortedItems.length === 0) {
-      if (hasActiveFilters) return '当前条件下没有匹配结果，可以调整关键词、筛选或排序。';
+      if (hasActiveFilters) return '当前条件下没有匹配结果，可以换个关键词或重置筛选。';
       return '当前清单还没有任何可展示的报告。';
     }
 
-    const fragments = [`共 ${collectionMetrics.total} 条报告`, `当前命中 ${sortedItems.length} 条`];
+    const fragments = [`共 ${collectionMetrics.total} 条`, `当前 ${sortedItems.length} 条`];
 
     if (activeQuery.length > 0) {
-      fragments.push(`关键词：${activeQuery}`);
+      fragments.push(`搜索“${activeQuery}”`);
     }
 
     if (kindFilter !== 'all') {
-      fragments.push(`类型：${kindFilter === 'video' ? '视频' : '文本'}`);
+      fragments.push(kindFilter === 'video' ? '仅视频' : '仅文本');
     }
 
-    const viewLabel = viewMode === 'rows' ? '列表' : '卡片';
-    fragments.push(`视图：${viewLabel}`);
+    fragments.push(viewMode === 'rows' ? '列表视图' : '卡片视图');
 
     return fragments.join(' · ');
   });
 
-  let toolbarStats = $derived([
+  let summaryBadges = $derived.by(() => [
     {
       key: 'total',
-      label: '样本总数',
+      label: '总样本',
       value: String(collectionMetrics.total),
-      detail: `视频 ${collectionMetrics.videoCount} / 文本 ${collectionMetrics.textCount}`,
     },
     {
       key: 'filtered',
       label: '当前命中',
       value: String(filteredMetrics.total),
-      detail: activeQuery.length > 0 ? `关键词 ${activeQuery}` : '无关键词过滤',
     },
     {
       key: 'high-score',
-      label: '高分样本',
+      label: '高分',
       value: String(filteredMetrics.highScoreCount),
-      detail: '评分高于当前基准线',
     },
     {
       key: 'flagged',
-      label: '预警样本',
+      label: '预警',
       value: String(filteredMetrics.flaggedCount),
-      detail: '风险中高，适合先排查',
     },
   ]);
 
@@ -104,23 +101,23 @@
     cardVisibleCount = CARDS_INITIAL_COUNT;
   }
 
-  function handleViewChange(nextView: ReportViewMode) {
-    viewMode = nextView;
+  function setKeyword(nextKeyword: string) {
+    keyword = nextKeyword;
     resetVisibleCounts();
   }
 
-  function handleSearchInput(event: Event) {
-    keyword = (event.currentTarget as HTMLInputElement).value;
-    resetVisibleCounts();
-  }
-
-  function handleKindChange(nextKind: ReportKindFilter) {
+  function setKindFilter(nextKind: ReportKindFilter) {
     kindFilter = nextKind;
     resetVisibleCounts();
   }
 
-  function handleSortChange(event: Event) {
-    sortKey = (event.currentTarget as HTMLSelectElement).value as ReportSortKey;
+  function setSort(nextSortKey: ReportSortKey) {
+    sortKey = nextSortKey;
+    resetVisibleCounts();
+  }
+
+  function setView(nextView: ReportViewMode) {
+    viewMode = nextView;
     resetVisibleCounts();
   }
 
@@ -142,67 +139,57 @@
 </script>
 
 <section class="report-workbench">
-  <div class="report-workbench__top">
-    <div class="report-workbench__intro">
-      <div class="ui-kicker">Interactive Archive</div>
-      <h2 class="report-workbench__title">交互式报告列表</h2>
+  <header class="report-workbench__header">
+    <div class="report-workbench__title-block">
+      <div class="ui-kicker">Report archive</div>
+      <h2 class="report-workbench__title">报告列表</h2>
       <p class="report-workbench__helper">{helperText}</p>
-
-      <div class="report-workbench__stats">
-        {#each toolbarStats as stat (stat.key)}
-          <div class="report-stat-box">
-            <div class="report-stat-box__label">{stat.label}</div>
-            <div class="report-stat-box__value">{stat.value}</div>
-            <div class="report-stat-box__detail">{stat.detail}</div>
-          </div>
-        {/each}
-      </div>
     </div>
 
-    <div class="report-workbench__view-switch">
-      <div class="ui-label">视图切换</div>
-      <div class="segmented-control" role="group" aria-label="切换报告列表视图">
-        {#each VIEW_OPTIONS as option (option.value)}
-          <button
-            type="button"
-            class="segmented-button"
-            data-active={viewMode === option.value ? 'true' : undefined}
-            aria-pressed={viewMode === option.value}
-            onclick={() => handleViewChange(option.value)}
-          >
-            <span class="segmented-button__label">{option.label}</span>
-            <span class="segmented-button__hint">{option.hint}</span>
-          </button>
-        {/each}
-      </div>
+    <div class="report-workbench__summary" aria-label="报告统计概览">
+      {#each summaryBadges as badge (badge.key)}
+        <div class="summary-chip">
+          <span class="summary-chip__label">{badge.label}</span>
+          <strong class="summary-chip__value">{badge.value}</strong>
+        </div>
+      {/each}
     </div>
-  </div>
+  </header>
 
-  <div class="report-workbench__controls">
-    <label class="control-block control-block--search">
-      <span class="ui-label">搜索</span>
-      <input
-        class="control-input"
-        type="search"
-        value={keyword}
-        placeholder="搜索标题 / 频道 / VID / 受众"
-        autocomplete="off"
-        autocapitalize="off"
-        spellcheck="false"
-        oninput={handleSearchInput}
-      />
+  <section class="report-toolbar surface-panel" aria-label="报告筛选工具栏">
+    <label class="toolbar-search">
+      <span class="toolbar-caption">搜索</span>
+      <div class="toolbar-search__field">
+        <svg class="toolbar-search__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <input
+          class="toolbar-input"
+          type="search"
+          bind:value={
+            () => keyword,
+            (nextValue) => setKeyword(nextValue)
+          }
+          placeholder="搜索标题 / 频道 / VID / 受众"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-label="搜索报告"
+        />
+      </div>
     </label>
 
-    <div class="control-block">
-      <span class="ui-label">类型筛选</span>
-      <div class="choice-row" role="group" aria-label="筛选报告类型">
+    <div class="toolbar-cluster">
+      <span class="toolbar-caption">类型</span>
+      <div class="toolbar-pills" role="group" aria-label="筛选报告类型">
         {#each KIND_OPTIONS as option (option.value)}
           <button
             type="button"
-            class="choice-button"
+            class="toolbar-pill"
             data-active={kindFilter === option.value ? 'true' : undefined}
             aria-pressed={kindFilter === option.value}
-            onclick={() => handleKindChange(option.value)}
+            onclick={() => setKindFilter(option.value)}
           >
             {option.label}
           </button>
@@ -210,15 +197,46 @@
       </div>
     </div>
 
-    <label class="control-block control-block--sort">
-      <span class="ui-label">排序</span>
-      <select class="control-input control-select" onchange={handleSortChange}>
-        {#each SORT_OPTIONS as option (option.value)}
-          <option value={option.value} selected={sortKey === option.value}>{option.label}</option>
-        {/each}
-      </select>
+    <label class="toolbar-cluster toolbar-cluster--sort">
+      <span class="toolbar-caption">排序</span>
+      <div class="toolbar-select-wrap">
+        <select
+          class="toolbar-input toolbar-select"
+          bind:value={
+            () => sortKey,
+            (nextValue) => setSort(nextValue as ReportSortKey)
+          }
+          aria-label="排序方式"
+        >
+          {#each SORT_OPTIONS as option (option.value)}
+            <option value={option.value}>{option.label}</option>
+          {/each}
+        </select>
+      </div>
     </label>
-  </div>
+
+    <div class="toolbar-cluster toolbar-cluster--view">
+      <span class="toolbar-caption">视图</span>
+      <div class="toolbar-pills toolbar-pills--segmented" role="group" aria-label="切换报告列表视图">
+        {#each VIEW_OPTIONS as option (option.value)}
+          <button
+            type="button"
+            class="toolbar-pill toolbar-pill--view"
+            data-active={viewMode === option.value ? 'true' : undefined}
+            aria-pressed={viewMode === option.value}
+            onclick={() => setView(option.value)}
+          >
+            <span class="toolbar-pill__label">{option.label}</span>
+            <span class="toolbar-pill__hint">{option.hint}</span>
+          </button>
+        {/each}
+      </div>
+    </div>
+
+    {#if hasActiveFilters}
+      <button type="button" class="toolbar-reset" onclick={clearFilters}>清空筛选</button>
+    {/if}
+  </section>
 
   <div class="report-workbench__content">
     {#if sortedItems.length > 0}
@@ -239,15 +257,15 @@
       {#if remainingCount > 0}
         <div class="report-workbench__footer">
           <button type="button" class="load-more-button" onclick={handleLoadMore}>
-            加载更多（剩余 {remainingCount} 条）
+            继续加载 {remainingCount} 条
           </button>
         </div>
       {/if}
     {:else}
       <div class="empty-state">
-        <div class="ui-kicker">Empty Result</div>
+        <div class="ui-kicker">Empty result</div>
         <h3 class="empty-state__title">没有找到匹配的报告</h3>
-        <p class="empty-state__description">可以试试缩短关键词，或者把类型切回“全部”、排序切回“最新”。</p>
+        <p class="empty-state__description">换个关键词试试，或者清空筛选回到全部内容。</p>
 
         {#if hasActiveFilters}
           <button type="button" class="load-more-button" onclick={clearFilters}>恢复默认筛选</button>
@@ -262,209 +280,224 @@
     padding: 0;
   }
 
-  .report-workbench__top {
+  .report-workbench__header {
     display: grid;
     gap: 1rem;
     padding-bottom: 1rem;
-    border-bottom: 1px solid var(--border, #27272a);
   }
 
   .report-workbench__title {
-    margin: 0.45rem 0 0;
-    font-size: 1.45rem;
+    margin: 0.35rem 0 0;
+    font-size: 1.5rem;
     font-weight: 700;
     letter-spacing: -0.05em;
     color: var(--text-primary);
   }
 
   .report-workbench__helper {
-    margin: 0.65rem 0 0;
+    margin: 0.45rem 0 0;
     max-width: 72ch;
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     line-height: 1.7;
     color: var(--text-secondary);
   }
 
-  .report-workbench__stats {
-    display: grid;
-    gap: 0.35rem;
-    margin-top: 1rem;
-  }
-
-  .report-stat-box {
-    border: 1px solid var(--border, #27272a);
-    background: rgba(24, 24, 27, 0.5);
-    padding: 0.8rem 0.9rem;
-  }
-
-  .report-stat-box__label,
-  .report-stat-box__detail,
-  .control-input,
-  .choice-button,
-  .load-more-button,
-  .segmented-button__hint {
-    font-family: var(--font-mono);
-  }
-
-  .report-stat-box__label {
-    font-size: 0.64rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-
-  .report-stat-box__value {
-    margin-top: 0.28rem;
-    font-size: 1.2rem;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.05em;
-    color: var(--text-primary);
-  }
-
-  .report-stat-box__detail {
-    margin-top: 0.28rem;
-    font-size: 0.7rem;
-    line-height: 1.55;
-    color: var(--text-muted);
-  }
-
-  .report-workbench__view-switch {
+  .report-workbench__summary {
     display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-  }
-
-  .segmented-control {
-    display: inline-flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
-    border: 1px solid var(--border, #27272a);
-    background: rgba(24, 24, 27, 0.3);
-    padding: 0.2rem;
+    gap: 0.65rem;
   }
 
-  .segmented-button {
-    min-width: 7rem;
-    border: 0;
-    background: transparent;
-    padding: 0.55rem 0.7rem;
-    text-align: left;
-    color: var(--text-secondary);
-    transition:
-      background-color 180ms cubic-bezier(0.32, 0.72, 0, 1),
-      color 180ms cubic-bezier(0.32, 0.72, 0, 1),
-      transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+  .summary-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-height: 2.4rem;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface-card) 90%, transparent);
   }
 
-  .segmented-button:hover,
-  .choice-button:hover,
-  .load-more-button:hover {
-    background: rgba(39, 39, 42, 0.5);
-    color: var(--text-primary);
-  }
-
-  .segmented-button:active,
-  .choice-button:active,
-  .load-more-button:active {
-    transform: scale(0.98);
-  }
-
-  .segmented-button[data-active='true'] {
-    background: rgba(59, 130, 246, 0.1);
-    color: var(--text-primary);
-    box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.3);
-  }
-
-  .segmented-button__label {
-    display: block;
-    font-family: var(--font-label);
-    font-size: 0.7rem;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-
-  .segmented-button__hint {
-    display: block;
-    margin-top: 0.18rem;
-    font-size: 0.62rem;
-    line-height: 1.4;
+  .summary-chip__label {
+    font-size: 0.72rem;
     color: var(--text-muted);
+    white-space: nowrap;
   }
 
-  .report-workbench__controls {
+  .summary-chip__value {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.03em;
+  }
+
+  .report-toolbar {
     display: grid;
     gap: 0.75rem;
-    margin-top: 1rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--border, #27272a);
+    padding: 0.9rem;
   }
 
-  .control-block {
+  .toolbar-caption {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .toolbar-search,
+  .toolbar-cluster {
     display: flex;
     flex-direction: column;
-    gap: 0.45rem;
+    gap: 0.38rem;
+    min-width: 0;
   }
 
-  .control-input {
-    min-height: 2.75rem;
-    width: 100%;
-    border: 1px solid var(--border, #27272a);
-    background: rgba(24, 24, 27, 0.5);
+  .toolbar-search__field,
+  .toolbar-select-wrap {
+    position: relative;
+  }
+
+  .toolbar-search__icon {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+
+  .toolbar-input,
+  .toolbar-pill,
+  .toolbar-reset,
+  .load-more-button {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
     color: var(--text-primary);
-    padding: 0 0.8rem;
-    outline: none;
     transition:
       border-color 180ms cubic-bezier(0.32, 0.72, 0, 1),
       background-color 180ms cubic-bezier(0.32, 0.72, 0, 1),
-      color 180ms cubic-bezier(0.32, 0.72, 0, 1);
+      color 180ms cubic-bezier(0.32, 0.72, 0, 1),
+      transform 180ms cubic-bezier(0.32, 0.72, 0, 1),
+      box-shadow 180ms cubic-bezier(0.32, 0.72, 0, 1);
   }
 
-  .control-input::placeholder {
+  .toolbar-input {
+    width: 100%;
+    min-height: 2.85rem;
+    padding: 0 0.95rem;
+    outline: none;
+  }
+
+  .toolbar-search .toolbar-input {
+    padding-left: 2.5rem;
+  }
+
+  .toolbar-input::placeholder {
     color: var(--text-dim);
   }
 
-  .control-input:focus,
-  .choice-button:focus-visible,
-  .segmented-button:focus-visible,
+  .toolbar-input:focus,
+  .toolbar-pill:focus-visible,
+  .toolbar-reset:focus-visible,
   .load-more-button:focus-visible {
     outline: none;
-    border-color: rgba(59, 130, 246, 0.3);
-    box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.3);
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+    box-shadow: 0 0 0 3px var(--accent-muted);
   }
 
-  .control-select {
+  .toolbar-input:hover,
+  .toolbar-pill:hover,
+  .toolbar-reset:hover,
+  .load-more-button:hover {
+    border-color: color-mix(in srgb, var(--accent) 20%, var(--border));
+    background: color-mix(in srgb, var(--surface-card-hover) 92%, transparent);
+  }
+
+  .toolbar-pill:active,
+  .toolbar-reset:active,
+  .load-more-button:active {
+    transform: translateY(1px);
+  }
+
+  .toolbar-select {
     appearance: none;
+    padding-right: 2.5rem;
   }
 
-  .choice-row {
+  .toolbar-select-wrap::after {
+    content: '▾';
+    position: absolute;
+    right: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+
+  .toolbar-pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem;
+    gap: 0.45rem;
   }
 
-  .choice-button,
-  .load-more-button {
-    min-height: 2.5rem;
-    border: 1px solid var(--border, #27272a);
-    background: rgba(24, 24, 27, 0.5);
-    padding: 0 0.85rem;
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-    transition:
-      border-color 180ms cubic-bezier(0.32, 0.72, 0, 1),
-      background-color 180ms cubic-bezier(0.32, 0.72, 0, 1),
-      color 180ms cubic-bezier(0.32, 0.72, 0, 1),
-      transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+  .toolbar-pills--segmented {
+    gap: 0.5rem;
   }
 
-  .choice-button[data-active='true'] {
-    border-color: rgba(59, 130, 246, 0.3);
-    background: rgba(59, 130, 246, 0.1);
+  .toolbar-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.55rem;
+    padding: 0 0.9rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .toolbar-pill[data-active='true'] {
+    border-color: color-mix(in srgb, var(--accent) 36%, var(--border));
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface-card));
     color: var(--text-primary);
+  }
+
+  .toolbar-pill--view {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    min-width: 5.6rem;
+    padding: 0.55rem 0.8rem;
+    text-align: left;
+  }
+
+  .toolbar-pill__label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: inherit;
+  }
+
+  .toolbar-pill__hint {
+    font-size: 0.7rem;
+    line-height: 1.3;
+    color: var(--text-muted);
+  }
+
+  .toolbar-reset,
+  .load-more-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .toolbar-reset {
+    width: 100%;
   }
 
   .report-workbench__content {
@@ -496,49 +529,51 @@
     justify-content: center;
     gap: 0.6rem;
     min-height: 16rem;
-    border: 1px dashed var(--border, #27272a);
-    background: rgba(24, 24, 27, 0.5);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-xl);
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
     text-align: center;
     padding: 1.5rem;
   }
 
   .empty-state__title {
     margin: 0;
-    font-size: 1.12rem;
+    font-size: 1.1rem;
     font-weight: 700;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.04em;
     color: var(--text-primary);
   }
 
   .empty-state__description {
     margin: 0;
     max-width: 40ch;
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     line-height: 1.7;
     color: var(--text-secondary);
-  }
-
-  @media (min-width: 900px) {
-    .report-workbench__controls {
-      grid-template-columns: minmax(0, 1fr) auto 220px;
-      align-items: end;
-    }
-  }
-
-  @media (min-width: 1200px) {
-    .report-workbench__top {
-      grid-template-columns: minmax(0, 1.45fr) auto;
-      align-items: end;
-    }
-
-    .report-workbench__stats {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
   }
 
   @media (min-width: 768px) {
     .report-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 900px) {
+    .report-toolbar {
+      grid-template-columns: minmax(0, 1.5fr) auto 210px auto;
+      align-items: end;
+    }
+
+    .toolbar-reset {
+      width: auto;
+      align-self: end;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .report-workbench__header {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
     }
   }
 
