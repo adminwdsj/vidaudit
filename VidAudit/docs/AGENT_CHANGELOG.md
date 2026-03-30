@@ -110,4 +110,4 @@
 - 目的：让详情页跟上最新评分校准与模型链路展示，同时彻底修复建议区右侧空白和故事线未按双层表格结构渲染的问题。
 - 文件：`VidAudit/audit-web-astro/src/lib/markdown.ts`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 对 `markdown.ts` / `r/[vid].astro` / `global.css` 无报错；`npm run build` 通过；直接检查 `dist/r/-7AhPzV6yi8/index.html` 已包含 `评分、校准与预测`、`本条报告使用的关键管线节点`、`tl-item__row--meta` 和建议卡片内的 `预期效果`；`dist/r/txt_790cb1269b38_194422/index.html` 中 `S10-S34` 与 `S35-S65` 已拆成独立卡片；`dist/r/txt_7f929c873d58_190808/index.html` 中旧格式 `观众状态` 已被正确吸收到观众列；实际请求 `http://127.0.0.1:4100/r/-7AhPzV6yi8/` 与重启后的 `http://127.0.0.1:4321/r/-7AhPzV6yi8/` 均返回新结构；已确认旧 worktree 占用的 4321 预览已清理并切回当前仓库版本。
-- 提交：待本次提交后补充
+- 提交：`e907853`
