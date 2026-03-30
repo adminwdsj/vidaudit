@@ -32,4 +32,4 @@
 - 目的：修复报告列表搜索和视图切换失效问题，并把搜索工具栏改得更紧凑，减少占高。
 - 文件：`VidAudit/audit-web-astro/src/islands/ReportList.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`npm run build` 通过；浏览器实测搜索 `MrBeast` / `Maizen` / `txt` 可实时筛选；列表/卡片视图切换恢复正常；工具栏高度明显收紧。
-- 提交：待本次提交后补充
+- 提交：`3604268`
