@@ -1,4 +1,4 @@
-<!--scores:{"G1": 5.5, "G2": 8.5, "B1": 6.0, "L1": 5.5, "R1": 4.5, "M1": 6.5, "M2": 7.5, "final_score": 5.95, "grade": "B", "weighted": 5.95, "d2": 5.5, "d3": 8.5, "d6": 7.5, "final_score_v7": 6.2, "grade_v7": "A", "v7_base": 5.8, "v7_rhythm_adj": -0.2, "v7_burst": 0.6, "v7_ceiling": 10.0}-->
+<!--scores:{"G1": 5.5, "G2": 8.5, "B1": 6.0, "L1": 5.5, "R1": 4.5, "M1": 6.5, "M2": 7.5, "final_score": 5.95, "grade": "B", "weighted": 5.95, "d2": 5.5, "d3": 8.5, "d6": 7.5}-->
 <!--meta:{"score": "B", "audience": "", "improvement_count": 0, "confidence": "", "title_zh": "I Turned my Smallest Army Into the Biggest Army Ever"}-->
 ## 总评总览
 

@@ -18,13 +18,13 @@
   const props = $props<Props>();
   const uid = $props.id();
 
-  let headings = $derived.by(() => props.headings ?? []);
-  let isMobile = $derived.by(() => Boolean(props.mobile));
+  let headings = $derived(props.headings ?? []);
+  let isMobile = $derived(Boolean(props.mobile));
   let activeId = $state('');
   let isMobileOpen = $state(false);
   let userClickLockUntil = $state(0);
 
-  let visibleHeadings = $derived.by(() =>
+  let visibleHeadings = $derived(
     headings.filter(
       (heading) =>
         heading.depth <= MAX_DEPTH && heading.id.trim().length > 0 && heading.text.trim().length > 0,
@@ -70,11 +70,14 @@
   function observeHeadings(items: MarkdownHeading[]): Attachment<HTMLElement> {
     return (_node) => {
       const elements = items
-        .map((h) => getHeadingElement(h.id))
-        .filter((el): el is HTMLElement => el !== null);
-      const knownIds = new Set(items.map((h) => h.id));
+        .map((heading) => getHeadingElement(heading.id))
+        .filter((element): element is HTMLElement => element !== null);
+      const knownIds = new Set(items.map((heading) => heading.id));
 
-      if (elements.length === 0) { activeId = ''; return; }
+      if (elements.length === 0) {
+        activeId = '';
+        return;
+      }
 
       const sync = (preferHash = false) => {
         if (Date.now() < userClickLockUntil) return;
@@ -84,7 +87,7 @@
 
       const observer = new IntersectionObserver(() => sync(), observerOptions);
       const handleHashChange = () => sync(true);
-      for (const el of elements) observer.observe(el);
+      for (const element of elements) observer.observe(element);
       window.addEventListener('hashchange', handleHashChange);
 
       return () => {
@@ -121,9 +124,11 @@
             {#each visibleHeadings as heading (heading.id)}
               <a
                 href={`#${heading.id}`}
-                class="toc__item"
-                class:is-active={activeId === heading.id}
-                class:is-sub={heading.depth >= 3}
+                class={[
+                  'toc__item',
+                  activeId === heading.id && 'is-active',
+                  heading.depth >= 3 && 'is-sub'
+                ]}
                 aria-current={activeId === heading.id ? 'location' : undefined}
                 onclick={() => handleLinkClick(heading.id, true)}
               >
@@ -146,9 +151,11 @@
         {#each visibleHeadings as heading (heading.id)}
           <a
             href={`#${heading.id}`}
-            class="toc__item"
-            class:is-active={activeId === heading.id}
-            class:is-sub={heading.depth >= 3}
+            class={[
+              'toc__item',
+              activeId === heading.id && 'is-active',
+              heading.depth >= 3 && 'is-sub'
+            ]}
             aria-current={activeId === heading.id ? 'location' : undefined}
             onclick={() => handleLinkClick(heading.id)}
           >
@@ -165,19 +172,19 @@
 
 <style>
   .toc {
-    border: 1px solid var(--border-subtle, rgba(39,39,42,0.5));
-    border-radius: var(--radius-2xl, 20px);
-    background: var(--surface-card, rgba(24, 24, 27, 0.4));
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-2xl);
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
     backdrop-filter: blur(8px);
     padding: 1.25rem;
-    box-shadow: var(--panel-shadow, 0 8px 32px rgba(0, 0, 0, 0.15));
+    box-shadow: var(--panel-shadow);
   }
 
   .toc__heading {
     margin: 0 0 0.85rem;
     font-size: 0.8rem;
     font-weight: 600;
-    color: var(--text-primary, #fafafa);
+    color: var(--text-primary);
     display: flex;
     align-items: center;
     gap: 0.4rem;
@@ -196,7 +203,7 @@
     top: 0.5rem;
     bottom: 0.5rem;
     width: 1px;
-    background: var(--border, rgba(39,39,42,1));
+    background: var(--border);
   }
 
   .toc__item {
@@ -204,24 +211,24 @@
     align-items: center;
     gap: 0.65rem;
     padding: 0.4rem 0.6rem 0.4rem 0;
-    border-radius: var(--radius-md, 8px);
+    border-radius: var(--radius-md);
     font-size: 0.8rem;
     line-height: 1.45;
-    color: var(--text-muted, #71717a);
+    color: var(--text-muted);
     text-decoration: none;
     transition: color 150ms, background-color 150ms;
     position: relative;
   }
 
   .toc__item:hover {
-    color: var(--text-secondary, #a1a1aa);
-    background: var(--surface-card-hover, rgba(39, 39, 42, 0.3));
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--surface-card-hover) 84%, transparent);
   }
 
   .toc__item.is-active {
-    color: var(--text-primary, #fafafa);
+    color: var(--text-primary);
     font-weight: 500;
-    background: var(--surface-card, rgba(39, 39, 42, 0.5));
+    background: color-mix(in srgb, var(--surface-card-hover) 92%, var(--surface-card));
   }
 
   .toc__item.is-sub {
@@ -233,7 +240,7 @@
     width: 7px;
     height: 7px;
     border-radius: 999px;
-    background: rgba(63, 63, 70, 1);
+    background: var(--text-dim);
     flex-shrink: 0;
     position: relative;
     z-index: 1;
@@ -241,7 +248,7 @@
   }
 
   .toc__item:hover .toc__dot {
-    background: rgba(113, 113, 122, 1);
+    background: var(--text-muted);
   }
 
   .toc__item.is-active .toc__dot {
@@ -261,7 +268,7 @@
   .toc__empty {
     margin: 0;
     font-size: 0.8rem;
-    color: var(--text-dim, #52525b);
+    color: var(--text-dim);
   }
 
   .toc-mobile {
@@ -273,20 +280,28 @@
 
   .toc-mobile__trigger,
   .toc-mobile__close {
-    border: 1px solid var(--border, rgba(39,39,42,1));
-    background: color-mix(in srgb, var(--surface-card, rgba(24,24,27,0.5)) 92%, transparent);
-    color: var(--text-primary, #fafafa);
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
+    color: var(--text-primary);
     border-radius: 999px;
     min-height: 2.75rem;
     padding: 0 0.95rem;
     backdrop-filter: blur(10px);
+    box-shadow: var(--panel-shadow);
+    transition: border-color 150ms, background-color 150ms, color 150ms;
+  }
+
+  .toc-mobile__trigger:hover,
+  .toc-mobile__close:hover {
+    border-color: color-mix(in srgb, var(--text-secondary) 24%, var(--border));
+    background: color-mix(in srgb, var(--surface-card-hover) 84%, transparent);
   }
 
   .toc-mobile__backdrop {
     position: fixed;
     inset: 0;
     border: 0;
-    background: rgba(9, 9, 11, 0.32);
+    background: color-mix(in srgb, var(--surface-dim) 40%, transparent);
   }
 
   .toc-mobile__panel {
@@ -295,9 +310,9 @@
     padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
     border-top-left-radius: 22px;
     border-top-right-radius: 22px;
-    border: 1px solid var(--border-subtle, rgba(39,39,42,0.5));
+    border: 1px solid var(--border-subtle);
     background: color-mix(in srgb, var(--surface) 95%, transparent);
-    box-shadow: var(--panel-shadow-strong, 0 -12px 30px rgba(15, 23, 42, 0.16));
+    box-shadow: var(--panel-shadow-strong);
     z-index: 56;
   }
 
@@ -313,7 +328,7 @@
     margin: 0;
     font-size: 0.95rem;
     font-weight: 700;
-    color: var(--text-primary, #fafafa);
+    color: var(--text-primary);
   }
 
   .toc__list--mobile {

@@ -5,7 +5,7 @@
 - 架构: 三角架构v1（编剧+数据+封面→运营→主编顾问→评级格式修正→重播热点校准）
 - 编剧: nv-qwen-122b@mcfan | 数据: gpt-5.4@mcfan | 运营: Gemini-3-Flash-F@mcfan | 主编顾问: Claude-S46-F@mcfan | Step3.5: 程序修正 | 封面: Gemini-3-Flash@mcfan | Step3使用ops: yes
 
-<!--scores:{"G1": 7.0, "G2": 9.0, "B1": 7.1, "R1": 6.5, "M1": 7.5, "M2": 8.0, "final_score": 7.93, "grade": "S", "weighted": 7.93, "d2": 7.0, "d3": 9.0, "d6": 8.0, "final_score_v7": 7.92, "grade_v7": "S", "v7_base": 7.1, "v7_rhythm_adj": 0.0, "v7_burst": 0.825, "v7_ceiling": 10.0}-->
+<!--scores:{"G1": 7.0, "G2": 9.0, "B1": 7.1, "R1": 6.5, "M1": 7.5, "M2": 8.0, "final_score": 7.93, "grade": "S", "weighted": 7.93, "d2": 7.0, "d3": 9.0, "d6": 8.0}-->
 <!--meta:{"score": "S", "audience": "", "improvement_count": 0, "confidence": "", "title_zh": "$1 vs $25,000 Build Challenge"}-->
 ## 总评总览
 

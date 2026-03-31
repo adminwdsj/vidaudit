@@ -9,7 +9,36 @@ from prompt_fingerprint import check_prompt_fingerprints
 
 BASE = Path(__file__).resolve().parent.parent
 _cache_override = os.environ.get("VIDAUDIT_CACHE_DIR", "").strip()
-CACHE_DIR = Path(_cache_override) if _cache_override else (BASE / "docs" / ".sub_cache")
+
+
+
+def _has_report_summaries(path: Path | None) -> bool:
+    return bool(path and path.exists() and any(path.glob("*.report_summary.json")))
+
+
+
+def _build_cache_candidates() -> list[Path]:
+    candidates: list[Path] = []
+    if _cache_override:
+        candidates.append(Path(_cache_override))
+    candidates.append(BASE / "docs" / ".sub_cache")
+    candidates.append(BASE / "audit-web-astro" / "public" / "reports")
+    for ancestor in BASE.parents:
+        candidates.append(ancestor / "VidAudit" / "docs" / ".sub_cache")
+        candidates.append(ancestor / "VidAudit" / "audit-web-astro" / "public" / "reports")
+    deduped: list[Path] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        key = str(candidate)
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(candidate)
+    return deduped
+
+
+CACHE_CANDIDATES = _build_cache_candidates()
+CACHE_DIR = next((path for path in CACHE_CANDIDATES if _has_report_summaries(path)), BASE / "docs" / ".sub_cache")
 
 SAMPLES = [
     {
@@ -69,9 +98,23 @@ _LOW_GRADES = {"C", "D", "E", "F"}
 
 
 def _is_low_grade(summary: dict) -> bool:
-    """评级 C 及以下不走 V7 评分和对赌预测，字段为 null 是设计预期。"""
+    """评级 C 及以下跳过扩展预测校验，字段为 null 是设计预期。"""
     grade = str(summary.get("score") or "").strip().upper()
     return grade in _LOW_GRADES
+
+
+def _extract_primary_score(summary: dict):
+    final_score = summary.get("weighted")
+    if final_score is None:
+        final_score = _nested_get(summary, "scores", "final_score")
+    return final_score
+
+
+def _extract_primary_grade(summary: dict):
+    grade = summary.get("score")
+    if not str(grade or "").strip():
+        grade = _nested_get(summary, "scores", "grade")
+    return grade
 
 
 def _check_summary(sample: dict, summary: dict) -> list[str]:
@@ -83,17 +126,13 @@ def _check_summary(sample: dict, summary: dict) -> list[str]:
     low_grade = _is_low_grade(summary)
 
     if not low_grade:
-        final_score_v7 = summary.get("final_score_v7")
-        if final_score_v7 is None:
-            final_score_v7 = _nested_get(summary, "scores", "final_score_v7")
-        if not _is_number(final_score_v7):
-            errors.append("final_score_v7 缺失或不是数字")
+        final_score = _extract_primary_score(summary)
+        if not _is_number(final_score):
+            errors.append("final_score 缺失或不是数字")
 
-        grade_v7 = summary.get("grade_v7")
-        if grade_v7 is None:
-            grade_v7 = _nested_get(summary, "scores", "grade_v7")
-        if not str(grade_v7 or "").strip():
-            errors.append("grade_v7 为空")
+        grade = _extract_primary_grade(summary)
+        if not str(grade or "").strip():
+            errors.append("grade 为空")
 
         channel_rank = _nested_get(summary, "predictions", "channel_rank")
         if not str(channel_rank or "").strip():
@@ -130,15 +169,11 @@ def check_sample(sample: dict) -> tuple[bool, str]:
     architecture = summary.get("architecture") or _nested_get(summary, "pipeline_models", "architecture")
     if _is_low_grade(summary):
         grade = str(summary.get("score") or "").strip()
-        return True, f"grade={grade} (低评级，跳过V7) | architecture={architecture}"
+        return True, f"grade={grade} (低评级，跳过扩展预测校验) | architecture={architecture}"
 
-    final_score_v7 = summary.get("final_score_v7")
-    if final_score_v7 is None:
-        final_score_v7 = _nested_get(summary, "scores", "final_score_v7")
-    grade_v7 = summary.get("grade_v7")
-    if grade_v7 is None:
-        grade_v7 = _nested_get(summary, "scores", "grade_v7")
-    return True, f"grade_v7={grade_v7} | final_score_v7={final_score_v7} | architecture={architecture}"
+    final_score = _extract_primary_score(summary)
+    grade = _extract_primary_grade(summary)
+    return True, f"grade={grade} | final_score={final_score} | architecture={architecture}"
 
 
 

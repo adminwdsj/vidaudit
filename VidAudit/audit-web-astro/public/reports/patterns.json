@@ -79,6 +79,38 @@
     "channel": "Aphmau"
   },
   {
+    "vid": "KQNhcBShnFA",
+    "timestamp": "04:16-04:25",
+    "emotion": "焦虑 → 惊险",
+    "emotion_group": "紧张",
+    "emotion_tags": [
+      "紧张"
+    ],
+    "pattern": "极限赶工",
+    "scene": "倒计时最后 5 秒，主角大喊忘了帽子，疯狂补救，最后一秒完成。",
+    "reuse": "挑战类视频在结尾前夕人为制造\"差点失败\"，让观众跟着屏住呼吸。",
+    "raw": "#### 极限赶工\n- 时间: [04:16-04:25]\n- 情绪: 焦虑 → 惊险\n- 情绪主类: 紧张\n- 场景: 倒计时最后 5 秒，主角大喊忘了帽子，疯狂补救，最后一秒完成。\n- 复用法: 挑战类视频在结尾前夕人为制造\"差点失败\"，让观众跟着屏住呼吸。",
+    "title": "10 Seconds vs 1 Hour POPPY PLAYTIME Build Challenge!",
+    "title_zh": "10 Seconds vs 1 Hour POPPY PLAYTIME Build Challenge!",
+    "channel": "Cash"
+  },
+  {
+    "vid": "KQNhcBShnFA",
+    "timestamp": "00:15-00:20",
+    "emotion": "平静 → 惊喜/爆笑",
+    "emotion_group": "爆笑",
+    "emotion_tags": [
+      "爆笑"
+    ],
+    "pattern": "裁判变小",
+    "scene": "裁判宣布规则时突然通过指令变小并隐身，配合搞笑配音。",
+    "reuse": "任何竞技类开篇，给主持人设定一个临时的奇怪状态，把规则介绍变成整活环节。  # Part 1：评分卡",
+    "raw": "#### 裁判变小\n- 时间: [00:15-00:20]\n- 情绪: 平静 → 惊喜/爆笑\n- 情绪主类: 爆笑\n- 场景: 裁判宣布规则时突然通过指令变小并隐身，配合搞笑配音。\n- 复用法: 任何竞技类开篇，给主持人设定一个临时的奇怪状态，把规则介绍变成整活环节。\n\n# Part 1：评分卡",
+    "title": "10 Seconds vs 1 Hour POPPY PLAYTIME Build Challenge!",
+    "title_zh": "10 Seconds vs 1 Hour POPPY PLAYTIME Build Challenge!",
+    "channel": "Cash"
+  },
+  {
     "vid": "as_aJ40JyWQ",
     "timestamp": "09:51-10:28",
     "emotion": "紧张/怀疑 → 狂喜/解压",

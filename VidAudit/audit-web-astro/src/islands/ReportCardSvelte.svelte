@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { formatCompactCount, formatDate, formatDurationShort } from '../lib/format';
+  import { formatCompactCount, formatDurationShort } from '../lib/format';
   import { reportHref } from '../lib/paths';
-  import { getReportCoverGrade, getReportIssueCount, getReportSecondaryTitle, getReportTitle } from '../lib/report-list';
+  import { getReportCoverGrade, getReportIssueCount, getReportTitle } from '../lib/report-list';
   import type { ReportListItem } from '../lib/report-types';
   import GradeBadge from './GradeBadgeSvelte.svelte';
 
@@ -20,11 +20,11 @@
   let durationText = $derived(formatDurationShort(item.duration));
   let viewCountText = $derived(formatCompactCount(item.view_count));
   let dailyViewsText = $derived(formatCompactCount(item.daily_views));
+  let learningValue = $derived(item.learning_value || '中');
   let isVideo = $derived(item.content_kind !== 'text');
   let thumbnailUrl = $derived(
     isVideo && item.vid ? `https://i.ytimg.com/vi/${item.vid}/mqdefault.jpg` : ''
   );
-  let channelInitial = $derived((channel || 'U').charAt(0).toUpperCase());
 </script>
 
 <a href={href} class="card">
@@ -32,7 +32,7 @@
     {#if thumbnailUrl}
       <img src={thumbnailUrl} alt={title} class="card__img" loading="lazy" referrerpolicy="no-referrer" />
     {:else}
-      <div class="card__placeholder"></div>
+      <div class="card__placeholder" aria-hidden="true"></div>
     {/if}
     <span class="card__duration">{durationText}</span>
     <div class="card__badge-wrap">
@@ -65,7 +65,7 @@
 
     <div class="card__foot">
       <span class="card__tag">{isVideo ? '视频' : '文本'}</span>
-      <span class="card__foot-text">价值: <strong>{item.learning_value || '中'}</strong></span>
+      <span class="card__foot-text">价值: <strong>{learningValue}</strong></span>
       {#if issueCount > 0}
         <span class="card__foot-issues">{issueCount} 个问题</span>
       {/if}
@@ -78,9 +78,9 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    border: 1px solid var(--border, #27272a);
-    border-radius: var(--radius-xl, 16px);
-    background: var(--surface-card, rgba(24,24,27,0.5));
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
     overflow: hidden;
     transition: border-color 200ms, background-color 200ms;
     text-decoration: none;
@@ -88,16 +88,16 @@
   }
 
   .card:hover {
-    border-color: var(--text-dim, #52525b);
-    background: var(--surface-card-hover, rgba(39, 39, 42, 0.3));
+    border-color: color-mix(in srgb, var(--text-secondary) 30%, var(--border));
+    background: color-mix(in srgb, var(--surface-card-hover) 88%, var(--surface-card));
   }
 
   .card__thumb {
     position: relative;
     aspect-ratio: 16 / 9;
-    background: var(--surface-dim, rgba(24, 24, 27, 1));
+    background: var(--surface-dim);
     overflow: hidden;
-    border-bottom: 1px solid var(--border-subtle, rgba(39, 39, 42, 0.5));
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   .card__img {
@@ -114,7 +114,11 @@
   .card__placeholder {
     width: 100%;
     height: 100%;
-    background: linear-gradient(135deg, var(--surface-card-hover, rgba(39,39,42,1)), var(--surface-dim, rgba(24,24,27,1)));
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--surface-card-hover) 88%, var(--surface)),
+      color-mix(in srgb, var(--surface-dim) 94%, var(--surface))
+    );
   }
 
   .card__duration {
@@ -123,10 +127,11 @@
     right: 0.5rem;
     padding: 0.15rem 0.4rem;
     border-radius: 4px;
-    background: rgba(0, 0, 0, 0.8);
-    font-family: var(--font-mono, monospace);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
+    background: color-mix(in srgb, var(--surface-dim) 82%, transparent);
+    font-family: var(--font-mono);
     font-size: 0.65rem;
-    color: #fff;
+    color: var(--text-primary);
   }
 
   .card__badge-wrap {
@@ -134,11 +139,11 @@
     top: 0.5rem;
     right: 0.5rem;
     padding: 0.25rem;
-    border-radius: var(--radius-lg, 12px);
-    background: rgba(0, 0, 0, 0.6);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--surface-dim) 72%, transparent);
     backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
+    box-shadow: var(--panel-shadow);
   }
 
   .card__body {
@@ -154,7 +159,7 @@
     font-size: 1rem;
     font-weight: 500;
     line-height: 1.4;
-    color: var(--text-primary, #fafafa);
+    color: var(--text-primary);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -163,14 +168,14 @@
   }
 
   .card:hover .card__title {
-    color: var(--accent, #3b82f6);
+    color: var(--accent);
   }
 
   .card__summary {
     margin: 0;
     font-size: 0.875rem;
     line-height: 1.6;
-    color: var(--text-muted, #71717a);
+    color: var(--text-muted);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -195,13 +200,13 @@
     font-size: 0.68rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--text-dim, #52525b);
+    color: var(--text-dim);
   }
 
   .card__metric-value {
     font-size: 0.95rem;
     font-weight: 500;
-    color: var(--text-secondary, #a1a1aa);
+    color: var(--text-secondary);
   }
 
   .card__metric-value--truncate {
@@ -216,7 +221,7 @@
     gap: 0.5rem;
     padding-top: 0.75rem;
     margin-top: 0.25rem;
-    border-top: 1px solid var(--border-subtle, rgba(39, 39, 42, 0.5));
+    border-top: 1px solid var(--border-subtle);
     font-size: 0.65rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -224,22 +229,22 @@
 
   .card__tag {
     padding: 0.15rem 0.4rem;
-    border: 1px solid var(--border, #27272a);
+    border: 1px solid var(--border);
     border-radius: 4px;
-    background: var(--surface-dim, rgba(24, 24, 27, 1));
-    color: var(--text-muted, #71717a);
+    background: color-mix(in srgb, var(--surface-dim) 88%, var(--surface-card));
+    color: var(--text-muted);
   }
 
   .card__foot-text {
-    color: var(--text-dim, #52525b);
+    color: var(--text-dim);
   }
 
   .card__foot-text strong {
-    color: var(--text-muted, #71717a);
+    color: var(--text-muted);
   }
 
   .card__foot-issues {
     margin-left: auto;
-    color: rgba(245, 158, 11, 0.8);
+    color: var(--warning);
   }
 </style>

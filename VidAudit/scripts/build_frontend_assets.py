@@ -7,12 +7,14 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from lib.common_utils import load_env_value
-
 BASE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE))
+
+from lib.common_utils import load_env_value
 _reports_override = (
     os.environ.get("REPORTS_DIR", "").strip()
     or os.environ.get("AUDIT_REPORTS_DIR", "").strip()
@@ -36,6 +38,79 @@ STAGE_RESULT_FILES = {
     "step_03_07_highlight_calibration": ".step-03-07-highlight-calibration.md",
 }
 
+LEGACY_V7_TOP_LEVEL_KEYS = {
+    "final_score_v7",
+    "grade_v7",
+}
+LEGACY_V7_SCORE_KEYS = {
+    "final_score_v7",
+    "grade_v7",
+    "v7_base",
+    "v7_rhythm_adj",
+    "v7_burst",
+    "v7_ceiling",
+}
+SCORES_COMMENT_RE = re.compile(r"<!--scores:(.*?)-->", re.DOTALL)
+
+
+def strip_legacy_v7_fields_from_summary(summary: dict) -> dict:
+    if not isinstance(summary, dict):
+        return summary
+
+    cleaned = dict(summary)
+    for key in LEGACY_V7_TOP_LEVEL_KEYS:
+        cleaned.pop(key, None)
+
+    scores = cleaned.get("scores")
+    if isinstance(scores, dict):
+        cleaned_scores = dict(scores)
+        for key in LEGACY_V7_SCORE_KEYS:
+            cleaned_scores.pop(key, None)
+        cleaned["scores"] = cleaned_scores
+
+    return cleaned
+
+
+def strip_legacy_v7_fields_from_markdown(text: str) -> str:
+    def replace_scores_comment(match: re.Match[str]) -> str:
+        try:
+            scores = json.loads(match.group(1))
+        except Exception:
+            return match.group(0)
+
+        if not isinstance(scores, dict):
+            return match.group(0)
+
+        cleaned_scores = dict(scores)
+        changed = False
+        for key in LEGACY_V7_SCORE_KEYS:
+            if key in cleaned_scores:
+                cleaned_scores.pop(key, None)
+                changed = True
+
+        if not changed:
+            return match.group(0)
+
+        return f'<!--scores:{json.dumps(cleaned_scores, ensure_ascii=False)}-->'
+
+    return SCORES_COMMENT_RE.sub(replace_scores_comment, text)
+
+
+def copy_markdown_asset(src_file: Path, dst_file: Path) -> None:
+    cleaned = strip_legacy_v7_fields_from_markdown(src_file.read_text(encoding="utf-8"))
+    dst_file.write_text(cleaned, encoding="utf-8")
+
+
+def copy_summary_asset(src_file: Path, dst_file: Path) -> None:
+    try:
+        payload = json.loads(src_file.read_text(encoding="utf-8"))
+    except Exception:
+        shutil.copy2(src_file, dst_file)
+        return
+
+    cleaned = strip_legacy_v7_fields_from_summary(payload)
+    dst_file.write_text(json.dumps(cleaned, ensure_ascii=False, indent=2), encoding="utf-8")
+
 
 def run(cmd: list[str]) -> None:
     subprocess.run(cmd, check=True)
@@ -54,7 +129,7 @@ def sync_reports() -> None:
 
     vids = set()
     for f in src.glob("*.report.md"):
-        shutil.copy2(f, dst / f.name)
+        copy_markdown_asset(f, dst / f.name)
         vids.add(f.name.replace(".report.md", ""))
     for f in src.glob("*.meta.json"):
         vid = f.name.replace(".meta.json", "")
@@ -65,7 +140,10 @@ def sync_reports() -> None:
         for f in src.glob(f"*{suffix}"):
             vid = f.name[: -len(suffix)]
             if vid in vids:
-                shutil.copy2(f, dst / f.name)
+                if suffix == ".report_summary.json":
+                    copy_summary_asset(f, dst / f.name)
+                else:
+                    shutil.copy2(f, dst / f.name)
 
     stage_result_count = 0
     for suffix in STAGE_RESULT_FILES.values():
@@ -73,7 +151,7 @@ def sync_reports() -> None:
             src_file = src / f"{vid}{suffix}"
             dst_file = dst / f"{vid}{suffix}"
             if src_file.exists():
-                shutil.copy2(src_file, dst_file)
+                copy_markdown_asset(src_file, dst_file)
                 stage_result_count += 1
             elif dst_file.exists():
                 dst_file.unlink()
