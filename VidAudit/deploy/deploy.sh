@@ -32,7 +32,11 @@ if command -v uv >/dev/null 2>&1; then
     uv pip install -r requirements.txt --quiet
 else
     echo "WARN: uv 未安装，回退到 python3 -m pip"
-    python3 -m pip install -r requirements.txt --quiet
+    if ! python3 -m pip install -r requirements.txt --quiet; then
+        echo "WARN: 当前虚拟环境缺少 pip，先执行 ensurepip"
+        python3 -m ensurepip --upgrade
+        python3 -m pip install -r requirements.txt --quiet
+    fi
 fi
 
 # 4. 同步前端资源并构建

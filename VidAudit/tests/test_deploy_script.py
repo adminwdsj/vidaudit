@@ -40,7 +40,21 @@ def _install_stub_commands(tmp_path: Path, *, with_uv: bool) -> Path:
         _write_exec(bin_dir / name, f"#!/bin/sh\nset -eu\n{body}\n")
 
     add_stub("git", 'printf "git %s\\n" "$*" >> "$COMMAND_LOG"')
-    add_stub("python3", 'printf "python3 %s\\n" "$*" >> "$COMMAND_LOG"')
+    add_stub(
+        "python3",
+        'printf "python3 %s\\n" "$*" >> "$COMMAND_LOG"\n'
+        'if [ "$1" = "-m" ] && [ "$2" = "ensurepip" ]; then\n'
+        '  : > "$PIP_READY_FILE"\n'
+        '  exit 0\n'
+        'fi\n'
+        'if [ "$1" = "-m" ] && [ "$2" = "pip" ]; then\n'
+        '  if [ ! -f "$PIP_READY_FILE" ]; then\n'
+        '    echo "No module named pip" >&2\n'
+        '    exit 1\n'
+        '  fi\n'
+        '  exit 0\n'
+        'fi',
+    )
     add_stub("npm", 'printf "npm %s\\n" "$*" >> "$COMMAND_LOG"')
     add_stub("launchctl", 'printf "launchctl %s\\n" "$*" >> "$COMMAND_LOG"')
     add_stub("sleep", 'printf "sleep %s\\n" "$*" >> "$COMMAND_LOG"')
@@ -53,15 +67,24 @@ def _install_stub_commands(tmp_path: Path, *, with_uv: bool) -> Path:
     return bin_dir
 
 
-def _run_deploy_script(tmp_path: Path, *, with_uv: bool) -> tuple[subprocess.CompletedProcess[str], str]:
+def _run_deploy_script(
+    tmp_path: Path,
+    *,
+    with_uv: bool,
+    pip_ready: bool,
+) -> tuple[subprocess.CompletedProcess[str], str]:
     home_dir = _prepare_deploy_home(tmp_path)
     command_log = tmp_path / "command.log"
+    pip_ready_file = tmp_path / "pip-ready"
+    if pip_ready:
+        pip_ready_file.write_text("ready\n", encoding="utf-8")
     bin_dir = _install_stub_commands(tmp_path, with_uv=with_uv)
 
     env = os.environ.copy()
     env["HOME"] = str(home_dir)
     env["PATH"] = f"{bin_dir}:/usr/bin:/bin"
     env["COMMAND_LOG"] = str(command_log)
+    env["PIP_READY_FILE"] = str(pip_ready_file)
 
     result = subprocess.run(
         ["bash", str(DEPLOY_SCRIPT)],
@@ -75,16 +98,26 @@ def _run_deploy_script(tmp_path: Path, *, with_uv: bool) -> tuple[subprocess.Com
 
 
 def test_deploy_script_falls_back_to_python_pip_when_uv_missing(tmp_path):
-    result, log_text = _run_deploy_script(tmp_path, with_uv=False)
+    result, log_text = _run_deploy_script(tmp_path, with_uv=False, pip_ready=True)
 
     assert result.returncode == 0, result.stderr or result.stdout
     assert "python3 -m pip install -r requirements.txt --quiet" in log_text
+    assert "python3 -m ensurepip --upgrade" not in log_text
     assert "uv pip install -r requirements.txt --quiet" not in log_text
 
 
+def test_deploy_script_bootstraps_pip_when_uv_and_pip_missing(tmp_path):
+    result, log_text = _run_deploy_script(tmp_path, with_uv=False, pip_ready=False)
+
+    assert result.returncode == 0, result.stderr or result.stdout
+    assert "python3 -m ensurepip --upgrade" in log_text
+    assert "python3 -m pip install -r requirements.txt --quiet" in log_text
+
+
 def test_deploy_script_prefers_uv_when_available(tmp_path):
-    result, log_text = _run_deploy_script(tmp_path, with_uv=True)
+    result, log_text = _run_deploy_script(tmp_path, with_uv=True, pip_ready=False)
 
     assert result.returncode == 0, result.stderr or result.stdout
     assert "uv pip install -r requirements.txt --quiet" in log_text
+    assert "python3 -m ensurepip --upgrade" not in log_text
     assert "python3 -m pip install -r requirements.txt --quiet" not in log_text
