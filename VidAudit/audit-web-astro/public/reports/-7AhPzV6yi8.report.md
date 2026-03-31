@@ -5,7 +5,7 @@
 - 架构: triangle_v2（编剧+数据+封面→评分→主编顾问→评级格式修正→重播热点校准）
 - story: nv-qwen-122b@mcfan | data: gpt-5.4@mcfan | scoring: Gemini-3-Flash-F@mcfan | distill: Claude-S-46@mcfan | audit: 程序修正 | cover: Gemini-3-Flash@mcfan | 主编顾问带评分上下文: yes
 
-<!--scores:{"G1": 5.5, "G2": 8.5, "B1": 6.2, "L1": 6.5, "R1": 4.0, "M1": 6.0, "M2": 8.5, "final_score": 6.47, "grade": "A", "weighted": 6.47, "d2": 5.5, "d3": 8.5, "d6": 8.5, "final_score_v7": 6.59, "grade_v7": "A", "v7_base": 6.32, "v7_rhythm_adj": -0.4, "v7_burst": 0.675, "v7_ceiling": 10.0}-->
+<!--scores:{"G1": 5.5, "G2": 8.5, "B1": 6.2, "L1": 6.5, "R1": 4.0, "M1": 6.0, "M2": 8.5, "final_score": 6.47, "grade": "A", "weighted": 6.47, "d2": 5.5, "d3": 8.5, "d6": 8.5}-->
 <!--meta:{"score": "A", "audience": "", "improvement_count": 0, "confidence": "", "title_zh": "守卫者大战最安全的房子"}-->
 ## 总评总览
 

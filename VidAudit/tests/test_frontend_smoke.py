@@ -1,6 +1,7 @@
 """前端构建产物冒烟测试。"""
 from __future__ import annotations
 
+import os
 import socket
 import subprocess
 import sys
@@ -14,6 +15,31 @@ ROOT = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = ROOT / "audit-web-astro"
 
 pytestmark = pytest.mark.smoke
+
+
+
+def _resolve_fallback_node_modules_dir() -> Path | None:
+    local_node_modules = FRONTEND_DIR / "node_modules"
+    candidates = [local_node_modules]
+    for ancestor in ROOT.parents:
+        candidates.append(ancestor / "VidAudit" / "audit-web-astro" / "node_modules")
+    for candidate in candidates:
+        astro_package = candidate / "astro"
+        if astro_package.exists():
+            return candidate
+    return None
+
+
+
+def _prepare_frontend_node_modules() -> Path | None:
+    local_node_modules = FRONTEND_DIR / "node_modules"
+    if local_node_modules.exists():
+        return None
+    fallback_node_modules = _resolve_fallback_node_modules_dir()
+    if fallback_node_modules is None or fallback_node_modules == local_node_modules:
+        return None
+    local_node_modules.symlink_to(fallback_node_modules, target_is_directory=True)
+    return local_node_modules
 
 
 
@@ -48,24 +74,31 @@ def _pick_free_port() -> int:
 @pytest.fixture(scope="module")
 def preview_server():
     port = _pick_free_port()
-    subprocess.run(["npm", "run", "build"], cwd=FRONTEND_DIR, check=True)
-    process = subprocess.Popen(
-        ["npm", "run", "preview", "--", "--host", "127.0.0.1", "--port", str(port)],
-        cwd=FRONTEND_DIR,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-    )
+    env = os.environ.copy()
+    prepared_node_modules = _prepare_frontend_node_modules()
+    process = None
     try:
+        subprocess.run(["npm", "run", "build"], cwd=FRONTEND_DIR, check=True, env=env)
+        process = subprocess.Popen(
+            ["npm", "run", "preview", "--", "--host", "127.0.0.1", "--port", str(port)],
+            cwd=FRONTEND_DIR,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            env=env,
+        )
         _wait_for_port("127.0.0.1", port, timeout=30)
         yield f"http://127.0.0.1:{port}"
     finally:
-        process.terminate()
-        try:
-            process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait(timeout=5)
+        if process is not None:
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
+        if prepared_node_modules is not None and prepared_node_modules.is_symlink():
+            prepared_node_modules.unlink()
 
 
 
@@ -88,9 +121,9 @@ def test_frontend_smoke(preview_server):
         page.goto(f"{base_url}{first_href}")
         page.wait_for_load_state("domcontentloaded")
 
-        expect(page.get_by_text("评分、校准与预测").first).to_be_visible(timeout=10000)
+        expect(page.get_by_text("评分与预测").first).to_be_visible(timeout=10000)
         detail_text = page.locator("body")
-        expect(detail_text).to_contain_text("V7 参考评级")
+        expect(detail_text).to_contain_text("综合评级")
         expect(detail_text).to_contain_text("台词引导力")
 
         score_breakdown_cards = page.locator(".detail-score-breakdown__card")

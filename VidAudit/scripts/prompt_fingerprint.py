@@ -4,11 +4,25 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
 PROMPTS_DIR = BASE / "prompts"
-FINGERPRINTS_PATH = BASE / "data" / "prompt_fingerprints.json"
+
+
+def _resolve_fingerprints_path() -> Path:
+    override = os.environ.get("VIDAUDIT_DATA_DIR", "").strip()
+    candidates: list[Path] = []
+    if override:
+        candidates.append(Path(override) / "prompt_fingerprints.json")
+    candidates.append(BASE / "data" / "prompt_fingerprints.json")
+    for ancestor in BASE.parents:
+        candidates.append(ancestor / "VidAudit" / "data" / "prompt_fingerprints.json")
+    return next((path for path in candidates if path.exists()), candidates[0])
+
+
+FINGERPRINTS_PATH = _resolve_fingerprints_path()
 
 
 def _is_public_active_prompt(path: Path) -> bool:

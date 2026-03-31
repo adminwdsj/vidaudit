@@ -1,4 +1,4 @@
-<!--scores:{"G1": 7.0, "G2": 9.0, "B1": 7.1, "R1": 6.5, "M1": 7.5, "M2": 8.0, "final_score": 7.93, "grade": "S", "weighted": 7.93, "d2": 7.0, "d3": 9.0, "d6": 8.0, "final_score_v7": 7.92, "grade_v7": "S", "v7_base": 7.1, "v7_rhythm_adj": 0.0, "v7_burst": 0.825, "v7_ceiling": 10.0}-->
+<!--scores:{"G1": 7.0, "G2": 9.0, "B1": 7.1, "R1": 6.5, "M1": 7.5, "M2": 8.0, "final_score": 7.93, "grade": "S", "weighted": 7.93, "d2": 7.0, "d3": 9.0, "d6": 8.0}-->
 <!--meta:{"score": "S", "audience": "", "improvement_count": 0, "confidence": "", "title_zh": "$1 vs $25,000 Build Challenge"}-->
 ## 总评总览
 

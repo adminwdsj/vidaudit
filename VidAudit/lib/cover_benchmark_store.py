@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
@@ -10,7 +11,21 @@ try:
 except ModuleNotFoundError:
     from llm_client import detect_cover_prompt_profile
 
-_BENCHMARKS_PATH = Path(__file__).resolve().parent.parent / "data" / "cover_benchmarks.json"
+BASE = Path(__file__).resolve().parent.parent
+
+
+def _resolve_cover_benchmarks_path() -> Path:
+    override = os.environ.get("VIDAUDIT_DATA_DIR", "").strip()
+    candidates: list[Path] = []
+    if override:
+        candidates.append(Path(override) / "cover_benchmarks.json")
+    candidates.append(BASE / "data" / "cover_benchmarks.json")
+    for ancestor in BASE.parents:
+        candidates.append(ancestor / "VidAudit" / "data" / "cover_benchmarks.json")
+    return next((path for path in candidates if path.exists()), candidates[0])
+
+
+_BENCHMARKS_PATH = _resolve_cover_benchmarks_path()
 _cache: list[dict] | None = None
 
 _TAG_RULES: dict[str, tuple[str, ...]] = {

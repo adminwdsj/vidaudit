@@ -160,6 +160,12 @@
 - 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_deploy_script.py"` 为 `6 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_script_entrypoints.py" "VidAudit/tests/test_build_frontend_assets_paths.py" "VidAudit/tests/test_serve_settings_paths.py"` 为 `5 passed`；`./.venv/bin/python "VidAudit/scripts/regression_check.py"` 为 `4/4 PASS`；相关文件 `ReadLints` 无报错。
 - 提交：`054479d`
 
+## 2026-04-01 02:04 PST
+- 目的：按统一评分方案彻底清理 `_v7` 双轨残留，更新详情页与暗色主题口径，并让 worktree 在缺少 `data`、缓存产物和前端依赖时也能回退到主仓现成资源，避免验证反复被环境差异卡住。
+- 文件：`VidAudit/lib/score_grading.py`、`VidAudit/pipeline.py`、`VidAudit/lib/benchmark_store.py`、`VidAudit/lib/cover_benchmark_store.py`、`VidAudit/scripts/build_frontend_assets.py`、`VidAudit/scripts/build_patterns_db.py`、`VidAudit/scripts/prompt_fingerprint.py`、`VidAudit/scripts/regression_check.py`、`VidAudit/scripts/score_drift_report.py`、`VidAudit/tests/test_score_v7.py`、`VidAudit/tests/test_build_frontend_assets_paths.py`、`VidAudit/tests/test_frontend_smoke.py`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/audit-web-astro/src/components/KpiBar.astro`、`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte`、`VidAudit/audit-web-astro/src/islands/ReportRowSvelte.svelte`、`VidAudit/audit-web-astro/src/islands/ChapterNav.svelte`、`VidAudit/audit-web-astro/public/reports/` 同步产物（含既有样本清理结果与 `KQNhcBShnFA` 新同步报告）、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 对本次新增/修改脚本与测试文件无报错；`./.venv/bin/python -m pytest "tests/test_build_frontend_assets_paths.py" -q` 为 `7 passed`；`./.venv/bin/python -m pytest "tests/test_benchmark_store.py" "tests/test_cover_benchmark_store.py" -q` 为 `15 passed`；`./.venv/bin/python -m pytest "tests/test_frontend_smoke.py" -q` 为 `1 passed`；`./.venv/bin/python -m pytest -q` 为 `49 passed`；`./.venv/bin/python "scripts/regression_check.py"` 为 `4/4 PASS`；`./.venv/bin/python "scripts/score_drift_report.py"` 已正常输出当前统一评分分布。
+- 提交：`9870a41`
+
 ## 2026-04-01 06:01 PST
 - 目的：修复详情页总评维度表重复重叠、把新任务提交强制锁到最新主线提示词/管线，并把 bench50 历史结果稳定回填到任务列表，避免旧 prompt、占位 prompt 和历史 benchmark 数据继续干扰线上口径。
 - 文件：`VidAudit/audit-web-astro/src/lib/markdown.ts`、`VidAudit/lib/translate_subtitles.py`、`VidAudit/scripts/prompt_fingerprint.py`、`VidAudit/serve_settings.py`、`VidAudit/tests/test_prompt_pipeline_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`

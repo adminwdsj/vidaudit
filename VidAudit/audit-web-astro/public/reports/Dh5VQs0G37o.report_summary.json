@@ -63,20 +63,12 @@
     "weighted": 6.51,
     "d2": 5.8,
     "d3": 6.5,
-    "d6": 7.5,
-    "final_score_v7": 6.75,
-    "grade_v7": "A",
-    "v7_base": 6.28,
-    "v7_rhythm_adj": -0.2,
-    "v7_burst": 0.675,
-    "v7_ceiling": 10.0
+    "d6": 7.5
   },
   "weighted": 6.51,
   "d2": 5.8,
   "d3": 6.5,
   "d6": 7.5,
-  "final_score_v7": 6.75,
-  "grade_v7": "A",
   "predictions": {
     "channel_rank": "Top 10%",
     "completion": "15-25%",

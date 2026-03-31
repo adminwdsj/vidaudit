@@ -501,7 +501,7 @@ def _parse_ops_v7_scores(text: str) -> dict[str, float]:
 
 def _compute_v7_grade(final_score: float, g1: float | None, g2: float | None) -> str:
     grade = "D"
-    for threshold, token in [(9.0, "SSS"), (7.5, "S"), (6.0, "A"), (4.5, "B"), (3.0, "C")]:
+    for threshold, token in [(9.0, "SSS"), (8.2, "S"), (7.2, "A"), (5.5, "B"), (3.5, "C")]:
         if final_score >= threshold:
             grade = token
             break
@@ -661,13 +661,13 @@ def _normalize_distill_report(
         scores_obj.update(scores_payload)
 
         v7 = compute_score_v7(scores)
-        if v7.get("final_score_v7") is not None:
-            scores_obj["final_score_v7"] = v7["final_score_v7"]
-            scores_obj["grade_v7"] = v7["grade_v7"]
-            scores_obj["v7_base"] = v7.get("v7_base")
-            scores_obj["v7_rhythm_adj"] = v7.get("v7_rhythm_adj")
-            scores_obj["v7_burst"] = v7.get("v7_burst")
-            scores_obj["v7_ceiling"] = v7.get("v7_ceiling")
+        if v7.get("final_score") is not None:
+            final_score = v7["final_score"]
+            score_token = v7["grade"]
+            scores_payload["final_score"] = final_score
+            scores_payload["grade"] = score_token
+            scores_payload["weighted"] = final_score
+            scores_obj.update(scores_payload)
     else:
         score_token = "—"
         scores_obj.update({
@@ -675,7 +675,6 @@ def _normalize_distill_report(
             "R1": None, "M1": None, "M2": None,
             "final_score": None, "grade": "",
             "weighted": None, "d2": None, "d3": None, "d6": None,
-            "final_score_v7": None, "grade_v7": "",
         })
 
     meta_obj = {
@@ -1896,8 +1895,6 @@ def run_pipeline(
             "d2": report_scores.get("d2"),
             "d3": report_scores.get("d3"),
             "d6": report_scores.get("d6"),
-            "final_score_v7": report_scores.get("final_score_v7"),
-            "grade_v7": report_scores.get("grade_v7"),
             "predictions": distill_scoring_context.get("predictions") or {},
             "architecture": "triangle_v2",
             "distill_include_scoring": include_scoring,

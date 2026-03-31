@@ -71,8 +71,6 @@ function normalizeSummary(data: ReportSummaryData): ReportSummaryData {
     d6: toNullableNumber(data.d6),
     total_sec: toNullableNumber(data.total_sec),
     text_length: toNullableNumber(data.text_length),
-    final_score_v7: toNullableNumber(data.final_score_v7),
-    grade_v7: typeof data.grade_v7 === 'string' ? data.grade_v7 : undefined,
     predictions: (data.predictions && typeof data.predictions === 'object') ? data.predictions : undefined,
     audit_mode: typeof (data.audit_mode ?? data.grade_fix_mode ?? data.step3_5_mode) === 'string'
       ? String(data.audit_mode ?? data.grade_fix_mode ?? data.step3_5_mode)
