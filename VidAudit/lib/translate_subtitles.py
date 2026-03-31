@@ -64,10 +64,19 @@ def _model_prompt_dir(model: str) -> Path:
     """将模型名映射到提示词目录；若不存在则回退 default。"""
     m = _normalize_model_name(model)
     prompt_root = BASE_DIR / "prompts" / "translate"
+    alias_map = {
+        "gemini-3-flash-f": "gemini-3.0-pro",
+        "gemini-3-flash": "gemini-3.0-pro",
+    }
     if m:
         direct = prompt_root / m
         if direct.exists():
             return direct
+        alias = alias_map.get(m)
+        if alias:
+            aliased = prompt_root / alias
+            if aliased.exists():
+                return aliased
         # 若没有完全同名目录，则尝试做前缀匹配：例如 gpt-5.2-xxx → gpt-5.2
         # 这里只做目录匹配，不维护额外的模型别名映射表
         for child in prompt_root.iterdir():

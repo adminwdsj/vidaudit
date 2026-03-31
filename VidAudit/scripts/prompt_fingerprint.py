@@ -11,15 +11,24 @@ PROMPTS_DIR = BASE / "prompts"
 FINGERPRINTS_PATH = BASE / "data" / "prompt_fingerprints.json"
 
 
+def _is_public_active_prompt(path: Path) -> bool:
+    rel = path.relative_to(PROMPTS_DIR).as_posix()
+    if rel == "README.md":
+        return False
+    if "/_archive/" in rel or "/_archived/" in rel or rel.startswith("_archive/") or rel.startswith("_archived/"):
+        return False
+    if rel == "step-01-03-cover/common.md":
+        return False
+    if rel == "cover/analyst_generic_v9.md":
+        return False
+    if rel == "cover/training_analysis.md":
+        return False
+    return path.suffix == ".md"
+
+
 def _iter_prompt_files() -> list[Path]:
-    files = list(PROMPTS_DIR.glob("**/common*.md")) + list(PROMPTS_DIR.glob("**/distiller.md"))
-    filtered = []
-    for path in files:
-        rel = path.relative_to(BASE).as_posix()
-        if "_archived" in rel:
-            continue
-        filtered.append(path)
-    deduped = sorted({path.resolve(): path for path in filtered}.values(), key=lambda p: str(p.relative_to(BASE)))
+    files = [path for path in PROMPTS_DIR.rglob("*.md") if _is_public_active_prompt(path)]
+    deduped = sorted({path.resolve(): path for path in files}.values(), key=lambda p: str(p.relative_to(BASE)))
     return deduped
 
 

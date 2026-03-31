@@ -216,7 +216,9 @@ function enhanceStructuredBlocks(html: string, ctx?: RenderContext): string {
   result = transformCoverScorecard(result, ctx);
 
   // 详情页顶部已提供独立评分卡时，正文不再重复插入旧版总评维度条
-  if (!ctx?.hideOverviewScoreTable) {
+  if (ctx?.hideOverviewScoreTable) {
+    result = removeOverviewScoreTable(result);
+  } else {
     result = transformOverviewScoreTable(result);
   }
 
@@ -280,6 +282,13 @@ function transformOverviewScoreTable(html: string): string {
 
       return `${before}<div class="ov-dims-wrap">${dimsHtml}</div>`;
     }
+  );
+}
+
+function removeOverviewScoreTable(html: string): string {
+  return html.replace(
+    /(<h2[^>]*>\s*总评总览\s*<\/h2>\s*(?:<p>[\s\S]*?<\/p>\s*)*)((?:<[^>]*>\s*)*<table[\s\S]*?<\/table>)/g,
+    (_match, before: string) => before
   );
 }
 

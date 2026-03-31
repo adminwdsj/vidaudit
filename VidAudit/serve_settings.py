@@ -54,8 +54,21 @@ PORT = int(os.environ.get("PORT", 4100))
 WEB_DIR = _resolve_web_dir()
 REPORTS_DIR = _resolve_path_env("REPORTS_DIR", REPORTS_WEB_DIR)
 SETTINGS_FILE = _resolve_path_env("MODEL_SETTINGS_FILE", BASE_DIR / "model-settings.json")
+CACHE_DIR = _resolve_path_env("VIDAUDIT_CACHE_DIR", CACHE_DIR)
 PROMPTS_DIR = BASE_DIR / "prompts"
 TASKS_FILE = CACHE_DIR / "tasks.json"
+BENCH50_ARCHIVE_SOURCES = [
+    {
+        "path": (BASE_DIR.parent / "docs" / ".sub_cache_v1_archive" / "cover_bench50_results.json").resolve(),
+        "source_type": "bench50_cover_archive",
+        "task_type": "video",
+    },
+    {
+        "path": (BASE_DIR.parent / "docs" / ".sub_cache_v1_archive" / "step3_bench50_results.json").resolve(),
+        "source_type": "bench50_step3_archive",
+        "task_type": "video",
+    },
+]
 TASK_LOG_LIMIT = 200
 AUTH_TOKEN = load_env_value("AUDIT_BEARER_TOKEN")
 ALLOW_UNVERIFIED_MODEL_SAVE = os.environ.get("ALLOW_UNVERIFIED_MODEL_SAVE", "").strip().lower() in {
@@ -220,6 +233,133 @@ def _persist_tasks_locked() -> None:
         item["logs"] = _clip_task_logs(item.get("logs") or [])
         payload.append(item)
     atomic_write_json(TASKS_FILE, payload)
+
+
+def _resolve_submission_cover_mode(_requested_cover_mode) -> str:
+    return DEFAULT_COVER_MODE
+
+
+def _is_public_prompt_file(path: Path) -> bool:
+    rel = path.relative_to(PROMPTS_DIR).as_posix()
+    if rel == "README.md":
+        return False
+    if "/_archive/" in rel or "/_archived/" in rel or rel.startswith("_archive/") or rel.startswith("_archived/"):
+        return False
+    if rel == "step-01-03-cover/common.md":
+        return False
+    if rel == "cover/analyst_generic_v9.md":
+        return False
+    if rel == "cover/training_analysis.md":
+        return False
+    return path.suffix == ".md"
+
+
+def _iter_public_prompt_files() -> list[Path]:
+    files = [path for path in PROMPTS_DIR.rglob("*.md") if _is_public_prompt_file(path)]
+    return sorted({path.resolve(): path for path in files}.values(), key=lambda p: p.relative_to(PROMPTS_DIR).as_posix())
+
+
+def _load_bench50_archive_items() -> list[dict]:
+    items: list[dict] = []
+    for source in BENCH50_ARCHIVE_SOURCES:
+        path = source["path"]
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        results = payload.get("results") if isinstance(payload, dict) else None
+        if not isinstance(results, list):
+            continue
+        for row in results:
+            if not isinstance(row, dict):
+                continue
+            vid = str(row.get("vid") or "").strip()
+            if not vid:
+                continue
+            title = str(row.get("title") or vid).strip() or vid
+            items.append(
+                {
+                    "vid": vid,
+                    "title": title,
+                    "status": str(row.get("status") or "").strip().upper(),
+                    "source_type": str(source.get("source_type") or "bench50_archive"),
+                    "task_type": str(source.get("task_type") or "video"),
+                }
+            )
+    return items
+
+
+def _backfill_bench50_tasks() -> dict:
+    created = 0
+    skipped = 0
+    archived_items = _load_bench50_archive_items()
+    changed = False
+    last_snapshot = None
+
+    with _task_lock:
+        _ensure_task_store_loaded_locked()
+        existing_keys = {
+            (
+                str(task.get("vid") or "").strip(),
+                str(task.get("source_type") or "").strip(),
+                str(task.get("task_kind") or "").strip(),
+            )
+            for task in _tasks
+        }
+
+        for item in archived_items:
+            key = (item["vid"], item["source_type"], "benchmark")
+            if key in existing_keys:
+                skipped += 1
+                continue
+
+            now = _now_iso()
+            line = "bench50 历史任务已回填"
+            task = {
+                "task_id": uuid.uuid4().hex,
+                "vid": item["vid"],
+                "title": item["title"],
+                "type": item["task_type"] if item["task_type"] in _TASK_TYPES else "video",
+                "source_type": item["source_type"],
+                "task_kind": "benchmark",
+                "visibility": "default",
+                "created_by": "agent_backfill",
+                "status": "completed",
+                "progress": 100,
+                "stage": "completed",
+                "error": "",
+                "error_code": "",
+                "line": line,
+                "logs": [line],
+                "created_at": now,
+                "updated_at": now,
+                "finished_at": now,
+                "source_url": "",
+            }
+            task.update(_build_task_public_fields(task))
+            _tasks.insert(0, task)
+            _task_map[task["task_id"]] = task
+            existing_keys.add(key)
+            created += 1
+            changed = True
+            last_snapshot = _json_clone(task)
+
+        if changed:
+            _persist_tasks_locked()
+
+    if last_snapshot is not None:
+        _broadcast_task_event(last_snapshot)
+        _broadcast_task_event({
+            "type": "snapshot",
+            "tasks": _list_tasks(100),
+            "ts": int(time.time() * 1000),
+        })
+
+    return {
+        "created": created,
+        "skipped": skipped,
+        "total": len(archived_items),
+    }
 
 
 def _load_tasks_from_disk_locked() -> None:
@@ -911,10 +1051,8 @@ class Handler(SimpleHTTPRequestHandler):
         # GET /api/prompts — 列出所有提示词文件
         if path == "/api/prompts":
             tree = {}
-            for md in sorted(PROMPTS_DIR.rglob("*.md")):
+            for md in _iter_public_prompt_files():
                 rel = md.relative_to(PROMPTS_DIR).as_posix()
-                if rel == "README.md":
-                    continue
                 parts = rel.split("/")
                 group = parts[0] if len(parts) > 1 else "_root"
                 tree.setdefault(group, []).append(
@@ -1222,7 +1360,7 @@ class Handler(SimpleHTTPRequestHandler):
             title = (data.get("title", "") or "").strip() or f"视频分析 {vid}"
             source_kind = str(data.get("task_kind") or "business").strip() or "business"
             visibility = str(data.get("visibility") or "default").strip() or "default"
-            cover_mode = normalize_cover_mode(data.get("cover_mode") or DEFAULT_COVER_MODE)
+            cover_mode = _resolve_submission_cover_mode(data.get("cover_mode"))
             task = _create_task(vid=vid, task_type="video", title=title, source_type="url", task_kind=source_kind, visibility=visibility)
             task = _update_task(task["task_id"], line="任务已进入队列，等待自动入库与执行")
             with _task_lock:
@@ -1260,7 +1398,7 @@ class Handler(SimpleHTTPRequestHandler):
             text = (data.get("text", "") or "").strip()
             title = (data.get("title", "") or "").strip()
             source_type = data.get("source_type", "paste") or "paste"
-            cover_mode = normalize_cover_mode(data.get("cover_mode") or DEFAULT_COVER_MODE)
+            cover_mode = _resolve_submission_cover_mode(data.get("cover_mode"))
 
             if not text or len(text) < 50:
                 return self._json_err(400, "内容太短，至少 50 个字符")
@@ -1455,9 +1593,11 @@ if __name__ == "__main__":
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     with _task_lock:
         _ensure_task_store_loaded_locked()
+    backfill_summary = _backfill_bench50_tasks()
     _ensure_task_workers()
 
     print(f"Serving static root {WEB_DIR} on http://localhost:{PORT}")
+    print(f"bench50 历史任务回填：created={backfill_summary['created']} skipped={backfill_summary['skipped']}")
     print(f"GET/POST /model-settings.json -> {SETTINGS_FILE}")
     print(f"GET      /reports/*           -> {REPORTS_DIR}")
     print("GET  /api/prompts             -> list prompts")
