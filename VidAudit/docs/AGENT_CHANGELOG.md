@@ -135,3 +135,9 @@
 - 文件：`VidAudit/scripts/build_frontend_assets.py`、`VidAudit/scripts/build_patterns_db.py`、`VidAudit/tests/test_script_entrypoints.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_script_entrypoints.py" "VidAudit/tests/test_build_frontend_assets_paths.py" "VidAudit/tests/test_serve_settings_paths.py"` 为 `5 passed`；`./.venv/bin/python "VidAudit/scripts/regression_check.py"` 为 `4/4 PASS`；相关文件 `ReadLints` 无报错。
 - 提交：`45b2514`
+
+## 2026-03-31 20:12 PST
+- 目的：修复生产机未安装 `uv` 时 `deploy.sh` 直接中断的问题，让部署脚本能自动回退到 `python3 -m pip`，避免环境差异导致无法更新线上服务。
+- 文件：`VidAudit/deploy/deploy.sh`、`VidAudit/tests/test_deploy_script.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_deploy_script.py"` 为 `2 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_script_entrypoints.py" "VidAudit/tests/test_build_frontend_assets_paths.py" "VidAudit/tests/test_serve_settings_paths.py"` 为 `5 passed`；`./.venv/bin/python "VidAudit/scripts/regression_check.py"` 为 `4/4 PASS`；相关文件 `ReadLints` 无报错。
+- 提交：`待本次提交后补充`

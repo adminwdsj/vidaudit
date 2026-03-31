@@ -28,7 +28,12 @@ git pull github main --ff-only
 echo "--- [$(ts)] Python 依赖 ---"
 cd "$CODE/VidAudit"
 source "$VENV/bin/activate"
-uv pip install -r requirements.txt --quiet
+if command -v uv >/dev/null 2>&1; then
+    uv pip install -r requirements.txt --quiet
+else
+    echo "WARN: uv 未安装，回退到 python3 -m pip"
+    python3 -m pip install -r requirements.txt --quiet
+fi
 
 # 4. 同步前端资源并构建
 echo "--- [$(ts)] 前端构建 ---"
