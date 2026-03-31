@@ -57,3 +57,9 @@
 - 文件：`.gitignore`、`VidAudit/lib/score_grading.py`、`VidAudit/pipeline.py`、`VidAudit/prompts/step-01-06-scoring/common.md`、`VidAudit/scripts/build_frontend_assets.py`、`VidAudit/scripts/regrade_existing_reports.py`、`VidAudit/scripts/score_drift_report.py`、`VidAudit/tests/test_score_v7.py`、`VidAudit/tests/test_frontend_smoke.py`、`VidAudit/data/benchmarks.json`、`VidAudit/data/prompt_fingerprints.json`、`VidAudit/data/cover_benchmarks.json`、`VidAudit/audit-web-astro/public/reports/*.report.md`、`VidAudit/audit-web-astro/public/reports/*.report_summary.json`、`VidAudit/audit-web-astro/public/reports/manifest.json`、`VidAudit/audit-web-astro/public/reports/patterns.json`、`docs/.sub_cache_v1_archive/*.report.md`、`docs/.sub_cache_v1_archive/*.report_summary.json`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`python -m pytest VidAudit/tests` 37 项全部通过；`VIDAUDIT_CACHE_DIR=VidAudit/audit-web-astro/public/reports python VidAudit/scripts/regression_check.py` 为 `4/4 PASS`；`npm run build` 通过；`pytest VidAudit/tests/test_frontend_smoke.py` 通过；已检查前端读取 `manifest.json`、`score`、`weighted`、`final_score_v7`、`grade_v7` 的链路。
 - 提交：`fe4039a`
+
+## 2026-03-31 15:05 PST
+- 目的：补齐批量重算脚本与主流程的门槛封顶口径，并把 PR 收窄到前端实际使用产物，避免历史归档噪音干扰评审。
+- 文件：`VidAudit/scripts/regrade_existing_reports.py`、`VidAudit/tests/test_regrade_existing_reports.py`、`docs/.sub_cache_v1_archive/*.report.md`、`docs/.sub_cache_v1_archive/*.report_summary.json`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`python -m pytest VidAudit/tests/test_regrade_existing_reports.py VidAudit/tests/test_score_v7.py VidAudit/tests/test_frontend_smoke.py -q` 通过；`python VidAudit/scripts/regrade_existing_reports.py` 结果为 `DONE summaries=0 reports=0`；`python -m pytest VidAudit/tests` 41 项全部通过。
+- 提交：待本次提交后补充

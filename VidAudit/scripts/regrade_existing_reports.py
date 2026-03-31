@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
-from lib.score_grading import auto_fix_score_grade, grade_from_score
+from lib.score_grading import auto_fix_score_grade, cap_grade_by_gate, grade_from_score
 
 BASE = Path(__file__).resolve().parent.parent
-REPORT_DIRS = [
-    BASE / "audit-web-astro" / "public" / "reports",
-    BASE.parent / "docs" / ".sub_cache_v1_archive",
-]
+PUBLIC_REPORT_DIR = BASE / "audit-web-astro" / "public" / "reports"
+ARCHIVE_REPORT_DIR = BASE.parent / "docs" / ".sub_cache_v1_archive"
 SUMMARY_SUFFIX = ".report_summary.json"
 REPORT_SUFFIX = ".report.md"
 
@@ -32,6 +31,25 @@ def _to_float(value):
         return None
 
 
+def get_report_dirs(include_archive: bool = False) -> list[Path]:
+    dirs = [PUBLIC_REPORT_DIR]
+    if include_archive:
+        dirs.append(ARCHIVE_REPORT_DIR)
+    return dirs
+
+
+def _effective_grade(score_num: float | None, scores: dict) -> str:
+    grade = grade_from_score(score_num)
+    if not grade:
+        return ""
+
+    g1 = _to_float(scores.get("G1"))
+    g2 = _to_float(scores.get("G2"))
+    d2 = _to_float(scores.get("d2"))
+    d3 = _to_float(scores.get("d3"))
+    return cap_grade_by_gate(grade, g1, g2, d2, d3)
+
+
 def _update_summary(path: Path) -> tuple[bool, str, str, str, str]:
     summary = _read_json(path)
     scores = summary.get("scores") if isinstance(summary.get("scores"), dict) else {}
@@ -48,7 +66,7 @@ def _update_summary(path: Path) -> tuple[bool, str, str, str, str]:
 
     old_grade = str(summary.get("score") or scores.get("grade") or "").strip().upper()
     old_grade_v7 = str(summary.get("grade_v7") or scores.get("grade_v7") or "").strip().upper()
-    new_grade = grade_from_score(weighted)
+    new_grade = _effective_grade(weighted, scores)
     new_grade_v7 = grade_from_score(final_score_v7)
     if not new_grade and not new_grade_v7:
         return False, old_grade, old_grade, old_grade_v7, old_grade_v7
@@ -95,10 +113,14 @@ def _update_report(path: Path) -> bool:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="按当前阈值批量重算报告评级")
+    parser.add_argument("--include-archive", action="store_true", help="同时处理 docs/.sub_cache_v1_archive 历史归档")
+    args = parser.parse_args()
+
     changed_summaries = 0
     changed_reports = 0
 
-    for report_dir in REPORT_DIRS:
+    for report_dir in get_report_dirs(include_archive=args.include_archive):
         if not report_dir.exists():
             continue
         for summary_path in sorted(report_dir.glob(f"*{SUMMARY_SUFFIX}")):
