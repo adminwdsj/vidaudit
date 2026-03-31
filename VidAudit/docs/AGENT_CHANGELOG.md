@@ -116,4 +116,4 @@
 - 目的：整理主工作区，只保留真正需要进仓库的规则、计划文档和长期记忆，并把本地配置/截图/状态文件排除出版本控制。
 - 文件：`.gitignore`、`.cursor/rules/background-test-reporting.mdc`、`.cursor/rules/vidaudit-maintenance-standby.mdc`、`AGENTS.md`、`VidAudit/docs/FRONTEND_REDESIGN_PLAN.md`、`VidAudit/docs/GRADING_CALIBRATION_PLAN.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`git status --short` 已收敛为规则/文档类文件；已人工核对规则文件、计划文档与 `AGENTS.md` 内容；本次无运行时代码改动，不需要额外测试。
-- 提交：待本次提交后补充
+- 提交：`30d3fd1`
