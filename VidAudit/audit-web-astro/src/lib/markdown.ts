@@ -215,8 +215,10 @@ function enhanceStructuredBlocks(html: string, ctx?: RenderContext): string {
   // 先做封面评分卡（精确匹配表头关键词，不会误伤）
   result = transformCoverScorecard(result, ctx);
 
-  // 总评总览表格 → 维度条组件
-  result = transformOverviewScoreTable(result);
+  // 详情页顶部已提供独立评分卡时，正文不再重复插入旧版总评维度条
+  if (!ctx?.hideOverviewScoreTable) {
+    result = transformOverviewScoreTable(result);
+  }
 
   // 建议卡片：h3 标题含"建议"→ 操作卡片
   result = transformAdviceCards(result);
@@ -679,6 +681,7 @@ function parseTableRows(tableHtml: string): string[][] {
 export interface RenderContext {
   vid?: string;
   contentKind?: string;
+  hideOverviewScoreTable?: boolean;
 }
 
 export function renderMarkdown(md: string, ctx?: RenderContext): string {

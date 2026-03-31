@@ -93,6 +93,10 @@ def test_frontend_smoke(preview_server):
         expect(detail_text).to_contain_text("V7 参考评级")
         expect(detail_text).to_contain_text("台词引导力")
 
+        score_breakdown_cards = page.locator(".detail-score-breakdown__card")
+        assert score_breakdown_cards.count() >= 1, "顶部七维拆解没有渲染出来"
+        assert page.locator(".ov-dims-wrap").count() == 0, "正文不应再重复渲染旧版总评维度条"
+
         stage_area = page.locator(".detail-stage-results")
         expect(stage_area).to_be_visible(timeout=10000)
         expect(stage_area).to_contain_text("前提解剖")

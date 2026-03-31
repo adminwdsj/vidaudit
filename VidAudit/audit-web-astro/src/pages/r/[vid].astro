@@ -25,7 +25,11 @@ if (!data) {
 }
 
 const overview = buildReportDetailOverview(data);
-const reportHtml = renderMarkdown(data.reportMarkdown, { vid: data.entry.vid, contentKind: data.entry.content_kind });
+const reportHtml = renderMarkdown(data.reportMarkdown, {
+  vid: data.entry.vid,
+  contentKind: data.entry.content_kind,
+  hideOverviewScoreTable: true,
+});
 const subtitleCues = parseSubtitleCues(data.subtitleZh);
 const scoreV7 = data.summary.final_score_v7 ?? data.summary.scores?.final_score_v7 ?? null;
 const gradeV7 = data.summary.grade_v7 ?? data.summary.scores?.grade_v7 ?? '';

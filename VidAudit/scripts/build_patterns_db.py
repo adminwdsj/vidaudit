@@ -1,12 +1,21 @@
 #!/usr/bin/env python3
 """从 .report.md 提取好桥段，输出 patterns.json 知识库。"""
 from __future__ import annotations
-import json, re
+import json, os, re
 from pathlib import Path
 
+from lib.common_utils import load_env_value
+
 BASE = Path(__file__).resolve().parent.parent
-CACHE = BASE / "docs" / ".sub_cache"
-OUT = BASE / "audit-web-astro" / "public" / "reports" / "patterns.json"
+_cache_override = os.environ.get("VIDAUDIT_CACHE_DIR", "").strip() or load_env_value("VIDAUDIT_CACHE_DIR", default="")
+_reports_override = (
+    os.environ.get("REPORTS_DIR", "").strip()
+    or os.environ.get("AUDIT_REPORTS_DIR", "").strip()
+    or load_env_value("REPORTS_DIR", default="")
+    or load_env_value("AUDIT_REPORTS_DIR", default="")
+)
+CACHE = Path(_cache_override) if _cache_override else (BASE / "docs" / ".sub_cache")
+OUT = (Path(_reports_override) if _reports_override else (BASE / "audit-web-astro" / "public" / "reports")) / "patterns.json"
 
 EMOTION_GROUPS = {
     "紧张": ["紧张", "慌", "压迫", "危机", "恐惧升级", "警觉", "焦虑"],

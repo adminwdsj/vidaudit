@@ -32,6 +32,7 @@
 | 变量 | 作用 | 示例 |
 |------|------|------|
 | `VIDAUDIT_CACHE_DIR` | 报告/缓存存放路径 | `/Users/macminim4/srv/vidaudit/data/cache` |
+| `REPORTS_DIR` | 前端运行时报告目录 | `/Users/macminim4/srv/vidaudit/data/reports` |
 | `VIDAUDIT_DB_PATH` | SQLite 数据库路径 | `/Users/macminim4/srv/vidaudit/data/db/audit.db` |
 | `VIDAUDIT_ENV_FILE` | 额外 .env 文件路径 | `/Users/macminim4/srv/vidaudit/etc/.env` |
 | `PORT` | HTTP 服务端口 | `25888` |

@@ -299,6 +299,7 @@ PORT=4101 python3 "VidAudit/serve_settings.py"
 - `YOUTUBE_API_KEY`
 - `AUDIT_BEARER_TOKEN`
 - `VIDAUDIT_CACHE_DIR=/Users/macminim4/srv/vidaudit/data/cache`
+- `REPORTS_DIR=/Users/macminim4/srv/vidaudit/data/reports`
 - `VIDAUDIT_DB_PATH=/Users/macminim4/srv/vidaudit/data/db/audit.db`
 - `PORT=25888`
 

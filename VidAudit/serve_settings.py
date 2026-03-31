@@ -33,6 +33,8 @@ ASTRO_DIST_DIR = BASE_DIR / "audit-web-astro" / "dist"
 def _resolve_path_env(env_name: str, default: Path) -> Path:
     raw = os.environ.get(env_name, "").strip()
     if not raw:
+        raw = load_env_value(env_name, default="")
+    if not raw:
         return default
     candidate = Path(raw).expanduser()
     if not candidate.is_absolute():

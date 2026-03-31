@@ -21,6 +21,8 @@
     <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     <key>VIDAUDIT_CACHE_DIR</key>
     <string>/Users/macminim4/srv/vidaudit/data/cache</string>
+    <key>REPORTS_DIR</key>
+    <string>/Users/macminim4/srv/vidaudit/data/reports</string>
     <key>VIDAUDIT_DB_PATH</key>
     <string>/Users/macminim4/srv/vidaudit/data/db/audit.db</string>
     <key>VIDAUDIT_ENV_FILE</key>

@@ -6,8 +6,9 @@ import { toBoolean, toNullableNumber, toNumber } from './format';
 
 const workspaceRoot = path.resolve(process.cwd(), '..');
 const defaultReportsDir = path.join(workspaceRoot, 'audit-web-astro', 'public', 'reports');
-const reportsDir = process.env.AUDIT_REPORTS_DIR
-  ? path.resolve(process.cwd(), process.env.AUDIT_REPORTS_DIR)
+const reportsDirEnv = process.env.REPORTS_DIR || process.env.AUDIT_REPORTS_DIR;
+const reportsDir = reportsDirEnv
+  ? path.resolve(process.cwd(), reportsDirEnv)
   : defaultReportsDir;
 const manifestPath = path.join(reportsDir, 'manifest.json');
 
