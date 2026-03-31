@@ -42,7 +42,18 @@ fi
 # 4. 同步前端资源并构建
 echo "--- [$(ts)] 前端构建 ---"
 python3 scripts/build_frontend_assets.py
-cd audit-web-astro && npm install --silent && npm run build && cd ..
+FRONTEND_PATH_SUFFIX="/opt/homebrew/bin:/usr/local/bin"
+FRONTEND_PATH="$PATH:$FRONTEND_PATH_SUFFIX"
+if [ -n "${VIDAUDIT_EXTRA_PATHS:-}" ]; then
+    FRONTEND_PATH="${VIDAUDIT_EXTRA_PATHS}:$FRONTEND_PATH"
+fi
+(
+    export PATH="$FRONTEND_PATH"
+    cd audit-web-astro
+    npm install --silent
+    npm run build
+)
+cd "$CODE/VidAudit"
 
 # 5. 回归检查
 echo "--- [$(ts)] 回归检查 ---"

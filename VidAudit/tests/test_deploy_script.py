@@ -32,15 +32,22 @@ def _prepare_deploy_home(tmp_path: Path) -> Path:
     return home_dir
 
 
-def _install_stub_commands(tmp_path: Path, *, with_uv: bool) -> Path:
+def _install_stub_commands(
+    tmp_path: Path,
+    *,
+    with_uv: bool,
+    npm_mode: str,
+) -> tuple[Path, Path | None]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
+    extra_bin_dir: Path | None = None
 
-    def add_stub(name: str, body: str) -> None:
-        _write_exec(bin_dir / name, f"#!/bin/sh\nset -eu\n{body}\n")
+    def add_stub(dir_path: Path, name: str, body: str) -> None:
+        _write_exec(dir_path / name, f"#!/bin/sh\nset -eu\n{body}\n")
 
-    add_stub("git", 'printf "git %s\\n" "$*" >> "$COMMAND_LOG"')
+    add_stub(bin_dir, "git", 'printf "git %s\\n" "$*" >> "$COMMAND_LOG"')
     add_stub(
+        bin_dir,
         "python3",
         'printf "python3 %s\\n" "$*" >> "$COMMAND_LOG"\n'
         'if [ "$1" = "-m" ] && [ "$2" = "ensurepip" ]; then\n'
@@ -55,16 +62,28 @@ def _install_stub_commands(tmp_path: Path, *, with_uv: bool) -> Path:
         '  exit 0\n'
         'fi',
     )
-    add_stub("npm", 'printf "npm %s\\n" "$*" >> "$COMMAND_LOG"')
-    add_stub("launchctl", 'printf "launchctl %s\\n" "$*" >> "$COMMAND_LOG"')
-    add_stub("sleep", 'printf "sleep %s\\n" "$*" >> "$COMMAND_LOG"')
-    add_stub("tail", 'printf "tail %s\\n" "$*" >> "$COMMAND_LOG"')
-    add_stub("curl", 'printf "curl %s\\n" "$*" >> "$COMMAND_LOG"\nprintf "200"')
+    add_stub(bin_dir, "launchctl", 'printf "launchctl %s\\n" "$*" >> "$COMMAND_LOG"')
+    add_stub(bin_dir, "sleep", 'printf "sleep %s\\n" "$*" >> "$COMMAND_LOG"')
+    add_stub(bin_dir, "tail", 'printf "tail %s\\n" "$*" >> "$COMMAND_LOG"')
+    add_stub(bin_dir, "curl", 'printf "curl %s\\n" "$*" >> "$COMMAND_LOG"\nprintf "200"')
+
+    npm_body_ok = 'printf "npm %s\\n" "$*" >> "$COMMAND_LOG"'
+    npm_body_fail = 'printf "npm %s\\n" "$*" >> "$COMMAND_LOG"\nexit 2'
+    if npm_mode == "available":
+        add_stub(bin_dir, "npm", npm_body_ok)
+    elif npm_mode == "extra_path":
+        extra_bin_dir = tmp_path / "extra-bin"
+        extra_bin_dir.mkdir()
+        add_stub(extra_bin_dir, "npm", npm_body_ok)
+    elif npm_mode == "failing":
+        add_stub(bin_dir, "npm", npm_body_fail)
+    elif npm_mode != "missing":
+        raise ValueError(f"Unsupported npm_mode: {npm_mode}")
 
     if with_uv:
-        add_stub("uv", 'printf "uv %s\\n" "$*" >> "$COMMAND_LOG"')
+        add_stub(bin_dir, "uv", 'printf "uv %s\\n" "$*" >> "$COMMAND_LOG"')
 
-    return bin_dir
+    return bin_dir, extra_bin_dir
 
 
 def _run_deploy_script(
@@ -72,19 +91,22 @@ def _run_deploy_script(
     *,
     with_uv: bool,
     pip_ready: bool,
+    npm_mode: str,
 ) -> tuple[subprocess.CompletedProcess[str], str]:
     home_dir = _prepare_deploy_home(tmp_path)
     command_log = tmp_path / "command.log"
     pip_ready_file = tmp_path / "pip-ready"
     if pip_ready:
         pip_ready_file.write_text("ready\n", encoding="utf-8")
-    bin_dir = _install_stub_commands(tmp_path, with_uv=with_uv)
+    bin_dir, extra_bin_dir = _install_stub_commands(tmp_path, with_uv=with_uv, npm_mode=npm_mode)
 
     env = os.environ.copy()
     env["HOME"] = str(home_dir)
     env["PATH"] = f"{bin_dir}:/usr/bin:/bin"
     env["COMMAND_LOG"] = str(command_log)
     env["PIP_READY_FILE"] = str(pip_ready_file)
+    if extra_bin_dir is not None:
+        env["VIDAUDIT_EXTRA_PATHS"] = str(extra_bin_dir)
 
     result = subprocess.run(
         ["bash", str(DEPLOY_SCRIPT)],
@@ -98,7 +120,12 @@ def _run_deploy_script(
 
 
 def test_deploy_script_falls_back_to_python_pip_when_uv_missing(tmp_path):
-    result, log_text = _run_deploy_script(tmp_path, with_uv=False, pip_ready=True)
+    result, log_text = _run_deploy_script(
+        tmp_path,
+        with_uv=False,
+        pip_ready=True,
+        npm_mode="available",
+    )
 
     assert result.returncode == 0, result.stderr or result.stdout
     assert "python3 -m pip install -r requirements.txt --quiet" in log_text
@@ -107,15 +134,51 @@ def test_deploy_script_falls_back_to_python_pip_when_uv_missing(tmp_path):
 
 
 def test_deploy_script_bootstraps_pip_when_uv_and_pip_missing(tmp_path):
-    result, log_text = _run_deploy_script(tmp_path, with_uv=False, pip_ready=False)
+    result, log_text = _run_deploy_script(
+        tmp_path,
+        with_uv=False,
+        pip_ready=False,
+        npm_mode="available",
+    )
 
     assert result.returncode == 0, result.stderr or result.stdout
     assert "python3 -m ensurepip --upgrade" in log_text
     assert "python3 -m pip install -r requirements.txt --quiet" in log_text
 
 
+def test_deploy_script_uses_extra_paths_for_npm_lookup(tmp_path):
+    result, log_text = _run_deploy_script(
+        tmp_path,
+        with_uv=False,
+        pip_ready=True,
+        npm_mode="extra_path",
+    )
+
+    assert result.returncode == 0, result.stderr or result.stdout
+    assert "npm install --silent" in log_text
+    assert "npm run build" in log_text
+
+
+def test_deploy_script_stops_before_regression_when_frontend_build_fails(tmp_path):
+    result, log_text = _run_deploy_script(
+        tmp_path,
+        with_uv=False,
+        pip_ready=True,
+        npm_mode="failing",
+    )
+
+    assert result.returncode != 0
+    assert "npm install --silent" in log_text
+    assert "python3 scripts/regression_check.py" not in log_text
+
+
 def test_deploy_script_prefers_uv_when_available(tmp_path):
-    result, log_text = _run_deploy_script(tmp_path, with_uv=True, pip_ready=False)
+    result, log_text = _run_deploy_script(
+        tmp_path,
+        with_uv=True,
+        pip_ready=False,
+        npm_mode="available",
+    )
 
     assert result.returncode == 0, result.stderr or result.stdout
     assert "uv pip install -r requirements.txt --quiet" in log_text
