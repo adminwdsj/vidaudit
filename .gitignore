@@ -19,6 +19,21 @@ data/
 # macOS
 .DS_Store
 
+# Local worktrees
+.worktrees/
+
+# Local assistant config / state
+.claude/
+.cursor/hooks/state/
+.cursor/mcp.json
+.cursor/plans/
+.cursor/settings.json
+
+# Local report debug artifacts
+report-detail-*.png
+report-detail-*.txt
+report-detail-*.md
+
 # Frontend build / deps
 audit-web-astro/dist/
 audit-web-astro/node_modules/
