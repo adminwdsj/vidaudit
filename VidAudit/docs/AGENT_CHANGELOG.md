@@ -152,4 +152,4 @@
 - 目的：继续修复生产部署的前端阶段，为 launchd 环境补上 Homebrew 的 `npm` 查找路径，并在前端构建后显式切回 `VidAudit` 根目录，避免 `npm` 找不到和构建失败后后续命令路径跑偏。
 - 文件：`VidAudit/deploy/deploy.sh`、`VidAudit/tests/test_deploy_script.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_deploy_script.py"` 为 `5 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_script_entrypoints.py" "VidAudit/tests/test_build_frontend_assets_paths.py" "VidAudit/tests/test_serve_settings_paths.py"` 为 `5 passed`；`./.venv/bin/python "VidAudit/scripts/regression_check.py"` 为 `4/4 PASS`；相关文件 `ReadLints` 无报错。
-- 提交：`待本次提交后补充`
+- 提交：`3e185d1`
