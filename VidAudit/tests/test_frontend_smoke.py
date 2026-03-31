@@ -12,7 +12,6 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = ROOT / "audit-web-astro"
-BASE_URL = "http://127.0.0.1:4321"
 
 pytestmark = pytest.mark.smoke
 
@@ -39,22 +38,27 @@ def _wait_for_port(host: str, port: int, timeout: float = 30.0) -> None:
 
 
 
+def _pick_free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+
 @pytest.fixture(scope="module")
 def preview_server():
-    if _is_port_open("127.0.0.1", 4321):
-        yield None
-        return
-
+    port = _pick_free_port()
+    subprocess.run(["npm", "run", "build"], cwd=FRONTEND_DIR, check=True)
     process = subprocess.Popen(
-        ["npm", "run", "preview", "--", "--host", "127.0.0.1", "--port", "4321"],
+        ["npm", "run", "preview", "--", "--host", "127.0.0.1", "--port", str(port)],
         cwd=FRONTEND_DIR,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
     )
     try:
-        _wait_for_port("127.0.0.1", 4321, timeout=30)
-        yield process
+        _wait_for_port("127.0.0.1", port, timeout=30)
+        yield f"http://127.0.0.1:{port}"
     finally:
         process.terminate()
         try:
@@ -66,11 +70,12 @@ def preview_server():
 
 
 def test_frontend_smoke(preview_server):
+    base_url = preview_server
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
 
-        page.goto(BASE_URL)
+        page.goto(base_url)
         page.wait_for_load_state("domcontentloaded")
 
         report_links = page.locator('a[href^="/r/"]')
@@ -80,12 +85,13 @@ def test_frontend_smoke(preview_server):
         first_href = report_links.first.get_attribute("href")
         assert first_href, "首页第一条报告缺少链接"
 
-        page.goto(f"{BASE_URL}{first_href}")
+        page.goto(f"{base_url}{first_href}")
         page.wait_for_load_state("domcontentloaded")
 
-        expect(page.get_by_text("评分与预测").first).to_be_visible(timeout=10000)
+        expect(page.get_by_text("评分、校准与预测").first).to_be_visible(timeout=10000)
         detail_text = page.locator("body")
         expect(detail_text).to_contain_text("V7 参考评级")
+        expect(detail_text).to_contain_text("台词引导力")
 
         stage_area = page.locator(".detail-stage-results")
         expect(stage_area).to_be_visible(timeout=10000)

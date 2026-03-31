@@ -34,7 +34,7 @@ SAMPLES = [
     },
 ]
 
-VIDEO_SCORE_KEYS = ["G1", "G2", "B1", "R1", "M1", "M2"]
+VIDEO_SCORE_KEYS = ["G1", "G2", "B1", "L1", "R1", "M1", "M2"]
 
 
 def _read_json(path: Path) -> dict:

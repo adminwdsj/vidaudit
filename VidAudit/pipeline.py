@@ -462,6 +462,7 @@ _OPS_V7_DIM_LABELS = [
     ("G1", ["前奏吸附力", "吸附力", "G1", "开头钩子", "钩子"]),
     ("G2", ["认知门槛", "G2", "秒懂"]),
     ("B1", ["内容回报力", "B1", "回报力", "回报密度"]),
+    ("L1", ["台词引导力", "L1", "台词推进", "对白推进", "对白引导", "台词带动"]),
     ("R1", ["节奏控制力", "R1", "节奏"]),
     ("M1", ["沉浸拉力", "M1", "沉浸"]),
     ("M2", ["社交弹药", "M2", "弹药", "社交"]),
@@ -470,7 +471,7 @@ _OPS_V7_DIM_LABELS = [
 
 def _match_ops_v7_dim(dim_text: str) -> str | None:
     normalized = str(dim_text or "").strip()
-    marker = re.search(r'\((G[12]|B1|R1|M[12])\)', normalized, re.I)
+    marker = re.search(r'\((G[12]|B1|L1|R1|M[12])\)', normalized, re.I)
     if marker:
         return marker.group(1).upper()
     for dim_key, keywords in _OPS_V7_DIM_LABELS:
@@ -515,31 +516,35 @@ def _compute_v7_grade(final_score: float, g1: float | None, g2: float | None) ->
 
 
 def _extract_scoring_v7_context(text: str) -> dict[str, object]:
-    """从 ops 原文里提取 v7 结论，并优先在 Python 侧重算最终分与评级。"""
+    """从 ops 原文里提取评分结论，并优先在 Python 侧重算最终分与评级。"""
     scores = _parse_ops_v7_scores(text)
     text_str = str(text or "")
 
     b1 = _safe_float(scores.get("B1"))
+    l1 = _safe_float(scores.get("L1"))
     r1 = _safe_float(scores.get("R1"))
     m1 = _safe_float(scores.get("M1"))
     m2 = _safe_float(scores.get("M2"))
     g1 = _safe_float(scores.get("G1"))
     g2 = _safe_float(scores.get("G2"))
 
+    base_score = None
     rhythm_factor = None
     burst_factor = None
     final_score = None
 
-    if None not in (b1, r1, m1, m2):
+    if None not in (b1, l1, r1, m1, m2):
+        base_score = round(b1 * 0.6 + l1 * 0.4, 3)
         rhythm_factor = round(0.82 + r1 * 0.025, 3)
         burst_factor = round(1.0 + max(0.0, m1 - 5) * 0.025 + max(0.0, m2 - 5) * 0.025, 3)
-        final_score = round(min(b1 * rhythm_factor * burst_factor, 10.0), 2)
+        final_score = round(min(base_score * rhythm_factor * burst_factor, 10.0), 2)
     else:
         for pattern in [
             r'最终分[：:]\s*(\d+(?:\.\d+)?)',
             r'=\s*最终分[：:]\s*(\d+(?:\.\d+)?)',
             r'最终分\s*=\s*.*?=\s*(\d+(?:\.\d+)?)\s*(?:→|\n|$)',
             r'基础分[：:]\s*\d+(?:\.\d+)?\s*×\s*节奏[：:]\s*\d+(?:\.\d+)?\s*×\s*爆发[：:]\s*\d+(?:\.\d+)?\s*=\s*最终分[：:]\s*(\d+(?:\.\d+)?)',
+            r'底盘分[：:]\s*\d+(?:\.\d+)?\s*×\s*节奏[：:]\s*\d+(?:\.\d+)?\s*×\s*爆发[：:]\s*\d+(?:\.\d+)?\s*=\s*最终分[：:]\s*(\d+(?:\.\d+)?)',
         ]:
             matches = re.findall(pattern, text_str, re.DOTALL)
             if matches:
@@ -559,6 +564,7 @@ def _extract_scoring_v7_context(text: str) -> dict[str, object]:
         "final_score": final_score,
         "grade": grade,
         "weighted": final_score,
+        "base_score": base_score,
         "rhythm_factor": rhythm_factor,
         "burst_factor": burst_factor,
         "d2": scores.get("G1"),
@@ -641,6 +647,7 @@ def _normalize_distill_report(
             "G1": scores.get("G1"),
             "G2": scores.get("G2"),
             "B1": scores.get("B1"),
+            "L1": scores.get("L1"),
             "R1": scores.get("R1"),
             "M1": scores.get("M1"),
             "M2": scores.get("M2"),
@@ -664,7 +671,7 @@ def _normalize_distill_report(
     else:
         score_token = "—"
         scores_obj.update({
-            "G1": None, "G2": None, "B1": None,
+            "G1": None, "G2": None, "B1": None, "L1": None,
             "R1": None, "M1": None, "M2": None,
             "final_score": None, "grade": "",
             "weighted": None, "d2": None, "d3": None, "d6": None,

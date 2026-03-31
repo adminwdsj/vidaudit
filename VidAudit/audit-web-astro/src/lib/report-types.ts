@@ -128,6 +128,7 @@ export interface ScoreBreakdown {
   G1?: number;
   G2?: number;
   B1?: number;
+  L1?: number;
   R1?: number;
   M1?: number;
   M2?: number;

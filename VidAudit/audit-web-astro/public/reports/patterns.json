@@ -1,5 +1,117 @@
 [
   {
+    "vid": "-7AhPzV6yi8",
+    "timestamp": "11:30-12:46",
+    "emotion": "绝望 → 惊愕 → 释怀",
+    "emotion_group": "未分类",
+    "emotion_tags": [],
+    "pattern": "英雄献祭",
+    "scene": "防线全线崩溃，香蕉小孩从高台跳下冲进怪群，引爆TNT与敌同归于尽，最后挖洞躲进地里没死。",
+    "reuse": "任何团队对抗视频，在结尾前设置一个\"逆行者\"时刻，角色越人气、行为越反常理，传播势能越强。",
+    "raw": "#### 英雄献祭\n- 时间: [11:30-12:46]\n- 情绪: 绝望 → 惊愕 → 释怀\n- 情绪主类: 反转\n- 场景: 防线全线崩溃，香蕉小孩从高台跳下冲进怪群，引爆TNT与敌同归于尽，最后挖洞躲进地里没死。\n- 复用法: 任何团队对抗视频，在结尾前设置一个\"逆行者\"时刻，角色越人气、行为越反常理，传播势能越强。",
+    "title": "WARDENS vs. The Most Secure House",
+    "title_zh": "守卫者大战最安全的房子",
+    "channel": "Maizen"
+  },
+  {
+    "vid": "-7AhPzV6yi8",
+    "timestamp": "10:22-10:35",
+    "emotion": "安全感 → 震惊",
+    "emotion_group": "反转",
+    "emotion_tags": [
+      "反转"
+    ],
+    "pattern": "无敌感崩塌",
+    "scene": "主角团刚造好铁墙以为稳了，怪物像切豆腐一样把墙徒手拆除。",
+    "reuse": "建设类对抗视频，在建设完成的瞬间立刻安排碾压式破坏，让观众的\"投资感\"瞬间崩塌。  # Part 1：评分卡",
+    "raw": "#### 无敌感崩塌\n- 时间: [10:22-10:35]\n- 情绪: 安全感 → 震惊\n- 情绪主类: 反转\n- 场景: 主角团刚造好铁墙以为稳了，怪物像切豆腐一样把墙徒手拆除。\n- 复用法: 建设类对抗视频，在建设完成的瞬间立刻安排碾压式破坏，让观众的\"投资感\"瞬间崩塌。\n\n# Part 1：评分卡",
+    "title": "WARDENS vs. The Most Secure House",
+    "title_zh": "守卫者大战最安全的房子",
+    "channel": "Maizen"
+  },
+  {
+    "vid": "Dh5VQs0G37o",
+    "timestamp": "15:47-16:00",
+    "emotion": "混乱 → 爆笑",
+    "emotion_group": "爆笑",
+    "emotion_tags": [
+      "爆笑"
+    ],
+    "pattern": "飞艇洗澡追逐",
+    "scene": "女主驾驶飞艇在空中追逐地面拒不洗澡的狼群，画面荒诞混乱。",
+    "reuse": "荒诞任务+夸张交通工具+大规模追逐，适合在中后期节奏下滑时插入，用视觉混乱感强行拉回注意力。",
+    "raw": "#### 飞艇洗澡追逐\n- 时间: [15:47-16:00]\n- 情绪: 混乱 → 爆笑\n- 情绪主类: 爆笑\n- 场景: 女主驾驶飞艇在空中追逐地面拒不洗澡的狼群，画面荒诞混乱。\n- 复用法: 荒诞任务+夸张交通工具+大规模追逐，适合在中后期节奏下滑时插入，用视觉混乱感强行拉回注意力。",
+    "title": "I'm PREGNANT with ULTIMA TWINS In Minecraft!",
+    "title_zh": "我在《我的世界》里怀上了终极双胞胎！",
+    "channel": "Aphmau"
+  },
+  {
+    "vid": "Dh5VQs0G37o",
+    "timestamp": "04:16-04:23",
+    "emotion": "期待 → 爆笑",
+    "emotion_group": "爆笑",
+    "emotion_tags": [
+      "爆笑",
+      "期待"
+    ],
+    "pattern": "送一扇门",
+    "scene": "狼群为了讨好女主，笨拙地拆了一扇木门送过来当礼物。",
+    "reuse": "在任何\"NPC表达好感/完成任务\"的节点，让它们交付一个完全错误但搞笑的东西，3秒内可传播。",
+    "raw": "#### 送一扇门\n- 时间: [04:16-04:23]\n- 情绪: 期待 → 爆笑\n- 情绪主类: 爆笑\n- 场景: 狼群为了讨好女主，笨拙地拆了一扇木门送过来当礼物。\n- 复用法: 在任何\"NPC表达好感/完成任务\"的节点，让它们交付一个完全错误但搞笑的东西，3秒内可传播。",
+    "title": "I'm PREGNANT with ULTIMA TWINS In Minecraft!",
+    "title_zh": "我在《我的世界》里怀上了终极双胞胎！",
+    "channel": "Aphmau"
+  },
+  {
+    "vid": "Dh5VQs0G37o",
+    "timestamp": "09:54-10:05",
+    "emotion": "尴尬 → 爆笑",
+    "emotion_group": "爆笑",
+    "emotion_tags": [
+      "爆笑"
+    ],
+    "pattern": "狗狗树理论",
+    "scene": "女主一本正经地告诉KC，宝宝是从\"狗狗树\"上掉下来的，她不小心啃了一颗。",
+    "reuse": "面对任何无法解释的剧情漏洞，自创一个比问题本身更荒诞的伪科学解释，给评论区提供现成玩梗素材。  # Part 1：评分卡",
+    "raw": "#### 狗狗树理论\n- 时间: [09:54-10:05]\n- 情绪: 尴尬 → 爆笑\n- 情绪主类: 爆笑\n- 场景: 女主一本正经地告诉KC，宝宝是从\"狗狗树\"上掉下来的，她不小心啃了一颗。\n- 复用法: 面对任何无法解释的剧情漏洞，自创一个比问题本身更荒诞的伪科学解释，给评论区提供现成玩梗素材。\n\n# Part 1：评分卡",
+    "title": "I'm PREGNANT with ULTIMA TWINS In Minecraft!",
+    "title_zh": "我在《我的世界》里怀上了终极双胞胎！",
+    "channel": "Aphmau"
+  },
+  {
+    "vid": "as_aJ40JyWQ",
+    "timestamp": "09:51-10:28",
+    "emotion": "紧张/怀疑 → 狂喜/解压",
+    "emotion_group": "紧张",
+    "emotion_tags": [
+      "紧张"
+    ],
+    "pattern": "献祭爆兵",
+    "scene": "博主主动牺牲现有兵力去抢双倍箱子，短暂损失后瞬间爆出大量新兵覆盖全图。",
+    "reuse": "资源获取类游戏中段，用\"以小博大\"的决策点制造一次先输后赢的节奏波峰。",
+    "raw": "#### 献祭爆兵\n- 时间: [09:51-10:28]\n- 情绪: 紧张/怀疑 → 狂喜/解压\n- 情绪主类: 爽感\n- 场景: 博主主动牺牲现有兵力去抢双倍箱子，短暂损失后瞬间爆出大量新兵覆盖全图。\n- 复用法: 资源获取类游戏中段，用\"以小博大\"的决策点制造一次先输后赢的节奏波峰。",
+    "title": "I Turned my Smallest Army Into the Biggest Army Ever",
+    "title_zh": "I Turned my Smallest Army Into the Biggest Army Ever",
+    "channel": "BeckBroPlays"
+  },
+  {
+    "vid": "as_aJ40JyWQ",
+    "timestamp": "13:58-14:43",
+    "emotion": "紧张/严肃 → 爆笑/解压",
+    "emotion_group": "紧张",
+    "emotion_tags": [
+      "紧张",
+      "爆笑"
+    ],
+    "pattern": "屁屁冲击波",
+    "scene": "最终 Boss 释放名为\"屁屁冲击波\"的技能，名字和画面都极度荒诞，与决战氛围形成强烈反差。",
+    "reuse": "Boss 战或高潮段落，给反派加一个与严肃氛围完全不符的荒诞技能名，低龄受众会模仿和传播。  # Part 1：评分卡",
+    "raw": "#### 屁屁冲击波\n- 时间: [13:58-14:43]\n- 情绪: 紧张/严肃 → 爆笑/解压\n- 情绪主类: 爆笑\n- 场景: 最终 Boss 释放名为\"屁屁冲击波\"的技能，名字和画面都极度荒诞，与决战氛围形成强烈反差。\n- 复用法: Boss 战或高潮段落，给反派加一个与严肃氛围完全不符的荒诞技能名，低龄受众会模仿和传播。\n\n# Part 1：评分卡",
+    "title": "I Turned my Smallest Army Into the Biggest Army Ever",
+    "title_zh": "I Turned my Smallest Army Into the Biggest Army Ever",
+    "channel": "BeckBroPlays"
+  },
+  {
     "vid": "txt_5b0026a1525f_192504",
     "timestamp": "S01-S01",
     "emotion": "期待 → 惊吓",

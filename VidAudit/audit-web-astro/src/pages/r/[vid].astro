@@ -34,6 +34,16 @@ const featuredSubtitleCues = subtitleCues.slice(0, 12);
 const heatmapMarkers = extractTimelineMarkers(data.reportMarkdown, overview.duration || 0);
 const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https://i.ytimg.com/vi/${data.entry.vid}/hqdefault.jpg` : undefined;
 const primaryScore = data.summary.scores?.final_score ?? data.summary.weighted ?? '—';
+const scoreBreakdown = data.summary.scores ?? {};
+const scoreDimensionCards = [
+  { key: 'G1', label: '前奏吸附力', value: scoreBreakdown.G1, hint: '看开头钩子是不是够快、够准。' },
+  { key: 'G2', label: '认知门槛', value: scoreBreakdown.G2, hint: '看观众能不能快速看懂。' },
+  { key: 'B1', label: '内容回报力', value: scoreBreakdown.B1, hint: '看内容承诺有没有持续兑现。' },
+  { key: 'L1', label: '台词引导力', value: scoreBreakdown.L1, hint: '看剧情推进和信息交付，是否被台词稳定带着走。旧报告未重跑时这里会先显示为空。' },
+  { key: 'R1', label: '节奏控制力', value: scoreBreakdown.R1, hint: '看中段是否塌陷、冷区是否过长。' },
+  { key: 'M1', label: '沉浸拉力', value: scoreBreakdown.M1, hint: '看观众会不会停不下来。' },
+  { key: 'M2', label: '社交弹药', value: scoreBreakdown.M2, hint: '看有没有想转发、想复述的点。' },
+];
 const pipelineSource = ((data.summary.pipeline_used_models && Object.keys(data.summary.pipeline_used_models).length > 0)
   ? data.summary.pipeline_used_models
   : data.summary.pipeline_models) as Record<string, unknown> | undefined;
@@ -59,9 +69,9 @@ const pipelineHighlights = [
 ].filter((item) => item.model);
 
 const scoringLogicNotes = [
-  '当前评分是 6 维诊断量化：G1 / G2 / B1 / R1 / M1 / M2。',
-  'B1 决定基础分，R1 负责节奏修正，M1 / M2 决定爆发系数。',
-  'V7 参考评级用于模拟更保守的校准口径，等级分布会比旧口径更收紧。',
+  '当前评分已升级成 7 维诊断量化：G1 / G2 / B1 / L1 / R1 / M1 / M2。',
+  'B1 和 L1 共同决定内容底盘，其中 L1 专门衡量“台词有没有把观众稳定带着走”。',
+  'R1 负责节奏修正，M1 / M2 决定爆发系数，V7 参考评级用于模拟更保守的校准口径。',
 ];
 ---
 
@@ -134,6 +144,24 @@ const scoringLogicNotes = [
               {scoringLogicNotes.map((note) => <li>{note}</li>)}
             </ul>
           </div>
+
+          {scoreDimensionCards.length > 0 && (
+            <div class="detail-score-breakdown">
+              <div class="detail-score-breakdown__title">七维拆解</div>
+              <div class="detail-score-breakdown__grid">
+                {scoreDimensionCards.map((item) => (
+                  <div class="detail-score-breakdown__card">
+                    <div class="detail-score-breakdown__top">
+                      <span class="detail-score-breakdown__key">{item.key}</span>
+                      <span class="detail-score-breakdown__value">{typeof item.value === 'number' ? item.value.toFixed(1) : '—'}</span>
+                    </div>
+                    <div class="detail-score-breakdown__label">{item.label}</div>
+                    <p class="detail-score-breakdown__hint">{item.hint}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {pipelineHighlights.length > 0 && (
             <div class="detail-pipeline-strip">
@@ -506,6 +534,70 @@ const scoringLogicNotes = [
     color: var(--text-secondary);
   }
 
+  .detail-score-breakdown {
+    margin-top: 1rem;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 1rem;
+  }
+
+  .detail-score-breakdown__title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    margin-bottom: 0.55rem;
+  }
+
+  .detail-score-breakdown__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+
+  .detail-score-breakdown__card {
+    padding: 0.9rem 0.95rem;
+    border-radius: 18px;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
+  }
+
+  .detail-score-breakdown__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+  }
+
+  .detail-score-breakdown__key {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .detail-score-breakdown__value {
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .detail-score-breakdown__label {
+    margin-top: 0.4rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .detail-score-breakdown__hint {
+    margin: 0.35rem 0 0;
+    font-size: 0.82rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+  }
+
   .detail-pipeline-strip {
     margin-top: 1rem;
     border-top: 1px solid var(--border-subtle);
@@ -662,6 +754,10 @@ const scoringLogicNotes = [
     }
 
     .detail-score-forecast__grid {
+      grid-template-columns: 1fr;
+    }
+
+    .detail-score-breakdown__grid {
       grid-template-columns: 1fr;
     }
 

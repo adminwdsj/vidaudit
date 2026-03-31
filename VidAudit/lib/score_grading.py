@@ -217,16 +217,19 @@ def check_score_deviation(report: str, anchors: dict) -> tuple[list[dict], str]:
 
 
 def compute_score_v7(scores: dict) -> dict:
-    """V7 加法公式：短板决定 + 长板加成。与 v6 乘法公式双轨运行。"""
+    """V7 加法公式：B1/L1 共管底盘，节奏与爆发负责拉开上限。"""
     b1 = _safe_float(scores.get("B1"))
+    l1 = _safe_float(scores.get("L1"))
     r1 = _safe_float(scores.get("R1"))
     m1 = _safe_float(scores.get("M1"))
     m2 = _safe_float(scores.get("M2"))
     g1 = _safe_float(scores.get("G1"))
     g2 = _safe_float(scores.get("G2"))
 
-    if None in (b1, r1, m1, m2):
+    if None in (b1, l1, r1, m1, m2):
         return {"final_score_v7": None, "grade_v7": ""}
+
+    base = round(b1 * 0.6 + l1 * 0.4, 3)
 
     if r1 >= 8:
         rhythm_adj = (r1 - 7) * 0.3
@@ -237,7 +240,7 @@ def compute_score_v7(scores: dict) -> dict:
 
     burst = min(max(0, m1 - 5) * 0.15 + max(0, m2 - 5) * 0.15, 1.5)
 
-    raw = max(1.0, min(b1 + rhythm_adj + burst, 10.0))
+    raw = max(1.0, min(base + rhythm_adj + burst, 10.0))
 
     gate_vals = [v for v in [g1, g2] if v is not None]
     gate = min(gate_vals) if gate_vals else 10.0
@@ -259,7 +262,7 @@ def compute_score_v7(scores: dict) -> dict:
     return {
         "final_score_v7": final,
         "grade_v7": grade,
-        "v7_base": b1,
+        "v7_base": base,
         "v7_rhythm_adj": round(rhythm_adj, 3),
         "v7_burst": round(burst, 3),
         "v7_ceiling": ceiling,

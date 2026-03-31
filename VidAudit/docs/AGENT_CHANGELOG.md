@@ -117,3 +117,9 @@
 - 文件：`.gitignore`、`.cursor/rules/background-test-reporting.mdc`、`.cursor/rules/vidaudit-maintenance-standby.mdc`、`AGENTS.md`、`VidAudit/docs/FRONTEND_REDESIGN_PLAN.md`、`VidAudit/docs/GRADING_CALIBRATION_PLAN.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`git status --short` 已收敛为规则/文档类文件；已人工核对规则文件、计划文档与 `AGENTS.md` 内容；本次无运行时代码改动，不需要额外测试。
 - 提交：`30d3fd1`
+
+## 2026-03-31 16:16 PST
+- 目的：把“台词引导力”从隐含扣分规则升级成可讲解、可展示、会进总分的独立 L1 维度，避免培训时前后端口径不一致。
+- 文件：`VidAudit/lib/score_grading.py`、`VidAudit/pipeline.py`、`VidAudit/prompts/step-01-06-scoring/common.md`、`VidAudit/scripts/regression_check.py`、`VidAudit/tests/test_score_v7.py`、`VidAudit/tests/test_scoring_context_parse.py`、`VidAudit/tests/test_frontend_smoke.py`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/docs/plans/2026-03-30-dialogue-guidance-dimension.md`、`VidAudit/audit-web-astro/public/reports/` 下 3 个回归样本的报告产物与 `manifest.json` / `patterns.json`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_score_v7.py" "VidAudit/tests/test_scoring_context_parse.py" "VidAudit/tests/test_predictions_parse.py" "VidAudit/tests/test_frontend_smoke.py"` 为 `19 passed`；`./.venv/bin/python "VidAudit/scripts/regression_check.py"` 为 `4/4 PASS`；前端相关文件 `ReadLints` 无报错。
+- 提交：待本次提交后补充
