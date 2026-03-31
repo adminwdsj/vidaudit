@@ -153,3 +153,9 @@
 - 文件：`VidAudit/deploy/deploy.sh`、`VidAudit/tests/test_deploy_script.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_deploy_script.py"` 为 `5 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_script_entrypoints.py" "VidAudit/tests/test_build_frontend_assets_paths.py" "VidAudit/tests/test_serve_settings_paths.py"` 为 `5 passed`；`./.venv/bin/python "VidAudit/scripts/regression_check.py"` 为 `4/4 PASS`；相关文件 `ReadLints` 无报错。
 - 提交：`3e185d1`
+
+## 2026-03-31 20:43 PST
+- 目的：修复生产部署最后卡在 `regression_check.py` 的问题，把仓库里已验证通过的 4 个固定回归样本产物先同步回缓存目录，避免线上继续拿旧缓存报 `scores.L1` 缺失。
+- 文件：`VidAudit/deploy/deploy.sh`、`VidAudit/tests/test_deploy_script.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_deploy_script.py"` 为 `6 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_script_entrypoints.py" "VidAudit/tests/test_build_frontend_assets_paths.py" "VidAudit/tests/test_serve_settings_paths.py"` 为 `5 passed`；`./.venv/bin/python "VidAudit/scripts/regression_check.py"` 为 `4/4 PASS`；相关文件 `ReadLints` 无报错。
+- 提交：`待本次提交后补充`

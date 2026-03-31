@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -7,6 +8,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEPLOY_SCRIPT = BASE_DIR / "deploy" / "deploy.sh"
+FIXTURE_VID = "-7AhPzV6yi8"
 
 
 def _write_exec(path: Path, contents: str) -> None:
@@ -17,17 +19,57 @@ def _write_exec(path: Path, contents: str) -> None:
 def _prepare_deploy_home(tmp_path: Path) -> Path:
     home_dir = tmp_path / "home"
     repo_dir = home_dir / "srv" / "vidaudit" / "code" / "VidAudit"
+    cache_dir = repo_dir / "docs" / ".sub_cache"
+    fixture_dir = repo_dir / "audit-web-astro" / "public" / "reports"
 
     (home_dir / "srv" / "vidaudit" / "etc").mkdir(parents=True)
     (home_dir / "srv" / "vidaudit" / "data" / "logs").mkdir(parents=True)
     (repo_dir / ".venv" / "bin").mkdir(parents=True)
     (repo_dir / "scripts").mkdir(parents=True)
     (repo_dir / "audit-web-astro").mkdir(parents=True)
+    cache_dir.mkdir(parents=True)
+    fixture_dir.mkdir(parents=True)
 
     (repo_dir / "requirements.txt").write_text("pytest\n", encoding="utf-8")
     (repo_dir / ".venv" / "bin" / "activate").write_text(":\n", encoding="utf-8")
     (repo_dir / "scripts" / "build_frontend_assets.py").write_text("print('build ok')\n", encoding="utf-8")
-    (repo_dir / "scripts" / "regression_check.py").write_text("print('regression ok')\n", encoding="utf-8")
+    (repo_dir / "scripts" / "regression_check.py").write_text(
+        "from __future__ import annotations\n"
+        "import json\n"
+        "import os\n"
+        "from pathlib import Path\n\n"
+        "BASE = Path(__file__).resolve().parent.parent\n"
+        "cache_dir = Path(os.environ.get('VIDAUDIT_CACHE_DIR') or (BASE / 'docs' / '.sub_cache'))\n"
+        "mode = os.environ.get('TEST_REGRESSION_MODE', 'noop')\n"
+        "if mode == 'require_l1':\n"
+        f"    data = json.loads((cache_dir / '{FIXTURE_VID}.report_summary.json').read_text(encoding='utf-8'))\n"
+        "    score = (data.get('scores') or {}).get('L1')\n"
+        "    if score in (None, ''):\n"
+        "        print('missing L1')\n"
+        "        raise SystemExit(1)\n"
+        "print('regression ok')\n",
+        encoding="utf-8",
+    )
+
+    stale_summary = {
+        "vid": FIXTURE_VID,
+        "generated_at": "2026-03-28T00:00:00",
+        "scores": {"G1": 5.5},
+    }
+    fresh_summary = {
+        "vid": FIXTURE_VID,
+        "generated_at": "2026-03-31T16:01:18.720462",
+        "scores": {"G1": 5.5, "L1": 6.5},
+    }
+    (cache_dir / f"{FIXTURE_VID}.report_summary.json").write_text(
+        json.dumps(stale_summary, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    (fixture_dir / f"{FIXTURE_VID}.report_summary.json").write_text(
+        json.dumps(fresh_summary, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    (fixture_dir / f"{FIXTURE_VID}.report.md").write_text("fixture report\n", encoding="utf-8")
 
     return home_dir
 
@@ -92,6 +134,7 @@ def _run_deploy_script(
     with_uv: bool,
     pip_ready: bool,
     npm_mode: str,
+    regression_mode: str = "noop",
 ) -> tuple[subprocess.CompletedProcess[str], str]:
     home_dir = _prepare_deploy_home(tmp_path)
     command_log = tmp_path / "command.log"
@@ -105,6 +148,7 @@ def _run_deploy_script(
     env["PATH"] = f"{bin_dir}:/usr/bin:/bin"
     env["COMMAND_LOG"] = str(command_log)
     env["PIP_READY_FILE"] = str(pip_ready_file)
+    env["TEST_REGRESSION_MODE"] = regression_mode
     if extra_bin_dir is not None:
         env["VIDAUDIT_EXTRA_PATHS"] = str(extra_bin_dir)
 
@@ -144,6 +188,31 @@ def test_deploy_script_bootstraps_pip_when_uv_and_pip_missing(tmp_path):
     assert result.returncode == 0, result.stderr or result.stdout
     assert "python3 -m ensurepip --upgrade" in log_text
     assert "python3 -m pip install -r requirements.txt --quiet" in log_text
+
+
+def test_deploy_script_refreshes_tracked_regression_fixtures_into_cache(tmp_path):
+    result, _ = _run_deploy_script(
+        tmp_path,
+        with_uv=False,
+        pip_ready=True,
+        npm_mode="available",
+        regression_mode="require_l1",
+    )
+
+    assert result.returncode == 0, result.stderr or result.stdout
+    cache_summary_path = (
+        tmp_path
+        / "home"
+        / "srv"
+        / "vidaudit"
+        / "code"
+        / "VidAudit"
+        / "docs"
+        / ".sub_cache"
+        / f"{FIXTURE_VID}.report_summary.json"
+    )
+    cache_summary = json.loads(cache_summary_path.read_text(encoding="utf-8"))
+    assert cache_summary["scores"]["L1"] == 6.5
 
 
 def test_deploy_script_uses_extra_paths_for_npm_lookup(tmp_path):

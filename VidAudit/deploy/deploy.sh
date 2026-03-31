@@ -10,6 +10,29 @@ ENV_FILE="$SRV/etc/.env"
 
 ts() { date +"%H:%M:%S"; }
 
+REGRESSION_FIXTURE_VIDS=(
+    "-7AhPzV6yi8"
+    "Dh5VQs0G37o"
+    "as_aJ40JyWQ"
+    "txt_9fe011950538_013112"
+)
+
+sync_regression_fixtures() {
+    local fixture_src="$CODE/VidAudit/audit-web-astro/public/reports"
+    local fixture_dst="${VIDAUDIT_CACHE_DIR:-$CODE/VidAudit/docs/.sub_cache}"
+    mkdir -p "$fixture_dst"
+
+    local copied=0
+    for vid in "${REGRESSION_FIXTURE_VIDS[@]}"; do
+        for src in "$fixture_src/$vid".*; do
+            [ -e "$src" ] || continue
+            cp "$src" "$fixture_dst/"
+            copied=$((copied + 1))
+        done
+    done
+    echo "--- [$(ts)] 固定回归样本同步：$copied 个文件 ---"
+}
+
 echo "=== [$(ts)] VidAudit 更新开始 ==="
 
 # 1. 加载环境变量
@@ -39,8 +62,9 @@ else
     fi
 fi
 
-# 4. 同步前端资源并构建
+# 4. 同步固定回归样本、前端资源并构建
 echo "--- [$(ts)] 前端构建 ---"
+sync_regression_fixtures
 python3 scripts/build_frontend_assets.py
 FRONTEND_PATH_SUFFIX="/opt/homebrew/bin:/usr/local/bin"
 FRONTEND_PATH="$PATH:$FRONTEND_PATH_SUFFIX"
