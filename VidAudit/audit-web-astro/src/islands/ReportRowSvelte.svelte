@@ -1,20 +1,18 @@
 <script lang="ts">
-  import { formatCompactCount, formatDurationShort, formatLearningValue } from '../lib/format';
+  import { formatCompactCount, formatDurationShort } from '../lib/format';
   import { reportHref } from '../lib/paths';
-  import { getReportCoverGrade, getReportIssueCount, getReportKindLabel, getReportSecondaryTitle, getReportTitle } from '../lib/report-list';
+  import { getReportCoverGrade, getReportTitle } from '../lib/report-list';
   import type { ReportListItem } from '../lib/report-types';
   import GradeBadge from './GradeBadgeSvelte.svelte';
 
   interface Props {
     item: ReportListItem;
-    index?: number;
   }
 
-  let { item, index = 0 }: Props = $props();
+  let { item }: Props = $props();
 
   let href = $derived(reportHref(item.vid));
   let title = $derived(getReportTitle(item));
-  let secondaryTitle = $derived(getReportSecondaryTitle(item));
   let summary = $derived(item.oneliner || '暂无一句话结论。');
   let channel = $derived(item.channel || '未知频道');
   let coverGrade = $derived(getReportCoverGrade(item));
@@ -31,7 +29,7 @@
     {#if thumbnailUrl}
       <img src={thumbnailUrl} alt={title} class="row__img" loading="lazy" referrerpolicy="no-referrer" />
     {:else}
-      <div class="row__placeholder"></div>
+      <div class="row__placeholder" aria-hidden="true"></div>
     {/if}
     <span class="row__dur">{durationText}</span>
   </div>
@@ -65,17 +63,17 @@
     align-items: center;
     gap: 1rem;
     padding: 0.75rem;
-    border: 1px solid var(--border, #27272a);
-    border-radius: var(--radius-lg, 12px);
-    background: rgba(24, 24, 27, 0.3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--surface-card) 84%, transparent);
     transition: background-color 200ms, border-color 200ms;
     text-decoration: none;
     color: inherit;
   }
 
   .row:hover {
-    background: rgba(39, 39, 42, 0.5);
-    border-color: rgba(63, 63, 70, 1);
+    background: color-mix(in srgb, var(--surface-card-hover) 88%, transparent);
+    border-color: color-mix(in srgb, var(--text-secondary) 24%, var(--border));
   }
 
   .row__thumb {
@@ -83,9 +81,9 @@
     width: 6rem;
     height: 3.5rem;
     flex-shrink: 0;
-    border-radius: var(--radius-md, 8px);
+    border-radius: var(--radius-md);
     overflow: hidden;
-    background: rgba(24, 24, 27, 1);
+    background: var(--surface-dim);
   }
 
   .row__img {
@@ -97,7 +95,11 @@
   .row__placeholder {
     width: 100%;
     height: 100%;
-    background: linear-gradient(135deg, rgba(39,39,42,1), rgba(24,24,27,1));
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--surface-card-hover) 88%, var(--surface)),
+      color-mix(in srgb, var(--surface-dim) 94%, var(--surface))
+    );
   }
 
   .row__dur {
@@ -106,10 +108,11 @@
     right: 0.2rem;
     padding: 0.08rem 0.3rem;
     border-radius: 3px;
-    background: rgba(0, 0, 0, 0.8);
-    font-family: var(--font-mono, monospace);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
+    background: color-mix(in srgb, var(--surface-dim) 82%, transparent);
+    font-family: var(--font-mono);
     font-size: 0.55rem;
-    color: #fff;
+    color: var(--text-primary);
   }
 
   .row__main {
@@ -121,7 +124,7 @@
     margin: 0;
     font-size: 0.95rem;
     font-weight: 500;
-    color: var(--text-primary, #fafafa);
+    color: var(--text-primary);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -129,13 +132,13 @@
   }
 
   .row:hover .row__title {
-    color: var(--accent, #3b82f6);
+    color: var(--accent);
   }
 
   .row__summary {
     margin: 0.2rem 0 0;
     font-size: 0.82rem;
-    color: var(--text-dim, #52525b);
+    color: var(--text-dim);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -159,13 +162,13 @@
   .row__stat-label {
     font-size: 0.6rem;
     text-transform: uppercase;
-    color: var(--text-dim, #52525b);
+    color: var(--text-dim);
   }
 
   .row__stat-value {
     font-size: 0.85rem;
     font-weight: 500;
-    color: var(--text-secondary, #a1a1aa);
+    color: var(--text-secondary);
   }
 
   @media (min-width: 768px) {

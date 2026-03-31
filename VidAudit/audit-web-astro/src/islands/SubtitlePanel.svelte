@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import type { SubtitleCue } from '../lib/report-types';
   import { get } from 'svelte/store';
   import { playerState, seekTo } from '../lib/player-time';
+  import type { SubtitleCue } from '../lib/report-types';
 
   interface Props {
     cues: SubtitleCue[];
@@ -14,8 +14,8 @@
   let scrollContainer: HTMLDivElement | undefined = $state();
   let activeCueIndex = $state(-1);
 
-  let safeCues = $derived.by(() => Array.isArray(props.cues) ? props.cues : []);
-  let hasCues = $derived.by(() => safeCues.length > 0);
+  let safeCues = $derived(Array.isArray(props.cues) ? props.cues : []);
+  let hasCues = $derived(safeCues.length > 0);
   let unsubscribePlayerState: (() => void) | null = null;
 
   function findActiveCue(time: number): number {
@@ -94,6 +94,16 @@
     }
   }
 
+  function attachScrollContainer(node: HTMLDivElement) {
+    scrollContainer = node;
+
+    return () => {
+      if (scrollContainer === node) {
+        scrollContainer = undefined;
+      }
+    };
+  }
+
   function handleCueClick(index: number, cue: SubtitleCue) {
     activeCueIndex = index;
     seekTo(cue.startSec);
@@ -114,8 +124,7 @@
     </div>
     <button
       type="button"
-      class="subtitle-panel__follow-btn"
-      class:is-active={followMode}
+      class={['subtitle-panel__follow-btn', followMode && 'is-active']}
       onclick={toggleFollow}
     >
       {followMode ? '跟随中' : '跟随播放'}
@@ -123,12 +132,11 @@
   </div>
 
   {#if hasCues}
-    <div class="subtitle-panel__scroll custom-scrollbar" bind:this={scrollContainer}>
+    <div class="subtitle-panel__scroll custom-scrollbar" {@attach attachScrollContainer}>
       {#each safeCues as cue, i (cue.index)}
         <button
           type="button"
-          class="subtitle-cue"
-          class:is-active={activeCueIndex === i}
+          class={['subtitle-cue', activeCueIndex === i && 'is-active']}
           data-cue-index={i}
           onclick={() => handleCueClick(i, cue)}
           aria-label={`跳转到 ${cue.timecode}`}
@@ -158,7 +166,7 @@
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0.85rem 1rem;
-    border-bottom: 1px solid var(--border-subtle, rgba(39, 39, 42, 0.5));
+    border-bottom: 1px solid var(--border-subtle);
     flex-shrink: 0;
   }
 
@@ -172,7 +180,7 @@
     width: 1.25rem;
     height: 1.25rem;
     border-radius: 4px;
-    background: var(--accent-soft, rgba(167, 139, 250, 0.15));
+    background: var(--accent-soft);
     color: var(--accent);
     display: flex;
     align-items: center;
@@ -185,27 +193,27 @@
     margin: 0;
     font-size: 0.875rem;
     font-weight: 600;
-    color: var(--text-primary, #fafafa);
+    color: var(--text-primary);
   }
 
   .subtitle-panel__count {
-    font-family: var(--font-mono, monospace);
+    font-family: var(--font-mono);
     font-size: 0.7rem;
     color: var(--text-muted);
     padding: 0.1rem 0.4rem;
-    border: 1px solid var(--border-subtle, rgba(39, 39, 42, 0.5));
+    border: 1px solid var(--border-subtle);
     border-radius: 4px;
-    background: var(--surface-card, rgba(24, 24, 27, 0.5));
+    background: color-mix(in srgb, var(--surface-card) 88%, transparent);
   }
 
   .subtitle-panel__follow-btn {
     padding: 0.3rem 0.65rem;
-    border: 1px solid var(--border, rgba(39, 39, 42, 0.8));
+    border: 1px solid var(--border);
     border-radius: 6px;
-    background: var(--surface-card, rgba(24, 24, 27, 0.5));
+    background: var(--surface-card);
     font-size: 0.7rem;
     font-weight: 500;
-    color: rgba(161, 161, 170, 1);
+    color: var(--text-secondary);
     cursor: pointer;
     transition: all 150ms;
   }
@@ -213,12 +221,12 @@
   .subtitle-panel__follow-btn:hover {
     border-color: var(--text-dim);
     color: var(--text-primary);
-    background: var(--surface-card-hover, rgba(39, 39, 42, 0.6));
+    background: color-mix(in srgb, var(--surface-card-hover) 78%, transparent);
   }
 
   .subtitle-panel__follow-btn.is-active {
-    border-color: var(--accent-strong, rgba(167, 139, 250, 0.4));
-    background: var(--accent-soft, rgba(167, 139, 250, 0.12));
+    border-color: var(--accent-strong);
+    background: var(--accent-soft);
     color: var(--accent);
   }
 
@@ -244,41 +252,41 @@
   }
 
   .subtitle-cue:hover {
-    background: rgba(39, 39, 42, 0.35);
+    background: color-mix(in srgb, var(--surface-card-hover) 72%, transparent);
   }
 
   .subtitle-cue.is-active {
-    background: rgba(167, 139, 250, 0.08);
+    background: var(--accent-soft);
   }
 
   .subtitle-cue.is-active .subtitle-cue__text {
-    color: var(--text-primary, #fafafa);
+    color: var(--text-primary);
     font-weight: 500;
   }
 
   .subtitle-cue__time {
-    font-family: var(--font-mono, monospace);
+    font-family: var(--font-mono);
     font-size: 0.68rem;
-    color: rgba(113, 113, 122, 1);
+    color: var(--text-muted);
     padding-top: 0.1rem;
     text-align: right;
   }
 
   .subtitle-cue.is-active .subtitle-cue__time {
-    color: #a78bfa;
+    color: var(--accent);
   }
 
   .subtitle-cue__text {
     margin: 0;
     font-size: 0.82rem;
     line-height: 1.55;
-    color: rgba(212, 212, 216, 0.9);
+    color: var(--text-secondary);
   }
 
   .subtitle-panel__empty {
     padding: 1rem;
     font-size: 0.85rem;
-    color: rgba(113, 113, 122, 1);
+    color: var(--text-muted);
     margin: 0;
   }
 </style>

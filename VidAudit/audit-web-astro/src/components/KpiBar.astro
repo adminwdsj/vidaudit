@@ -46,12 +46,12 @@ const { overview } = Astro.props;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    background: rgba(24, 24, 27, 0.8);
+    background: color-mix(in srgb, var(--surface-card) 92%, var(--surface-dim));
     transition: background-color 150ms;
   }
 
   .kpi-cell:hover {
-    background: rgba(39, 39, 42, 0.8);
+    background: color-mix(in srgb, var(--surface-card-hover) 88%, var(--surface));
   }
 
   .kpi-label {

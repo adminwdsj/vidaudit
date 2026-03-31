@@ -1,0 +1,86 @@
+{
+  "vid": "KQNhcBShnFA",
+  "generated_at": "2026-03-31T19:18:01.565075",
+  "total_sec": 1280.9,
+  "stages": {
+    "step_00_01_translate": {
+      "sec": 772.367
+    },
+    "step_00_08_anchor_baseline": {
+      "sec": 0.001
+    },
+    "step_01_03_cover_v10_5": {
+      "sec": 29.097,
+      "tokens": 16780,
+      "used_model": "Gemini-3-Flash",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_00_09_premise": {
+      "sec": 147.151,
+      "tokens": 2016,
+      "used_model": "Gemini-3-Flash-F",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_01_story": {
+      "sec": 85.547,
+      "tokens": 8337,
+      "used_model": "nv-qwen-122b",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_02_data": {
+      "sec": 18.696,
+      "tokens": 2335,
+      "used_model": "gpt-5.4",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_04_visual_precheck": {
+      "sec": 10.784,
+      "tokens": 2181,
+      "used_model": "Gemini-3-Flash-F",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_05_diagnosis": {
+      "sec": 133.079,
+      "tokens": 2592,
+      "used_model": "Gemini-3-Flash-F",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_06_scoring": {
+      "sec": 108.348,
+      "tokens": 4714,
+      "used_model": "Gemini-3-Flash-F",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_01_total": {
+      "sec": 252.223
+    },
+    "step_03_01_distill": {
+      "sec": 109.116,
+      "tokens": 25642,
+      "used_model": "Claude-S-46",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
+    "step_03_05_grade_fix": {
+      "sec": 0.002
+    },
+    "write_report": {
+      "sec": 0.0
+    }
+  }
+}

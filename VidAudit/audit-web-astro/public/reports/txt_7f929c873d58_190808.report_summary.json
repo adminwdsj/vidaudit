@@ -57,8 +57,6 @@
   "d2": 9.0,
   "d3": 8.0,
   "d6": null,
-  "final_score_v7": null,
-  "grade_v7": null,
   "predictions": {},
   "architecture": "triangle_v2",
   "step3_include_ops": true,

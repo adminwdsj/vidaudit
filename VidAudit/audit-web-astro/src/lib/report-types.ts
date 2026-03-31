@@ -168,8 +168,6 @@ export interface ReportSummaryData {
   d2?: number | null;
   d3?: number | null;
   d6?: number | null;
-  final_score_v7?: number | null;
-  grade_v7?: string;
   predictions?: PredictionSummary;
   architecture?: string;
   total_sec?: number | null;

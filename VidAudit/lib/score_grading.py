@@ -70,8 +70,8 @@ def auto_fix_score_grade(report: str) -> str:
     score_num = final_score if final_score is not None else weighted
 
     _GRADE_MAP = [
-        (9.0, "SSS"), (7.5, "S"), (6.0, "A"),
-        (4.5, "B"), (3.0, "C"),
+        (9.0, "SSS"), (8.2, "S"), (7.2, "A"),
+        (5.5, "B"), (3.5, "C"),
     ]
     _GRADE_ORDER = ["D", "C", "B", "A", "S", "SSS"]
 
@@ -227,7 +227,7 @@ def compute_score_v7(scores: dict) -> dict:
     g2 = _safe_float(scores.get("G2"))
 
     if None in (b1, l1, r1, m1, m2):
-        return {"final_score_v7": None, "grade_v7": ""}
+        return {"final_score": None, "grade": ""}
 
     base = round(b1 * 0.6 + l1 * 0.4, 3)
 
@@ -254,16 +254,16 @@ def compute_score_v7(scores: dict) -> dict:
     final = round(min(raw, ceiling), 2)
 
     grade = "D"
-    for threshold, token in [(9.0, "SSS"), (7.5, "S"), (6.0, "A"), (4.5, "B"), (3.0, "C")]:
+    for threshold, token in [(9.0, "SSS"), (8.2, "S"), (7.2, "A"), (5.5, "B"), (3.5, "C")]:
         if final >= threshold:
             grade = token
             break
 
     return {
-        "final_score_v7": final,
-        "grade_v7": grade,
-        "v7_base": base,
-        "v7_rhythm_adj": round(rhythm_adj, 3),
-        "v7_burst": round(burst, 3),
-        "v7_ceiling": ceiling,
+        "final_score": final,
+        "grade": grade,
+        "base": base,
+        "rhythm_adj": round(rhythm_adj, 3),
+        "burst": round(burst, 3),
+        "ceiling": ceiling,
     }

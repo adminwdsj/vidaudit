@@ -2,9 +2,24 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
-_BENCHMARKS_PATH = Path(__file__).resolve().parent.parent / "data" / "benchmarks.json"
+BASE = Path(__file__).resolve().parent.parent
+
+
+def _resolve_benchmarks_path() -> Path:
+    override = os.environ.get("VIDAUDIT_DATA_DIR", "").strip()
+    candidates: list[Path] = []
+    if override:
+        candidates.append(Path(override) / "benchmarks.json")
+    candidates.append(BASE / "data" / "benchmarks.json")
+    for ancestor in BASE.parents:
+        candidates.append(ancestor / "VidAudit" / "data" / "benchmarks.json")
+    return next((path for path in candidates if path.exists()), candidates[0])
+
+
+_BENCHMARKS_PATH = _resolve_benchmarks_path()
 _cache: list[dict] | None = None
 
 

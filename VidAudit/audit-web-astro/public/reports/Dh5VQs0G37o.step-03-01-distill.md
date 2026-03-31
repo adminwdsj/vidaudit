@@ -1,4 +1,4 @@
-<!--scores:{"G1": 5.8, "G2": 6.5, "B1": 6.8, "L1": 5.5, "R1": 4.5, "M1": 7.0, "M2": 7.5, "final_score": 6.51, "grade": "A", "weighted": 6.51, "d2": 5.8, "d3": 6.5, "d6": 7.5, "final_score_v7": 6.75, "grade_v7": "A", "v7_base": 6.28, "v7_rhythm_adj": -0.2, "v7_burst": 0.675, "v7_ceiling": 10.0}-->
+<!--scores:{"G1": 5.8, "G2": 6.5, "B1": 6.8, "L1": 5.5, "R1": 4.5, "M1": 7.0, "M2": 7.5, "final_score": 6.51, "grade": "A", "weighted": 6.51, "d2": 5.8, "d3": 6.5, "d6": 7.5}-->
 <!--meta:{"score": "A", "audience": "", "improvement_count": 0, "confidence": "", "title_zh": "我在《我的世界》里怀上了终极双胞胎！"}-->
 ## 总评总览
 

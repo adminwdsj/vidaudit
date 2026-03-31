@@ -2,20 +2,44 @@
 from __future__ import annotations
 
 import json
+import os
+from collections import Counter
 from pathlib import Path
+from statistics import mean, median
 
 BASE = Path(__file__).resolve().parent.parent
-CANDIDATE_CACHE_DIRS = [
-    BASE / "docs" / ".sub_cache",
-    BASE.parent / "docs" / ".sub_cache",
-]
+_cache_override = os.environ.get("VIDAUDIT_CACHE_DIR", "").strip()
 
+
+
+def _build_candidate_cache_dirs() -> list[Path]:
+    candidates: list[Path] = []
+    if _cache_override:
+        candidates.append(Path(_cache_override))
+    candidates.append(BASE / "docs" / ".sub_cache")
+    candidates.append(BASE / "audit-web-astro" / "public" / "reports")
+    for ancestor in BASE.parents:
+        candidates.append(ancestor / "VidAudit" / "docs" / ".sub_cache")
+        candidates.append(ancestor / "VidAudit" / "audit-web-astro" / "public" / "reports")
+    deduped: list[Path] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        key = str(candidate)
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(candidate)
+    return deduped
+
+
+CANDIDATE_CACHE_DIRS = _build_candidate_cache_dirs()
+GRADE_ORDER = ["SSS", "S", "A", "B", "C", "D", "E", "F"]
 
 
 def _iter_summary_paths() -> list[Path]:
     by_vid: dict[str, Path] = {}
     for cache_dir in CANDIDATE_CACHE_DIRS:
-        if not cache_dir.exists():
+        if not cache_dir or not cache_dir.exists():
             continue
         for path in sorted(cache_dir.glob("*.report_summary.json")):
             vid = path.name.removesuffix(".report_summary.json")
@@ -44,6 +68,15 @@ def _normalize_grade(value) -> str:
 
 
 
+def _grade_sort_key(value: str) -> int:
+    grade = _normalize_grade(value)
+    try:
+        return GRADE_ORDER.index(grade)
+    except ValueError:
+        return len(GRADE_ORDER)
+
+
+
 def _collect_rows() -> list[dict]:
     rows: list[dict] = []
     for path in _iter_summary_paths():
@@ -53,49 +86,43 @@ def _collect_rows() -> list[dict]:
             continue
 
         scores = summary.get("scores") if isinstance(summary.get("scores"), dict) else {}
-        v6 = _to_float(summary.get("weighted"))
-        if v6 is None:
-            v6 = _to_float(scores.get("final_score"))
-        v7 = _to_float(summary.get("final_score_v7"))
-        if v7 is None:
-            v7 = _to_float(scores.get("final_score_v7"))
-        if v6 is None or v7 is None:
+        final_score = _to_float(summary.get("weighted"))
+        if final_score is None:
+            final_score = _to_float(scores.get("final_score"))
+        grade = _normalize_grade(summary.get("score") or scores.get("grade"))
+        if final_score is None and not grade:
             continue
 
-        grade_v6 = _normalize_grade(summary.get("score") or scores.get("grade"))
-        grade_v7 = _normalize_grade(summary.get("grade_v7") or scores.get("grade_v7"))
-        drift = round(v7 - v6, 2)
         rows.append(
             {
                 "vid": summary.get("vid") or path.name.removesuffix(".report_summary.json"),
                 "title_zh": str(summary.get("title_zh") or "").strip(),
-                "v6": round(v6, 2),
-                "v7": round(v7, 2),
-                "drift": drift,
-                "abs_drift": abs(drift),
-                "grade_v6": grade_v6,
-                "grade_v7": grade_v7,
-                "grade_same": grade_v6 == grade_v7,
+                "final_score": round(final_score, 2) if final_score is not None else None,
+                "grade": grade,
                 "source": str(path.parent),
             }
         )
-    rows.sort(key=lambda item: (-item["abs_drift"], item["vid"]))
+
+    rows.sort(
+        key=lambda item: (
+            item["final_score"] is None,
+            -(item["final_score"] or 0.0),
+            _grade_sort_key(item["grade"]),
+            item["vid"],
+        )
+    )
     return rows
 
 
 
 def _format_table(rows: list[dict]) -> str:
-    headers = ["vid", "title_zh", "V6", "V7", "偏离", "grade_v6", "grade_v7", "等级一致"]
+    headers = ["vid", "title_zh", "分数", "评级"]
     body = [
         [
             row["vid"],
             row["title_zh"] or "—",
-            f"{row['v6']:.2f}",
-            f"{row['v7']:.2f}",
-            f"{row['drift']:+.2f}",
-            row["grade_v6"] or "—",
-            row["grade_v7"] or "—",
-            "是" if row["grade_same"] else "否",
+            f"{row['final_score']:.2f}" if isinstance(row["final_score"], (int, float)) else "—",
+            row["grade"] or "—",
         ]
         for row in rows
     ]
@@ -113,27 +140,49 @@ def _format_table(rows: list[dict]) -> str:
 
 
 
+def _format_distribution(rows: list[dict]) -> list[str]:
+    total = len(rows)
+    dist = Counter(row["grade"] or "—" for row in rows)
+    ordered = [grade for grade in GRADE_ORDER if dist.get(grade)]
+    ordered.extend(sorted(grade for grade in dist if grade not in GRADE_ORDER))
+    return [
+        f"{grade}: {dist[grade]} ({dist[grade] / total:.1%})"
+        for grade in ordered
+    ]
+
+
+
 def _format_summary(rows: list[dict]) -> str:
     if not rows:
         return "无可分析样本。"
-    avg_drift = sum(row["drift"] for row in rows) / len(rows)
-    avg_abs_drift = sum(row["abs_drift"] for row in rows) / len(rows)
-    grade_mismatch = sum(1 for row in rows if not row["grade_same"])
-    max_row = max(rows, key=lambda row: row["abs_drift"])
-    return "\n".join(
-        [
-            f"样本数: {len(rows)}",
-            f"平均偏离(V7-V6): {avg_drift:+.2f}",
-            f"平均绝对偏离: {avg_abs_drift:.2f}",
-            f"等级不一致数量: {grade_mismatch}",
-            f"最大偏离样本: {max_row['vid']} | {max_row['title_zh'] or '—'} | {max_row['drift']:+.2f}",
-        ]
-    )
+
+    scored_rows = [row for row in rows if isinstance(row["final_score"], (int, float))]
+    score_values = [row["final_score"] for row in scored_rows]
+    lines = [
+        f"样本数: {len(rows)}",
+        f"可用分数样本: {len(scored_rows)}",
+    ]
+
+    if score_values:
+        lines.extend(
+            [
+                f"平均分: {mean(score_values):.2f}",
+                f"中位数: {median(score_values):.2f}",
+                f"最高分样本: {scored_rows[0]['vid']} | {scored_rows[0]['title_zh'] or '—'} | {scored_rows[0]['final_score']:.2f} | {scored_rows[0]['grade'] or '—'}",
+                f"最低分样本: {scored_rows[-1]['vid']} | {scored_rows[-1]['title_zh'] or '—'} | {scored_rows[-1]['final_score']:.2f} | {scored_rows[-1]['grade'] or '—'}",
+            ]
+        )
+
+    lines.append("等级分布:")
+    lines.extend(f"- {item}" for item in _format_distribution(rows))
+    return "\n".join(lines)
 
 
 
 def main() -> int:
     rows = _collect_rows()
+    print("当前统一评分分布（已移除 V7 双轨）")
+    print()
     print(_format_table(rows))
     print()
     print(_format_summary(rows))
