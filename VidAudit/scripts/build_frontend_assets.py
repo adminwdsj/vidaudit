@@ -12,7 +12,8 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(BASE))
+if str(BASE) not in sys.path:
+    sys.path.insert(0, str(BASE))
 
 from lib.common_utils import load_env_value
 _reports_override = (
