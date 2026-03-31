@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """从 .report.md 提取好桥段，输出 patterns.json 知识库。"""
 from __future__ import annotations
-import json, os, re
+import json, os, re, sys
 from pathlib import Path
 
-from lib.common_utils import load_env_value
-
 BASE = Path(__file__).resolve().parent.parent
+if str(BASE) not in sys.path:
+    sys.path.insert(0, str(BASE))
+
+from lib.common_utils import load_env_value
 _cache_override = os.environ.get("VIDAUDIT_CACHE_DIR", "").strip() or load_env_value("VIDAUDIT_CACHE_DIR", default="")
 _reports_override = (
     os.environ.get("REPORTS_DIR", "").strip()

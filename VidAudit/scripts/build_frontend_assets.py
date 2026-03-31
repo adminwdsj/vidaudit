@@ -7,12 +7,15 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from lib.common_utils import load_env_value
-
 BASE = Path(__file__).resolve().parent.parent
+if str(BASE) not in sys.path:
+    sys.path.insert(0, str(BASE))
+
+from lib.common_utils import load_env_value
 _reports_override = (
     os.environ.get("REPORTS_DIR", "").strip()
     or os.environ.get("AUDIT_REPORTS_DIR", "").strip()
