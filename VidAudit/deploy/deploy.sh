@@ -14,7 +14,7 @@ REGRESSION_FIXTURE_VIDS=(
     "-7AhPzV6yi8"
     "Dh5VQs0G37o"
     "as_aJ40JyWQ"
-    "txt_9fe011950538_013112"
+    "txt_790cb1269b38_194422"
 )
 
 sync_regression_fixtures() {

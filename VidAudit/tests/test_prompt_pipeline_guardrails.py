@@ -9,20 +9,33 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = ROOT / "audit-web-astro"
 PROMPT_FINGERPRINT_SCRIPT = ROOT / "scripts" / "prompt_fingerprint.py"
+REGRESSION_CHECK_SCRIPT = ROOT / "scripts" / "regression_check.py"
 SERVE_SETTINGS_PATH = ROOT / "serve_settings.py"
+PIPELINE_PATH = ROOT / "pipeline.py"
+TEXT_SCORING_PROMPT = ROOT / "prompts" / "step-01-06-scoring" / "common_text.md"
+DISTILLER_PROMPT = ROOT / "prompts" / "step-03-01-distill" / "distiller.md"
 
 sys.path.insert(0, str(ROOT))
 
 from lib.translate_subtitles import _model_prompt_dir
 
 
-def _load_module(path: Path, module_name: str):
-    spec = importlib.util.spec_from_file_location(module_name, path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"无法加载模块: {path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def _load_module(path: Path, module_name: str, extra_sys_path: Path | None = None):
+    if extra_sys_path is not None:
+        sys.path.insert(0, str(extra_sys_path))
+    try:
+        spec = importlib.util.spec_from_file_location(module_name, path)
+        if spec is None or spec.loader is None:
+            raise RuntimeError(f"无法加载模块: {path}")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    finally:
+        if extra_sys_path is not None:
+            try:
+                sys.path.remove(str(extra_sys_path))
+            except ValueError:
+                pass
 
 
 def _render_markdown(md: str, *, hide_overview_score_table: bool) -> str:
@@ -99,6 +112,63 @@ def test_serve_settings_forces_latest_cover_mode_for_new_submissions(monkeypatch
     assert module._resolve_submission_cover_mode("v10") == module.DEFAULT_COVER_MODE
     assert module._resolve_submission_cover_mode("v11a") == module.DEFAULT_COVER_MODE
     assert module._resolve_submission_cover_mode("v11b") == module.DEFAULT_COVER_MODE
+
+
+def test_text_scoring_prompt_uses_v7_dimensions_and_l1_formula():
+    prompt = TEXT_SCORING_PROMPT.read_text(encoding="utf-8")
+
+    assert "台词引导力(L1)" in prompt
+    assert "底盘分 = B1×0.6 + L1×0.4" in prompt
+    assert "节奏控制力(R1)" in prompt
+    assert "沉浸拉力(M1)" in prompt
+    assert "社交弹药(M2)" in prompt
+    assert "情绪穿透力(d7)" not in prompt
+    assert "情绪拉扯×承诺兑现(d4)" not in prompt
+
+
+def test_regression_check_requires_v7_scores_for_text_sample():
+    module = _load_module(
+        REGRESSION_CHECK_SCRIPT,
+        "regression_check_text_v7_test",
+        extra_sys_path=REGRESSION_CHECK_SCRIPT.parent,
+    )
+    summary = {
+        "score": "S",
+        "architecture": "triangle_v2",
+        "final_score_v7": 8.08,
+        "grade_v7": "S",
+        "predictions": {},
+        "scores": {
+            "G1": 8.0,
+            "G2": 9.0,
+            "B1": 8.0,
+            "L1": None,
+            "R1": 7.0,
+            "M1": 8.0,
+            "M2": 7.0,
+        },
+    }
+
+    errors = module._check_summary({"kind": "text", "vid": "txt_case", "label": "文本样本"}, summary)
+
+    assert "scores.L1 缺失" in errors
+    assert "predictions.channel_rank 缺失" not in errors
+
+
+def test_distiller_prompt_tracks_l1_in_scoring_fields():
+    prompt = DISTILLER_PROMPT.read_text(encoding="utf-8")
+
+    assert "G1/G2/B1/L1/R1/M1/M2/final_score/grade" in prompt
+    assert "G1/G2/B1/R1/M1/M2/final_score/grade" not in prompt
+    assert "G1/G2/B1/L1/R1/M1/M2/final_score/weighted/d2/d3/d6" in prompt
+    assert "七维评分" in prompt
+    assert "行数固定 7 行" in prompt
+    assert "钩子、秒懂、内容回报、台词引导、节奏、沉浸、传播" in prompt
+
+
+def test_pipeline_distill_score_lines_include_l1():
+    source = PIPELINE_PATH.read_text(encoding="utf-8")
+    assert 'for key in ["G1", "G2", "B1", "L1", "R1", "M1", "M2"]:' in source
 
 
 def test_serve_settings_can_backfill_bench50_history_idempotently(monkeypatch, tmp_path):

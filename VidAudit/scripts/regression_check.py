@@ -57,13 +57,13 @@ SAMPLES = [
         "label": "常规竞技视频",
     },
     {
-        "vid": "txt_9fe011950538_013112",
+        "vid": "txt_790cb1269b38_194422",
         "kind": "text",
         "label": "固定文本样本",
     },
 ]
 
-VIDEO_SCORE_KEYS = ["G1", "G2", "B1", "L1", "R1", "M1", "M2"]
+V7_SCORE_KEYS = ["G1", "G2", "B1", "L1", "R1", "M1", "M2"]
 
 
 def _read_json(path: Path) -> dict:
@@ -134,19 +134,19 @@ def _check_summary(sample: dict, summary: dict) -> list[str]:
         if not str(grade or "").strip():
             errors.append("grade 为空")
 
-        channel_rank = _nested_get(summary, "predictions", "channel_rank")
-        if not str(channel_rank or "").strip():
-            errors.append("predictions.channel_rank 缺失")
+        if sample["kind"] == "video":
+            channel_rank = _nested_get(summary, "predictions", "channel_rank")
+            if not str(channel_rank or "").strip():
+                errors.append("predictions.channel_rank 缺失")
 
     architecture = summary.get("architecture") or _nested_get(summary, "pipeline_models", "architecture")
     if architecture != "triangle_v2":
         errors.append(f"architecture 异常: {architecture!r}")
 
-    if sample["kind"] == "video":
-        scores = summary.get("scores") if isinstance(summary.get("scores"), dict) else {}
-        for key in VIDEO_SCORE_KEYS:
-            if not _is_number(scores.get(key)):
-                errors.append(f"scores.{key} 缺失")
+    scores = summary.get("scores") if isinstance(summary.get("scores"), dict) else {}
+    for key in V7_SCORE_KEYS:
+        if not _is_number(scores.get(key)):
+            errors.append(f"scores.{key} 缺失")
 
     return errors
 

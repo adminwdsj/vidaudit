@@ -1,13 +1,13 @@
 {
   "report_schema_version": "1.1.0",
   "vid": "KQNhcBShnFA",
-  "generated_at": "2026-03-31T19:18:01.569996",
+  "generated_at": "2026-04-01T07:20:17.265877",
   "score": "A",
   "audience": "",
   "title_zh": "10 Seconds vs 1 Hour POPPY PLAYTIME Build Challenge!",
   "confidence": "",
   "improvement_count": 0,
-  "oneliner": "**评级 A — 顶级公式 + 顶级视觉，中段节奏拖了后腿**",
+  "oneliner": "**评级 A — 强IP反差前提，开场和结尾都在线，中段施工拖了整体节奏。**",
   "cover_grade": "S",
   "cover_model": "Gemini-3-Flash@mcfan",
   "audit_verdict": {
@@ -39,7 +39,7 @@
   "pipeline_used_models": {
     "translate": "Gemini-3-Flash-F@mcfan",
     "scene_tag": "",
-    "premise": "Gemini-3-Flash-F@mcfan",
+    "premise": "",
     "story": "nv-qwen-122b@mcfan",
     "data": "gpt-5.4@mcfan",
     "cover": "",
@@ -53,7 +53,8 @@
   "scores": {
     "G1": 8.5,
     "G2": 9.0,
-    "B1": 6.8,
+    "B1": 7.0,
+    "L1": 6.5,
     "R1": 5.5,
     "M1": 6.5,
     "M2": 7.5,
@@ -72,13 +73,13 @@
     "channel_rank": "Top 30%",
     "completion": "15-25%",
     "replay": "2-5%",
-    "bottom_reason": "**中段长达 1 分 45 秒的枯燥施工导致低龄观众大规模流失，未能熬到最后的视觉高潮。**"
+    "bottom_reason": "中段长达 3 分钟的枯燥施工细节磨灭了观众耐心，导致大量观众在 5 分钟前流失。"
   },
   "architecture": "triangle_v2",
   "distill_include_scoring": true,
   "distill_scoring_mode": "with_ops",
   "cover_mode": "v10_5",
-  "total_sec": 1280.9,
+  "total_sec": 574.587,
   "content_kind": "video",
   "task_kind": "business",
   "visibility": "default",

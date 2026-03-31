@@ -1244,7 +1244,7 @@ def run_stage_03_01_distill(
                 ]
                 score_map = scoring_context.get("scores") or {}
                 dims = []
-                for key in ["G1", "G2", "B1", "R1", "M1", "M2"]:
+                for key in ["G1", "G2", "B1", "L1", "R1", "M1", "M2"]:
                     if key in score_map:
                         dims.append(f"{key}={score_map.get(key)}")
                 if dims:
