@@ -164,4 +164,4 @@
 - 目的：修复详情页总评维度表重复重叠、把新任务提交强制锁到最新主线提示词/管线，并把 bench50 历史结果稳定回填到任务列表，避免旧 prompt、占位 prompt 和历史 benchmark 数据继续干扰线上口径。
 - 文件：`VidAudit/audit-web-astro/src/lib/markdown.ts`、`VidAudit/lib/translate_subtitles.py`、`VidAudit/scripts/prompt_fingerprint.py`、`VidAudit/serve_settings.py`、`VidAudit/tests/test_prompt_pipeline_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest VidAudit/tests/test_prompt_pipeline_guardrails.py -q` 为 `6 passed`；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" VidAudit/scripts/regression_check.py` 为 `4/4 PASS`；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" VidAudit/scripts/prompt_fingerprint.py --update && ".../.venv/bin/python" VidAudit/scripts/prompt_fingerprint.py` 通过；`cd VidAudit/audit-web-astro && npm run build` 通过；相关文件 `ReadLints` 无报错。
-- 提交：待本次提交后补充
+- 提交：`f561064`
