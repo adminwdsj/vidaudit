@@ -51,3 +51,9 @@
 - 文件：`VidAudit/audit-web-astro/src/islands/ChapterNav.svelte`、`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`npm run build` 通过；浏览器实测建议段已改成更明显的四格块状布局；章节导航点击后高亮跟随恢复正常；已生成截图 `report-detail-fullpage.png`。
 - 提交：`c2e8c23`
+
+## 2026-03-30 13:15 CST
+- 目的：收紧评分阈值并同步修正历史报告口径，解决评级通胀，同时和前端当前读取的评分字段保持一致。
+- 文件：`.gitignore`、`VidAudit/lib/score_grading.py`、`VidAudit/pipeline.py`、`VidAudit/prompts/step-01-06-scoring/common.md`、`VidAudit/scripts/build_frontend_assets.py`、`VidAudit/scripts/regrade_existing_reports.py`、`VidAudit/scripts/score_drift_report.py`、`VidAudit/tests/test_score_v7.py`、`VidAudit/tests/test_frontend_smoke.py`、`VidAudit/data/benchmarks.json`、`VidAudit/data/prompt_fingerprints.json`、`VidAudit/data/cover_benchmarks.json`、`VidAudit/audit-web-astro/public/reports/*.report.md`、`VidAudit/audit-web-astro/public/reports/*.report_summary.json`、`VidAudit/audit-web-astro/public/reports/manifest.json`、`VidAudit/audit-web-astro/public/reports/patterns.json`、`docs/.sub_cache_v1_archive/*.report.md`、`docs/.sub_cache_v1_archive/*.report_summary.json`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`python -m pytest VidAudit/tests` 37 项全部通过；`VIDAUDIT_CACHE_DIR=VidAudit/audit-web-astro/public/reports python VidAudit/scripts/regression_check.py` 为 `4/4 PASS`；`npm run build` 通过；`pytest VidAudit/tests/test_frontend_smoke.py` 通过；已检查前端读取 `manifest.json`、`score`、`weighted`、`final_score_v7`、`grade_v7` 的链路。
+- 提交：待本次提交后补充

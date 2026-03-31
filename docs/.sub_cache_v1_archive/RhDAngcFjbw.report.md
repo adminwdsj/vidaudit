@@ -4,7 +4,7 @@
 - 编剧: claude-s46-free@mcfan | 数据: nv-gpt-oss-120b@mcfan | 运营: Gemini-3-Flash@mcfan | 蒸馏: gpt-5.4@mcfan | 自审: gpt-5.4@mcfan | 封面: claude-s46-free (mcfan)
 
 ━━━ 元数据 ━━━
-<!--meta:{"score": "B-", "audience": "6-12岁喜欢Roblox整蛊、校园闹剧、放学后刷短中视频的小朋友", "improvement_count": "0", "confidence": "高", "title_zh": "我们在Roblox里整蛊老师，直到她辞职！"}-->
+<!--meta:{"score": "B", "audience": "6-12岁喜欢Roblox整蛊、校园闹剧、放学后刷短中视频的小朋友", "improvement_count": "0", "confidence": "高", "title_zh": "我们在Roblox里整蛊老师，直到她辞职！"}-->
 
 ━━━ 正文 ━━━
 
@@ -144,7 +144,7 @@
 - 场景: 角色拿出极离谱的山羊道具，还一本正经地给自己找理由。
 - 复用法: 适合整蛊或剧情片的中段，用怪道具配正经台词，做角色记忆点。  
 
-<!--scores:{"d1":4.2,"d1a":4.5,"d1b":3.8,"d2":7.2,"d3":7.0,"d4":5.5,"d5":6.5,"d6":5.5,"weighted":5.9}-->
+<!--scores:{"d1": 4.2, "d1a": 4.5, "d1b": 3.8, "d2": 7.2, "d3": 7.0, "d4": 5.5, "d5": 6.5, "d6": 5.5, "weighted": 5.9, "grade": "B"}-->
 
 
 

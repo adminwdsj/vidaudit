@@ -2,7 +2,7 @@
   "report_schema_version": "1.0.0",
   "vid": "Rwg2_4aO5nI",
   "generated_at": "2026-03-13T22:55:15.724441",
-  "score": "C+",
+  "score": "C",
   "audience": "6-12岁Minecraft兴趣儿童",
   "title_zh": "7个对抗僵尸的安全建造黑科技",
   "confidence": "高",
@@ -34,7 +34,8 @@
     "d4": 5.0,
     "d5": 2.0,
     "d6": 5.0,
-    "weighted": 5.1
+    "weighted": 5.1,
+    "grade": "C"
   },
   "weighted": 5.1,
   "d2": 6.0,

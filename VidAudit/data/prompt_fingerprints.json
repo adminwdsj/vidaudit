@@ -1,0 +1,19 @@
+{
+  "generated_at": "2026-03-30T05:15:05.937241+00:00",
+  "base": "/Users/mac/Code/001-Web/ai剧本审计/.worktrees/grading-calibration-backend/VidAudit",
+  "files": {
+    "prompts/step-00-05-scene-tag/common.md": "29e3308c729909b82f4b0515c1b38268401330d3ecd742b444ae69109ec96272",
+    "prompts/step-00-09-premise/common.md": "f6562e16adecad08b44d33f2481f02200eca4f7b417bf852af9b0a631bd5f587",
+    "prompts/step-01-01-story/common.md": "ea76330619fd769285a3ed22f2227fc4147e847dffd48e318fe190ab8f737cd1",
+    "prompts/step-01-02-data/common.md": "984d693097a1bec02cf470e9b2e229e2e59078ad625ea85da9d48d526f496643",
+    "prompts/step-01-02-data/common_text.md": "f613e8a9a13c4f4436a8901bc80ccf247ea0a00d6e77191306891a9cee9df275",
+    "prompts/step-01-03-cover/common.md": "9156a1d0d8a5d507695d15a2c16fa1b567538a7e1b25f870d14f8372a71e36e2",
+    "prompts/step-01-04-visual-precheck/common.md": "1379c08681b80805e44bd6c8349f7c330c7f3dad969b282aacb50fa673aadfc0",
+    "prompts/step-01-05-diagnosis/common.md": "cc61a0bb28adda5e6d9bf2bb5d717c80fe0864966fa05826792ccac99870cc80",
+    "prompts/step-01-06-scoring/common.md": "10d28d5cbdceb0746d4a7b8a06cb48e9b9f8c12cc814a416c9acc5fb57647cff",
+    "prompts/step-01-06-scoring/common_text.md": "e8dfcd66fab3e3ced168cb14428744d4388c0ba0a64e1080155426d8f72fcd33",
+    "prompts/step-03-01-distill/distiller.md": "3912517bac055b61f8508eb80218625ad9f4fa2ce8825344147269befb83e7e1",
+    "prompts/step-03-05-grade-fix/common.md": "af1e036bf9850153edd47f82ede7fc64e830ec99830a9ebb19a054d48de674e4",
+    "prompts/step-03-07-highlight-calibration/common.md": "158413a9c09e72deea2c408c58c0c9d3e85cd3f31a9d110184433dc0b6639485"
+  }
+}

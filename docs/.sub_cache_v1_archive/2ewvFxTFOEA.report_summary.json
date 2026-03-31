@@ -2,7 +2,7 @@
   "report_schema_version": "1.0.0",
   "vid": "2ewvFxTFOEA",
   "generated_at": "2026-03-13T21:44:56.093764",
-  "score": "B-",
+  "score": "B",
   "audience": "6-12岁Minecraft兴趣用户",
   "title_zh": "JJ对战Mikey对战Carrie：我的世界元素地下基地大战",
   "confidence": "高",
@@ -34,7 +34,8 @@
     "d4": 6.0,
     "d5": 5.3,
     "d6": 4.0,
-    "weighted": 6.36
+    "weighted": 6.36,
+    "grade": "B"
   },
   "weighted": 6.36,
   "d2": 9.0,

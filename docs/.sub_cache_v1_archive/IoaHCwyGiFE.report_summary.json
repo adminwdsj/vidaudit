@@ -2,12 +2,12 @@
   "report_schema_version": "1.0.0",
   "vid": "IoaHCwyGiFE",
   "generated_at": "2026-03-13T22:31:55.994516",
-  "score": "B+",
+  "score": "A",
   "audience": "6-12岁喜欢迷你世界、种田养成和双人解说的小朋友，偏女童",
   "title_zh": "迷你世界：鱼玲打造超级果园，种出的果蔬竟然这么夸张！？",
   "confidence": "低：无heatmap，以下分数为基于现有材料的主观评估，非 heatmap 校准结果",
   "improvement_count": "3",
-  "oneliner": "**B+**｜巨型果蔬的视觉爽感够强，但等待段把节奏拖松了。按当前加权总分，对应 **B+ 级**。",
+  "oneliner": "**B+**｜巨型果蔬的视觉爽感够强，但等待段把节奏拖松了。按当前加权总分，对应 **A 级**。",
   "cover_grade": "B+",
   "cover_model": "claude-s46-free@mcfan",
   "audit_verdict": {
@@ -40,7 +40,8 @@
     "d4": 7.8,
     "d5": 7.2,
     "d6": 7.0,
-    "weighted": 7.2
+    "weighted": 7.2,
+    "grade": "A"
   },
   "weighted": 7.2,
   "d2": 7.0,

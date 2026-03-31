@@ -2,7 +2,7 @@
   "report_schema_version": "1.0.0",
   "vid": "9Dw3ILfJhkk",
   "generated_at": "2026-03-13T22:04:13.125802",
-  "score": "B-",
+  "score": "B",
   "audience": "6-12岁儿童向游戏内容观众",
   "title_zh": "【木鱼】迷你世界：趣味小游戏，逃离恐怖小猪佩奇！",
   "confidence": "高",
@@ -50,7 +50,8 @@
     "d4": 5.5,
     "d5": 3.5,
     "d6": 4.5,
-    "weighted": 5.9
+    "weighted": 5.9,
+    "grade": "B"
   },
   "weighted": 5.9,
   "d2": 9.0,

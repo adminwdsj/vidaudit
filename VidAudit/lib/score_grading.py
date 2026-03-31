@@ -14,6 +14,16 @@ _DEVIATION_ITEMS = [
     ("d5_reward", "d5", "每分钟回报密度(d5)"),
 ]
 
+_GRADE_MAP = [
+    (9.0, "SSS"),
+    (8.2, "S"),
+    (7.2, "A"),
+    (5.5, "B"),
+    (3.5, "C"),
+]
+
+_GRADE_ORDER = ["D", "C", "B", "A", "S", "SSS"]
+
 
 def _safe_float(value) -> float | None:
     try:
@@ -31,6 +41,34 @@ def _load_scores(report: str) -> dict | None:
     except json.JSONDecodeError:
         return None
     return scores if isinstance(scores, dict) else None
+
+
+def grade_from_score(score_num: float | None) -> str:
+    if score_num is None:
+        return ""
+    for threshold, token in _GRADE_MAP:
+        if score_num >= threshold:
+            return token
+    return "D"
+
+
+def cap_grade_by_gate(grade: str, *gate_values: float | None) -> str:
+    valid_values = [value for value in gate_values if value is not None]
+    if not valid_values or grade not in _GRADE_ORDER:
+        return grade
+
+    gate_cap = None
+    if any(value < 3 for value in valid_values):
+        gate_cap = "B"
+    elif any(value < 5 for value in valid_values):
+        gate_cap = "A"
+
+    if gate_cap is None:
+        return grade
+
+    cap_idx = _GRADE_ORDER.index(gate_cap)
+    grade_idx = _GRADE_ORDER.index(grade)
+    return gate_cap if grade_idx > cap_idx else grade
 
 
 def _format_deviation_section(alerts: list[dict]) -> str:
@@ -69,35 +107,14 @@ def auto_fix_score_grade(report: str) -> str:
     weighted = _safe_float(scores.get("weighted"))
     score_num = final_score if final_score is not None else weighted
 
-    _GRADE_MAP = [
-        (9.0, "SSS"), (7.5, "S"), (6.0, "A"),
-        (4.5, "B"), (3.0, "C"),
-    ]
-    _GRADE_ORDER = ["D", "C", "B", "A", "S", "SSS"]
-
     correct_grade = str(scores.get("grade") or "").upper()
     if score_num is not None:
-        correct_grade = "D"
-        for thr, g in _GRADE_MAP:
-            if score_num >= thr:
-                correct_grade = g
-                break
-
         g1 = _safe_float(scores.get("G1"))
         g2 = _safe_float(scores.get("G2"))
         d2 = _safe_float(scores.get("d2"))
         d3 = _safe_float(scores.get("d3"))
-        gate_vals = [v for v in [g1, g2, d2, d3] if v is not None]
-        gate_cap = None
-        if any(v < 3 for v in gate_vals):
-            gate_cap = "B"
-        elif any(v < 5 for v in gate_vals):
-            gate_cap = "A"
-        if gate_cap is not None:
-            cap_idx = _GRADE_ORDER.index(gate_cap)
-            cur_idx = _GRADE_ORDER.index(correct_grade) if correct_grade in _GRADE_ORDER else 0
-            if cur_idx > cap_idx:
-                correct_grade = gate_cap
+        correct_grade = grade_from_score(score_num)
+        correct_grade = cap_grade_by_gate(correct_grade, g1, g2, d2, d3)
 
     if correct_grade not in _GRADE_ORDER:
         return report
@@ -250,11 +267,7 @@ def compute_score_v7(scores: dict) -> dict:
 
     final = round(min(raw, ceiling), 2)
 
-    grade = "D"
-    for threshold, token in [(9.0, "SSS"), (7.5, "S"), (6.0, "A"), (4.5, "B"), (3.0, "C")]:
-        if final >= threshold:
-            grade = token
-            break
+    grade = grade_from_score(final)
 
     return {
         "final_score_v7": final,

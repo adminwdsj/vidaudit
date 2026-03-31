@@ -2,7 +2,7 @@
   "report_schema_version": "1.0.0",
   "vid": "9bZkp7q19f0",
   "generated_at": "2026-03-13T22:08:53.575708",
-  "score": "A-",
+  "score": "S",
   "audience": "15-35岁，爱音乐梗/舞蹈梗/轻松娱乐内容的人群；常见于碎片刷视频、朋友互相分享、聚会模仿场景",
   "title_zh": "PSY《江南Style》MV拆解",
   "confidence": "高",
@@ -40,7 +40,8 @@
     "d4": 6.5,
     "d5": 8.5,
     "d6": 9.5,
-    "weighted": 8.2
+    "weighted": 8.2,
+    "grade": "S"
   },
   "weighted": 8.2,
   "d2": 9.0,

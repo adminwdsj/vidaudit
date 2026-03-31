@@ -2,7 +2,7 @@
   "report_schema_version": "1.0.0",
   "vid": "7GaJUmefY1I",
   "generated_at": "2026-03-13T21:45:29.171428",
-  "score": "A-",
+  "score": "S",
   "audience": "10-18岁动漫梗受众、JoJo粉丝与短视频二创观众",
   "title_zh": "JoJo再次使出了乔斯达家的秘传绝技（配音版）",
   "confidence": "中-偏低（无heatmap，仅基于材料主观评估）",
@@ -34,7 +34,8 @@
     "d4": 9.1,
     "d5": 8.2,
     "d6": 9.4,
-    "weighted": 8.35
+    "weighted": 8.35,
+    "grade": "S"
   },
   "weighted": 8.35,
   "d2": 8.6,

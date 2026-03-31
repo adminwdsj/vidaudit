@@ -2,12 +2,12 @@
   "report_schema_version": "1.0.0",
   "vid": "9rsHNLkeFic",
   "generated_at": "2026-03-13T22:12:38.032862",
-  "score": "B+",
+  "score": "A",
   "audience": "6-12岁迷你世界搞笑实况观众",
   "title_zh": "【木鱼】迷你世界：木鱼小铃铛扮演特种兵，挑战沙漠死亡蠕虫！",
   "confidence": "高",
   "improvement_count": "2",
-  "oneliner": "**B+**｜前半段奇观和翻车密度很高，中后段收束偏软；按当前加权总分，对应 **B+ 级**。",
+  "oneliner": "**B+**｜前半段奇观和翻车密度很高，中后段收束偏软；按当前加权总分，对应 **A 级**。",
   "cover_grade": "B+",
   "cover_model": "claude-s46-free@mcfan",
   "audit_verdict": {
@@ -45,7 +45,8 @@
     "d4": 6.0,
     "d5": 9.0,
     "d6": 6.2,
-    "weighted": 7.2
+    "weighted": 7.2,
+    "grade": "A"
   },
   "weighted": 7.2,
   "d2": 9.0,

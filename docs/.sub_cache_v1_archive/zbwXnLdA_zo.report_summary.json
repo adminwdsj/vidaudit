@@ -2,7 +2,7 @@
   "report_schema_version": "1.0.0",
   "vid": "zbwXnLdA_zo",
   "generated_at": "2026-03-14T00:03:49.862624",
-  "score": "B-",
+  "score": "B",
   "audience": "6-12岁Minecraft兴趣儿童，偏好灾难对决、建造防御和结尾反击",
   "title_zh": "凋灵风暴大战安全屋",
   "confidence": "高",
@@ -50,7 +50,8 @@
     "d4": 8.3,
     "d5": 2.5,
     "d6": 7.0,
-    "weighted": 6.2
+    "weighted": 6.2,
+    "grade": "B"
   },
   "weighted": 6.2,
   "d2": 6.0,

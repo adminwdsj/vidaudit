@@ -31,7 +31,13 @@ from lib.llm_client import (
 from lib.heatmap import build_heatmap_summary
 from lib.anchor_scores import compute_anchor_scores, format_anchor_scores
 from lib.cover_analysis import step_cover
-from lib.score_grading import auto_fix_score_grade, check_score_deviation, compute_score_v7
+from lib.score_grading import (
+    auto_fix_score_grade,
+    cap_grade_by_gate,
+    check_score_deviation,
+    compute_score_v7,
+    grade_from_score,
+)
 from lib.common_utils import atomic_write_json, extract_comment_json
 from lib.few_shot_highlights import build_few_shot_block
 from lib.benchmark_store import match_benchmarks, format_benchmark_block
@@ -499,19 +505,8 @@ def _parse_ops_v7_scores(text: str) -> dict[str, float]:
 
 
 def _compute_v7_grade(final_score: float, g1: float | None, g2: float | None) -> str:
-    grade = "D"
-    for threshold, token in [(9.0, "SSS"), (7.5, "S"), (6.0, "A"), (4.5, "B"), (3.0, "C")]:
-        if final_score >= threshold:
-            grade = token
-            break
-    gate_vals = [v for v in [g1, g2] if v is not None]
-    if any(v < 3 for v in gate_vals):
-        grade_order = ["D", "C", "B", "A", "S", "SSS"]
-        return "B" if grade_order.index(grade) > grade_order.index("B") else grade
-    if any(v < 5 for v in gate_vals):
-        grade_order = ["D", "C", "B", "A", "S", "SSS"]
-        return "A" if grade_order.index(grade) > grade_order.index("A") else grade
-    return grade
+    grade = grade_from_score(final_score)
+    return cap_grade_by_gate(grade, g1, g2)
 
 
 def _extract_scoring_v7_context(text: str) -> dict[str, object]:

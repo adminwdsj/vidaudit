@@ -1,0 +1,196 @@
+{
+  "benchmarks": [
+    {
+      "vid": "-7AhPzV6yi8",
+      "title": "WARDENS vs. The Most Secure House",
+      "profile": "minecraft",
+      "channel": "Maizen",
+      "premise_type": "极限对抗",
+      "content_type": "A",
+      "thumbnail_grade": "S",
+      "pattern": "大主体 Boss + 被威胁基地 + 明确输赢问题",
+      "strengths": [
+        "巨物主体一眼压住画面",
+        "基地攻防关系非常清楚",
+        "标题和封面在卖同一个危险问题"
+      ],
+      "keywords": ["warden", "security", "boss", "vs", "基地攻防", "危险"]
+    },
+    {
+      "vid": "TZac66D8G-Y",
+      "title": "Evil Animals vs. Security in Minecraft",
+      "profile": "minecraft",
+      "channel": "Maizen",
+      "premise_type": "基地攻防",
+      "content_type": "A",
+      "thumbnail_grade": "A",
+      "pattern": "敌我双方对峙 + 危险主体前置 + 防线被突破",
+      "strengths": [
+        "对抗方向一眼可见",
+        "敌我双方体量差明显",
+        "危险感不是静态展示而是马上要出事"
+      ],
+      "keywords": ["security", "animals", "vs", "battle", "对抗", "防线"]
+    },
+    {
+      "vid": "y1Z-O_iGpMg",
+      "title": "IF YOU CHOOSE THE WRONG STAIR, YOU DIE! - Minecraft",
+      "profile": "minecraft",
+      "channel": "Maizen",
+      "premise_type": "生死选择",
+      "content_type": "B",
+      "thumbnail_grade": "A+",
+      "pattern": "二选一难题 + 明确失败后果 + 主角即将做决定",
+      "strengths": [
+        "问题非常具体",
+        "输赢后果被视觉化",
+        "点击理由不是题材而是马上要选错"
+      ],
+      "keywords": ["choose", "wrong", "die", "stairs", "二选一", "输赢"]
+    },
+    {
+      "vid": "ZFHZAK1ax1E",
+      "title": "LOCKED on ONE BLOCK As MOBs",
+      "profile": "minecraft",
+      "channel": "Maizen",
+      "premise_type": "受困挑战",
+      "content_type": "B",
+      "thumbnail_grade": "A",
+      "pattern": "极限限制规则 + 明确受困状态 + 角色差异化",
+      "strengths": [
+        "规则钩子简单直接",
+        "受困感容易一眼读懂",
+        "玩法限制带来持续悬念"
+      ],
+      "keywords": ["locked", "one block", "mobs", "trapped", "受困", "规则"]
+    },
+    {
+      "vid": "mjZ2jNZiRXc",
+      "title": "ROBLOX ESCAPE POLICE FOR BRAINROTS..",
+      "profile": "roblox",
+      "channel": "LankyBox",
+      "premise_type": "追逃逃脱",
+      "content_type": "A",
+      "thumbnail_grade": "A",
+      "pattern": "追逃关系 + 危险追兵 + 明确逃跑目标",
+      "strengths": [
+        "追逃方向非常明确",
+        "玩法目标一眼看懂",
+        "危险方和主角分工清楚"
+      ],
+      "keywords": ["escape", "police", "roblox", "追逃", "逃脱", "危险"]
+    },
+    {
+      "vid": "yXXc61pVpZE",
+      "title": "OWNER Gave Me ADMIN COMMANDS In Escape Tsunami For Brainrots..",
+      "profile": "roblox",
+      "channel": "LankyBox",
+      "premise_type": "能力反差",
+      "content_type": "B",
+      "thumbnail_grade": "A",
+      "pattern": "极端能力 + 灾难场景 + 结果导向玩法",
+      "strengths": [
+        "admin 能力本身就是点击钩子",
+        "灾难场景增强紧迫感",
+        "玩法结果很容易被视觉化"
+      ],
+      "keywords": ["admin", "tsunami", "escape", "ability", "灾难", "玩法"]
+    },
+    {
+      "vid": "38P9CZ3givU",
+      "title": "Grow A Garden Roblox!",
+      "profile": "roblox",
+      "channel": "Maizen",
+      "premise_type": "成长经营",
+      "content_type": "C",
+      "thumbnail_grade": "B+",
+      "pattern": "大主体奖励物 + 明确成长结果 + 低龄友好色块",
+      "strengths": [
+        "目标结果容易看懂",
+        "奖励感强于普通经营展示",
+        "主体比背景更前"
+      ],
+      "keywords": ["garden", "grow", "roblox", "奖励", "成长", "经营"]
+    },
+    {
+      "vid": "V7fjH21LoUo",
+      "title": "99 Nights In The Forest In Real Life [Roblox]",
+      "profile": "roblox",
+      "channel": "Rebecca Zamolo",
+      "premise_type": "生存恐怖",
+      "content_type": "A",
+      "thumbnail_grade": "A+",
+      "pattern": "受困环境 + 夜晚危险 + 主角求生状态",
+      "strengths": [
+        "环境威胁清楚",
+        "生存倒计时感强",
+        "题材和视觉刺激点统一"
+      ],
+      "keywords": ["99 nights", "forest", "real life", "roblox", "求生", "恐怖"]
+    },
+    {
+      "vid": "oBXSvS2QKxU",
+      "title": "100 Kids Vs World's Strongest Man!",
+      "profile": "generic",
+      "channel": "MrBeast",
+      "premise_type": "极端反差",
+      "content_type": "B",
+      "thumbnail_grade": "S",
+      "pattern": "超大数量差 + 双方实力反差 + 一眼看懂输赢问题",
+      "strengths": [
+        "数量差就是第一眼钩子",
+        "输赢关系非常直接",
+        "标题承诺被完整视觉化"
+      ],
+      "keywords": ["100", "vs", "strongest", "反差", "数量", "挑战"]
+    },
+    {
+      "vid": "C7IEUE4LsX0",
+      "title": "We Adopted Animals in One Color!",
+      "profile": "generic",
+      "channel": "Rebecca Zamolo",
+      "premise_type": "稀缺规则",
+      "content_type": "B",
+      "thumbnail_grade": "A",
+      "pattern": "统一规则限制 + 可爱主体堆叠 + 明确收集目标",
+      "strengths": [
+        "规则很容易理解",
+        "可爱主体足够前置",
+        "视觉信息集中不发散"
+      ],
+      "keywords": ["animals", "one color", "adopted", "规则", "收集", "可爱"]
+    },
+    {
+      "vid": "Dh5VQs0G37o",
+      "title": "I'm PREGNANT with ULTIMA TWINS",
+      "profile": "generic",
+      "channel": "Aphmau",
+      "premise_type": "猎奇禁忌",
+      "content_type": "D",
+      "thumbnail_grade": "A",
+      "pattern": "禁忌设定 + 角色强反应 + 结果悬念",
+      "strengths": [
+        "题材自带猎奇点击力",
+        "角色反应能放大情绪",
+        "结果问题足够具体"
+      ],
+      "keywords": ["pregnant", "twins", "baby", "禁忌", "剧情", "反应"]
+    },
+    {
+      "vid": "bI0CjBZE9KY",
+      "title": "Best Fish Tank Wins $1,000!",
+      "profile": "generic",
+      "channel": "Stay Wild",
+      "premise_type": "奖励竞争",
+      "content_type": "B",
+      "thumbnail_grade": "A",
+      "pattern": "奖励金额前置 + 多方对比 + 明确评胜负",
+      "strengths": [
+        "奖励数字就是刺激点",
+        "竞争关系简单直白",
+        "封面容易做出结果导向"
+      ],
+      "keywords": ["wins", "$1000", "best", "fish tank", "奖励", "比赛"]
+    }
+  ]
+}

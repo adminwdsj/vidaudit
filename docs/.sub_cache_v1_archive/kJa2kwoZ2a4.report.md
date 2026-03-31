@@ -4,7 +4,7 @@
 - 编剧: claude-s46-free@mcfan | 数据: nv-gpt-oss-120b@mcfan | 运营: Gemini-3-Flash@mcfan | 蒸馏: gpt-5.4@mcfan | 自审: gpt-5.4@mcfan | 封面: claude-s46-free (mcfan)
 
 ━━━ 元数据 ━━━
-<!--meta:{"score": "A-", "audience": "10-18岁，喜欢迷惑内容、鬼畜梗、邪典名场面的短时娱乐观众", "improvement_count": "1", "confidence": "高", "title_zh": "《这是我的人生，想干嘛就干嘛》"}-->
+<!--meta:{"score": "A", "audience": "10-18岁，喜欢迷惑内容、鬼畜梗、邪典名场面的短时娱乐观众", "improvement_count": "1", "confidence": "高", "title_zh": "《这是我的人生，想干嘛就干嘛》"}-->
 
 ━━━ 正文 ━━━
 
@@ -206,7 +206,7 @@
 - 场景: 普通标签罗列里突然蹦出“杀手”，整段瞬间变名场面。
 - 复用法: 清单式讲述、产品介绍、自我介绍，中段插入一个极端元素做峰值。
 
-<!--scores:{"d1":7.3,"d1a":6.5,"d1b":8.3,"d2":6.4,"d3":7.6,"d4":8.2,"d5":9.0,"d6":8.8,"weighted":7.9}-->
+<!--scores:{"d1": 7.3, "d1a": 6.5, "d1b": 8.3, "d2": 6.4, "d3": 7.6, "d4": 8.2, "d5": 9.0, "d6": 8.8, "weighted": 7.9, "grade": "A"}-->
 
 
 ## 封面分析

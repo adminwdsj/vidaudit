@@ -2,7 +2,7 @@
   "report_schema_version": "1.0.0",
   "vid": "FvzxWINRNp4",
   "generated_at": "2026-03-13T22:30:34.067459",
-  "score": "B+",
+  "score": "A",
   "audience": "8-12岁Minecraft剧情向观众",
   "title_zh": "Aphmau和Aaron在Minecraft里共用一条命！",
   "confidence": "高",
@@ -50,7 +50,8 @@
     "d4": 8.0,
     "d5": 4.5,
     "d6": 7.6,
-    "weighted": 7.4
+    "weighted": 7.4,
+    "grade": "A"
   },
   "weighted": 7.4,
   "d2": 9.0,

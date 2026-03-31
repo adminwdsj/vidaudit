@@ -5,8 +5,8 @@
 - 架构: 三角架构v1（编剧+数据+封面→运营→主编顾问→评级格式修正→重播热点校准）
 - 编剧: nv-qwen-122b@mcfan | 数据: gpt-5.4@mcfan | 运营: Gemini-3-Flash-F@mcfan | 主编顾问: Claude-S46-F@mcfan | Step3.5: 程序修正 | 封面: Gemini-3-Flash@mcfan | Step3使用ops: yes
 
-<!--scores:{"G1": 4.5, "G2": 8.5, "B1": 6.2, "R1": 5.5, "M1": 6.0, "M2": 7.5, "final_score": 6.46, "grade": "A", "weighted": 6.46, "d2": 4.5, "d3": 8.5, "d6": 7.5}-->
-<!--meta:{"score": "A", "audience": "", "improvement_count": 0, "confidence": "", "title_zh": "The 3D Animation Movie - Helping A Lost Baby Penguin"}-->
+<!--scores:{"G1": 4.5, "G2": 8.5, "B1": 6.2, "R1": 5.5, "M1": 6.0, "M2": 7.5, "final_score": 6.46, "grade": "B", "weighted": 6.46, "d2": 4.5, "d3": 8.5, "d6": 7.5}-->
+<!--meta:{"score": "B", "audience": "", "improvement_count": 0, "confidence": "", "title_zh": "The 3D Animation Movie - Helping A Lost Baby Penguin"}-->
 ## 总评总览
 
 这条视频值得学，但不是全学。炸药过河、雷劈昏迷、僵尸抢瓜，这三段是真正有价值的设计，节奏感和爆点逻辑都可以直接拿来用。最大的短板是后段爬山：2分钟只有对话，没有任何新事件，观众的耐心在这里几乎耗尽，把本来不错的整体体验拉低了一档。
@@ -24,7 +24,7 @@
 
 ## 快速定位
 
-**评级 A — Minecraft 道具救援片，炸药和雷劈是真爽点，后段爬山是真冷场。**
+**评级 B — Minecraft 道具救援片，炸药和雷劈是真爽点，后段爬山是真冷场。**
 
 目标受众：6-12岁，热衷Minecraft和搞怪动画，课后刷短视频消遣，喜欢看角色翻车和道具整活。
 
@@ -66,7 +66,6 @@
 **预期效果**：开场钩子增加一层期待感，降低02:00前的流失风险
 
 ---
-
 ## 故事速览
 
 JJ和Mikey（Minecraft角色）遇到一只会说话的小企鹅，得知它找不到妈妈，决定带它去雪山找。路上遇到断桥，JJ用红石炸药把自己炸飞过河。之后暴风雨突然来袭，Mikey和小企鹅被雷劈晕，JJ独自冲进附近的僵尸群，偷西瓜回来酿药水，把两人救醒。雨停后三人坐船，结果船冲下瀑布，惊险到达雪山脚下。爬上山顶却发现空无一人，以为企鹅妈妈搬走了。最后发现山顶有个极小的洞，大家钻进去，找到了躲在里面的企鹅妈妈，母子团圆。

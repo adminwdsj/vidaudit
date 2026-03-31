@@ -14,6 +14,11 @@ venv/
 
 # 运行数据与本地数据库
 data/
+!VidAudit/data/
+VidAudit/data/*
+!VidAudit/data/benchmarks.json
+!VidAudit/data/prompt_fingerprints.json
+!VidAudit/data/cover_benchmarks.json
 *.db
 
 # macOS

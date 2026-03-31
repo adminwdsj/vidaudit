@@ -2,7 +2,7 @@
   "report_schema_version": "1.0.0",
   "vid": "eMekNbFFTdI",
   "generated_at": "2026-03-13T23:14:48.781271",
-  "score": "A-",
+  "score": "A",
   "audience": "6-12岁Minecraft/怪物攻防内容受众",
   "title_zh": "菜鸟对高手：最安全的防御，保护家人！",
   "confidence": "高",
@@ -45,7 +45,8 @@
     "d4": 8.5,
     "d5": 6.5,
     "d6": 8.0,
-    "weighted": 7.9
+    "weighted": 7.9,
+    "grade": "A"
   },
   "weighted": 7.9,
   "d2": 9.0,

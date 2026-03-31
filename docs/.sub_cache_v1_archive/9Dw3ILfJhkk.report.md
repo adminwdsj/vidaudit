@@ -4,7 +4,7 @@
 - 编剧: claude-s46-free@mcfan | 数据: nv-gpt-oss-120b@mcfan | 运营: Gemini-3-Flash@mcfan | 蒸馏: gpt-5.4@mcfan | 自审: gpt-5.4@mcfan | 封面: claude-s46-free (mcfan)
 
 ━━━ 元数据 ━━━
-<!--meta:{"score": "B-", "audience": "6-12岁儿童向游戏内容观众", "improvement_count": "0", "confidence": "高", "title_zh": "【木鱼】迷你世界：趣味小游戏，逃离恐怖小猪佩奇！"}-->
+<!--meta:{"score": "B", "audience": "6-12岁儿童向游戏内容观众", "improvement_count": "0", "confidence": "高", "title_zh": "【木鱼】迷你世界：趣味小游戏，逃离恐怖小猪佩奇！"}-->
 
 ━━━ 正文 ━━━
 
@@ -160,7 +160,7 @@
 - 场景: 快成功时主角突然犯低级错误，一句“我忘了出去”把气氛从慌乱拐成喜剧。
 - 复用法: 双人实况和挑战类视频，在结果揭晓前保留真实翻车，做情绪反转。
 
-<!--scores:{"d1":5.9,"d1a":6.8,"d1b":4.8,"d2":9.0,"d3":7.5,"d4":5.5,"d5":3.5,"d6":4.5,"weighted":5.9}-->
+<!--scores:{"d1": 5.9, "d1a": 6.8, "d1b": 4.8, "d2": 9.0, "d3": 7.5, "d4": 5.5, "d5": 3.5, "d6": 4.5, "weighted": 5.9, "grade": "B"}-->
 
 
 

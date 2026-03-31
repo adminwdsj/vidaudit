@@ -5,8 +5,8 @@
 - 架构: 三角架构v1（编剧+数据+封面→运营→主编顾问→评级格式修正→重播热点校准）
 - 编剧: nv-qwen-122b@mcfan | 数据: gpt-5.4@mcfan | 运营: Gemini-3-Flash-F@mcfan | 主编顾问: Claude-S46-F@mcfan | Step3.5: 程序修正 | 封面: Gemini-3-Flash@mcfan | Step3使用ops: yes
 
-<!--scores:{"G1": 5.8, "G2": 8.5, "B1": 6.0, "R1": 5.0, "M1": 6.5, "M2": 7.5, "final_score": 6.24, "grade": "A", "weighted": 6.24, "d2": 5.8, "d3": 8.5, "d6": 7.5}-->
-<!--meta:{"score": "A", "audience": "", "improvement_count": 0, "confidence": "", "title_zh": "Upgrading House From Dirt to Diamond In House Civilization!"}-->
+<!--scores:{"G1": 5.8, "G2": 8.5, "B1": 6.0, "R1": 5.0, "M1": 6.5, "M2": 7.5, "final_score": 6.24, "grade": "B", "weighted": 6.24, "d2": 5.8, "d3": 8.5, "d6": 7.5}-->
+<!--meta:{"score": "B", "audience": "", "improvement_count": 0, "confidence": "", "title_zh": "Upgrading House From Dirt to Diamond In House Civilization!"}-->
 ## 总评总览
 
 这条视频值得学，但有选择地学。它的最强点是结尾的"核弹发钱"兑现了从头到尾的致富承诺，视觉极端、记忆点清晰。最大短板是中段"炒股"和"养牛"环节节奏塌陷，两段加起来超过5分钟几乎没有新刺激，观众能不能看下去全靠后半段扳回来。整体属于"头尾强、中段软"的结构。
@@ -24,7 +24,7 @@
 
 ## 快速定位
 
-**评级 A — 尾部兑现极强的少儿Minecraft升级片，中段节奏是唯一硬伤。**
+**评级 B — 尾部兑现极强的少儿Minecraft升级片，中段节奏是唯一硬伤。**
 
 目标受众：6-12岁Minecraft玩家，喜欢看"离谱暴富"和混乱场面，多在放学后和周末观看，单次观看时长容忍度中等。
 
@@ -44,7 +44,6 @@
 整体弧线是"M型"：开头起、中间塌、结尾救。问题在于中间谷底太深、持续太久，靠后半段单独拉回来对内容消耗比要求较高。
 
 ---
-
 ## 故事线×观众体验
 
 ### 第一段：开场（00:00–02:30）

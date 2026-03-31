@@ -2,12 +2,12 @@
   "report_schema_version": "1.0.0",
   "vid": "uAekYuDHkms",
   "generated_at": "2026-03-13T23:35:54.866722",
-  "score": "A-",
+  "score": "A",
   "audience": "6-12岁Minecraft兴趣用户，偏儿童向家庭/课后观看",
   "title_zh": "僵尸大战最安全的房子｜我的世界",
   "confidence": "高",
   "improvement_count": "2",
-  "oneliner": "**A-**｜数字钩子和结尾反转很强，中段施工冗长拖了后腿。按当前加权总分，对应 **A- 级**。",
+  "oneliner": "**A-**｜数字钩子和结尾反转很强，中段施工冗长拖了后腿。按当前加权总分，对应 **A 级**。",
   "cover_grade": "A-",
   "cover_model": "claude-s46-free@mcfan",
   "audit_verdict": {
@@ -34,7 +34,8 @@
     "d4": 8.5,
     "d5": 6.2,
     "d6": 7.8,
-    "weighted": 7.9
+    "weighted": 7.9,
+    "grade": "A"
   },
   "weighted": 7.9,
   "d2": 9.0,

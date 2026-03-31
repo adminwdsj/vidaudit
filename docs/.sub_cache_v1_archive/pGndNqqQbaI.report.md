@@ -4,7 +4,7 @@
 - 编剧: claude-s46-free@mcfan | 数据: nv-gpt-oss-120b@mcfan | 运营: Gemini-3-Flash@mcfan | 蒸馏: gpt-5.4@mcfan | 自审: gpt-5.4@mcfan | 封面: claude-s46-free (mcfan)
 
 ━━━ 元数据 ━━━
-<!--meta:{"score": "A-", "audience": "8-12岁、爱看Roblox剧情逆袭片的儿童观众", "improvement_count": "2", "confidence": "高", "title_zh": "他们因为他很穷而霸凌他……结果他成了亿万富翁！（Roblox电影）"}-->
+<!--meta:{"score": "A", "audience": "8-12岁、爱看Roblox剧情逆袭片的儿童观众", "improvement_count": "2", "confidence": "高", "title_zh": "他们因为他很穷而霸凌他……结果他成了亿万富翁！（Roblox电影）"}-->
 
 ━━━ 正文 ━━━
 
@@ -218,7 +218,7 @@ Levi交证据，发布会公开原视频，Bentley被赶得边跑边喊“我最
 - 场景: 发布会上播放未剪辑视频，反派故意撞车的真相被大屏公开。
 - 复用法: 复仇和打脸类结尾，用硬证据代替嘴炮，让高潮更站得住。
 
-<!--scores:{"d1":6.1,"d1a":4.0,"d1b":8.5,"d2":9.0,"d3":7.5,"d4":8.0,"d5":9.0,"d6":7.0,"weighted":7.8}-->
+<!--scores:{"d1": 6.1, "d1a": 4.0, "d1b": 8.5, "d2": 9.0, "d3": 7.5, "d4": 8.0, "d5": 9.0, "d6": 7.0, "weighted": 7.8, "grade": "A"}-->
 
 
 ## 封面分析

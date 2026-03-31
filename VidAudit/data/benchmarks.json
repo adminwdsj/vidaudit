@@ -1,0 +1,220 @@
+{
+  "benchmarks": [
+    {
+      "vid": "-7AhPzV6yi8",
+      "title": "WARDENS vs. The Most Secure House",
+      "content_type": "A",
+      "sub_type": "对抗",
+      "audience": "6-12岁",
+      "premise_type": "极限对抗",
+      "premise": "最强怪物打最强防御",
+      "premise_strength": "strong",
+      "grade": "B",
+      "final_score": 6.49,
+      "key_strengths": [
+        "极限对抗悬念全程保持",
+        "怪物升级路径清晰",
+        "结尾大战具备兑现感"
+      ],
+      "key_pattern": "搭防线→小怪试探→强敌突破→紧急补救→最终对抗"
+    },
+    {
+      "vid": "Dh5VQs0G37o",
+      "title": "I'm PREGNANT with ULTIMA TWINS",
+      "content_type": "D",
+      "sub_type": "角色剧情",
+      "audience": "6-12岁",
+      "premise_type": "猎奇禁忌",
+      "premise": "角色怀了双胞胎（禁忌+猎奇）",
+      "premise_strength": "strong",
+      "grade": "B",
+      "final_score": 6.5,
+      "key_strengths": [
+        "禁忌设定开场就能拉点击",
+        "角色反应能承接荒诞前提",
+        "结果揭晓具备天然追看力"
+      ],
+      "key_pattern": "禁忌抛题→角色受惊→过程升级→结果揭晓"
+    },
+    {
+      "vid": "2C6omXxIcyE",
+      "title": "$1 vs $25,000 Build Challenge",
+      "content_type": "B",
+      "sub_type": "规则实验",
+      "audience": "6-12岁",
+      "premise_type": "极端反差",
+      "premise": "1块钱 vs 25000块钱造东西",
+      "premise_strength": "strong",
+      "grade": "SSS",
+      "final_score": 10.0,
+      "key_strengths": [
+        "数字反差一秒让人想看",
+        "穷富对比自带节奏推进",
+        "结尾对比揭晓兑现期待"
+      ],
+      "key_pattern": "规则亮出→穷版先做→富版再做→终局对比→反差兑现"
+    },
+    {
+      "vid": "sEXJWhEIPk4",
+      "title": "Minecraft but I can BE ANYONE...",
+      "content_type": "B",
+      "sub_type": "规则实验",
+      "audience": "6-12岁",
+      "premise_type": "能力幻想",
+      "premise": "我可以变成任何人",
+      "premise_strength": "strong",
+      "grade": "A",
+      "final_score": 7.6,
+      "key_strengths": [
+        "能力幻想对儿童受众吸引力强",
+        "每次变身都有新鲜反馈",
+        "身份切换天然制造反差"
+      ],
+      "key_pattern": "获得能力→连续试用→升级失控→高点收尾"
+    },
+    {
+      "vid": "KlLMiN9nuyA",
+      "title": "Mikey and JJ Found Longest Scary GIANT STAIRS",
+      "content_type": "A",
+      "sub_type": "恐怖探索",
+      "audience": "6-12岁",
+      "premise_type": "探索未知",
+      "premise": "发现最长最恐怖的巨型楼梯",
+      "premise_strength": "strong",
+      "grade": "B",
+      "final_score": 6.4,
+      "key_strengths": [
+        "未知空间驱动持续前进",
+        "恐怖氛围能维持紧张感",
+        "终点揭晓具备回报感"
+      ],
+      "key_pattern": "发现入口→试探深入→恐怖升级→终点揭晓"
+    },
+    {
+      "vid": "pGndNqqQbaI",
+      "title": "They BULLIED Him For Being POOR...",
+      "content_type": "D",
+      "sub_type": "角色剧情",
+      "audience": "6-12岁",
+      "premise_type": "角色剧情",
+      "premise": "穷小孩被霸凌后逆袭",
+      "premise_strength": "strong",
+      "grade": "A",
+      "final_score": 7.8,
+      "key_strengths": [
+        "霸凌开局能快速建立情绪站队",
+        "逆袭预期让观众愿意追后续",
+        "打脸结尾释放积压情绪"
+      ],
+      "key_pattern": "被欺负→情绪积压→获得机会→逆袭反击→最终翻盘"
+    },
+    {
+      "vid": "as_aJ40JyWQ",
+      "title": "I Turned my Smallest Army Into the Biggest Army Ever",
+      "content_type": "B",
+      "sub_type": "竞技扩张",
+      "audience": "6-12岁",
+      "premise_type": "资源逆袭",
+      "premise": "把最小军队一路扩成最大军队",
+      "premise_strength": "strong",
+      "grade": "B",
+      "final_score": 6.11,
+      "key_strengths": [
+        "成长目标简单直接好理解",
+        "兵力扩张过程有持续反馈",
+        "终局翻盘能形成爽点"
+      ],
+      "key_pattern": "弱势开局→不断扩军→遭遇阻力→规模反超→终局决战"
+    },
+    {
+      "vid": "eMekNbFFTdI",
+      "title": "NOOB vs PRO: SAFEST SECURITY TO PROTECT FAMILY!!",
+      "content_type": "A",
+      "sub_type": "防御建造",
+      "audience": "6-12岁",
+      "premise_type": "守护家庭",
+      "premise": "建最安全防御来保护家人",
+      "premise_strength": "strong",
+      "grade": "A",
+      "final_score": 7.9,
+      "key_strengths": [
+        "保护家人的目标天然有代入感",
+        "菜鸟对高手的反差让比较成立",
+        "后段防守兑现密集"
+      ],
+      "key_pattern": "保护目标亮出→分头建防线→威胁来袭→防御验证→结果揭晓"
+    },
+    {
+      "vid": "J9MfwPrTi7w",
+      "title": "Minecraft NOOB vs PRO: SAFEST VAULT BUILD CHALLENGE",
+      "content_type": "A+B",
+      "sub_type": "对抗建造",
+      "audience": "6-12岁",
+      "premise_type": "极限对抗",
+      "premise": "菜鸟和高手建最安全金库并接受挑战验证",
+      "premise_strength": "strong",
+      "grade": "A",
+      "final_score": 7.2,
+      "key_strengths": [
+        "建造对抗把A类威胁和B类规则都合上了",
+        "菜鸟高手对比自带看点",
+        "后段验证环节能快速抬高刺激度"
+      ],
+      "key_pattern": "规则亮相→双方建造→展示差异→外部验证→胜负揭晓"
+    },
+    {
+      "vid": "Rwg2_4aO5nI",
+      "title": "7 Security Build Hacks vs Zombies - Minecraft",
+      "content_type": "C",
+      "sub_type": "教程技巧",
+      "audience": "6-12岁",
+      "premise_type": "教学型前提",
+      "premise": "教你7个能防僵尸的实用建造技巧",
+      "premise_strength": "medium",
+      "grade": "C",
+      "final_score": 5.1,
+      "key_strengths": [
+        "知识点拆分清楚适合连续消费",
+        "每个技巧都是一个独立回报点",
+        "实用性强，容易形成收藏心智"
+      ],
+      "key_pattern": "抛出主题→逐条教学→场景演示→简单验证总结"
+    },
+    {
+      "vid": "rt_biuFF0cA",
+      "title": "Build the Ultimate House!【MINECRAFT PART 13】",
+      "content_type": "C",
+      "sub_type": "教程升级",
+      "audience": "6-12岁",
+      "premise_type": "教学型前提",
+      "premise": "一步步造出终极房子并展示升级过程",
+      "premise_strength": "medium",
+      "grade": "B",
+      "final_score": 5.95,
+      "key_strengths": [
+        "升级路线清晰，观众容易跟上",
+        "每次能力展示都是一个小奖励",
+        "系列内容适合沉淀稳定受众"
+      ],
+      "key_pattern": "目标设定→逐步施工→功能升级→展示成果"
+    },
+    {
+      "vid": "RhDAngcFjbw",
+      "title": "We PRANK our teacher until SHE QUITS in Roblox!",
+      "content_type": "D",
+      "sub_type": "校园整蛊",
+      "audience": "6-12岁",
+      "premise_type": "社交实验型",
+      "premise": "不断升级恶作剧，看老师会不会被逼到辞职",
+      "premise_strength": "strong",
+      "grade": "B",
+      "final_score": 5.9,
+      "key_strengths": [
+        "整蛊升级让观众天然想看下一步",
+        "师生关系自带冲突张力",
+        "结果是否失控构成持续悬念"
+      ],
+      "key_pattern": "锁定目标→连续整蛊→冲突升级→情绪爆点→结果收尾"
+    }
+  ]
+}

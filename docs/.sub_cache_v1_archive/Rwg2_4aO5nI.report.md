@@ -4,7 +4,7 @@
 - 编剧: claude-s46-free@mcfan | 数据: nv-gpt-oss-120b@mcfan | 运营: Gemini-3-Flash@mcfan | 蒸馏: gpt-5.4@mcfan | 自审: gpt-5.4@mcfan | 封面: claude-s46-free (mcfan)
 
 ━━━ 元数据 ━━━
-<!--meta:{"score": "C+", "audience": "6-12岁Minecraft兴趣儿童", "improvement_count": "0", "confidence": "高", "title_zh": "7个对抗僵尸的安全建造黑科技"}-->
+<!--meta:{"score": "C", "audience": "6-12岁Minecraft兴趣儿童", "improvement_count": "0", "confidence": "高", "title_zh": "7个对抗僵尸的安全建造黑科技"}-->
 
 ━━━ 正文 ━━━
 
@@ -140,7 +140,7 @@ Mikey坐矿车飞出去测试。
 - 场景: 前面几套防御都快顶不住时，TNT矿车冲出引爆，全场清空。
 - 复用法: 清单类、挑战类结尾放压轴大招，用最大视觉回报做收尾。  
 
-<!--scores:{"d1":6.6,"d1a":5.0,"d1b":8.4,"d2":6.0,"d3":6.5,"d4":5.0,"d5":2.0,"d6":5.0,"weighted":5.1}-->
+<!--scores:{"d1": 6.6, "d1a": 5.0, "d1b": 8.4, "d2": 6.0, "d3": 6.5, "d4": 5.0, "d5": 2.0, "d6": 5.0, "weighted": 5.1, "grade": "C"}-->
 
 
 

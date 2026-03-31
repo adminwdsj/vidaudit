@@ -2,7 +2,7 @@
   "report_schema_version": "1.0.0",
   "vid": "8Jbetuaa5sI",
   "generated_at": "2026-03-13T21:58:34.652642",
-  "score": "B+",
+  "score": "A",
   "audience": "6-12岁喜欢迷你世界、多人搞笑实况、放学后或睡前连看游戏视频的小朋友",
   "title_zh": "迷你世界：木鱼小铃铛带上小伙伴们建造陷阱抵御僵尸，最后有惊喜",
   "confidence": "高",
@@ -40,7 +40,8 @@
     "d4": 8.0,
     "d5": 5.0,
     "d6": 6.8,
-    "weighted": 7.2
+    "weighted": 7.2,
+    "grade": "A"
   },
   "weighted": 7.2,
   "d2": 9.0,

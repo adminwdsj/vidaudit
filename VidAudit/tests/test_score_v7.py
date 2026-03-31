@@ -22,33 +22,34 @@ def test_high_base_low_burst():
 def test_bad_rhythm_penalty():
     r = compute_score_v7({"B1": 6, "R1": 3, "M1": 7, "M2": 5, "G1": 7, "G2": 8})
     assert r["v7_rhythm_adj"] < 0
-    assert r["final_score_v7"] < 6.0
+    assert r["final_score_v7"] == 5.5
+    assert r["grade_v7"] == "B"
 
 
 def test_high_base_no_burst_stays_high():
     r = compute_score_v7({"B1": 8, "R1": 5, "M1": 3, "M2": 3, "G1": 7, "G2": 8})
     assert r["final_score_v7"] == 8.0
-    assert r["grade_v7"] == "S"
+    assert r["grade_v7"] == "A"
 
 
 def test_low_base_high_burst_capped():
     r = compute_score_v7({"B1": 5, "R1": 9, "M1": 9, "M2": 9, "G1": 7, "G2": 8})
-    assert r["final_score_v7"] < 7.5
-    assert r["grade_v7"] == "A"
+    assert r["final_score_v7"] == 6.8
+    assert r["grade_v7"] == "B"
 
 
 def test_gate_below_5_smooth_ceiling():
     r = compute_score_v7({"B1": 8, "R1": 8, "M1": 7, "M2": 7, "G1": 4, "G2": 8})
-    assert r["v7_ceiling"] < 10.0
-    assert r["v7_ceiling"] > 4.5
-    assert r["final_score_v7"] <= r["v7_ceiling"]
+    assert r["v7_ceiling"] == 5.25
+    assert r["final_score_v7"] == 5.25
+    assert r["grade_v7"] == "C"
 
 
 def test_gate_below_3_hard_cap():
     r = compute_score_v7({"B1": 8, "R1": 8, "M1": 7, "M2": 7, "G1": 2, "G2": 8})
     assert r["v7_ceiling"] == 4.5
-    assert r["final_score_v7"] <= 4.5
-    assert r["grade_v7"] == "B"
+    assert r["final_score_v7"] == 4.5
+    assert r["grade_v7"] == "C"
 
 
 def test_gate_above_5_no_limit():

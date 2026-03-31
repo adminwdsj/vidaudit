@@ -2,12 +2,12 @@
   "report_schema_version": "1.0.0",
   "vid": "81HYjxroLSM",
   "generated_at": "2026-03-13T21:54:43.083923",
-  "score": "B+",
+  "score": "A",
   "audience": "6-12岁Minecraft剧情向儿童观众",
   "title_zh": "黑暗超市大战安保系统",
   "confidence": "高",
   "improvement_count": "2",
-  "oneliner": "**B+**｜任务钩子和决战反转很强，中段施工冗长拖慢整体；按当前加权总分，对应 **B+ 级**。",
+  "oneliner": "**B+**｜任务钩子和决战反转很强，中段施工冗长拖慢整体；按当前加权总分，对应 **A 级**。",
   "cover_grade": "B+",
   "cover_model": "claude-s46-free@mcfan",
   "audit_verdict": {
@@ -34,7 +34,8 @@
     "d4": 8.0,
     "d5": 5.5,
     "d6": 7.2,
-    "weighted": 7.5
+    "weighted": 7.5,
+    "grade": "A"
   },
   "weighted": 7.5,
   "d2": 9.0,

@@ -4,7 +4,7 @@
 - 编剧: claude-s46-free@mcfan | 数据: nv-gpt-oss-120b@mcfan | 运营: Gemini-3-Flash@mcfan | 蒸馏: gpt-5.4@mcfan | 自审: gpt-5.4@mcfan | 封面: claude-s46-free (mcfan)
 
 ━━━ 元数据 ━━━
-<!--meta:{"score": "A-", "audience": "6-12岁Minecraft兴趣用户，偏儿童向家庭/课后观看", "improvement_count": "2", "confidence": "高", "title_zh": "僵尸大战最安全的房子｜我的世界"}-->
+<!--meta:{"score": "A", "audience": "6-12岁Minecraft兴趣用户，偏儿童向家庭/课后观看", "improvement_count": "2", "confidence": "高", "title_zh": "僵尸大战最安全的房子｜我的世界"}-->
 
 ━━━ 正文 ━━━
 
@@ -196,7 +196,7 @@
 - 场景: 终极手段喷火清场，僵尸没了，房子也烧了，只能乘逃生艇逃命。
 - 复用法: 任何结尾段都能用“解决旧问题，同时制造更大新问题”做收束。
 
-<!--scores:{"d1":6.8,"d1a":5.0,"d1b":8.8,"d2":9.0,"d3":8.8,"d4":8.5,"d5":6.2,"d6":7.8,"weighted":7.9}-->
+<!--scores:{"d1": 6.8, "d1a": 5.0, "d1b": 8.8, "d2": 9.0, "d3": 8.8, "d4": 8.5, "d5": 6.2, "d6": 7.8, "weighted": 7.9, "grade": "A"}-->
 
 
 ## 封面分析

@@ -4,7 +4,7 @@
 - 编剧: claude-s46-free@mcfan | 数据: nv-gpt-oss-120b@mcfan | 运营: Gemini-3-Flash@mcfan | 蒸馏: gpt-5.4@mcfan | 自审: gpt-5.4@mcfan | 封面: claude-s46-free (mcfan)
 
 ━━━ 元数据 ━━━
-<!--meta:{"score": "B-", "audience": "6-12岁Minecraft兴趣儿童，偏好灾难对决、建造防御和结尾反击", "improvement_count": "0", "confidence": "高", "title_zh": "凋灵风暴大战安全屋"}-->
+<!--meta:{"score": "B", "audience": "6-12岁Minecraft兴趣儿童，偏好灾难对决、建造防御和结尾反击", "improvement_count": "0", "confidence": "高", "title_zh": "凋灵风暴大战安全屋"}-->
 
 ━━━ 正文 ━━━
 
@@ -145,7 +145,7 @@
 - 场景: 两人退回地下室，砸开红玻璃启动机关，拿出导弹完成最后反击。
 - 复用法: 适合所有“底牌翻盘”型内容，在绝境后立刻给一个有仪式感的启动动作。
 
-<!--scores:{"d1":6.0,"d1a":5.0,"d1b":7.2,"d2":6.0,"d3":6.5,"d4":8.3,"d5":2.5,"d6":7.0,"weighted":6.2}-->
+<!--scores:{"d1": 6.0, "d1a": 5.0, "d1b": 7.2, "d2": 6.0, "d3": 6.5, "d4": 8.3, "d5": 2.5, "d6": 7.0, "weighted": 6.2, "grade": "B"}-->
 
 
 ## 封面分析

@@ -45,31 +45,37 @@ def sync_reports() -> None:
     dst.mkdir(parents=True, exist_ok=True)
 
     vids = set()
-    for f in src.glob("*.report.md"):
-        shutil.copy2(f, dst / f.name)
-        vids.add(f.name.replace(".report.md", ""))
-    for f in src.glob("*.meta.json"):
-        vid = f.name.replace(".meta.json", "")
-        if vid in vids:
+    src_reports = sorted(src.glob("*.report.md")) if src.exists() else []
+    if src_reports:
+        for f in src_reports:
             shutil.copy2(f, dst / f.name)
-
-    for suffix in [".zh.txt", ".en.txt", ".scene.txt", ".pipeline_metrics.json", ".translation_metrics.json", ".alert.json", ".report_summary.json"]:
-        for f in src.glob(f"*{suffix}"):
-            vid = f.name[: -len(suffix)]
+            vids.add(f.name.replace(".report.md", ""))
+        for f in src.glob("*.meta.json"):
+            vid = f.name.replace(".meta.json", "")
             if vid in vids:
                 shutil.copy2(f, dst / f.name)
 
-    stage_result_count = 0
-    for suffix in STAGE_RESULT_FILES.values():
-        for vid in vids:
-            src_file = src / f"{vid}{suffix}"
-            dst_file = dst / f"{vid}{suffix}"
-            if src_file.exists():
-                shutil.copy2(src_file, dst_file)
-                stage_result_count += 1
-            elif dst_file.exists():
-                dst_file.unlink()
-    print(f"✅ synced {stage_result_count} stage result files")
+        for suffix in [".zh.txt", ".en.txt", ".scene.txt", ".pipeline_metrics.json", ".translation_metrics.json", ".alert.json", ".report_summary.json"]:
+            for f in src.glob(f"*{suffix}"):
+                vid = f.name[: -len(suffix)]
+                if vid in vids:
+                    shutil.copy2(f, dst / f.name)
+
+        stage_result_count = 0
+        for suffix in STAGE_RESULT_FILES.values():
+            for vid in vids:
+                src_file = src / f"{vid}{suffix}"
+                dst_file = dst / f"{vid}{suffix}"
+                if src_file.exists():
+                    shutil.copy2(src_file, dst_file)
+                    stage_result_count += 1
+                elif dst_file.exists():
+                    dst_file.unlink()
+        print(f"✅ synced {stage_result_count} stage result files")
+    else:
+        for f in dst.glob("*.report.md"):
+            vids.add(f.name.replace(".report.md", ""))
+        print("ℹ️ 未找到缓存源报告，直接基于现有 public/reports 重建清单")
 
     meta_re = re.compile(r"<!--meta:(.*?)-->")
     pipeline_models_re = re.compile(r"<!--pipeline-models:(.*?)-->")
@@ -275,7 +281,7 @@ def sync_reports() -> None:
         elif issue_total == 0 and (score_numeric or 0) < 6:
             learning_value = "low"
         case_label = "all_cases"
-        if verdict == "PASS" and (score_numeric or 0) >= 7.5 and int(improvement_count or 0) <= 2:
+        if verdict == "PASS" and (score_numeric or 0) >= 8.2 and int(improvement_count or 0) <= 2:
             case_label = "good_cases"
         elif verdict in {"FAIL", "WARN"} or int(audit_issue_count or 0) > 0 or int(improvement_count or 0) >= 3:
             case_label = "bad_cases"

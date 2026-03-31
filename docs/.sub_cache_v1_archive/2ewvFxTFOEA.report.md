@@ -4,7 +4,7 @@
 - 编剧: claude-s46-free@mcfan | 数据: nv-gpt-oss-120b@mcfan | 运营: Gemini-3-Flash@mcfan | 蒸馏: gpt-5.4@mcfan | 自审: gpt-5.4@mcfan | 封面: claude-s46-free (mcfan)
 
 ━━━ 元数据 ━━━
-<!--meta:{"score": "B-", "audience": "6-12岁Minecraft兴趣用户", "improvement_count": "0", "confidence": "高", "title_zh": "JJ对战Mikey对战Carrie：我的世界元素地下基地大战"}-->
+<!--meta:{"score": "B", "audience": "6-12岁Minecraft兴趣用户", "improvement_count": "0", "confidence": "高", "title_zh": "JJ对战Mikey对战Carrie：我的世界元素地下基地大战"}-->
 
 ━━━ 正文 ━━━
 
@@ -135,7 +135,7 @@ Carrie出局后，视频马上从混战切成双人终局，说明阶段性结�
 - 场景: JJ潜入后发现Mikey在睡觉，先用蜘蛛网控住，再砸爆水晶结束比赛。
 - 复用法: 长视频尾声别只做硬打，换成潜行偷袭，能给终局加一层“别被发现”的额外张力。
 
-<!--scores:{"d1":6.8,"d1a":5.8,"d1b":8.0,"d2":9.0,"d3":7.8,"d4":6.0,"d5":5.3,"d6":4.0,"weighted":6.36}-->
+<!--scores:{"d1": 6.8, "d1a": 5.8, "d1b": 8.0, "d2": 9.0, "d3": 7.8, "d4": 6.0, "d5": 5.3, "d6": 4.0, "weighted": 6.36, "grade": "B"}-->
 
 
 
