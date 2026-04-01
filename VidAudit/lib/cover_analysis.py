@@ -4,7 +4,7 @@ from __future__ import annotations
 
 try:
     from lib.cover_benchmark_store import build_cover_benchmark_block
-    from lib.common_utils import BASE_DIR
+    from lib.common_utils import BASE_DIR, normalize_cover_mode_alias
     from lib.llm_client import (
         llm_chat,
         llm_chat_vision,
@@ -14,7 +14,7 @@ try:
     )
 except ModuleNotFoundError:
     from cover_benchmark_store import build_cover_benchmark_block
-    from common_utils import BASE_DIR
+    from common_utils import BASE_DIR, normalize_cover_mode_alias
     from llm_client import (
         llm_chat,
         llm_chat_vision,
@@ -25,16 +25,12 @@ except ModuleNotFoundError:
 
 
 def _normalize_cover_mode(cover_mode: str | None = None) -> str:
-    mode = str(cover_mode or "v10").strip().lower().replace(".", "_")
-    if mode == "compare":
-        return "compare"
-    if mode in {"v10_5", "v105", "b"}:
-        return "v10_5"
-    if mode in {"v11", "v11a", "c"}:
-        return "v11a"
-    if mode in {"v11b", "v11_text"}:
-        return "v11b"
-    return "v10"
+    return normalize_cover_mode_alias(
+        cover_mode,
+        default_mode="v10_5",
+        allow_compare=True,
+        strict=False,
+    )
 
 
 def _thumb_metrics_pipeline(vid: str) -> dict[str, float] | None:
@@ -42,12 +38,10 @@ def _thumb_metrics_pipeline(vid: str) -> dict[str, float] | None:
         from PIL import Image
         import io
         import math
-        import ssl
         import urllib.request
 
-        context = ssl._create_unverified_context()
         thumb_url = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
-        data = urllib.request.urlopen(thumb_url, timeout=20, context=context).read()
+        data = urllib.request.urlopen(thumb_url, timeout=20).read()
         image = Image.open(io.BytesIO(data)).convert("RGB").resize((168, 94))
 
         width, height = image.size

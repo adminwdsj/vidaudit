@@ -7,10 +7,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from lib.llm_client import load_cover_prompt_by_profile, resolve_cover_prompt_for_video
 
 
-def test_v10_default_stays_on_base_prompt():
+def test_default_prompt_follows_v10_5_mainline():
     text, name = load_cover_prompt_by_profile("generic")
-    assert name == "analyst_generic_v10"
-    assert "## v10.5 增补总说明" not in text
+    assert name == "analyst_generic_v10_5"
+    assert "## 对赌预测" in text
+    assert "## 如果只改一个方向" in text
 
 
 def test_v10_5_generic_prompt_has_new_sections():

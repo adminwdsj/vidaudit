@@ -55,10 +55,33 @@ def extract_vid(url_or_vid: str, fallback_vid: str = "") -> str:
     if re.match(r"^[a-zA-Z0-9_-]{11}$", s):
         return s
 
-    m = re.search(r"(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/embed/)([a-zA-Z0-9_-]{11})", s)
+    m = re.search(r"(?:v=|youtu\.be/|/shorts/|/embed/|/v/|/live/)([a-zA-Z0-9_-]{11})", s)
     if m:
         return m.group(1)
     return ""
+
+
+def normalize_cover_mode_alias(
+    cover_mode: str | None = None,
+    *,
+    default_mode: str = "v10",
+    allow_compare: bool = True,
+    strict: bool = False,
+) -> str:
+    mode = str(cover_mode or default_mode).strip().lower().replace(".", "_")
+    if mode in {"v10", "a"}:
+        return "v10"
+    if mode in {"v10_5", "v105", "b"}:
+        return "v10_5"
+    if allow_compare and mode == "compare":
+        return "compare"
+    if mode in {"v11", "v11a", "c"}:
+        return "v11a"
+    if mode in {"v11b", "v11_text"}:
+        return "v11b"
+    if strict:
+        raise ValueError(f"不支持的 cover_mode: {cover_mode}")
+    return default_mode
 
 
 def _read_env_file(path: Path, name: str) -> str | None:

@@ -1,9 +1,10 @@
-# 主流程依赖
-Pillow
-yt-dlp
+# 运行时依赖
+Pillow>=10.0,<12
+yt-dlp>=2025.0.0
 
-# 测试
-pytest
-playwright
+# 测试依赖
+pytest>=8.0,<9
+playwright>=1.50,<2
 
 # 系统依赖说明：ffmpeg 需单独安装，不写入 requirements.txt
+# 部署脚本当前默认安装本文件全部依赖；若后续拆运行/测试依赖，需同步调整 deploy.sh

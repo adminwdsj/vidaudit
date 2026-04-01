@@ -8,9 +8,9 @@ from pathlib import Path
 from threading import Lock
 
 try:
-    from lib.common_utils import BASE_DIR, CACHE_DIR, safe_read_text, render_template
+    from lib.common_utils import BASE_DIR, CACHE_DIR, normalize_cover_mode_alias, safe_read_text, render_template
 except ModuleNotFoundError:
-    from common_utils import BASE_DIR, CACHE_DIR, safe_read_text, render_template
+    from common_utils import BASE_DIR, CACHE_DIR, normalize_cover_mode_alias, safe_read_text, render_template
 
 ENV_PATH = BASE_DIR / ".env"
 PROMPT_BASE = BASE_DIR / "prompts"
@@ -1208,14 +1208,12 @@ def detect_cover_prompt_profile(title: str, meta: dict | None = None) -> str:
 
 
 def _normalize_cover_mode(cover_mode: str | None = None) -> str:
-    mode = str(cover_mode or "v10").strip().lower().replace(".", "_")
-    if mode in {"v10_5", "v105", "b"}:
-        return "v10_5"
-    if mode in {"v11", "v11a", "c"}:
-        return "v11a"
-    if mode in {"v11b", "v11_text"}:
-        return "v11b"
-    return "v10"
+    return normalize_cover_mode_alias(
+        cover_mode,
+        default_mode="v10_5",
+        allow_compare=True,
+        strict=False,
+    )
 
 
 def _resolve_cover_profile_candidates(profile: str | None = None) -> list[str]:

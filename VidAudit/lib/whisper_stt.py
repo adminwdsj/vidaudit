@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Groq Whisper STT 客户端 — 无字幕时自动从音频转写文字。
 
-默认指向 macminim4 上的 Groq Whisper 代理服务（内置 7 key 轮询），
-也支持通过环境变量切换到其他 OpenAI 兼容的 STT 服务。
+只在显式提供环境变量后启用，避免默认落到固定内网代理或内置凭据。
 
-配置（均有默认值，开箱即用）：
-  - WHISPER_BASE_URL  默认 http://111.22.105.10:25281/v1
-  - WHISPER_API_KEY   默认 sk-ampcode
-  - WHISPER_MODEL     默认 whisper-large-v3-turbo
+配置：
+  - WHISPER_BASE_URL  必填，例如 http://host:port/v1
+  - WHISPER_API_KEY   必填
+  - WHISPER_MODEL     可选，默认 whisper-large-v3-turbo
 
 用法：
     from lib.whisper_stt import transcribe_audio, is_stt_available
@@ -25,18 +24,16 @@ from pathlib import Path
 
 # ── 配置 ──────────────────────────────────────────
 
-DEFAULT_BASE_URL = "http://111.22.105.10:25281/v1"
-DEFAULT_API_KEY = "sk-ampcode"
 DEFAULT_MODEL = "whisper-large-v3-turbo"
 
 
-def _cfg(name: str, default: str) -> str:
+def _cfg(name: str, default: str = "") -> str:
     return (os.environ.get(name) or "").strip() or default
 
 
 def _get_config() -> tuple[str, str, str]:
-    base = _cfg("WHISPER_BASE_URL", DEFAULT_BASE_URL)
-    key = _cfg("WHISPER_API_KEY", DEFAULT_API_KEY)
+    base = _cfg("WHISPER_BASE_URL")
+    key = _cfg("WHISPER_API_KEY")
     model = _cfg("WHISPER_MODEL", DEFAULT_MODEL)
     return base, key, model
 
@@ -44,9 +41,9 @@ def _get_config() -> tuple[str, str, str]:
 # ── 公共 API ──────────────────────────────────────
 
 def is_stt_available() -> bool:
-    """检查 STT 配置是否就绪（有 API key 即视为可用）。"""
-    _, key, _ = _get_config()
-    return bool(key)
+    """检查 STT 配置是否就绪（必须同时具备 base_url 与 API key）。"""
+    base, key, _ = _get_config()
+    return bool(base and key)
 
 
 def transcribe_audio(
@@ -64,8 +61,8 @@ def transcribe_audio(
         segments: [{"start": float, "end": float, "text": str}, ...]
     """
     base, key, model = _get_config()
-    if not key:
-        raise RuntimeError("STT 未配置：请设置 WHISPER_API_KEY 环境变量")
+    if not base or not key:
+        raise RuntimeError("STT 未配置：请同时设置 WHISPER_BASE_URL 与 WHISPER_API_KEY 环境变量")
 
     url = f"{base.rstrip('/')}/audio/transcriptions"
     audio_path = Path(audio_path)

@@ -32,12 +32,18 @@ from lib.heatmap import build_heatmap_summary
 from lib.anchor_scores import compute_anchor_scores, format_anchor_scores
 from lib.cover_analysis import step_cover
 from lib.score_grading import auto_fix_score_grade, check_score_deviation, compute_score_v7
-from lib.common_utils import atomic_write_json, extract_comment_json
+from lib.scoring_context import (
+    extract_predictions as _extract_predictions,
+    extract_scoring_v7_context as _extract_scoring_v7_context,
+)
+from lib.common_utils import atomic_write_json, extract_comment_json, normalize_cover_mode_alias
+from lib.task_logging import install_print_router, submit_with_print_context
 from lib.few_shot_highlights import build_few_shot_block
 from lib.benchmark_store import match_benchmarks, format_benchmark_block
 from lib.heatmap_calibration import calibrate_video, extract_highlights
 
 sys.stdout.reconfigure(line_buffering=True)
+install_print_router()
 
 
 def _log(message: str) -> None:
@@ -56,18 +62,15 @@ _ALLOWED_COVER_MODES = {"v10", "v10_5", "compare", "v11a", "v11b"}
 
 # 展示名 v10.5 ↔ CLI/代码参数值 v10_5，两者等价。
 def normalize_cover_mode(cover_mode: str | None = None) -> str:
-    mode = str(cover_mode or DEFAULT_COVER_MODE).strip().lower().replace(".", "_")
-    if mode in {"v10", "a"}:
-        return "v10"
-    if mode in {"v10_5", "v105", "b", "v10.5"}:
-        return "v10_5"
-    if mode == "compare":
-        return "compare"
-    if mode in {"v11", "v11a", "c"}:
-        return "v11a"
-    if mode in {"v11b", "v11_text"}:
-        return "v11b"
-    raise ValueError(f"不支持的 cover_mode: {cover_mode}。展示名 v10.5 的 CLI/代码参数值请传 v10_5")
+    try:
+        return normalize_cover_mode_alias(
+            cover_mode,
+            default_mode=DEFAULT_COVER_MODE,
+            allow_compare=True,
+            strict=True,
+        )
+    except ValueError as exc:
+        raise ValueError(f"{exc}。展示名 v10.5 的 CLI/代码参数值请传 v10_5") from exc
 
 
 # 默认视频列表
@@ -442,154 +445,6 @@ def _write_stage_result_files(vid: str, stage_outputs: dict[str, str]) -> None:
                 print(f"  ⚠ 阶段结果旧文件清理失败 {path.name}: {e}", flush=True)
     print(f"  🧩 stage_results 已写入: {written} 个", flush=True)
 
-
-def _safe_float(value) -> float | None:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return None
-
-
-def _extract_first_score(text: str) -> float | None:
-    m = re.search(r'(?<![A-Za-z])(10(?:\.0+)?|[1-9](?:\.\d+)?)\b', str(text or ""))
-    if not m:
-        return None
-    value = float(m.group(1))
-    return value if 1 <= value <= 10 else None
-
-
-_OPS_V7_DIM_LABELS = [
-    ("G1", ["前奏吸附力", "吸附力", "G1", "开头钩子", "钩子"]),
-    ("G2", ["认知门槛", "G2", "秒懂"]),
-    ("B1", ["内容回报力", "B1", "回报力", "回报密度"]),
-    ("L1", ["台词引导力", "L1", "台词推进", "对白推进", "对白引导", "台词带动"]),
-    ("R1", ["节奏控制力", "R1", "节奏"]),
-    ("M1", ["沉浸拉力", "M1", "沉浸"]),
-    ("M2", ["社交弹药", "M2", "弹药", "社交"]),
-]
-
-
-def _match_ops_v7_dim(dim_text: str) -> str | None:
-    normalized = str(dim_text or "").strip()
-    marker = re.search(r'\((G[12]|B1|L1|R1|M[12])\)', normalized, re.I)
-    if marker:
-        return marker.group(1).upper()
-    for dim_key, keywords in _OPS_V7_DIM_LABELS:
-        if any(kw in normalized for kw in keywords):
-            return dim_key
-    return None
-
-
-def _parse_ops_v7_scores(text: str) -> dict[str, float]:
-    scores: dict[str, float] = {}
-    for line in str(text or "").splitlines():
-        if not line.strip().startswith("|"):
-            continue
-        cells = [c.strip() for c in line.split("|")]
-        if len(cells) < 4:
-            continue
-        dim_key = _match_ops_v7_dim(cells[1] if len(cells) > 1 else "")
-        if not dim_key:
-            continue
-        for cell in cells[2:]:
-            value = _extract_first_score(cell)
-            if value is not None:
-                scores[dim_key] = value
-                break
-    return scores
-
-
-def _compute_v7_grade(final_score: float, g1: float | None, g2: float | None) -> str:
-    grade = "D"
-    for threshold, token in [(9.0, "SSS"), (8.2, "S"), (7.2, "A"), (5.5, "B"), (3.5, "C")]:
-        if final_score >= threshold:
-            grade = token
-            break
-    gate_vals = [v for v in [g1, g2] if v is not None]
-    if any(v < 3 for v in gate_vals):
-        grade_order = ["D", "C", "B", "A", "S", "SSS"]
-        return "B" if grade_order.index(grade) > grade_order.index("B") else grade
-    if any(v < 5 for v in gate_vals):
-        grade_order = ["D", "C", "B", "A", "S", "SSS"]
-        return "A" if grade_order.index(grade) > grade_order.index("A") else grade
-    return grade
-
-
-def _extract_scoring_v7_context(text: str) -> dict[str, object]:
-    """从 ops 原文里提取评分结论，并优先在 Python 侧重算最终分与评级。"""
-    scores = _parse_ops_v7_scores(text)
-    text_str = str(text or "")
-
-    b1 = _safe_float(scores.get("B1"))
-    l1 = _safe_float(scores.get("L1"))
-    r1 = _safe_float(scores.get("R1"))
-    m1 = _safe_float(scores.get("M1"))
-    m2 = _safe_float(scores.get("M2"))
-    g1 = _safe_float(scores.get("G1"))
-    g2 = _safe_float(scores.get("G2"))
-
-    base_score = None
-    rhythm_factor = None
-    burst_factor = None
-    final_score = None
-
-    if None not in (b1, l1, r1, m1, m2):
-        base_score = round(b1 * 0.6 + l1 * 0.4, 3)
-        rhythm_factor = round(0.82 + r1 * 0.025, 3)
-        burst_factor = round(1.0 + max(0.0, m1 - 5) * 0.025 + max(0.0, m2 - 5) * 0.025, 3)
-        final_score = round(min(base_score * rhythm_factor * burst_factor, 10.0), 2)
-    else:
-        for pattern in [
-            r'最终分[：:]\s*(\d+(?:\.\d+)?)',
-            r'=\s*最终分[：:]\s*(\d+(?:\.\d+)?)',
-            r'最终分\s*=\s*.*?=\s*(\d+(?:\.\d+)?)\s*(?:→|\n|$)',
-            r'基础分[：:]\s*\d+(?:\.\d+)?\s*×\s*节奏[：:]\s*\d+(?:\.\d+)?\s*×\s*爆发[：:]\s*\d+(?:\.\d+)?\s*=\s*最终分[：:]\s*(\d+(?:\.\d+)?)',
-            r'底盘分[：:]\s*\d+(?:\.\d+)?\s*×\s*节奏[：:]\s*\d+(?:\.\d+)?\s*×\s*爆发[：:]\s*\d+(?:\.\d+)?\s*=\s*最终分[：:]\s*(\d+(?:\.\d+)?)',
-        ]:
-            matches = re.findall(pattern, text_str, re.DOTALL)
-            if matches:
-                final_score = float(matches[-1])
-                break
-        if final_score is None and scores:
-            print("    ⚠ ops 输出缺少关键维度，且未找到可解析的最终分，跳过分数直通", flush=True)
-
-    grade = _compute_v7_grade(final_score, g1, g2) if final_score is not None else ""
-    if not grade and scores:
-        print("    ⚠ ops 输出中未找到可解析的评级，跳过评级直通", flush=True)
-
-    predictions = _extract_predictions(text_str)
-
-    return {
-        "scores": scores,
-        "final_score": final_score,
-        "grade": grade,
-        "weighted": final_score,
-        "base_score": base_score,
-        "rhythm_factor": rhythm_factor,
-        "burst_factor": burst_factor,
-        "d2": scores.get("G1"),
-        "d3": scores.get("G2"),
-        "d6": scores.get("M2"),
-        "predictions": predictions,
-    }
-
-
-def _extract_predictions(text: str) -> dict:
-    """从评分阶段输出中解析对赌预测表。"""
-    pred: dict[str, str] = {}
-    rank_m = re.search(r'频道表现排名\s*\|\s*(Top\s*\d+%|中位\s*\d+%|Bottom\s*\d+%)', text, re.I)
-    if rank_m:
-        pred["channel_rank"] = rank_m.group(1).strip()
-    completion_m = re.search(r'完播表现\s*\|\s*([><]?\s*\d+%?\s*(?:[-/]\s*\d+%)?)', text, re.I)
-    if completion_m:
-        pred["completion"] = completion_m.group(1).strip()
-    replay_m = re.search(r'重播概率\s*\|\s*([><]?\s*\d+%?\s*(?:[-/]\s*\d+%)?)', text, re.I)
-    if replay_m:
-        pred["replay"] = replay_m.group(1).strip()
-    bottom_m = re.search(r'Bottom\s*30%.*?最可能.*?原因.*?[：:？?]\s*(.+?)(?:\n|$)', text, re.I | re.S)
-    if bottom_m:
-        pred["bottom_reason"] = bottom_m.group(1).strip()[:200]
-    return pred if pred else {}
 
 
 def _extract_report_comment_json(report: str, tag: str) -> tuple[dict, str | None]:
@@ -1030,14 +885,15 @@ def run_stage_01_content_pipeline(
             )
 
         with ThreadPoolExecutor(max_workers=3) as pool:
-            fut_story = pool.submit(
+            fut_story = submit_with_print_context(
+                pool,
                 llm_chat, story_model, story_prompt, story_user,
                 max_tokens=4000, temperature=0.5, timeout=180,
                 base_url=story_primary.get("base_url"), api_key=story_primary.get("api_key"),
                 candidates=story_candidates,
             )
-            fut_data = pool.submit(_data_call)
-            fut_cover = pool.submit(_cover_call) if not is_text_vid else None
+            fut_data = submit_with_print_context(pool, _data_call)
+            fut_cover = submit_with_print_context(pool, _cover_call) if not is_text_vid else None
 
             story_out, story_elapsed, story_usage = fut_story.result()
             story_tokens = story_usage.get('total_tokens', '?')
@@ -1558,7 +1414,7 @@ def run_pipeline(
             _record_stage_metric(stage_metrics, "step_00_08_anchor_baseline", sec=time.time() - t0)
             return result
 
-        fut_anchors = pool.submit(_do_anchors)
+        fut_anchors = submit_with_print_context(pool, _do_anchors)
 
         def _do_data():
             anchors_for_data = fut_anchors.result()
@@ -1575,15 +1431,17 @@ def run_pipeline(
                 candidates=data_candidates,
             )
 
-        fut_premise = pool.submit(step_00_09_premise, vid, sub_text, meta, stage_metrics)
-        fut_story = pool.submit(
+        fut_premise = submit_with_print_context(pool, step_00_09_premise, vid, sub_text, meta, stage_metrics)
+        fut_story = submit_with_print_context(
+            pool,
             llm_chat, story_model, story_prompt, story_user,
             max_tokens=4000, temperature=0.5, timeout=180,
             base_url=story_primary.get("base_url"), api_key=story_primary.get("api_key"),
             candidates=story_candidates,
         )
-        fut_data = pool.submit(_do_data)
-        fut_cover = pool.submit(
+        fut_data = submit_with_print_context(pool, _do_data)
+        fut_cover = submit_with_print_context(
+            pool,
             step_cover,
             vid,
             meta,
@@ -2025,6 +1883,8 @@ def main():
         try:
             vid = extract_vid(inp)
         except ValueError:
+            vid = ""
+        if not vid:
             print(f"  ⚠ 跳过无效输入: {inp}", flush=True)
             continue
         # 检查是否需要入库（没有字幕文件）
@@ -2194,7 +2054,7 @@ def main():
             for i, vid in enumerate(vids, start=1):
                 if i > 1:
                     time.sleep(2.0)
-                futures[pool.submit(_run_one, vid, i)] = (vid, i)
+                futures[submit_with_print_context(pool, _run_one, vid, i)] = (vid, i)
 
             for fut in as_completed(futures):
                 vid, _ = futures[fut]

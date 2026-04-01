@@ -24,6 +24,7 @@ from lib.common_utils import (
     extract_vid,
     load_env_value,
 )
+from lib.task_logging import install_print_router, task_print_context
 from pipeline import DEFAULT_COVER_MODE, DEFAULT_VIDEOS, normalize_cover_mode, run_pipeline, reload_model_config
 
 REPORTS_WEB_DIR = BASE_DIR / "audit-web-astro" / "public" / "reports"
@@ -107,6 +108,11 @@ _task_worker_seq = 0
 _task_worker_lock = threading.Lock()
 _task_subscribers = set()  # set[queue.Queue]
 _task_subscribers_lock = threading.Lock()
+_TASK_PERSIST_INTERVAL_SEC = 1.0
+_task_store_dirty = False
+_task_last_persist_ts = 0.0
+
+install_print_router()
 
 
 def _now_iso() -> str:
@@ -142,7 +148,8 @@ def _append_task_log(task_id: str, line: str) -> None:
         logs.append(text)
         task["logs"] = _clip_task_logs(logs)
         task["updated_at"] = _now_iso()
-        _persist_tasks_locked()
+        _mark_task_store_dirty_locked()
+        _persist_tasks_locked(force=False)
         snap = _json_clone(task)
     _broadcast_task_event(snap)
 
@@ -226,13 +233,28 @@ def _build_task_public_fields(task: dict) -> dict:
     }
 
 
-def _persist_tasks_locked() -> None:
+def _persist_tasks_locked(force: bool = False) -> bool:
+    global _task_store_dirty, _task_last_persist_ts
+    now = time.time()
+    if not force and not _task_store_dirty:
+        return False
+    if not force and (now - _task_last_persist_ts) < _TASK_PERSIST_INTERVAL_SEC:
+        return False
+
     payload = []
     for task in _tasks:
         item = dict(task)
         item["logs"] = _clip_task_logs(item.get("logs") or [])
         payload.append(item)
     atomic_write_json(TASKS_FILE, payload)
+    _task_store_dirty = False
+    _task_last_persist_ts = now
+    return True
+
+
+def _mark_task_store_dirty_locked() -> None:
+    global _task_store_dirty
+    _task_store_dirty = True
 
 
 def _resolve_submission_cover_mode(_requested_cover_mode) -> str:
@@ -345,7 +367,8 @@ def _backfill_bench50_tasks() -> dict:
             last_snapshot = _json_clone(task)
 
         if changed:
-            _persist_tasks_locked()
+            _mark_task_store_dirty_locked()
+            _persist_tasks_locked(force=True)
 
     if last_snapshot is not None:
         _broadcast_task_event(last_snapshot)
@@ -460,7 +483,8 @@ def _create_task(
         _ensure_task_store_loaded_locked()
         _tasks.insert(0, task)
         _task_map[task["task_id"]] = task
-        _persist_tasks_locked()
+        _mark_task_store_dirty_locked()
+        _persist_tasks_locked(force=True)
         snap = _json_clone(task)
     _broadcast_task_event(snap)
     return snap
@@ -517,7 +541,8 @@ def _update_task(task_id: str, **updates) -> dict | None:
 
         task.update(_build_task_public_fields(task))
         task["updated_at"] = now
-        _persist_tasks_locked()
+        _mark_task_store_dirty_locked()
+        _persist_tasks_locked(force=True)
         snap = _json_clone(task)
     _broadcast_task_event(snap)
     return snap
@@ -668,15 +693,7 @@ def _run_task_pipeline(task_id: str) -> None:
 
     _update_task(task_id, status="running", stage="starting", progress=3, error="", error_code="", line="任务已开始，准备读取输入")
 
-    original_print = print
-
-    def task_print(*args, **kwargs):
-        sep = kwargs.get("sep", " ")
-        end = kwargs.get("end", "\n")
-        text = sep.join(str(arg) for arg in args)
-        if end and end != "\n":
-            text += end
-        original_print(*args, **kwargs)
+    def task_sink(text: str) -> None:
         _append_pipeline_log(text)
         _append_task_log(task_id, text)
 
@@ -700,32 +717,27 @@ def _run_task_pipeline(task_id: str) -> None:
         line_text = line or stage_name or "处理中"
         _update_task(task_id, stage=stage_name or "running", progress=progress_val, line=str(line_text))
 
-    import builtins
+    with task_print_context(task_sink):
+        try:
+            if source_type == "url" and source_url:
+                _update_task(task_id, stage="ingest", progress=8, line="正在入库视频信息")
+                ok = ingest_one(source_url)
+                if not ok:
+                    raise RuntimeError("入库失败，无法继续分析")
+                _update_task(task_id, stage="ingest_done", progress=10, line="视频入库完成，准备执行 Pipeline")
 
-    old_print = builtins.print
-    builtins.print = task_print
-    try:
-        if source_type == "url" and source_url:
-            _update_task(task_id, stage="ingest", progress=8, line="正在入库视频信息")
-            ok = ingest_one(source_url)
-            if not ok:
-                raise RuntimeError("入库失败，无法继续分析")
-            _update_task(task_id, stage="ingest_done", progress=10, line="视频入库完成，准备执行 Pipeline")
-
-        cover_mode_label = "v10.5（CLI/API 值: v10_5）" if cover_mode == "v10_5" else cover_mode
-        _update_task(task_id, stage="pipeline_running", progress=11, line=f"Pipeline 运行中（封面模式: {cover_mode_label}）")
-        run_pipeline(vid, on_progress=progress_cb, cover_mode=cover_mode)
-        _update_task(task_id, status="running", progress=99, stage="sync_assets", error="", line="正在同步前端资源")
-        _append_pipeline_log("🔄 sync_assets: 正在刷新前端资源")
-        _sync_frontend_assets_for_vid(vid)
-        _verify_synced_report_exists(vid)
-        _update_task(task_id, status="completed", progress=100, stage="completed", error="", error_code="", line="任务已完成，前端资源已同步")
-    except Exception as e:
-        code = "sync_failed" if _is_frontend_sync_issue(str(e)) else "pipeline_failed"
-        _update_task(task_id, status="failed", stage="failed", progress=99 if code == "sync_failed" else 95, error=str(e), error_code=code, line=f"任务失败：{e}")
-        _append_pipeline_log(f"❌ task_failed: {task_id} {e}")
-    finally:
-        builtins.print = old_print
+            cover_mode_label = "v10.5（CLI/API 值: v10_5）" if cover_mode == "v10_5" else cover_mode
+            _update_task(task_id, stage="pipeline_running", progress=11, line=f"Pipeline 运行中（封面模式: {cover_mode_label}）")
+            run_pipeline(vid, on_progress=progress_cb, cover_mode=cover_mode)
+            _update_task(task_id, status="running", progress=99, stage="sync_assets", error="", line="正在同步前端资源")
+            _append_pipeline_log("🔄 sync_assets: 正在刷新前端资源")
+            _sync_frontend_assets_for_vid(vid)
+            _verify_synced_report_exists(vid)
+            _update_task(task_id, status="completed", progress=100, stage="completed", error="", error_code="", line="任务已完成，前端资源已同步")
+        except Exception as e:
+            code = "sync_failed" if _is_frontend_sync_issue(str(e)) else "pipeline_failed"
+            _update_task(task_id, status="failed", stage="failed", progress=99 if code == "sync_failed" else 95, error=str(e), error_code=code, line=f"任务失败：{e}")
+            _append_pipeline_log(f"❌ task_failed: {task_id} {e}")
 
 
 def _spawn_task_worker() -> None:
@@ -1370,7 +1382,8 @@ class Handler(SimpleHTTPRequestHandler):
                     stored["source_url"] = str(url or data.get("vid", "") or vid)
                     stored["cover_mode"] = cover_mode
                     stored["updated_at"] = _now_iso()
-                    _persist_tasks_locked()
+                    _mark_task_store_dirty_locked()
+                    _persist_tasks_locked(force=True)
                     task = _json_clone(stored)
             _enqueue_task(task["task_id"])
 
@@ -1460,7 +1473,8 @@ class Handler(SimpleHTTPRequestHandler):
                 if stored is not None:
                     stored["cover_mode"] = cover_mode
                     stored["updated_at"] = _now_iso()
-                    _persist_tasks_locked()
+                    _mark_task_store_dirty_locked()
+                    _persist_tasks_locked(force=True)
                     task = _json_clone(stored)
             _enqueue_task(task["task_id"])
 
