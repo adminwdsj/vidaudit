@@ -188,3 +188,67 @@ def test_serve_settings_can_backfill_bench50_history_idempotently(monkeypatch, t
     assert {task["status"] for task in tasks} == {"completed"}
     assert {task["task_kind"] for task in tasks} == {"benchmark"}
     assert {task["source_type"] for task in tasks} == {"bench50_cover_archive", "bench50_step3_archive"}
+
+
+def test_serve_settings_ytdlp_daily_check_persists_once_per_day(monkeypatch, tmp_path):
+    monkeypatch.setenv("VIDAUDIT_CACHE_DIR", str(tmp_path / "cache"))
+    module = _load_module(SERVE_SETTINGS_PATH, "serve_settings_ytdlp_daily_check_test")
+
+    calls = {"local": 0, "latest": 0}
+
+    def fake_local():
+        calls["local"] += 1
+        return "2026.03.03"
+
+    def fake_latest():
+        calls["latest"] += 1
+        return "2026.03.13"
+
+    monkeypatch.setattr(module, "_get_local_ytdlp_version", fake_local)
+    monkeypatch.setattr(module, "_get_latest_ytdlp_version", fake_latest)
+
+    first = module.maybe_check_ytdlp_update_once_per_day()
+    second = module.maybe_check_ytdlp_update_once_per_day()
+
+    assert calls == {"local": 1, "latest": 1}
+    assert first["checked_on"] == second["checked_on"]
+    assert first["local_version"] == "2026.03.03"
+    assert first["latest_version"] == "2026.03.13"
+    assert first["update_available"] is True
+
+    saved = json.loads(module.YT_DLP_CHECK_PATH.read_text(encoding="utf-8"))
+    assert saved["local_version"] == "2026.03.03"
+    assert saved["latest_version"] == "2026.03.13"
+    assert saved["update_available"] is True
+
+
+def test_serve_settings_ytdlp_watchdog_starts_only_once(monkeypatch, tmp_path):
+    monkeypatch.setenv("VIDAUDIT_CACHE_DIR", str(tmp_path / "cache"))
+    module = _load_module(SERVE_SETTINGS_PATH, "serve_settings_ytdlp_watchdog_test")
+
+    started = []
+
+    class DummyThread:
+        def __init__(self, target=None, name=None, daemon=None):
+            self.target = target
+            self.name = name
+            self.daemon = daemon
+            self._alive = False
+
+        def start(self):
+            started.append({"name": self.name, "daemon": self.daemon, "target": self.target})
+            self._alive = True
+
+        def is_alive(self):
+            return self._alive
+
+    monkeypatch.setattr(module.threading, "Thread", DummyThread)
+    module._ytdlp_watchdog_thread = None
+
+    module._ensure_ytdlp_watchdog()
+    module._ensure_ytdlp_watchdog()
+
+    assert len(started) == 1
+    assert started[0]["name"] == "ytdlp-version-watchdog"
+    assert started[0]["daemon"] is True
+    assert started[0]["target"] == module._ytdlp_version_watchdog_loop

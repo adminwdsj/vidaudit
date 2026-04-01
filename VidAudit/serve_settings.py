@@ -11,7 +11,7 @@ import time
 import urllib.parse
 import urllib.request as ureq
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -70,6 +70,9 @@ BENCH50_ARCHIVE_SOURCES = [
     },
 ]
 TASK_LOG_LIMIT = 200
+YT_DLP_CHECK_PATH = CACHE_DIR / "yt_dlp_version_check.json"
+PYPI_YT_DLP_URL = "https://pypi.org/pypi/yt-dlp/json"
+YT_DLP_CHECK_INTERVAL_SEC = 24 * 60 * 60
 AUTH_TOKEN = load_env_value("AUDIT_BEARER_TOKEN")
 ALLOW_UNVERIFIED_MODEL_SAVE = os.environ.get("ALLOW_UNVERIFIED_MODEL_SAVE", "").strip().lower() in {
     "1",
@@ -107,6 +110,8 @@ _task_worker_seq = 0
 _task_worker_lock = threading.Lock()
 _task_subscribers = set()  # set[queue.Queue]
 _task_subscribers_lock = threading.Lock()
+_ytdlp_watchdog_lock = threading.Lock()
+_ytdlp_watchdog_thread = None
 
 
 def _now_iso() -> str:
@@ -115,6 +120,97 @@ def _now_iso() -> str:
 
 def _json_clone(obj):
     return json.loads(json.dumps(obj, ensure_ascii=False))
+
+
+def _load_ytdlp_check_state() -> dict:
+    if not YT_DLP_CHECK_PATH.exists():
+        return {}
+    try:
+        payload = json.loads(YT_DLP_CHECK_PATH.read_text(encoding="utf-8"))
+        return payload if isinstance(payload, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_ytdlp_check_state(state: dict) -> None:
+    atomic_write_json(YT_DLP_CHECK_PATH, state if isinstance(state, dict) else {})
+
+
+def _get_local_ytdlp_version() -> str:
+    try:
+        proc = subprocess.run(["yt-dlp", "--version"], capture_output=True, text=True, timeout=20, check=False)
+    except (subprocess.TimeoutExpired, FileNotFoundError):
+        return ""
+    if proc.returncode != 0:
+        return ""
+    return str(proc.stdout or "").strip()
+
+
+def _get_latest_ytdlp_version() -> str:
+    with ureq.urlopen(PYPI_YT_DLP_URL, timeout=20) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+    info = payload.get("info") if isinstance(payload, dict) else {}
+    return str((info or {}).get("version") or "").strip()
+
+
+def maybe_check_ytdlp_update_once_per_day() -> dict:
+    today = date.today().isoformat()
+    state = _load_ytdlp_check_state()
+    if state.get("checked_on") == today:
+        return state
+
+    local_version = _get_local_ytdlp_version()
+    latest_version = ""
+    error = ""
+    try:
+        latest_version = _get_latest_ytdlp_version()
+    except Exception as exc:
+        error = str(exc)
+
+    update_available = bool(local_version and latest_version and local_version != latest_version)
+    next_state = {
+        **state,
+        "checked_on": today,
+        "checked_at": _now_iso(),
+        "local_version": local_version,
+        "latest_version": latest_version,
+        "update_available": update_available,
+        "error": error,
+    }
+    _save_ytdlp_check_state(next_state)
+
+    if local_version and latest_version:
+        if update_available:
+            print(f"⚠️ yt-dlp 可更新：当前 {local_version}，最新 {latest_version}", flush=True)
+        else:
+            print(f"ℹ️ yt-dlp 已是最新版本：{local_version}", flush=True)
+    elif local_version:
+        print(f"ℹ️ yt-dlp 当前版本：{local_version}（本次未拿到最新版信息）", flush=True)
+    else:
+        print("⚠️ 未检测到可用的 yt-dlp 命令", flush=True)
+
+    if error:
+        print(f"⚠️ yt-dlp 更新检查失败：{error}", flush=True)
+    return next_state
+
+
+def _ytdlp_version_watchdog_loop() -> None:
+    while True:
+        try:
+            maybe_check_ytdlp_update_once_per_day()
+        except Exception as exc:
+            print(f"⚠️ yt-dlp 日检线程异常：{exc}", flush=True)
+        time.sleep(YT_DLP_CHECK_INTERVAL_SEC)
+
+
+def _ensure_ytdlp_watchdog() -> None:
+    global _ytdlp_watchdog_thread
+    with _ytdlp_watchdog_lock:
+        if _ytdlp_watchdog_thread is not None and _ytdlp_watchdog_thread.is_alive():
+            return
+        worker = threading.Thread(target=_ytdlp_version_watchdog_loop, name="ytdlp-version-watchdog", daemon=True)
+        _ytdlp_watchdog_thread = worker
+        worker.start()
 
 
 def _append_pipeline_log(line: str):
@@ -1595,6 +1691,7 @@ if __name__ == "__main__":
         _ensure_task_store_loaded_locked()
     backfill_summary = _backfill_bench50_tasks()
     _ensure_task_workers()
+    _ensure_ytdlp_watchdog()
 
     print(f"Serving static root {WEB_DIR} on http://localhost:{PORT}")
     print(f"bench50 历史任务回填：created={backfill_summary['created']} skipped={backfill_summary['skipped']}")

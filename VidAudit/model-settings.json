@@ -32,13 +32,9 @@
       ]
     },
     "scene_tag": {
-      "model": "Claude-S46-F",
+      "model": "Claude-S-46",
       "endpoint": "mcfan",
       "fallbacks": [
-        {
-          "model": "Claude-S-46",
-          "endpoint": "mcfan"
-        },
         {
           "model": "Gemini-3-Flash-F",
           "endpoint": "mcfan"
@@ -132,10 +128,6 @@
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "Claude-S46-F",
-          "endpoint": "mcfan"
-        },
-        {
           "model": "Gemini-3-Flash-F",
           "endpoint": "mcfan"
         }
@@ -156,13 +148,9 @@
       ]
     },
     "highlight_cal": {
-      "model": "Claude-S46-F",
+      "model": "Claude-S-46",
       "endpoint": "mcfan",
       "fallbacks": [
-        {
-          "model": "Claude-S-46",
-          "endpoint": "mcfan"
-        },
         {
           "model": "Gemini-3-Flash-F",
           "endpoint": "mcfan"
@@ -174,7 +162,7 @@
     {
       "name": "A",
       "label": "V2 主链路定稿",
-      "desc": "translate Gemini-3-Flash-F；scene_tag Claude-S46-F；premise Gemini-3-Flash-F；story nv-qwen-122b；data gpt-5.4；cover Gemini-3-Flash；visual_pre / diagnosis / scoring 用 Gemini-3-Flash-F；distill 用 Claude-S-46；audit 用 gpt-5.4；highlight_cal 用 Claude-S46-F。",
+      "desc": "translate Gemini-3-Flash-F；scene_tag Claude-S-46；premise Gemini-3-Flash-F；story nv-qwen-122b；data gpt-5.4；cover Gemini-3-Flash；visual_pre / diagnosis / scoring 用 Gemini-3-Flash-F；distill 用 Claude-S-46；audit 用 gpt-5.4；highlight_cal 用 Claude-S-46。",
       "stages": {
         "translate": {
           "model": "Gemini-3-Flash-F",
@@ -191,13 +179,9 @@
           ]
         },
         "scene_tag": {
-          "model": "Claude-S46-F",
+          "model": "Claude-S-46",
           "endpoint": "mcfan",
           "fallbacks": [
-            {
-              "model": "Claude-S-46",
-              "endpoint": "mcfan"
-            },
             {
               "model": "Gemini-3-Flash-F",
               "endpoint": "mcfan"
@@ -291,10 +275,6 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "Claude-S46-F",
-              "endpoint": "mcfan"
-            },
-            {
               "model": "Gemini-3-Flash-F",
               "endpoint": "mcfan"
             }
@@ -315,13 +295,9 @@
           ]
         },
         "highlight_cal": {
-          "model": "Claude-S46-F",
+          "model": "Claude-S-46",
           "endpoint": "mcfan",
           "fallbacks": [
-            {
-              "model": "Claude-S-46",
-              "endpoint": "mcfan"
-            },
             {
               "model": "Gemini-3-Flash-F",
               "endpoint": "mcfan"
@@ -340,10 +316,6 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "Gemini-3-Flash",
-              "endpoint": "mcfan"
-            },
-            {
               "model": "gpt-5.4",
               "endpoint": "mcfan"
             }
@@ -353,10 +325,6 @@
           "model": "Claude-S-46",
           "endpoint": "mcfan",
           "fallbacks": [
-            {
-              "model": "Claude-S46-F",
-              "endpoint": "mcfan"
-            },
             {
               "model": "Gemini-3-Flash-F",
               "endpoint": "mcfan"
@@ -462,10 +430,6 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "Claude-S46-F",
-              "endpoint": "mcfan"
-            },
-            {
               "model": "Gemini-3-Flash-F",
               "endpoint": "mcfan"
             }
@@ -489,10 +453,6 @@
           "model": "Claude-S-46",
           "endpoint": "mcfan",
           "fallbacks": [
-            {
-              "model": "Claude-S46-F",
-              "endpoint": "mcfan"
-            },
             {
               "model": "Gemini-3-Flash-F",
               "endpoint": "mcfan"
