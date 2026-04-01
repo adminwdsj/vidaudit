@@ -217,7 +217,7 @@ def check_score_deviation(report: str, anchors: dict) -> tuple[list[dict], str]:
 
 
 def compute_score_v7(scores: dict) -> dict:
-    """V7 加法公式：B1/L1 共管底盘，节奏与爆发负责拉开上限。"""
+    """V7 乘法公式：B1/L1 组成底盘，节奏与爆发负责放大或收缩最终分。"""
     b1 = _safe_float(scores.get("B1"))
     l1 = _safe_float(scores.get("L1"))
     r1 = _safe_float(scores.get("R1"))
@@ -230,24 +230,15 @@ def compute_score_v7(scores: dict) -> dict:
         return {"final_score": None, "grade": ""}
 
     base = round(b1 * 0.6 + l1 * 0.4, 3)
-
-    if r1 >= 8:
-        rhythm_adj = (r1 - 7) * 0.3
-    elif r1 >= 5:
-        rhythm_adj = 0.0
-    else:
-        rhythm_adj = -(5 - r1) * 0.4
-
-    burst = min(max(0, m1 - 5) * 0.15 + max(0, m2 - 5) * 0.15, 1.5)
-
-    raw = max(1.0, min(base + rhythm_adj + burst, 10.0))
+    rhythm = round(0.82 + r1 * 0.025, 3)
+    burst = round(1.0 + max(0.0, m1 - 5) * 0.025 + max(0.0, m2 - 5) * 0.025, 3)
+    raw = round(min(base * rhythm * burst, 10.0), 3)
 
     gate_vals = [v for v in [g1, g2] if v is not None]
-    gate = min(gate_vals) if gate_vals else 10.0
-    if gate < 3:
-        ceiling = 4.5
-    elif gate < 5:
-        ceiling = 4.5 + (gate - 3) * 0.75
+    if any(v < 3 for v in gate_vals):
+        ceiling = 5.5
+    elif any(v < 5 for v in gate_vals):
+        ceiling = 7.2
     else:
         ceiling = 10.0
 
@@ -263,7 +254,8 @@ def compute_score_v7(scores: dict) -> dict:
         "final_score": final,
         "grade": grade,
         "base": base,
-        "rhythm_adj": round(rhythm_adj, 3),
-        "burst": round(burst, 3),
+        "rhythm": rhythm,
+        "burst": burst,
         "ceiling": ceiling,
+        "raw": raw,
     }

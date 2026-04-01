@@ -33,6 +33,8 @@ def test_extract_scoring_context_reads_l1_and_predictions():
     assert result["scores"]["L1"] == 6.0
     assert result["predictions"]["channel_rank"] == "Top 30%"
     assert result["weighted"] == result["final_score"]
+    assert result["final_score"] == 8.08
+    assert result["grade"] == "A"
 
 
 def test_l1_changes_primary_score():
