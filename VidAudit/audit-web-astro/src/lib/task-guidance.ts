@@ -1,0 +1,86 @@
+import type { TaskRecord } from './report-types';
+
+export type SubmitGuidanceTone = 'neutral' | 'success' | 'danger' | 'accent';
+
+export function hasIncompleteArtifacts(task: Pick<TaskRecord, 'artifact_summary'> | null | undefined): boolean {
+  const summary = task?.artifact_summary;
+  if (!summary) return false;
+  return Boolean(summary.report_ready === false || summary.summary_ready === false || summary.meta_ready === false || summary.artifact_incomplete);
+}
+
+export function shouldTreatTaskAsWarning(task: Pick<TaskRecord, 'status' | 'can_retry_sync' | 'artifact_summary'> | null | undefined): boolean {
+  if (!task) return false;
+  return task.status === 'completed' && (Boolean(task.can_retry_sync) || hasIncompleteArtifacts(task));
+}
+
+export function getSubmitGuidanceTitle(task: Pick<TaskRecord, 'status' | 'can_retry_sync' | 'artifact_summary'> | null | undefined) {
+  if (shouldTreatTaskAsWarning(task)) {
+    return '这条任务看着完成了，但产物还没收干净';
+  }
+
+  switch (task?.status) {
+    case 'completed':
+      return '报告已经出来，可以直接去读';
+    case 'failed':
+      return '这条任务卡住了，先看日志再决定是否重试';
+    case 'running':
+    case 'queued':
+      return '任务已经收下，下一步先盯进度';
+    default:
+      return '先看这条任务，下一步就按这里走';
+  }
+}
+
+export function getSubmitGuidanceDescription(task: Pick<TaskRecord, 'status' | 'can_retry_sync' | 'artifact_summary'> | null | undefined) {
+  if (shouldTreatTaskAsWarning(task)) {
+    return '正文可能已经写出来了，但摘要或同步产物还没收完整。先别把它当成彻底成功，优先重试同步或看日志确认缺哪一层。';
+  }
+
+  switch (task?.status) {
+    case 'completed':
+      return '报告已经生成好了，可以直接打开细读；如果你在挑选案例，也可以顺手进入对比工作台，并预填当前样本。';
+    case 'failed':
+      return '先看最近日志，把失败点看清楚；确认是同步问题时，再点重试同步更省时间。';
+    case 'running':
+    case 'queued':
+      return '先看最近日志和阶段进度就够了，管线会自己往下跑，不用你一遍遍重复提交。';
+    default:
+      return '先看这条任务的最新状态，再决定下一步是读报告、看日志，还是继续排查。';
+  }
+}
+
+export function getSubmitGuidanceFootnote(task: Pick<TaskRecord, 'status' | 'can_retry_sync' | 'artifact_summary'> | null | undefined) {
+  if (shouldTreatTaskAsWarning(task)) {
+    return '先把同步和摘要补完整，再去读报告，能少走回头路。';
+  }
+
+  switch (task?.status) {
+    case 'completed':
+      return '读完这份，再去横向比两条，最容易看出差距。';
+    case 'failed':
+      return '别急着重复提交，先看失败点更省时间。';
+    case 'running':
+    case 'queued':
+      return '管线会自动往下跑，你盯这里就够了。';
+    default:
+      return '先把这条任务看明白，再决定下一步。';
+  }
+}
+
+export function getSubmitGuidanceTone(task: Pick<TaskRecord, 'status' | 'can_retry_sync' | 'artifact_summary'> | null | undefined): SubmitGuidanceTone {
+  if (shouldTreatTaskAsWarning(task)) {
+    return 'danger';
+  }
+
+  switch (task?.status) {
+    case 'completed':
+      return 'success';
+    case 'failed':
+      return 'danger';
+    case 'running':
+    case 'queued':
+      return 'accent';
+    default:
+      return 'neutral';
+  }
+}

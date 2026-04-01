@@ -2,11 +2,17 @@
   import { onDestroy } from 'svelte';
   import { getTaskLogs, listTasks, retryTaskSync, streamTaskEvents, submitAnalyze, submitAnalyzeText } from '../lib/api';
   import type { TaskRecord, TaskSseMessage } from '../lib/report-types';
+  import {
+    getSubmitGuidanceDescription,
+    getSubmitGuidanceFootnote,
+    getSubmitGuidanceTitle,
+    getSubmitGuidanceTone,
+    shouldTreatTaskAsWarning,
+  } from '../lib/task-guidance';
 
   type DrawerTab = 'video' | 'text' | 'recent';
   type StreamState = 'idle' | 'connecting' | 'live' | 'reconnecting';
   type NoticeTone = 'neutral' | 'success' | 'danger';
-  type SubmitGuidanceTone = 'neutral' | 'success' | 'danger' | 'accent';
   type GuidanceActionVariant = 'primary' | 'secondary';
   type SubmitGuidanceAction =
     | {
@@ -100,12 +106,30 @@
     const actions: SubmitGuidanceAction[] = [];
     const status = guidanceTask.status;
     const hasValidVid = hasValidTaskVid(guidanceTask.vid);
-    const title = getSubmitGuidanceTitle(status);
-    const description = getSubmitGuidanceDescription(status);
-    const footnote = getSubmitGuidanceFootnote(status);
-    const tone = getSubmitGuidanceTone(status);
+    const warningState = shouldTreatTaskAsWarning(guidanceTask);
+    const title = getSubmitGuidanceTitle(guidanceTask);
+    const description = getSubmitGuidanceDescription(guidanceTask);
+    const footnote = getSubmitGuidanceFootnote(guidanceTask);
+    const tone = getSubmitGuidanceTone(guidanceTask);
 
-    if (status === 'completed' && hasValidVid) {
+    if (warningState) {
+      if (selectedTaskId) {
+        actions.push({
+          key: 'refresh-logs',
+          kind: 'button',
+          label: '刷新日志',
+          variant: 'primary',
+        });
+      }
+      if (guidanceTask.can_retry_sync) {
+        actions.push({
+          key: 'retry-sync',
+          kind: 'button',
+          label: '重试同步',
+          variant: actions.length === 0 ? 'primary' : 'secondary',
+        });
+      }
+    } else if (status === 'completed' && hasValidVid) {
       actions.push({
         key: 'open-report',
         kind: 'link',
@@ -303,6 +327,10 @@
       line: message.line,
       last_line: message.line,
       can_retry_sync: message.can_retry_sync ?? current?.can_retry_sync,
+      error_code: message.error_code ?? current?.error_code,
+      failed_stage: message.failed_stage ?? current?.failed_stage,
+      artifact_incomplete: message.artifact_incomplete ?? current?.artifact_incomplete,
+      artifact_summary: message.artifact_summary ?? current?.artifact_summary,
       updated_at: Number.isFinite(message.ts) ? new Date(message.ts).toISOString() : current?.updated_at,
     });
 
@@ -340,9 +368,13 @@
       progress: clampProgress(task.progress),
       stage: typeof task.stage === 'string' && task.stage ? task.stage : '等待开始',
       error: typeof task.error === 'string' ? task.error : '',
+      error_code: typeof task.error_code === 'string' ? task.error_code : '',
+      failed_stage: typeof task.failed_stage === 'string' ? task.failed_stage : '',
       line: typeof task.line === 'string' ? task.line : fallbackLine,
       last_line: fallbackLine,
       can_retry_sync: Boolean(task.can_retry_sync),
+      artifact_incomplete: Boolean(task.artifact_incomplete),
+      artifact_summary: task.artifact_summary,
     } as TaskRecord;
   }
 
@@ -597,62 +629,6 @@
 
   function hasValidTaskVid(value: string | null | undefined) {
     return typeof value === 'string' && value.trim().length > 0 && value.trim() !== '—';
-  }
-
-  function getSubmitGuidanceTitle(status: string) {
-    switch (status) {
-      case 'completed':
-        return '报告已经出来，可以直接去读';
-      case 'failed':
-        return '这条任务卡住了，先看日志再决定是否重试';
-      case 'running':
-      case 'queued':
-        return '任务已经收下，下一步先盯进度';
-      default:
-        return '先看这条任务，下一步就按这里走';
-    }
-  }
-
-  function getSubmitGuidanceDescription(status: string) {
-    switch (status) {
-      case 'completed':
-        return '报告已经生成好了，可以直接打开细读；如果你在挑选案例，也可以顺手进入对比工作台，并预填当前样本。';
-      case 'failed':
-        return '先看最近日志，把失败点看清楚；确认是同步问题时，再点重试同步更省时间。';
-      case 'running':
-      case 'queued':
-        return '先看最近日志和阶段进度就够了，管线会自己往下跑，不用你一遍遍重复提交。';
-      default:
-        return '先看这条任务的最新状态，再决定下一步是读报告、看日志，还是继续排查。';
-    }
-  }
-
-  function getSubmitGuidanceFootnote(status: string) {
-    switch (status) {
-      case 'completed':
-        return '读完这份，再去横向比两条，最容易看出差距。';
-      case 'failed':
-        return '别急着重复提交，先看失败点更省时间。';
-      case 'running':
-      case 'queued':
-        return '管线会自动往下跑，你盯这里就够了。';
-      default:
-        return '先把这条任务看明白，再决定下一步。';
-    }
-  }
-
-  function getSubmitGuidanceTone(status: string): SubmitGuidanceTone {
-    switch (status) {
-      case 'completed':
-        return 'success';
-      case 'failed':
-        return 'danger';
-      case 'running':
-      case 'queued':
-        return 'accent';
-      default:
-        return 'neutral';
-    }
   }
 
   function getStreamStatusLabel(state: StreamState) {
@@ -958,7 +934,7 @@
                           <h4 class="task-title">{task.title || '未命名任务'}</h4>
                           <div class="task-meta">
                             <span>VID：{task.vid || '—'}</span>
-                            <span>阶段：{task.stage || '等待开始'}</span>
+                            <span>阶段：{task.failed_stage || task.stage || '等待开始'}</span>
                           </div>
                         </div>
                         <span class="status-badge" data-tone={getTaskStatusTone(task.status)}>{getTaskStatusLabel(task.status)}</span>

@@ -272,11 +272,20 @@ export interface ReportDetailData {
   headings: MarkdownHeading[];
 }
 
+export interface TaskArtifactStageEntry {
+  stage: string;
+  path: string;
+  size: number;
+}
+
 export interface TaskArtifactSummary {
-  available: boolean;
-  pipeline_metrics: Record<string, unknown> | null;
-  translation_metrics: Record<string, unknown> | null;
-  alert: Record<string, unknown> | null;
+  report_ready?: boolean;
+  summary_ready?: boolean;
+  meta_ready?: boolean;
+  pipeline_metrics_ready?: boolean;
+  translation_metrics_ready?: boolean;
+  artifact_incomplete?: boolean;
+  stage_results?: TaskArtifactStageEntry[];
 }
 
 export interface TaskRecord {
@@ -292,6 +301,8 @@ export interface TaskRecord {
   last_line?: string;
   can_retry_sync?: boolean;
   error_code?: string;
+  failed_stage?: string;
+  artifact_incomplete?: boolean;
   content_kind?: string;
   task_kind?: string;
   visibility?: string;
@@ -324,6 +335,9 @@ export interface TaskDeltaEvent {
   error: string;
   can_retry_sync?: boolean;
   error_code?: string;
+  failed_stage?: string;
+  artifact_incomplete?: boolean;
+  artifact_summary?: TaskArtifactSummary;
   ts: number;
 }
 

@@ -251,6 +251,9 @@ def _is_frontend_sync_issue(message: str) -> bool:
         "build_frontend_assets",
         "同步后未找到报告",
         "同步后报告为空",
+        "同步后缺少摘要",
+        "同步后缺少元数据",
+        "同步后缺少封面阶段结果",
     ]
     return any(marker in text for marker in markers)
 
@@ -300,6 +303,26 @@ def _build_task_artifact_summary(task: dict) -> dict:
     }
 
 
+def _is_task_artifact_incomplete(task_type: str, artifact_summary: dict | None) -> bool:
+    summary = artifact_summary or {}
+    required = [
+        bool(summary.get("report_ready")),
+        bool(summary.get("summary_ready")),
+        bool(summary.get("meta_ready")),
+    ]
+    if not all(required):
+        return True
+    if str(task_type or "video") == "video":
+        stages = {
+            str(item.get("stage") or "")
+            for item in (summary.get("stage_results") or [])
+            if isinstance(item, dict)
+        }
+        if "step-01-03-cover" not in stages:
+            return True
+    return False
+
+
 def _build_task_public_fields(task: dict) -> dict:
     if not task:
         return {}
@@ -307,17 +330,21 @@ def _build_task_public_fields(task: dict) -> dict:
     error = str(task.get("error") or "")
     stage = str(task.get("stage") or "")
     progress = int(task.get("progress", 0) or 0)
+    task_type = str(task.get("type") or "video")
     artifact_summary = task.get("artifact_summary") or _build_task_artifact_summary(task)
+    artifact_incomplete = _is_task_artifact_incomplete(task_type, artifact_summary)
     can_retry_sync = False
     if status == "failed" and _is_frontend_sync_issue(error):
         can_retry_sync = True
-    elif status == "completed" and progress >= 99 and not artifact_summary.get("report_ready"):
+    elif status == "completed" and progress >= 99 and artifact_incomplete:
         can_retry_sync = True
     return {
         "status": status,
         "stage": stage,
         "progress": progress,
+        "failed_stage": str(task.get("failed_stage") or ""),
         "artifact_summary": artifact_summary,
+        "artifact_incomplete": artifact_incomplete,
         "can_retry_sync": can_retry_sync,
     }
 
@@ -486,6 +513,8 @@ def _load_tasks_from_disk_locked() -> None:
             task.setdefault("created_at", _now_iso())
             task.setdefault("updated_at", task.get("created_at") or _now_iso())
             task.setdefault("error", "")
+            task.setdefault("error_code", "")
+            task.setdefault("failed_stage", "")
             task.setdefault("line", "")
             task.setdefault("finished_at", task.get("finished_at") or "")
             task.setdefault("type", "video")
@@ -545,6 +574,7 @@ def _create_task(
         "stage": "queued",
         "error": "",
         "error_code": "",
+        "failed_stage": "",
         "line": "任务已创建，等待执行",
         "logs": ["任务已创建，等待执行"],
         "created_at": now,
@@ -600,6 +630,8 @@ def _update_task(task_id: str, **updates) -> dict | None:
             task["error"] = str(updates["error"] or "")
         if "error_code" in updates and updates["error_code"] is not _NO_CHANGE:
             task["error_code"] = str(updates["error_code"] or "")
+        if "failed_stage" in updates and updates["failed_stage"] is not _NO_CHANGE:
+            task["failed_stage"] = str(updates["failed_stage"] or "")
         if "line" in updates and updates["line"] is not _NO_CHANGE:
             task["line"] = str(updates["line"] or "")
             if task["line"].strip():
@@ -814,11 +846,21 @@ def _run_task_pipeline(task_id: str) -> None:
         _update_task(task_id, status="running", progress=99, stage="sync_assets", error="", line="正在同步前端资源")
         _append_pipeline_log("🔄 sync_assets: 正在刷新前端资源")
         _sync_frontend_assets_for_vid(vid)
-        _verify_synced_report_exists(vid)
-        _update_task(task_id, status="completed", progress=100, stage="completed", error="", error_code="", line="任务已完成，前端资源已同步")
+        _verify_synced_report_bundle(vid, task_type=task.get("type") or "video")
+        _update_task(task_id, status="completed", progress=100, stage="completed", failed_stage="", error="", error_code="", line="任务已完成，前端资源已同步")
     except Exception as e:
         code = "sync_failed" if _is_frontend_sync_issue(str(e)) else "pipeline_failed"
-        _update_task(task_id, status="failed", stage="failed", progress=99 if code == "sync_failed" else 95, error=str(e), error_code=code, line=f"任务失败：{e}")
+        failed_stage = str((_get_task(task_id) or {}).get("stage") or task.get("stage") or "")
+        _update_task(
+            task_id,
+            status="failed",
+            stage=failed_stage or "failed",
+            failed_stage=failed_stage,
+            progress=99 if code == "sync_failed" else 95,
+            error=str(e),
+            error_code=code,
+            line=f"任务失败：{e}",
+        )
         _append_pipeline_log(f"❌ task_failed: {task_id} {e}")
     finally:
         builtins.print = old_print
@@ -851,7 +893,8 @@ def _task_worker_loop():
                 return
             _run_task_pipeline(task_id)
         except Exception as e:
-            _update_task(task_id, status="failed", stage="failed", error=str(e), line=f"Worker 异常：{e}")
+            failed_stage = str((_get_task(task_id) or {}).get("stage") or "")
+            _update_task(task_id, status="failed", stage=failed_stage or "failed", failed_stage=failed_stage, error=str(e), line=f"Worker 异常：{e}")
         finally:
             _task_queue.task_done()
 
@@ -866,7 +909,7 @@ def _sync_frontend_assets_for_vid(vid: str) -> None:
         raise RuntimeError(f"build_frontend_assets 失败(code={proc.returncode}): {msg}")
 
 
-def _verify_synced_report_exists(vid: str) -> None:
+def _verify_synced_report_bundle(vid: str, *, task_type: str = "video") -> None:
     report_path = REPORTS_DIR / f"{vid}.report.md"
     if not report_path.exists():
         raise RuntimeError(f"同步后未找到报告: {report_path.name}")
@@ -876,6 +919,19 @@ def _verify_synced_report_exists(vid: str) -> None:
         raise RuntimeError(f"读取同步报告失败: {report_path.name}: {e}") from e
     if not text:
         raise RuntimeError(f"同步后报告为空: {report_path.name}")
+
+    summary_path = REPORTS_DIR / f"{vid}.report_summary.json"
+    if not summary_path.exists() or summary_path.stat().st_size <= 0:
+        raise RuntimeError(f"同步后缺少摘要: {summary_path.name}")
+
+    meta_path = REPORTS_DIR / f"{vid}.meta.json"
+    if not meta_path.exists() or meta_path.stat().st_size <= 0:
+        raise RuntimeError(f"同步后缺少元数据: {meta_path.name}")
+
+    if str(task_type or "video") == "video":
+        cover_stage_path = REPORTS_DIR / f"{vid}.step-01-03-cover.md"
+        if not cover_stage_path.exists() or cover_stage_path.stat().st_size <= 0:
+            raise RuntimeError(f"同步后缺少封面阶段结果: {cover_stage_path.name}")
 
 
 class Handler(SimpleHTTPRequestHandler):

@@ -2184,7 +2184,21 @@ def main():
                 return r
             except Exception as e:
                 err = str(e)
-                is_transient = any(kw in err.lower() for kw in ["429", "timeout", "timed out", "connection", "urlopen", "temporary"])
+                err_lower = err.lower()
+                is_transient = any(
+                    kw in err_lower
+                    for kw in [
+                        "429",
+                        "timeout",
+                        "timed out",
+                        "connection",
+                        "urlopen",
+                        "temporary",
+                        "重试循环总耗时超过",
+                        "网络/超时",
+                        "读取超时",
+                    ]
+                )
                 _append_run_manifest({
                     "vid": vid,
                     "title": title,

@@ -207,3 +207,9 @@
 - 文件：`VidAudit/lib/cover_analysis.py`、`VidAudit/pipeline.py`、`VidAudit/tests/test_cover_failure_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "VidAudit/tests/test_cover_failure_guardrails.py" "VidAudit/tests/test_cover_prompt_modes.py" "VidAudit/tests/test_cover_benchmark_store.py" "VidAudit/tests/test_build_frontend_assets_paths.py" "VidAudit/tests/test_prompt_pipeline_guardrails.py" -q` 为 `34 passed`；`ReadLints` 对 `VidAudit/lib/cover_analysis.py`、`VidAudit/pipeline.py`、`VidAudit/tests/test_cover_failure_guardrails.py` 无报错；重新补跑 `Pe9O9dJ0deM` 后，本地生成的 `step-01-03-cover.md`、`report_summary.json` 与前端同步产物里 `cover_grade` 均恢复为 `S`；当前 `cover_grade` 为空的仅剩 4 个 `txt_*` 文本样本，属于正常无封面场景。
 - 提交：`dbef000`
+
+## 2026-04-02 03:15 PST
+- 目的：收紧任务完成判定，避免“正文有了但摘要/元数据/封面阶段结果没齐”时前台仍显示成功；同时保留失败阶段并把中文超时报错识别为可重试，减少 bench 类瞬时失败被误判成不可重试的情况。
+- 文件：`VidAudit/serve_settings.py`、`VidAudit/pipeline.py`、`VidAudit/audit-web-astro/src/islands/TaskDrawer.svelte`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/audit-web-astro/src/lib/task-guidance.ts`、`VidAudit/tests/test_task_status_guardrails.py`、`VidAudit/tests/test_task_guidance_entrypoints.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "tests/test_task_status_guardrails.py" "tests/test_task_guidance_entrypoints.py" "tests/test_cover_failure_guardrails.py" "tests/test_cover_prompt_modes.py" "tests/test_cover_benchmark_store.py" "tests/test_build_frontend_assets_paths.py" "tests/test_prompt_pipeline_guardrails.py" "tests/test_serve_settings_paths.py" -q` 为 `40 passed`；`ReadLints` 对本次相关 Python / TS / Svelte 文件无报错；`cd "VidAudit/audit-web-astro" && npm run build` 通过；`TaskDrawer.svelte` 已做 Svelte 专项校验，未发现新增明显问题。
+- 提交：待本次提交后补充
