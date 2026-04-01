@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = ROOT / "audit-web-astro"
 PROMPT_FINGERPRINT_SCRIPT = ROOT / "scripts" / "prompt_fingerprint.py"
@@ -169,6 +171,23 @@ def test_distiller_prompt_tracks_l1_in_scoring_fields():
 def test_pipeline_distill_score_lines_include_l1():
     source = PIPELINE_PATH.read_text(encoding="utf-8")
     assert 'for key in ["G1", "G2", "B1", "L1", "R1", "M1", "M2"]:' in source
+
+
+def test_pipeline_default_parallel_is_at_least_five(monkeypatch):
+    module = _load_module(PIPELINE_PATH, "pipeline_default_parallel_test", extra_sys_path=ROOT)
+    captured = {}
+
+    def fake_parse_args(self):
+        parallel_action = next(action for action in self._actions if action.dest == "parallel")
+        captured["default"] = parallel_action.default
+        raise RuntimeError("stop-after-parse")
+
+    monkeypatch.setattr(module.argparse.ArgumentParser, "parse_args", fake_parse_args)
+
+    with pytest.raises(RuntimeError, match="stop-after-parse"):
+        module.main()
+
+    assert captured["default"] >= 5
 
 
 def test_serve_settings_can_backfill_bench50_history_idempotently(monkeypatch, tmp_path):

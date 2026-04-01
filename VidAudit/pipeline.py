@@ -1961,7 +1961,7 @@ def main():
     parser.add_argument("--all", action="store_true", help="跑默认视频列表")
     parser.add_argument("--file", type=str, help="从文件读取 URL/vid 列表（每行一个）")
     parser.add_argument("--retry-failed", action="store_true", help="仅重跑 run_manifest.json 中标记失败的视频")
-    parser.add_argument("--parallel", "-j", type=int, default=2, help="同时并行的视频数（默认2）")
+    parser.add_argument("--parallel", "-j", type=int, default=5, help="同时并行的视频数（默认5）")
     parser.add_argument(
         "--distill-scoring-mode", "--step3-ops-mode",
         dest="distill_scoring_mode",

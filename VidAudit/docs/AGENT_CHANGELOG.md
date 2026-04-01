@@ -195,3 +195,9 @@
 - 文件：`AGENTS.md`、`VidAudit/model-settings.json`、`VidAudit/serve_settings.py`、`VidAudit/tests/test_prompt_pipeline_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`"./.venv/bin/python" -m pytest "VidAudit/tests/test_prompt_pipeline_guardrails.py" "VidAudit/tests/test_serve_settings_paths.py" -q` 为 `13 passed`；`ReadLints` 对 `VidAudit/serve_settings.py` 与 `VidAudit/tests/test_prompt_pipeline_guardrails.py` 无报错；`"./.venv/bin/python" -c "from lib.llm_client import load_model_settings, get_stage_candidates; import json; load_model_settings(force=True); stages=['scene_tag','distill','highlight_cal']; print(json.dumps({k:[c['model'] for c in get_stage_candidates(k)] for k in stages}, ensure_ascii=False))"` 输出 `scene_tag / distill / highlight_cal` 均以 `Claude-S-46` 为主；bench50 正式批跑重启后启动日志已确认三处模型均为 `Claude-S-46`，当前进度为 `成功 4 / 失败 0 / 进行中第 6 个`。
 - 提交：`ad26cba`
+
+## 2026-04-02 00:42 PST
+- 目的：把审计流水线默认并发从 2 提到 5，避免后续 bench 和批跑任务在没显式传参时仍被旧默认值卡慢。
+- 文件：`VidAudit/pipeline.py`、`VidAudit/tests/test_prompt_pipeline_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "VidAudit/tests/test_prompt_pipeline_guardrails.py" -q` 为 `13 passed`；`ReadLints` 对 `VidAudit/pipeline.py` 与 `VidAudit/tests/test_prompt_pipeline_guardrails.py` 无报错；当前 bench50 运行命令已确认是显式 `-j 2`，本轮因已进入最后 1 个视频未做中途打断，后续新批跑将默认按 5 并发。
+- 提交：待本次提交后补充
