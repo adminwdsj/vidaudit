@@ -182,4 +182,4 @@
 - 目的：把报告首页、列表和详情页一起改成更像“阅读入口”而不是“数据台账”，让用户第一次进来就能看懂价值、快速决定先读哪份报告，并顺手补齐主题默认值与旧样式变量口径，避免浅色阅读模式下局部样式发空。
 - 文件：`VidAudit/audit-web-astro/src/pages/index.astro`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/islands/ReportList.svelte`、`VidAudit/audit-web-astro/src/islands/ReportRowSvelte.svelte`、`VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte`、`VidAudit/audit-web-astro/src/islands/ThemeToggle.svelte`、`VidAudit/audit-web-astro/src/lib/format.ts`、`VidAudit/audit-web-astro/src/lib/report-list.ts`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/audit-web-astro/src/layouts/Base.astro`、`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/docs/plans/2026-03-31-product-reading-upgrade.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 对本次相关前端文件无报错；Svelte 官方 `svelte-autofixer` 对 `ReportList.svelte`、`ReportRowSvelte.svelte`、`ReportCardSvelte.svelte`、`ThemeToggle.svelte` 均为无 issue / 无 suggestion；`cd "VidAudit/audit-web-astro" && npm run build` 通过。
-- 提交：待本次提交后补充
+- 提交：`1524553`
