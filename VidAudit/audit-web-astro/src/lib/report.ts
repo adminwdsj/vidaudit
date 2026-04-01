@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { extractMarkdownHeadings } from './markdown';
-import { findReportListItem, getReportAssetUrls, getReportsDir } from './manifest';
+import { findReportListItem, getReportAssetUrls, getReportsDir, loadReportList } from './manifest';
 import { formatPlainTextSummary, toBoolean, toNullableNumber, toNumber } from './format';
 import {
+  buildReportCompareCandidates,
   buildReportDecisionTags,
   getReportIssueCount,
   getReportPlainSummary,
@@ -121,6 +122,7 @@ export function buildDetailQuickSummary(data: ReportDetailData) {
   const summaryText = formatPlainTextSummary(data.summary.oneliner || data.entry.oneliner) || '这份报告还没有整理出一句话总结。';
   const issueCount = getReportIssueCount(data.entry);
   const tags = buildReportDecisionTags(data.entry);
+  const compareCandidates = buildReportCompareCandidates(loadReportList(), data.entry.vid, 2);
 
   return {
     summaryText,
@@ -130,6 +132,7 @@ export function buildDetailQuickSummary(data: ReportDetailData) {
     audience: getReportAudienceText(data),
     issueFocus: issueCount > 0 ? `当前识别到 ${issueCount} 个重点问题，建议优先看总评与问题诊断。` : '当前没有明显硬伤，更适合把重点放在可借鉴结构和节奏上。',
     tags,
+    compareCandidates,
   };
 }
 

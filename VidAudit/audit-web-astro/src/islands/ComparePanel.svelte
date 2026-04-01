@@ -283,16 +283,16 @@
   let normalizedVids = $derived(parseVids(inputText));
   let inputError = $derived.by(() => {
     if (normalizedVids.length === 0) return '';
-    if (normalizedVids.length < MIN_VIDS) return `至少输入 ${MIN_VIDS} 个 VID 才能开始对比。`;
-    if (normalizedVids.length > MAX_VIDS) return `最多只支持 ${MAX_VIDS} 个 VID，请删掉多余项。`;
+    if (normalizedVids.length < MIN_VIDS) return `至少输入 ${MIN_VIDS} 个样本 ID（VID）才能开始对比。`;
+    if (normalizedVids.length > MAX_VIDS) return `最多只支持 ${MAX_VIDS} 个样本 ID（VID），请删掉多余项。`;
     return '';
   });
   let inputHint = $derived.by(() => {
     if (normalizedVids.length === 0) {
-      return `请先输入 ${MIN_VIDS} 到 ${MAX_VIDS} 个 VID，支持逗号、空格、换行分隔。`;
+      return `请先输入 ${MIN_VIDS} 到 ${MAX_VIDS} 个样本 ID（VID），支持逗号、空格、换行分隔。`;
     }
 
-    return `当前识别到 ${normalizedVids.length} 个 VID。至少 ${MIN_VIDS} 个，最多 ${MAX_VIDS} 个。`;
+    return `当前识别到 ${normalizedVids.length} 个样本 ID（VID）。至少 ${MIN_VIDS} 个，最多 ${MAX_VIDS} 个。`;
   });
   let canSubmit = $derived(!loading && normalizedVids.length >= MIN_VIDS && normalizedVids.length <= MAX_VIDS);
   let highestScoreVideo = $derived(pickVideoByMetric(videos, getComparableScore, 'max'));
@@ -334,7 +334,7 @@
 
 <svelte:window onpopstate={handleWindowPopState} />
 
-<section class="compare-panel" aria-label="VID 对比工作台">
+<section class="compare-panel" aria-label="样本对比工作台">
   <div class="compare-shell">
     <header class="compare-shell__header">
       <div>
@@ -351,7 +351,7 @@
     <form class="compare-input-shell" onsubmit={handleSubmit}>
       <div class="compare-input-layout">
         <label class="compare-field">
-          <span class="ui-label">视频 ID（VID）输入区</span>
+          <span class="ui-label">样本 ID（VID）输入区</span>
           <textarea
             class="compare-textarea"
             bind:value={inputText}
@@ -379,7 +379,7 @@
       </div>
 
       {#if normalizedVids.length > 0}
-        <div class="compare-token-row" aria-label="已识别的 VID 列表">
+        <div class="compare-token-row" aria-label="已识别的样本 ID（VID）列表">
           {#each normalizedVids as vid (vid)}
             <span class="compare-token-chip ui-mono">{vid}</span>
           {/each}
@@ -401,7 +401,7 @@
             <span class="compare-spinner" aria-hidden="true"></span>
             <div>
               <h3>正在拉取对比结果</h3>
-              <p>已提交 {comparedVids.length} 个 VID，接口返回后会自动刷新下面的概览和矩阵。</p>
+              <p>已提交 {comparedVids.length} 个样本 ID（VID），接口返回后会自动刷新下面的概览和矩阵。</p>
             </div>
           </div>
         </section>
@@ -416,7 +416,7 @@
 
       {#if !loading && !requestError && comparedVids.length === 0}
         <section class="compare-state-shell">
-          <h3>先输入视频 ID（VID），再开始对比</h3>
+          <h3>先输入样本 ID（VID），再开始对比</h3>
           <p>这里会在成功后显示概览卡、横向矩阵和可展开的子指标说明。</p>
         </section>
       {/if}
@@ -424,7 +424,7 @@
       {#if !loading && !requestError && comparedVids.length > 0 && videos.length === 0}
         <section class="compare-state-shell">
           <h3>接口已经返回，但没有可展示的结果</h3>
-          <p>请检查这些 VID 是否存在报告产物，或者稍后重试一次。</p>
+          <p>请检查这些样本 ID（VID）是否存在报告产物，或者稍后重试一次。</p>
         </section>
       {/if}
 

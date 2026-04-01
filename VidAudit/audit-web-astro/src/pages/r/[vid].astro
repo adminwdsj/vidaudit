@@ -9,6 +9,7 @@ import VideoPlayer from '../../islands/VideoPlayer.svelte';
 import { extractTimelineMarkers, parseSubtitleCues } from '../../lib/detail-media';
 import { formatCompactCount, formatDate, formatLearningValue, formatRiskLevel, formatPredictionLabel } from '../../lib/format';
 import { renderMarkdown } from '../../lib/markdown';
+import { compareHref } from '../../lib/paths';
 import { buildDetailQuickSummary, buildReportDetailOverview, loadReportDetail, loadReportStaticPaths } from '../../lib/report';
 
 export const prerender = true;
@@ -25,6 +26,14 @@ if (!data) {
 
 const overview = buildReportDetailOverview(data);
 const quickSummary = buildDetailQuickSummary(data);
+const primaryCompareCandidate = quickSummary.compareCandidates[0]?.item ?? null;
+const primaryCompareHref = primaryCompareCandidate
+  ? compareHref([data.entry.vid, primaryCompareCandidate.vid])
+  : compareHref([data.entry.vid]);
+const primaryCompareActionLabel = primaryCompareCandidate ? '直接对比这两条' : '打开对比工作台';
+const primaryCompareActionHint = primaryCompareCandidate
+  ? '已帮你带上一条推荐样本，点进去就能直接横向比较。'
+  : '先进入对比工作台，系统会先帮你预填当前样本。';
 const reportHtml = renderMarkdown(data.reportMarkdown, {
   vid: data.entry.vid,
   contentKind: data.entry.content_kind,
@@ -133,6 +142,32 @@ const scoringLogicNotes = [
               <p>{quickSummary.issueFocus}</p>
             </div>
           </div>
+
+          <section class="detail-compare-entry">
+            <div class="detail-compare-entry__header">
+              <div>
+                <div class="ui-kicker">继续往下看</div>
+                <h3 class="detail-compare-entry__title">把这条拿去做横向对比</h3>
+                <p class="detail-compare-entry__desc">单看一份报告容易停在“有结论”，横向比两条后，更容易看出差距到底是节奏、回报还是结构导致的。{primaryCompareActionHint}</p>
+              </div>
+              <a class="detail-compare-entry__primary" href={primaryCompareHref}>{primaryCompareActionLabel}</a>
+            </div>
+
+            {quickSummary.compareCandidates.length > 0 && (
+              <div class="detail-compare-entry__grid">
+                {quickSummary.compareCandidates.map((candidate) => (
+                  <a class="detail-compare-suggestion" href={compareHref([data.entry.vid, candidate.item.vid])}>
+                    <div class="detail-compare-suggestion__top">
+                      <span class="detail-compare-suggestion__kind">{candidate.item.content_kind === 'text' ? '文本' : '视频'}</span>
+                      <span class="detail-compare-suggestion__action">拉去对比</span>
+                    </div>
+                    <h4 class="detail-compare-suggestion__title">{candidate.item.title_zh || candidate.item.title || candidate.item.vid}</h4>
+                    <p class="detail-compare-suggestion__desc">{candidate.reason}</p>
+                  </a>
+                ))}
+              </div>
+            )}
+          </section>
 
           <details class="detail-assets">
             <summary>原始产物与辅助材料</summary>
@@ -470,6 +505,111 @@ const scoringLogicNotes = [
     margin: 0.48rem 0 0;
     font-size: 0.92rem;
     line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .detail-compare-entry {
+    margin-top: 1.05rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .detail-compare-entry__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    justify-content: space-between;
+    gap: 0.85rem;
+  }
+
+  .detail-compare-entry__title {
+    margin: 0.3rem 0 0;
+    font-size: 1.08rem;
+    line-height: 1.35;
+    color: var(--text-primary);
+  }
+
+  .detail-compare-entry__desc {
+    margin: 0.45rem 0 0;
+    max-width: 58ch;
+    font-size: 0.88rem;
+    line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .detail-compare-entry__primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.45rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  }
+
+  .detail-compare-entry__primary:hover,
+  .detail-compare-suggestion:hover {
+    transform: translateY(-1px);
+  }
+
+  .detail-compare-entry__grid {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .detail-compare-suggestion {
+    display: block;
+    padding: 0.92rem 0.95rem;
+    border-radius: 16px;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-card) 90%, transparent);
+    transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  }
+
+  .detail-compare-suggestion:hover {
+    border-color: color-mix(in srgb, var(--text-secondary) 20%, var(--border));
+    background: color-mix(in srgb, var(--surface-card-hover) 90%, transparent);
+  }
+
+  .detail-compare-suggestion__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .detail-compare-suggestion__kind,
+  .detail-compare-suggestion__action {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .detail-compare-suggestion__kind {
+    color: var(--text-muted);
+  }
+
+  .detail-compare-suggestion__action {
+    color: var(--accent);
+  }
+
+  .detail-compare-suggestion__title {
+    margin: 0.6rem 0 0;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    color: var(--text-primary);
+  }
+
+  .detail-compare-suggestion__desc {
+    margin: 0.45rem 0 0;
+    font-size: 0.84rem;
+    line-height: 1.72;
     color: var(--text-secondary);
   }
 
@@ -819,7 +959,8 @@ const scoringLogicNotes = [
   }
 
   @media (min-width: 900px) {
-    .detail-quicklook__grid {
+    .detail-quicklook__grid,
+    .detail-compare-entry__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }

@@ -9,9 +9,10 @@ import {
   buildReportDecisionTags,
   getReportPlainSummary,
   getReportPrimaryDecision,
+  getReportTitle,
   sortReportList,
 } from '../lib/report-list';
-import { reportHref } from '../lib/paths';
+import { compareHref, reportHref } from '../lib/paths';
 
 export const prerender = true;
 
@@ -20,6 +21,36 @@ const metrics = buildReportCollectionMetrics(items);
 const curatedGroups = buildCuratedReportGroups(items);
 const staticRows = sortReportList(items, 'score').slice(0, 8);
 const primaryFeatured = curatedGroups[0]?.items?.[0];
+const compareFeatured = sortReportList(items.filter((item) => item.vid !== primaryFeatured?.vid), 'score')[0];
+const comparePair = primaryFeatured && compareFeatured ? [primaryFeatured.vid, compareFeatured.vid] : [];
+const gettingStartedSamples = [
+  {
+    step: 1,
+    title: primaryFeatured ? '先看一份推荐样本' : '先从报告列表开始',
+    description: primaryFeatured
+      ? `推荐先读「${getReportTitle(primaryFeatured)}」，先建立你对这套报告的阅读感觉。`
+      : '如果当前还没挑出推荐样本，就先从下面的报告列表随便打开一份，先熟悉阅读结构。',
+    href: primaryFeatured ? reportHref(primaryFeatured.vid) : '#report-workbench',
+    action: primaryFeatured ? '直接开始读' : '前往报告列表',
+  },
+  {
+    step: 2,
+    title: '再做一次横向对比',
+    description: comparePair.length === 2
+      ? `把「${getReportTitle(primaryFeatured!)}」和「${getReportTitle(compareFeatured!)}」放到一起比，最容易看懂分数差异到底从哪来。`
+      : '把两条你关心的样本放到一起比，最容易看懂差距到底是节奏、结构还是回报问题。',
+    href: comparePair.length === 2 ? compareHref(comparePair) : '/compare',
+    action: '打开对比页',
+  },
+  {
+    step: 3,
+    title: '最后提交你自己的内容',
+    description: '看完样本后，直接提交你自己的视频或文本，按同一口径拿到一份可读报告。',
+    href: '#task-submit-guide',
+    action: '去提交内容',
+    trigger: 'video',
+  },
+];
 ---
 
 <Base title="AI 剧本审计｜报告首页" description="帮你快速判断一条视频或文本哪里强、哪里漏、哪里值得学的审计阅读工作台。">
@@ -49,7 +80,7 @@ const primaryFeatured = curatedGroups[0]?.items?.[0];
             <strong class="hero-fact__value">{metrics.videoCount}</strong>
           </div>
           <div class="hero-fact">
-            <span class="hero-fact__label">高学习价值</span>
+            <span class="hero-fact__label">高分样本</span>
             <strong class="hero-fact__value">{metrics.highScoreCount}</strong>
           </div>
           <div class="hero-fact">
@@ -122,6 +153,34 @@ const primaryFeatured = curatedGroups[0]?.items?.[0];
         </div>
       </section>
     )}
+
+    <section class="home-reading-path page-container" id="task-submit-guide">
+      <div class="home-section-heading">
+        <div>
+          <div class="ui-kicker">New user path</div>
+          <h2 class="home-section-heading__title">第一次使用，按这 3 步走就够了</h2>
+          <p class="home-section-heading__desc">先建立阅读感觉，再做一次对比，最后再把自己的内容送进同一套口径里看结果。</p>
+        </div>
+      </div>
+
+      <div class="reading-path-grid">
+        {gettingStartedSamples.map((step) => (
+          <section class="reading-step surface-panel">
+            <div class="reading-step__top">
+              <span class="reading-step__index">0{step.step}</span>
+              <span class="reading-step__eyebrow">{step.step === 1 ? '先建立感觉' : step.step === 2 ? '再横向看差异' : '最后审自己的内容'}</span>
+            </div>
+            <h3 class="reading-step__title">{step.title}</h3>
+            <p class="reading-step__desc">{step.description}</p>
+            {step.trigger ? (
+              <button type="button" class="reading-step__action" data-task-drawer-trigger={step.trigger}>{step.action}</button>
+            ) : (
+              <a class="reading-step__action" href={step.href}>{step.action}</a>
+            )}
+          </section>
+        ))}
+      </div>
+    </section>
 
     <section class="home-workbench page-container" id="report-workbench">
       <div class="home-section-heading home-section-heading--compact">
@@ -323,6 +382,7 @@ const primaryFeatured = curatedGroups[0]?.items?.[0];
   }
 
   .home-curated,
+  .home-reading-path,
   .home-workbench {
     margin-top: 2.4rem;
   }
@@ -354,9 +414,82 @@ const primaryFeatured = curatedGroups[0]?.items?.[0];
     margin-bottom: 0.9rem;
   }
 
-  .curated-grid {
+  .curated-grid,
+  .reading-path-grid {
     display: grid;
     gap: 1rem;
+  }
+
+  .reading-step {
+    padding: 1rem;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
+  .reading-step__top {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .reading-step__index {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    color: var(--text-primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .reading-step__eyebrow {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .reading-step__title {
+    margin: 0;
+    font-size: 1.02rem;
+    line-height: 1.4;
+    color: var(--text-primary);
+  }
+
+  .reading-step__desc {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.78;
+    color: var(--text-secondary);
+    flex: 1;
+  }
+
+  .reading-step__action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.55rem;
+    padding: 0 0.95rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
+    color: var(--text-primary);
+    font-size: 0.88rem;
+    font-weight: 600;
+    transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  }
+
+  .reading-step__action:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--text-secondary) 20%, var(--border));
+    background: color-mix(in srgb, var(--surface-card-hover) 90%, transparent);
   }
 
   .curated-panel {
@@ -476,7 +609,8 @@ const primaryFeatured = curatedGroups[0]?.items?.[0];
       gap: 1.25rem;
     }
 
-    .curated-grid {
+    .curated-grid,
+    .reading-path-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }

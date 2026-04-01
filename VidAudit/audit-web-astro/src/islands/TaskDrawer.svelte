@@ -6,6 +6,22 @@
   type DrawerTab = 'video' | 'text' | 'recent';
   type StreamState = 'idle' | 'connecting' | 'live' | 'reconnecting';
   type NoticeTone = 'neutral' | 'success' | 'danger';
+  type SubmitGuidanceTone = 'neutral' | 'success' | 'danger' | 'accent';
+  type GuidanceActionVariant = 'primary' | 'secondary';
+  type SubmitGuidanceAction =
+    | {
+        key: 'open-report' | 'compare';
+        kind: 'link';
+        label: string;
+        href: string;
+        variant: GuidanceActionVariant;
+      }
+    | {
+        key: 'refresh-logs' | 'retry-sync' | 'focus-task';
+        kind: 'button';
+        label: string;
+        variant: GuidanceActionVariant;
+      };
 
   const MIN_TEXT_LENGTH = 20;
   const TASK_LIMIT = 30;
@@ -76,6 +92,89 @@
     isAuthError ? '当前服务启用了访问保护，请先在系统设置里填写访问令牌。' : '',
   );
   let showLogsPanel = $derived(hasSelectedLogs || logsLoading || Boolean(logsError) || taskLogs.length > 0);
+  let guidanceTask = $derived.by(() => selectedTask ?? sortedTasks[0] ?? null);
+  let showSubmitGuidance = $derived(activeTab === 'recent' && Boolean(guidanceTask));
+  let submitGuidance = $derived.by(() => {
+    if (!guidanceTask) return null;
+
+    const actions: SubmitGuidanceAction[] = [];
+    const status = guidanceTask.status;
+    const hasValidVid = hasValidTaskVid(guidanceTask.vid);
+    const title = getSubmitGuidanceTitle(status);
+    const description = getSubmitGuidanceDescription(status);
+    const footnote = getSubmitGuidanceFootnote(status);
+    const tone = getSubmitGuidanceTone(status);
+
+    if (status === 'completed' && hasValidVid) {
+      actions.push({
+        key: 'open-report',
+        kind: 'link',
+        label: '打开报告',
+        href: `/r/${encodeURIComponent(guidanceTask.vid)}`,
+        variant: 'primary',
+      });
+      actions.push({
+        key: 'compare',
+        kind: 'link',
+        label: '打开对比工作台',
+        href: `/compare?vids=${encodeURIComponent(guidanceTask.vid)}`,
+        variant: 'secondary',
+      });
+    } else if (status === 'failed') {
+      if (selectedTaskId) {
+        actions.push({
+          key: 'refresh-logs',
+          kind: 'button',
+          label: '刷新日志',
+          variant: 'primary',
+        });
+      }
+
+      if (guidanceTask.can_retry_sync) {
+        actions.push({
+          key: 'retry-sync',
+          kind: 'button',
+          label: '重试同步',
+          variant: actions.length === 0 ? 'primary' : 'secondary',
+        });
+      }
+    } else if (status === 'queued' || status === 'running') {
+      if (selectedTaskId) {
+        actions.push({
+          key: 'refresh-logs',
+          kind: 'button',
+          label: '刷新日志',
+          variant: 'primary',
+        });
+      }
+    } else if (hasValidVid) {
+      actions.push({
+        key: 'compare',
+        kind: 'link',
+        label: '打开对比工作台',
+        href: `/compare?vids=${encodeURIComponent(guidanceTask.vid)}`,
+        variant: 'secondary',
+      });
+    }
+
+    if (actions.length === 0) {
+      actions.push({
+        key: 'focus-task',
+        kind: 'button',
+        label: '继续看最近任务',
+        variant: 'secondary',
+      });
+    }
+
+    return {
+      task: guidanceTask,
+      title,
+      description,
+      footnote,
+      tone,
+      actions: actions.slice(0, 2),
+    };
+  });
 
   function openDrawer(nextTab?: DrawerTab) {
     if (nextTab) activeTab = nextTab;
@@ -391,6 +490,32 @@
     }
   }
 
+  async function handleSubmitGuidanceAction(action: SubmitGuidanceAction, event?: MouseEvent) {
+    const task = submitGuidance?.task;
+    if (!task) return;
+
+    if (action.kind === 'link') return;
+
+    event?.preventDefault();
+    event?.stopPropagation();
+
+    if (action.key === 'refresh-logs' && selectedTaskId) {
+      hasSelectedLogs = true;
+      await loadTaskLogs(selectedTaskId);
+      return;
+    }
+
+    if (action.key === 'retry-sync') {
+      await handleRetrySync(event ?? new MouseEvent('click'), task);
+      return;
+    }
+
+    if (action.key === 'focus-task') {
+      selectedTaskId = task.task_id;
+      return;
+    }
+  }
+
   function setRetryingState(taskId: string, nextState: boolean) {
     if (nextState) {
       retryingTaskIds = [...new Set([...retryingTaskIds, taskId])];
@@ -468,6 +593,66 @@
     if (task.last_line) return task.last_line;
     if (task.line) return task.line;
     return '还没有新的进度输出。';
+  }
+
+  function hasValidTaskVid(value: string | null | undefined) {
+    return typeof value === 'string' && value.trim().length > 0 && value.trim() !== '—';
+  }
+
+  function getSubmitGuidanceTitle(status: string) {
+    switch (status) {
+      case 'completed':
+        return '报告已经出来，可以直接去读';
+      case 'failed':
+        return '这条任务卡住了，先看日志再决定是否重试';
+      case 'running':
+      case 'queued':
+        return '任务已经收下，下一步先盯进度';
+      default:
+        return '先看这条任务，下一步就按这里走';
+    }
+  }
+
+  function getSubmitGuidanceDescription(status: string) {
+    switch (status) {
+      case 'completed':
+        return '报告已经生成好了，可以直接打开细读；如果你在挑选案例，也可以顺手进入对比工作台，并预填当前样本。';
+      case 'failed':
+        return '先看最近日志，把失败点看清楚；确认是同步问题时，再点重试同步更省时间。';
+      case 'running':
+      case 'queued':
+        return '先看最近日志和阶段进度就够了，管线会自己往下跑，不用你一遍遍重复提交。';
+      default:
+        return '先看这条任务的最新状态，再决定下一步是读报告、看日志，还是继续排查。';
+    }
+  }
+
+  function getSubmitGuidanceFootnote(status: string) {
+    switch (status) {
+      case 'completed':
+        return '读完这份，再去横向比两条，最容易看出差距。';
+      case 'failed':
+        return '别急着重复提交，先看失败点更省时间。';
+      case 'running':
+      case 'queued':
+        return '管线会自动往下跑，你盯这里就够了。';
+      default:
+        return '先把这条任务看明白，再决定下一步。';
+    }
+  }
+
+  function getSubmitGuidanceTone(status: string): SubmitGuidanceTone {
+    switch (status) {
+      case 'completed':
+        return 'success';
+      case 'failed':
+        return 'danger';
+      case 'running':
+      case 'queued':
+        return 'accent';
+      default:
+        return 'neutral';
+    }
   }
 
   function getStreamStatusLabel(state: StreamState) {
@@ -679,6 +864,57 @@
 
             {#if recentNotice}
               <div class="notice" data-tone={recentNoticeTone}>{recentNotice}</div>
+            {/if}
+
+            {#if showSubmitGuidance && submitGuidance}
+              <section class="submit-guidance" data-tone={submitGuidance.tone} aria-label="提交成功后的下一步引导">
+                <div class="submit-guidance-copy">
+                  <div class="submit-guidance-kicker">下一步怎么做</div>
+                  <h4>{submitGuidance.title}</h4>
+                  <p>{submitGuidance.description}</p>
+                  <div class="submit-guidance-meta">
+                    <span>{submitGuidance.task.title || '未命名任务'}</span>
+                    <span>阶段：{submitGuidance.task.stage || '等待开始'}</span>
+                    <span>状态：{getTaskStatusLabel(submitGuidance.task.status)}</span>
+                  </div>
+                </div>
+
+                <div class="submit-guidance-actions">
+                  {#each submitGuidance.actions as action (action.key)}
+                    {#if action.kind === 'link'}
+                      <a
+                        class={[
+                          action.variant === 'primary' ? 'primary-button' : 'secondary-button',
+                          'submit-guidance-button',
+                        ]}
+                        href={action.href}
+                      >
+                        {action.label}
+                      </a>
+                    {:else}
+                      <button
+                        class={[
+                          action.variant === 'primary' ? 'primary-button' : 'secondary-button',
+                          'submit-guidance-button',
+                        ]}
+                        type="button"
+                        onclick={(event) => handleSubmitGuidanceAction(action, event)}
+                        disabled={action.key === 'refresh-logs' ? logsLoading : action.key === 'retry-sync' ? retryingTaskIds.includes(submitGuidance.task.task_id) : false}
+                      >
+                        {#if action.key === 'refresh-logs' && logsLoading}
+                          刷新中…
+                        {:else if action.key === 'retry-sync' && retryingTaskIds.includes(submitGuidance.task.task_id)}
+                          重试中…
+                        {:else}
+                          {action.label}
+                        {/if}
+                      </button>
+                    {/if}
+                  {/each}
+                </div>
+
+                <p class="submit-guidance-footnote">{submitGuidance.footnote}</p>
+              </section>
             {/if}
 
             {#if streamError && !authHelperText && !tasksError}
@@ -1198,6 +1434,90 @@
     background: color-mix(in srgb, var(--danger) 8%, transparent);
   }
 
+  .submit-guidance {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--panel) 94%, var(--accent-soft));
+  }
+
+  .submit-guidance[data-tone='success'] {
+    border-color: color-mix(in srgb, var(--success) 24%, var(--line-strong));
+    background: color-mix(in srgb, var(--success) 10%, var(--panel));
+  }
+
+  .submit-guidance[data-tone='danger'] {
+    border-color: color-mix(in srgb, var(--danger) 24%, var(--line-strong));
+    background: color-mix(in srgb, var(--danger) 8%, var(--panel));
+  }
+
+  .submit-guidance[data-tone='accent'] {
+    border-color: color-mix(in srgb, var(--accent) 32%, var(--line-strong));
+    background: color-mix(in srgb, var(--accent-soft) 72%, var(--panel));
+  }
+
+  .submit-guidance-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .submit-guidance-kicker {
+    font-size: 11px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .submit-guidance h4 {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.35;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .submit-guidance p,
+  .submit-guidance-footnote {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.65;
+    color: var(--text-secondary);
+  }
+
+  .submit-guidance-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text-muted);
+  }
+
+  .submit-guidance-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .submit-guidance-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .submit-guidance-footnote {
+    padding-top: 2px;
+  }
+
   .state-panel {
     display: flex;
     flex-direction: column;
@@ -1443,8 +1763,14 @@
       align-items: flex-start;
     }
 
-    .section-actions {
+    .section-actions,
+    .submit-guidance-actions {
       justify-content: flex-start;
+    }
+
+    .submit-guidance-button {
+      width: 100%;
+      white-space: normal;
     }
   }
 </style>

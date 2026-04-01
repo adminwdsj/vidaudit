@@ -183,3 +183,9 @@
 - 文件：`VidAudit/audit-web-astro/src/pages/index.astro`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/islands/ReportList.svelte`、`VidAudit/audit-web-astro/src/islands/ReportRowSvelte.svelte`、`VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte`、`VidAudit/audit-web-astro/src/islands/ThemeToggle.svelte`、`VidAudit/audit-web-astro/src/lib/format.ts`、`VidAudit/audit-web-astro/src/lib/report-list.ts`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/audit-web-astro/src/layouts/Base.astro`、`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/docs/plans/2026-03-31-product-reading-upgrade.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 对本次相关前端文件无报错；Svelte 官方 `svelte-autofixer` 对 `ReportList.svelte`、`ReportRowSvelte.svelte`、`ReportCardSvelte.svelte`、`ThemeToggle.svelte` 均为无 issue / 无 suggestion；`cd "VidAudit/audit-web-astro" && npm run build` 通过。
 - 提交：`1524553`
+
+## 2026-04-01 10:47 PST
+- 目的：把第二步阅读链路补完整，让用户提交任务后知道下一步该做什么，读完单篇报告后也能顺手进入横向对比；同时修正对比入口口径，避免只预填 1 个样本时还误导成“已经能直接对比”。
+- 文件：`VidAudit/audit-web-astro/src/islands/TaskDrawer.svelte`、`VidAudit/audit-web-astro/src/islands/ComparePanel.svelte`、`VidAudit/audit-web-astro/src/lib/report-list.ts`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/audit-web-astro/src/pages/index.astro`、`VidAudit/audit-web-astro/src/pages/compare.astro`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/docs/plans/2026-03-31-product-reading-upgrade.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 对本次相关前端文件无报错；`cd "VidAudit/audit-web-astro" && npm run build` 通过；`TaskDrawer.svelte` 与 `ComparePanel.svelte` 已通过 Svelte 专用编辑流程校验，均为无 issue / 无 suggestion。
+- 提交：待本次提交后补充

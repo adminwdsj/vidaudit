@@ -18,6 +18,11 @@ export interface ReportCuratedGroup {
   items: ReportListItem[];
 }
 
+export interface ReportCompareCandidate {
+  item: ReportListItem;
+  reason: string;
+}
+
 function scoreLabelToNumeric(score: unknown): number {
   const text = String(score || '').trim().toUpperCase();
   if (!text || text === '—') return 0;
@@ -138,6 +143,67 @@ function uniqueByVid(items: ReportListItem[]): ReportListItem[] {
 
 function pickTopItems(items: ReportListItem[], predicate: (item: ReportListItem) => boolean, limit = 3): ReportListItem[] {
   return uniqueByVid(sortReportList(items.filter(predicate), 'score')).slice(0, limit);
+}
+
+function getReportCompareReason(base: ReportListItem, candidate: ReportListItem): string {
+  if (candidate.content_kind === base.content_kind) {
+    if (candidate.channel && base.channel && candidate.channel === base.channel) {
+      return '同频道样本，更适合看同一账号在结构和回报上的差异。';
+    }
+
+    if (String(candidate.learning_value || '').toLowerCase() === 'high' && String(base.learning_value || '').toLowerCase() !== 'high') {
+      return '同类型里学习价值更高，适合拿来做正反参照。';
+    }
+
+    return '同类型内容，适合横着看评分、问题数和一句话结论。';
+  }
+
+  if (candidate.content_kind === 'text') {
+    return '这是文本样本，适合和当前案例对照结构、台词与信息组织。';
+  }
+
+  return '这是视频样本，适合和当前案例对照节奏、封面与回报设计。';
+}
+
+export function buildReportCompareCandidates(items: ReportListItem[], currentVid: string, limit = 2): ReportCompareCandidate[] {
+  const current = items.find((item) => item.vid === currentVid);
+  if (!current) return [];
+
+  const currentKind = current.content_kind || 'video';
+  const currentChannel = String(current.channel || '').trim();
+  const currentScore = getReportScoreValue(current);
+
+  const pool = uniqueByVid(items)
+    .filter((item) => item.vid !== currentVid)
+    .map((item) => {
+      const sameKind = (item.content_kind || 'video') === currentKind;
+      const sameChannel = Boolean(currentChannel) && item.channel === currentChannel;
+      const scoreGap = Math.abs(getReportScoreValue(item) - currentScore);
+      const issues = getReportIssueCount(item);
+      const learningHigh = String(item.learning_value || '').toLowerCase() === 'high';
+      const rank = [
+        sameChannel ? 0 : 1,
+        sameKind ? 0 : 1,
+        learningHigh ? 0 : 1,
+        scoreGap,
+        -issues,
+      ] as const;
+
+      return { item, rank };
+    })
+    .sort((left, right) => {
+      for (let index = 0; index < left.rank.length; index += 1) {
+        const diff = left.rank[index] - right.rank[index];
+        if (diff !== 0) return diff;
+      }
+      return getReportScoreValue(right.item) - getReportScoreValue(left.item);
+    })
+    .slice(0, limit);
+
+  return pool.map(({ item }) => ({
+    item,
+    reason: getReportCompareReason(current, item),
+  }));
 }
 
 export function buildCuratedReportGroups(items: ReportListItem[]): ReportCuratedGroup[] {
