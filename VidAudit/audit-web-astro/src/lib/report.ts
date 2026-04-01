@@ -2,7 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { extractMarkdownHeadings } from './markdown';
 import { findReportListItem, getReportAssetUrls, getReportsDir } from './manifest';
-import { toBoolean, toNullableNumber, toNumber } from './format';
+import { formatPlainTextSummary, toBoolean, toNullableNumber, toNumber } from './format';
+import {
+  buildReportDecisionTags,
+  getReportIssueCount,
+  getReportPlainSummary,
+  getReportPrimaryDecision,
+  getReportReadingPath,
+} from './report-list';
 import type {
   PipelineMetricsData,
   ReportDetailData,
@@ -90,6 +97,39 @@ function normalizeSummary(data: ReportSummaryData): ReportSummaryData {
     step3_ops_mode: typeof (data.step3_ops_mode ?? data.distill_scoring_mode) === 'string'
       ? String(data.step3_ops_mode ?? data.distill_scoring_mode)
       : undefined,
+  };
+}
+
+function getReportAudienceText(data: ReportDetailData): string {
+  const audience = data.summary.audience || data.entry.audience || '';
+  if (audience && audience !== '—') return String(audience);
+  return data.entry.content_kind === 'text' ? '更适合看文本结构、表达节奏和台词组织的人。' : '更适合拿来做视频结构、节奏和回报设计复盘的人。';
+}
+
+function getDetailRecommendationText(data: ReportDetailData): string {
+  const primary = getReportPrimaryDecision(data.entry);
+  const issues = getReportIssueCount(data.entry);
+  const learning = String(data.entry.learning_value || data.summary.learning_value || '').toLowerCase();
+
+  if (primary === '值得精读') return '这份报告适合认真读完，优先看总评、七维拆解和正文里的可复用判断。';
+  if (issues >= 3) return '这份报告更适合当反例或避坑样本，不建议只看分数就直接照抄。';
+  if (learning === 'high') return '这份报告更适合拿来拆方法和结构，而不是只看表面题材。';
+  return '这份报告适合先快速扫读，再决定要不要深读全文。';
+}
+
+export function buildDetailQuickSummary(data: ReportDetailData) {
+  const summaryText = formatPlainTextSummary(data.summary.oneliner || data.entry.oneliner) || '这份报告还没有整理出一句话总结。';
+  const issueCount = getReportIssueCount(data.entry);
+  const tags = buildReportDecisionTags(data.entry);
+
+  return {
+    summaryText,
+    primaryDecision: getReportPrimaryDecision(data.entry),
+    recommendation: getDetailRecommendationText(data),
+    readingPath: getReportReadingPath(data.entry),
+    audience: getReportAudienceText(data),
+    issueFocus: issueCount > 0 ? `当前识别到 ${issueCount} 个重点问题，建议优先看总评与问题诊断。` : '当前没有明显硬伤，更适合把重点放在可借鉴结构和节奏上。',
+    tags,
   };
 }
 

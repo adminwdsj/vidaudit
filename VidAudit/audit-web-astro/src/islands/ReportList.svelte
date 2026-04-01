@@ -14,8 +14,8 @@
   const CARDS_STEP = 6;
 
   const VIEW_OPTIONS: Array<{ value: ReportViewMode; label: string; hint: string }> = [
-    { value: 'rows', label: '列表', hint: '快速扫读' },
-    { value: 'cards', label: '卡片', hint: '封面对比' },
+    { value: 'rows', label: '列表', hint: '先看结论' },
+    { value: 'cards', label: '卡片', hint: '挑题材与封面' },
   ];
 
   const KIND_OPTIONS: Array<{ value: ReportKindFilter; label: string }> = [
@@ -72,6 +72,11 @@
 
     return fragments.join(' · ');
   });
+  let leadText = $derived.by(() =>
+    viewMode === 'rows'
+      ? '先看推荐标签和一句话结论，再决定进哪份报告细读。'
+      : '先对比封面、题材和推荐标签，再挑要点开的报告。'
+  );
 
   let summaryBadges = $derived.by(() => [
     {
@@ -141,8 +146,9 @@
 <section class="report-workbench">
   <header class="report-workbench__header">
     <div class="report-workbench__title-block">
-      <div class="ui-kicker">Report archive</div>
+      <div class="ui-kicker">Reading entry</div>
       <h2 class="report-workbench__title">报告列表</h2>
+      <p class="report-workbench__intro">{leadText}</p>
       <p class="report-workbench__helper">{helperText}</p>
     </div>
 
@@ -294,8 +300,16 @@
     color: var(--text-primary);
   }
 
+  .report-workbench__intro {
+    margin: 0.5rem 0 0;
+    max-width: 46ch;
+    font-size: 0.98rem;
+    line-height: 1.65;
+    color: var(--text-primary);
+  }
+
   .report-workbench__helper {
-    margin: 0.45rem 0 0;
+    margin: 0.35rem 0 0;
     max-width: 72ch;
     font-size: 0.9rem;
     line-height: 1.7;

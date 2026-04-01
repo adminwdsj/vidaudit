@@ -137,6 +137,21 @@ export function formatScore(value: unknown): string {
   return text || '—';
 }
 
+export function formatPlainTextSummary(value: unknown): string {
+  const text = String(value || '').trim();
+  if (!text) return '';
+
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/__(.*?)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\[(.*?)\]\((.*?)\)/g, '$1')
+    .replace(/^#{1,6}\s*/gm, '')
+    .replace(/\r?\n+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 export function formatPercentage(value: unknown, digits = 0): string {
   const numeric = toNullableNumber(value);
   if (numeric === null) return '—';

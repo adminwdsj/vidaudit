@@ -4,7 +4,19 @@ import type {
   ReportListItem,
   ReportSortKey,
 } from './report-types';
-import { parseLooseDate, toNumber } from './format';
+import { formatPlainTextSummary, parseLooseDate, toNumber } from './format';
+
+export interface ReportDecisionTag {
+  label: string;
+  tone: 'neutral' | 'accent' | 'success' | 'warn';
+}
+
+export interface ReportCuratedGroup {
+  key: string;
+  title: string;
+  description: string;
+  items: ReportListItem[];
+}
 
 function scoreLabelToNumeric(score: unknown): number {
   const text = String(score || '').trim().toUpperCase();
@@ -51,6 +63,118 @@ export function getReportCoverGrade(item: ReportListItem): string {
 
 export function getReportKindLabel(item: ReportListItem): string {
   return item.content_kind === 'text' ? '文本' : '视频';
+}
+
+export function getReportPlainSummary(item: ReportListItem): string {
+  return formatPlainTextSummary(item.oneliner) || '暂无一句话结论。';
+}
+
+export function getReportPrimaryDecision(item: ReportListItem): string {
+  const score = getReportScoreValue(item);
+  const issues = getReportIssueCount(item);
+  const risk = String(item.risk_level || '').toLowerCase();
+  const learning = String(item.learning_value || '').toLowerCase();
+
+  if (score >= 8 && learning === 'high' && risk !== 'high') return '值得精读';
+  if (issues >= 3 || risk === 'high') return '谨慎参考';
+  if (learning === 'high') return '值得参考';
+  return '可快速扫读';
+}
+
+export function getReportReadingPath(item: ReportListItem): string {
+  const score = getReportScoreValue(item);
+  const issues = getReportIssueCount(item);
+  const learning = String(item.learning_value || '').toLowerCase();
+
+  if (learning === 'high' && score >= 8) return '建议先看总评，再看七维拆解。';
+  if (issues >= 3) return '建议先看总评，再重点看问题诊断。';
+  if (item.content_kind === 'text') return '建议先看总评，再看结构和台词判断。';
+  return '建议先看总评，再按目录精读正文。';
+}
+
+export function buildReportDecisionTags(item: ReportListItem): ReportDecisionTag[] {
+  const tags: ReportDecisionTag[] = [];
+  const score = getReportScoreValue(item);
+  const issues = getReportIssueCount(item);
+  const risk = String(item.risk_level || '').toLowerCase();
+  const learning = String(item.learning_value || '').toLowerCase();
+  const isText = item.content_kind === 'text';
+
+  if (learning === 'high') {
+    tags.push({ label: '高学习价值', tone: 'success' });
+  }
+
+  if (score >= 8) {
+    tags.push({ label: '适合先看', tone: 'accent' });
+  } else if (score >= 6.5) {
+    tags.push({ label: '值得拆解', tone: 'neutral' });
+  }
+
+  if (issues >= 3 || risk === 'high') {
+    tags.push({ label: '谨慎参考', tone: 'warn' });
+  } else if (issues === 0 && score >= 7.5) {
+    tags.push({ label: '可直接借鉴', tone: 'accent' });
+  }
+
+  if (isText) {
+    tags.push({ label: '文本样本', tone: 'neutral' });
+  }
+
+  return tags.slice(0, 3);
+}
+
+function uniqueByVid(items: ReportListItem[]): ReportListItem[] {
+  const seen = new Set<string>();
+  const result: ReportListItem[] = [];
+
+  for (const item of items) {
+    if (!item.vid || seen.has(item.vid)) continue;
+    seen.add(item.vid);
+    result.push(item);
+  }
+
+  return result;
+}
+
+function pickTopItems(items: ReportListItem[], predicate: (item: ReportListItem) => boolean, limit = 3): ReportListItem[] {
+  return uniqueByVid(sortReportList(items.filter(predicate), 'score')).slice(0, limit);
+}
+
+export function buildCuratedReportGroups(items: ReportListItem[]): ReportCuratedGroup[] {
+  const all = uniqueByVid(items);
+  const gettingStarted = pickTopItems(
+    all,
+    (item) => item.content_kind !== 'text' && getReportScoreValue(item) >= 7 && String(item.risk_level || '').toLowerCase() !== 'high',
+  );
+  const worthLearning = pickTopItems(
+    all,
+    (item) => String(item.learning_value || '').toLowerCase() === 'high',
+  );
+  const cautionary = pickTopItems(
+    all,
+    (item) => getReportIssueCount(item) >= 3 || String(item.risk_level || '').toLowerCase() === 'high',
+  );
+
+  return [
+    {
+      key: 'getting-started',
+      title: '推荐起手样本',
+      description: '适合第一次进来先看，能快速感受到报告怎么用。',
+      items: gettingStarted,
+    },
+    {
+      key: 'worth-learning',
+      title: '高学习价值',
+      description: '更适合拆解方法、借结构，而不是只看热闹。',
+      items: worthLearning,
+    },
+    {
+      key: 'cautionary',
+      title: '谨慎参考样本',
+      description: '适合看问题和避坑，别直接照抄。',
+      items: cautionary,
+    },
+  ].filter((group) => group.items.length > 0);
 }
 
 export function buildReportCollectionMetrics(items: ReportListItem[]): ReportCollectionMetrics {

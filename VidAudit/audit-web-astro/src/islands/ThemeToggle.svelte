@@ -4,7 +4,7 @@
   type Theme = 'dark' | 'light';
 
   const STORAGE_KEY = 'audit-ui-theme';
-  const DEFAULT_THEME: Theme = 'dark';
+  const DEFAULT_THEME: Theme = 'light';
 
   function normalizeTheme(value: string | null | undefined): Theme | null {
     if (value === 'dark' || value === 'light') {

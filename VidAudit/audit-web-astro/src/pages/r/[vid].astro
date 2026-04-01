@@ -9,7 +9,7 @@ import VideoPlayer from '../../islands/VideoPlayer.svelte';
 import { extractTimelineMarkers, parseSubtitleCues } from '../../lib/detail-media';
 import { formatCompactCount, formatDate, formatLearningValue, formatRiskLevel, formatPredictionLabel } from '../../lib/format';
 import { renderMarkdown } from '../../lib/markdown';
-import { buildReportDetailOverview, loadReportDetail, loadReportStaticPaths } from '../../lib/report';
+import { buildDetailQuickSummary, buildReportDetailOverview, loadReportDetail, loadReportStaticPaths } from '../../lib/report';
 
 export const prerender = true;
 
@@ -24,6 +24,7 @@ if (!data) {
 }
 
 const overview = buildReportDetailOverview(data);
+const quickSummary = buildDetailQuickSummary(data);
 const reportHtml = renderMarkdown(data.reportMarkdown, {
   vid: data.entry.vid,
   contentKind: data.entry.content_kind,
@@ -94,33 +95,63 @@ const scoringLogicNotes = [
             </div>
             <span>{formatCompactCount(overview.viewCount)} 播放</span>
             <span class="ui-mono">{data.entry.vid}</span>
-            <span class="detail-hero__divider"></span>
-            <a class="detail-hero__asset" href={data.assetUrls.reportMarkdown} type="text/markdown; charset=utf-8">Markdown</a>
-            <a class="detail-hero__asset" href={data.assetUrls.summaryJson} type="application/json; charset=utf-8">摘要</a>
-            <a class="detail-hero__asset" href={data.assetUrls.metaJson} type="application/json; charset=utf-8">元数据</a>
-            <a class="detail-hero__asset" href={data.assetUrls.zhSubtitle} type="text/plain; charset=utf-8">中文字幕</a>
-            <a class="detail-hero__asset" href={data.assetUrls.enSubtitle} type="text/plain; charset=utf-8">英文字幕</a>
           </div>
         </header>
 
-        <div class="detail-bento">
-          <div class="detail-bento__video">
-            <VideoPlayer client:visible vid={data.entry.vid} title={overview.title} subtitleCount={subtitleCues.length} />
-            <HeatmapBar client:visible markers={heatmapMarkers} duration={overview.duration} heatmapPoints={data.meta.heatmap || []} />
-            <KpiBar overview={overview} />
+        <section class="detail-quicklook surface-panel-strong">
+          <div class="detail-quicklook__header">
+            <div>
+              <div class="ui-kicker">先看这里</div>
+              <h2 class="detail-quicklook__title">先拿结论，再决定要不要深读</h2>
+            </div>
+            <div class="detail-quicklook__decision">{quickSummary.primaryDecision}</div>
           </div>
 
-          <div class="detail-bento__subtitle">
-            <SubtitlePanel client:idle cues={subtitleCues} />
+          <p class="detail-quicklook__summary">{quickSummary.summaryText}</p>
+
+          <div class="detail-quicklook__tags">
+            {quickSummary.tags.map((tag) => (
+              <span class:list={['decision-pill', `decision-pill--${tag.tone}`]}>{tag.label}</span>
+            ))}
           </div>
-        </div>
+
+          <div class="detail-quicklook__grid">
+            <div class="detail-quicklook__card">
+              <div class="detail-quicklook__label">这份报告适合怎么读</div>
+              <p>{quickSummary.recommendation}</p>
+            </div>
+            <div class="detail-quicklook__card">
+              <div class="detail-quicklook__label">建议阅读路径</div>
+              <p>{quickSummary.readingPath}</p>
+            </div>
+            <div class="detail-quicklook__card">
+              <div class="detail-quicklook__label">更适合谁参考</div>
+              <p>{quickSummary.audience}</p>
+            </div>
+            <div class="detail-quicklook__card">
+              <div class="detail-quicklook__label">这次最该盯住什么</div>
+              <p>{quickSummary.issueFocus}</p>
+            </div>
+          </div>
+
+          <details class="detail-assets">
+            <summary>原始产物与辅助材料</summary>
+            <div class="detail-assets__list">
+              <a class="detail-assets__link" href={data.assetUrls.reportMarkdown} type="text/markdown; charset=utf-8">Markdown 正文</a>
+              <a class="detail-assets__link" href={data.assetUrls.summaryJson} type="application/json; charset=utf-8">摘要 JSON</a>
+              <a class="detail-assets__link" href={data.assetUrls.metaJson} type="application/json; charset=utf-8">元数据 JSON</a>
+              <a class="detail-assets__link" href={data.assetUrls.zhSubtitle} type="text/plain; charset=utf-8">中文字幕</a>
+              <a class="detail-assets__link" href={data.assetUrls.enSubtitle} type="text/plain; charset=utf-8">英文字幕</a>
+            </div>
+          </details>
+        </section>
 
         <section class="detail-score-forecast surface-panel">
           <div class="detail-score-forecast__header">
             <div>
               <div class="ui-kicker">评分概览</div>
               <h2 class="detail-score-forecast__title">评分与预测</h2>
-              <p class="detail-score-forecast__desc">基于七维诊断量化的综合评级。</p>
+              <p class="detail-score-forecast__desc">先看综合判断，再根据七维拆解决定你要重点学哪里、避哪里。</p>
             </div>
           </div>
 
@@ -157,20 +188,6 @@ const scoringLogicNotes = [
             </div>
           )}
 
-          {pipelineHighlights.length > 0 && (
-            <div class="detail-pipeline-strip">
-              <div class="detail-pipeline-strip__title">本条报告使用的关键管线节点</div>
-              <div class="detail-pipeline-strip__list">
-                {pipelineHighlights.map((item) => (
-                  <div class="detail-pipeline-pill">
-                    <span class="detail-pipeline-pill__label">{item.label}</span>
-                    <span class="detail-pipeline-pill__value">{item.model}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
           <div class="detail-predictions">
             <div class="detail-predictions__title">表现预测</div>
             <ul class="detail-predictions__list">
@@ -188,6 +205,32 @@ const scoringLogicNotes = [
             <article class="report-prose detail-prose" set:html={reportHtml} />
           </div>
         </section>
+
+        <div class="detail-bento detail-bento--supporting">
+          <div class="detail-bento__video">
+            <VideoPlayer client:visible vid={data.entry.vid} title={overview.title} subtitleCount={subtitleCues.length} />
+            <HeatmapBar client:visible markers={heatmapMarkers} duration={overview.duration} heatmapPoints={data.meta.heatmap || []} />
+            <KpiBar overview={overview} />
+          </div>
+
+          <div class="detail-bento__subtitle">
+            <SubtitlePanel client:idle cues={subtitleCues} />
+          </div>
+        </div>
+
+        {pipelineHighlights.length > 0 && (
+          <section class="detail-pipeline-strip surface-panel">
+            <div class="detail-pipeline-strip__title">本条报告使用的关键管线节点</div>
+            <div class="detail-pipeline-strip__list">
+              {pipelineHighlights.map((item) => (
+                <div class="detail-pipeline-pill">
+                  <span class="detail-pipeline-pill__label">{item.label}</span>
+                  <span class="detail-pipeline-pill__value">{item.model}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {overview.hasHotspotSupplement && (
           <div class="detail-hotspot">
@@ -218,56 +261,70 @@ const scoringLogicNotes = [
   .detail-page {
     min-height: calc(100dvh - var(--topbar-height));
     background:
-      radial-gradient(circle at top, color-mix(in srgb, var(--accent) 7%, transparent), transparent 34%),
-      linear-gradient(180deg, color-mix(in srgb, var(--surface) 55%, var(--surface-dim)) 0%, var(--surface-dim) 100%);
+      radial-gradient(circle at top, color-mix(in srgb, var(--accent) 4%, transparent), transparent 34%),
+      linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, var(--surface-dim)) 0%, var(--surface-dim) 100%);
   }
 
   .detail-inner {
     display: flex;
-    gap: 3rem;
-    padding-top: 3rem;
+    gap: 2.4rem;
+    padding-top: 2.2rem;
     padding-bottom: 3rem;
   }
 
   .detail-main {
     flex: 1;
     min-width: 0;
-    max-width: 980px;
+    max-width: 1040px;
   }
 
   .detail-hero {
-    margin-bottom: 2.4rem;
+    margin-bottom: 1.4rem;
   }
 
   .detail-hero__tags {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1rem;
   }
 
   .detail-tag {
     display: inline-flex;
     align-items: center;
-    padding: 0.2rem 0.6rem;
+    padding: 0.24rem 0.62rem;
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    font-size: 0.7rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
     font-weight: 500;
     color: var(--text-muted);
-    background: var(--surface-card);
-    backdrop-filter: blur(4px);
+    background: color-mix(in srgb, var(--surface-card) 88%, transparent);
   }
-  .detail-tag--mono { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-dim); }
-  .detail-tag--accent { border-color: color-mix(in srgb, var(--success) 30%, var(--border)); color: var(--success); background: color-mix(in srgb, var(--success) 10%, transparent); }
-  .detail-tag--warn { border-color: color-mix(in srgb, var(--danger) 28%, var(--border)); color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+
+  .detail-tag--mono {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  .detail-tag--accent {
+    border-color: color-mix(in srgb, var(--success) 28%, var(--border));
+    color: var(--success);
+    background: color-mix(in srgb, var(--success) 9%, transparent);
+  }
+
+  .detail-tag--warn {
+    border-color: color-mix(in srgb, var(--danger) 24%, var(--border));
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 8%, transparent);
+  }
 
   .detail-hero__title {
     margin: 0;
     max-width: 16ch;
-    font-size: clamp(2.3rem, 4.8vw, 3.45rem);
-    font-weight: 900;
-    letter-spacing: -0.045em;
+    font-size: clamp(2.25rem, 4.3vw, 3.55rem);
+    font-weight: 800;
+    letter-spacing: -0.05em;
     line-height: 1.04;
     color: var(--text-primary);
     text-wrap: balance;
@@ -277,9 +334,9 @@ const scoringLogicNotes = [
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 1.5rem;
-    margin-top: 1.25rem;
-    font-size: 0.875rem;
+    gap: 1.25rem;
+    margin-top: 1rem;
+    font-size: 0.88rem;
     color: var(--text-muted);
   }
 
@@ -290,8 +347,8 @@ const scoringLogicNotes = [
   }
 
   .detail-hero__avatar {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.55rem;
+    height: 1.55rem;
     border-radius: 999px;
     background: var(--surface-card-hover);
     display: flex;
@@ -306,137 +363,160 @@ const scoringLogicNotes = [
     color: var(--text-secondary);
   }
 
-  .detail-hero__divider {
-    width: 1px;
-    height: 1rem;
-    background: var(--border);
-    flex-shrink: 0;
-  }
-
-  .detail-hero__asset {
-    font-size: 0.8rem;
-    color: var(--text-dim);
-    transition: color 150ms;
-  }
-  .detail-hero__asset:hover {
-    color: var(--text-primary);
-    text-decoration: underline;
-  }
-
-  .detail-bento {
-    display: grid;
-    gap: 1rem;
-    margin-bottom: 1rem;
-  }
-
-  .detail-bento__video {
+  .detail-quicklook {
+    margin-bottom: 1.5rem;
+    padding: 1.25rem;
+    border-radius: 26px;
     border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-2xl);
-    overflow: hidden;
-    background: var(--surface-card);
-    backdrop-filter: blur(8px);
-    box-shadow: var(--panel-shadow);
-    display: flex;
-    flex-direction: column;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface-card) 98%, transparent), color-mix(in srgb, var(--surface) 98%, transparent));
   }
 
-  .detail-bento__subtitle {
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-2xl);
-    overflow: hidden;
-    background: var(--surface-card);
-    backdrop-filter: blur(8px);
-    box-shadow: var(--panel-shadow);
+  .detail-quicklook__header {
     display: flex;
-    flex-direction: column;
-    height: 450px;
-    max-height: 520px;
+    flex-wrap: wrap;
+    align-items: start;
+    justify-content: space-between;
+    gap: 0.85rem;
   }
 
-  .detail-subtitle-header {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid var(--border-subtle);
-    flex-shrink: 0;
-  }
-
-  .detail-subtitle-icon {
-    width: 1.25rem;
-    height: 1.25rem;
-    border-radius: var(--radius-sm);
-    background: var(--accent-soft);
-    color: var(--accent);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.6rem;
+  .detail-quicklook__title {
+    margin: 0.3rem 0 0;
+    font-size: 1.3rem;
     font-weight: 700;
-  }
-
-  .detail-subtitle-title {
-    margin: 0;
-    font-size: 0.875rem;
-    font-weight: 600;
+    letter-spacing: -0.04em;
     color: var(--text-primary);
   }
 
-  .detail-subtitle-scroll {
-    flex: 1;
-    overflow-y: auto;
-    padding: 0.75rem;
-    mask-image: linear-gradient(to bottom, transparent, black 8%, black 92%, transparent);
-  }
-
-  .detail-cue {
-    padding: 0.5rem 0.65rem;
-    border-radius: var(--radius-md);
-    opacity: 0.35;
-    transition: opacity 150ms;
-    cursor: pointer;
-  }
-  .detail-cue:hover { opacity: 0.65; }
-  .detail-cue--active {
-    opacity: 1 !important;
-    padding-left: 0.85rem;
-    border-left: 2px solid var(--accent);
-  }
-  .detail-cue--active .detail-cue__text {
-    font-size: 1.1rem;
-    font-weight: 500;
+  .detail-quicklook__decision {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    padding: 0 0.8rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border));
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    font-size: 0.82rem;
+    font-weight: 700;
     color: var(--text-primary);
-    text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 24%, transparent);
   }
 
-  .detail-cue__time {
-    font-size: 0.7rem;
-    color: var(--text-dim);
-    display: block;
-    margin-bottom: 0.2rem;
-  }
-  .detail-cue__text {
-    margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.6;
+  .detail-quicklook__summary {
+    margin: 1rem 0 0;
+    font-size: 1rem;
+    line-height: 1.85;
     color: var(--text-secondary);
   }
 
-  .detail-score-forecast {
-    margin-top: 1.6rem;
-    margin-bottom: 2rem;
-    padding: 1.35rem;
+  .detail-quicklook__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+
+  .decision-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.55rem;
+    padding: 0 0.56rem;
+    border-radius: 999px;
     border: 1px solid var(--border-subtle);
-    border-radius: 28px;
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--surface-card) 95%, transparent), color-mix(in srgb, var(--surface) 98%, transparent));
-    backdrop-filter: blur(8px);
-    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
+    font-size: 0.7rem;
+    line-height: 1;
+    color: var(--text-muted);
+  }
+
+  .decision-pill--accent {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 20%, var(--border));
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+
+  .decision-pill--success {
+    color: var(--success);
+    border-color: color-mix(in srgb, var(--success) 22%, var(--border));
+    background: color-mix(in srgb, var(--success) 8%, transparent);
+  }
+
+  .decision-pill--warn {
+    color: var(--warning);
+    border-color: color-mix(in srgb, var(--warning) 22%, var(--border));
+    background: color-mix(in srgb, var(--warning) 9%, transparent);
+  }
+
+  .detail-quicklook__grid {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1.1rem;
+  }
+
+  .detail-quicklook__card {
+    padding: 0.95rem 1rem;
+    border-radius: 18px;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-card) 90%, transparent);
+  }
+
+  .detail-quicklook__label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .detail-quicklook__card p {
+    margin: 0.48rem 0 0;
+    font-size: 0.92rem;
+    line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .detail-assets {
+    margin-top: 1rem;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 0.95rem;
+  }
+
+  .detail-assets summary {
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .detail-assets__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-top: 0.9rem;
+  }
+
+  .detail-assets__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.2rem;
+    padding: 0 0.8rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
+  }
+
+  .detail-score-forecast {
+    margin-bottom: 1.6rem;
+    padding: 1.25rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 24px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface-card) 96%, transparent), color-mix(in srgb, var(--surface) 98%, transparent));
+    box-shadow: var(--panel-shadow);
   }
 
   .detail-score-forecast__title {
     margin: 0.3rem 0 0;
-    font-size: 1.28rem;
+    font-size: 1.24rem;
     font-weight: 700;
     letter-spacing: -0.04em;
     color: var(--text-primary);
@@ -459,15 +539,14 @@ const scoringLogicNotes = [
 
   .detail-score-card {
     border: 1px solid var(--border-subtle);
-    border-radius: 22px;
+    border-radius: 20px;
     background: color-mix(in srgb, var(--surface-card) 92%, transparent);
-    padding: 1.1rem;
+    padding: 1rem;
   }
 
   .detail-score-card--primary {
-    border-color: color-mix(in srgb, var(--accent) 24%, var(--border-subtle));
-    background: color-mix(in srgb, var(--accent) 8%, var(--surface-card));
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+    border-color: color-mix(in srgb, var(--accent) 20%, var(--border-subtle));
+    background: color-mix(in srgb, var(--accent) 7%, var(--surface-card));
   }
 
   .detail-score-card__label {
@@ -587,10 +666,91 @@ const scoringLogicNotes = [
     color: var(--text-secondary);
   }
 
-  .detail-pipeline-strip {
-    margin-top: 1rem;
+  .detail-predictions {
+    margin-top: 1.1rem;
     border-top: 1px solid var(--border-subtle);
     padding-top: 1rem;
+  }
+
+  .detail-predictions__list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.45rem;
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+
+  .detail-predictions__reason {
+    margin-top: 0.8rem;
+    font-size: 0.88rem;
+    line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .detail-article-shell {
+    margin-top: 1.6rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 26px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface-card) 98%, transparent), color-mix(in srgb, var(--surface) 99%, transparent));
+    box-shadow: var(--panel-shadow);
+    overflow: hidden;
+  }
+
+  .detail-article-shell__inner {
+    padding: clamp(1.25rem, 2vw, 1.65rem) clamp(1.15rem, 3vw, 3.2rem) clamp(2rem, 3vw, 3rem);
+  }
+
+  .detail-article-shell__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.85rem;
+    padding: 0 0.72rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-card) 84%, transparent);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .detail-prose {
+    max-width: 70ch;
+    margin-top: 1.15rem;
+  }
+
+  .detail-bento {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.6rem;
+  }
+
+  .detail-bento__video,
+  .detail-bento__subtitle {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-2xl);
+    overflow: hidden;
+    background: var(--surface-card);
+    box-shadow: var(--panel-shadow);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .detail-bento__subtitle {
+    height: 420px;
+    max-height: 520px;
+  }
+
+  .detail-pipeline-strip {
+    margin-top: 1.6rem;
+    padding: 1.1rem 1.15rem;
+    border-radius: 22px;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
   }
 
   .detail-pipeline-strip__list {
@@ -622,87 +782,29 @@ const scoringLogicNotes = [
     word-break: break-word;
   }
 
-  .detail-predictions {
-    margin-top: 1.1rem;
-    border-top: 1px solid var(--border-subtle);
-    padding-top: 1rem;
-  }
-
-  .detail-predictions__list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    gap: 0.45rem;
-    font-size: 0.88rem;
-    line-height: 1.7;
-    color: var(--text-secondary);
-  }
-
-  .detail-predictions__reason {
-    margin-top: 0.8rem;
-    font-size: 0.88rem;
-    line-height: 1.75;
-    color: var(--text-secondary);
-  }
-
-  .detail-article-shell {
-    margin-top: 2rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: 28px;
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--surface-card) 96%, transparent), color-mix(in srgb, var(--surface) 98%, transparent));
-    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.08);
-    overflow: hidden;
-  }
-
-  .detail-article-shell__inner {
-    padding: clamp(1.2rem, 2vw, 1.6rem) clamp(1.1rem, 3vw, 2.8rem) clamp(2rem, 3vw, 3rem);
-  }
-
-  .detail-article-shell__eyebrow {
-    display: inline-flex;
-    align-items: center;
-    min-height: 1.9rem;
-    padding: 0 0.7rem;
-    border-radius: 999px;
-    border: 1px solid var(--border-subtle);
-    background: color-mix(in srgb, var(--surface-card) 78%, transparent);
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-
-  .detail-prose {
-    max-width: 100%;
-    margin-top: 1.15rem;
-  }
-
   .detail-hotspot {
-    margin-top: 3rem;
-    padding: 2rem;
-    border: 1px dashed var(--accent-strong);
+    margin-top: 2.4rem;
+    padding: 1.4rem;
+    border: 1px dashed color-mix(in srgb, var(--accent) 28%, var(--border));
     border-radius: var(--radius-2xl);
-    background: color-mix(in srgb, var(--accent) 6%, transparent);
-    backdrop-filter: blur(8px);
+    background: color-mix(in srgb, var(--accent) 5%, transparent);
   }
+
   .detail-hotspot__title {
-    margin: 0 0 1rem;
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: #e9d5ff;
+    margin: 0 0 0.85rem;
+    font-size: 1.15rem;
+    font-weight: 650;
+    color: var(--text-primary);
   }
 
   .detail-sidebar {
-    width: 200px;
+    width: 220px;
     flex-shrink: 0;
     position: sticky;
-    top: calc(var(--topbar-height) + 2rem);
+    top: calc(var(--topbar-height) + 1.5rem);
     display: none;
     align-self: flex-start;
-    max-height: calc(100dvh - var(--topbar-height) - 4rem);
+    max-height: calc(100dvh - var(--topbar-height) - 3rem);
     overflow-y: auto;
   }
 
@@ -711,15 +813,22 @@ const scoringLogicNotes = [
   }
 
   .detail-stage-results {
-    margin-top: 3rem;
-    padding-top: 2rem;
+    margin-top: 2.8rem;
+    padding-top: 1.8rem;
     border-top: 1px solid var(--border-subtle);
   }
 
+  @media (min-width: 900px) {
+    .detail-quicklook__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
   @media (min-width: 1024px) {
-    .detail-bento {
+    .detail-bento--supporting {
       grid-template-columns: 2fr 1fr;
     }
+
     .detail-bento__subtitle {
       height: 100%;
       max-height: 520px;
@@ -728,8 +837,8 @@ const scoringLogicNotes = [
 
   @media (max-width: 768px) {
     .detail-inner {
-      padding-top: 1.5rem;
-      padding-bottom: 1.5rem;
+      padding-top: 1.4rem;
+      padding-bottom: 1.6rem;
     }
 
     .detail-hero__title {
@@ -738,16 +847,15 @@ const scoringLogicNotes = [
       line-height: 1.08;
     }
 
+    .detail-assets__list,
+    .detail-pipeline-strip__list,
+    .detail-score-breakdown__grid,
+    .detail-quicklook__grid {
+      grid-template-columns: 1fr;
+    }
+
     .detail-bento__subtitle {
       height: 320px;
-    }
-
-    .detail-score-breakdown__grid {
-      grid-template-columns: 1fr;
-    }
-
-    .detail-pipeline-strip__list {
-      grid-template-columns: 1fr;
     }
 
     .detail-article-shell {
@@ -755,15 +863,17 @@ const scoringLogicNotes = [
     }
 
     .detail-article-shell__inner {
-      padding: 1rem 1rem 1.6rem;
+      padding: 1rem 1rem 1.7rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .detail-sidebar {
+      display: flex;
     }
   }
 
   @media (min-width: 1280px) {
-    .detail-sidebar {
-      display: flex;
-    }
-
     .detail-mobile-nav {
       display: none;
     }

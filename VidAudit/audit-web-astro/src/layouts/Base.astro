@@ -25,18 +25,18 @@ const themeInitScript = String.raw`(() => {
     const storageKey = 'audit-ui-theme';
     const root = document.documentElement;
     const stored = localStorage.getItem(storageKey);
-    const nextTheme = stored === 'light' || stored === 'dark' ? stored : 'dark';
+    const nextTheme = stored === 'light' || stored === 'dark' ? stored : 'light';
     root.dataset.theme = nextTheme;
     root.style.colorScheme = nextTheme === 'light' ? 'light' : 'dark';
   } catch {
-    document.documentElement.dataset.theme = 'dark';
-    document.documentElement.style.colorScheme = 'dark';
+    document.documentElement.dataset.theme = 'light';
+    document.documentElement.style.colorScheme = 'light';
   }
 })();`;
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

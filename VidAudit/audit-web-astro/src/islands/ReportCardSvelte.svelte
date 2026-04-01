@@ -1,7 +1,7 @@
 <script lang="ts">
   import { formatCompactCount, formatDurationShort } from '../lib/format';
   import { reportHref } from '../lib/paths';
-  import { getReportCoverGrade, getReportIssueCount, getReportTitle } from '../lib/report-list';
+  import { buildReportDecisionTags, getReportCoverGrade, getReportPlainSummary, getReportTitle } from '../lib/report-list';
   import type { ReportListItem } from '../lib/report-types';
   import GradeBadge from './GradeBadgeSvelte.svelte';
 
@@ -13,14 +13,13 @@
 
   let href = $derived(reportHref(item.vid));
   let title = $derived(getReportTitle(item));
-  let summary = $derived(item.oneliner || '暂无一句话结论。');
+  let summary = $derived(getReportPlainSummary(item));
   let channel = $derived(item.channel || '未知频道');
   let coverGrade = $derived(getReportCoverGrade(item));
-  let issueCount = $derived(getReportIssueCount(item));
+  let decisionTags = $derived.by(() => buildReportDecisionTags(item));
   let durationText = $derived(formatDurationShort(item.duration));
   let viewCountText = $derived(formatCompactCount(item.view_count));
   let dailyViewsText = $derived(formatCompactCount(item.daily_views));
-  let learningValue = $derived(item.learning_value || '中');
   let isVideo = $derived(item.content_kind !== 'text');
   let thumbnailUrl = $derived(
     isVideo && item.vid ? `https://i.ytimg.com/vi/${item.vid}/mqdefault.jpg` : ''
@@ -41,10 +40,20 @@
   </div>
 
   <div class="card__body">
-    <h3 class="card__title">{title}</h3>
-    <p class="card__summary">{summary}</p>
+    {#if decisionTags.length > 0}
+      <div class="card__tags" aria-label="报告推荐标签">
+        {#each decisionTags as tag (tag.label)}
+          <span class="card__tag" data-tone={tag.tone}>{tag.label}</span>
+        {/each}
+      </div>
+    {/if}
 
-    <div class="card__metrics">
+    <div class="card__copy">
+      <h3 class="card__title">{title}</h3>
+      <p class="card__summary">{summary}</p>
+    </div>
+
+    <div class="card__metrics" aria-label="报告次要指标">
       <div class="card__metric">
         <span class="card__metric-label">播放量</span>
         <span class="card__metric-value">{viewCountText}</span>
@@ -61,14 +70,6 @@
         <span class="card__metric-label">频道</span>
         <span class="card__metric-value card__metric-value--truncate">{channel}</span>
       </div>
-    </div>
-
-    <div class="card__foot">
-      <span class="card__tag">{isVideo ? '视频' : '文本'}</span>
-      <span class="card__foot-text">价值: <strong>{learningValue}</strong></span>
-      {#if issueCount > 0}
-        <span class="card__foot-issues">{issueCount} 个问题</span>
-      {/if}
     </div>
   </div>
 </a>
@@ -148,16 +149,63 @@
 
   .card__body {
     display: flex;
-    flex-direction: column;
     flex: 1;
-    gap: 0.75rem;
+    flex-direction: column;
+    gap: 0.85rem;
     padding: 1rem;
+  }
+
+  .card__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .card__tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.55rem;
+    padding: 0 0.58rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface-card) 94%, transparent);
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .card__tag[data-tone='accent'] {
+    border-color: color-mix(in srgb, var(--accent) 22%, var(--border));
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface-card));
+    color: color-mix(in srgb, var(--accent) 82%, var(--text-primary));
+  }
+
+  .card__tag[data-tone='success'] {
+    border-color: color-mix(in srgb, var(--success) 20%, var(--border));
+    background: color-mix(in srgb, var(--success) 10%, var(--surface-card));
+    color: color-mix(in srgb, var(--success) 80%, var(--text-primary));
+  }
+
+  .card__tag[data-tone='warn'] {
+    border-color: color-mix(in srgb, var(--warning) 24%, var(--border));
+    background: color-mix(in srgb, var(--warning) 12%, var(--surface-card));
+    color: color-mix(in srgb, var(--warning) 76%, var(--text-primary));
+  }
+
+  .card__copy {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.45rem;
   }
 
   .card__title {
     margin: 0;
     font-size: 1rem;
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.4;
     color: var(--text-primary);
     display: -webkit-box;
@@ -173,21 +221,22 @@
 
   .card__summary {
     margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.6;
-    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    flex: 1;
   }
 
   .card__metrics {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0.75rem 1rem;
-    margin-top: 0.25rem;
+    margin-top: auto;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-subtle);
   }
 
   .card__metric {
@@ -204,47 +253,14 @@
   }
 
   .card__metric-value {
-    font-size: 0.95rem;
+    font-size: 0.88rem;
     font-weight: 500;
-    color: var(--text-secondary);
+    color: var(--text-muted);
   }
 
   .card__metric-value--truncate {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .card__foot {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding-top: 0.75rem;
-    margin-top: 0.25rem;
-    border-top: 1px solid var(--border-subtle);
-    font-size: 0.65rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .card__tag {
-    padding: 0.15rem 0.4rem;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--surface-dim) 88%, var(--surface-card));
-    color: var(--text-muted);
-  }
-
-  .card__foot-text {
-    color: var(--text-dim);
-  }
-
-  .card__foot-text strong {
-    color: var(--text-muted);
-  }
-
-  .card__foot-issues {
-    margin-left: auto;
-    color: var(--warning);
   }
 </style>
