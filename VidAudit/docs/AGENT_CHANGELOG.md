@@ -206,4 +206,4 @@
 - 目的：修复视频封面分析失败会被静默吞成空串、导致报告看似成功但缺封面评分的问题，同时统一 `v10_5` 封面指标读取口径，避免 `cover_model / pipeline_used_models.cover` 继续读错 key；并补跑 `Pe9O9dJ0deM` 验证修复生效。
 - 文件：`VidAudit/lib/cover_analysis.py`、`VidAudit/pipeline.py`、`VidAudit/tests/test_cover_failure_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "VidAudit/tests/test_cover_failure_guardrails.py" "VidAudit/tests/test_cover_prompt_modes.py" "VidAudit/tests/test_cover_benchmark_store.py" "VidAudit/tests/test_build_frontend_assets_paths.py" "VidAudit/tests/test_prompt_pipeline_guardrails.py" -q` 为 `34 passed`；`ReadLints` 对 `VidAudit/lib/cover_analysis.py`、`VidAudit/pipeline.py`、`VidAudit/tests/test_cover_failure_guardrails.py` 无报错；重新补跑 `Pe9O9dJ0deM` 后，本地生成的 `step-01-03-cover.md`、`report_summary.json` 与前端同步产物里 `cover_grade` 均恢复为 `S`；当前 `cover_grade` 为空的仅剩 4 个 `txt_*` 文本样本，属于正常无封面场景。
-- 提交：待本次提交后补充
+- 提交：`dbef000`
