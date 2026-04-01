@@ -194,4 +194,4 @@
 - 目的：把正式管线里已经停用的 `Claude-S46-F / Claude-S45-F` 清出主配置，统一切到 `Claude-S-46`，并把 `yt-dlp` 更新检查改成服务启动后的后台日检，避免每次批跑前手动试抓、也避免再次因为本地版本过旧才在批跑时暴露问题；同时补记一条高信号工程偏好与报告目录事实到 `AGENTS.md`，减少后续 agent 再走回头路。
 - 文件：`AGENTS.md`、`VidAudit/model-settings.json`、`VidAudit/serve_settings.py`、`VidAudit/tests/test_prompt_pipeline_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`"./.venv/bin/python" -m pytest "VidAudit/tests/test_prompt_pipeline_guardrails.py" "VidAudit/tests/test_serve_settings_paths.py" -q` 为 `13 passed`；`ReadLints` 对 `VidAudit/serve_settings.py` 与 `VidAudit/tests/test_prompt_pipeline_guardrails.py` 无报错；`"./.venv/bin/python" -c "from lib.llm_client import load_model_settings, get_stage_candidates; import json; load_model_settings(force=True); stages=['scene_tag','distill','highlight_cal']; print(json.dumps({k:[c['model'] for c in get_stage_candidates(k)] for k in stages}, ensure_ascii=False))"` 输出 `scene_tag / distill / highlight_cal` 均以 `Claude-S-46` 为主；bench50 正式批跑重启后启动日志已确认三处模型均为 `Claude-S-46`，当前进度为 `成功 4 / 失败 0 / 进行中第 6 个`。
-- 提交：`待补`
+- 提交：`ad26cba`
