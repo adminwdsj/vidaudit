@@ -285,6 +285,25 @@ def _record_cover_metric(
     }
 
 
+def _record_cover_failure_metric(
+    metrics_sink: dict[str, dict] | None,
+    metric_key: str,
+    model: str,
+    primary: dict,
+    error: Exception,
+) -> None:
+    if metrics_sink is None:
+        return
+    metrics_sink[metric_key] = {
+        "failed": True,
+        "error": str(error),
+        "attempted_model": str(model or ""),
+        "attempted_endpoint": str(primary.get("endpoint") or ""),
+        "attempted_base_url": str(primary.get("base_url") or ""),
+        "candidate_index": primary.get("candidate_index", 0),
+    }
+
+
 def _postprocess_cover_output(text: str, vid: str, cover_profile: str) -> str:
     try:
         from lib.cover_postprocess import waterfall_grade
@@ -341,6 +360,7 @@ def _run_cover_single_stage(
         stage_label="评分阶段",
     )
 
+    metric_key = "step_01_03_cover" if cover_mode == "v10" else f"step_01_03_cover_{cover_mode}"
     try:
         out, elapsed, usage = llm_chat_vision(
             cover_model,
@@ -354,7 +374,6 @@ def _run_cover_single_stage(
             api_key=cover_primary.get("api_key"),
             candidates=cover_candidates,
         )
-        metric_key = "step_01_03_cover" if cover_mode == "v10" else f"step_01_03_cover_{cover_mode}"
         _record_cover_metric(metrics_sink, metric_key, elapsed, usage, cover_model, cover_primary)
         print(
             f"    封面分析[{cover_mode}:{cover_profile}/{cover_prompt_name}] ✓ {len(out)}字 | {elapsed:.1f}s | tokens: {usage.get('total_tokens', '?')}",
@@ -362,8 +381,9 @@ def _run_cover_single_stage(
         )
         return _postprocess_cover_output(out, vid, cover_profile)
     except Exception as err:
+        _record_cover_failure_metric(metrics_sink, metric_key, cover_model, cover_primary, err)
         print(f"    ⚠ 封面分析失败[{cover_mode}]: {err}", flush=True)
-        return ""
+        raise RuntimeError(f"封面分析失败[{cover_mode}]: {err}") from err
 
 
 def _run_cover_v11(
@@ -416,6 +436,10 @@ def _run_cover_v11(
         stage_label="诊断阶段",
     )
 
+    diagnosis_metric_key = f"step_01_03_cover_{cover_mode}_diagnosis"
+    scoring_metric_key = f"step_01_03_cover_{cover_mode}_scoring"
+    final_metric_key = f"step_01_03_cover_{cover_mode}"
+
     try:
         diagnosis_out, diagnosis_elapsed, diagnosis_usage = llm_chat_vision(
             cover_model,
@@ -429,14 +453,16 @@ def _run_cover_v11(
             api_key=cover_primary.get("api_key"),
             candidates=cover_candidates,
         )
-        _record_cover_metric(metrics_sink, f"step_01_03_cover_{cover_mode}_diagnosis", diagnosis_elapsed, diagnosis_usage, cover_model, cover_primary)
+        _record_cover_metric(metrics_sink, diagnosis_metric_key, diagnosis_elapsed, diagnosis_usage, cover_model, cover_primary)
         print(
             f"    封面诊断[{cover_mode}:{cover_profile}/{diagnosis_prompt_name}] ✓ {len(diagnosis_out)}字 | {diagnosis_elapsed:.1f}s | tokens: {diagnosis_usage.get('total_tokens', '?')}",
             flush=True,
         )
     except Exception as err:
+        _record_cover_failure_metric(metrics_sink, diagnosis_metric_key, cover_model, cover_primary, err)
+        _record_cover_failure_metric(metrics_sink, final_metric_key, cover_model, cover_primary, err)
         print(f"    ⚠ 封面诊断失败[{cover_mode}]: {err}", flush=True)
-        return ""
+        raise RuntimeError(f"封面诊断失败[{cover_mode}]: {err}") from err
 
     scoring_user = _build_cover_user_msg(
         title=title,
@@ -479,8 +505,8 @@ def _run_cover_v11(
                 candidates=cover_candidates,
                 min_result_len=600,
             )
-        _record_cover_metric(metrics_sink, f"step_01_03_cover_{cover_mode}_scoring", scoring_elapsed, scoring_usage, cover_model, cover_primary)
-        _record_cover_metric(metrics_sink, f"step_01_03_cover_{cover_mode}", diagnosis_elapsed + scoring_elapsed, {
+        _record_cover_metric(metrics_sink, scoring_metric_key, scoring_elapsed, scoring_usage, cover_model, cover_primary)
+        _record_cover_metric(metrics_sink, final_metric_key, diagnosis_elapsed + scoring_elapsed, {
             "total_tokens": (diagnosis_usage.get("total_tokens") or 0) + (scoring_usage.get("total_tokens") or 0),
             "_used_model": scoring_usage.get("_used_model") or cover_model,
             "_used_endpoint": scoring_usage.get("_used_endpoint") or cover_primary.get("endpoint") or "",
@@ -493,8 +519,10 @@ def _run_cover_v11(
         )
         return _postprocess_cover_output(out, vid, cover_profile)
     except Exception as err:
+        _record_cover_failure_metric(metrics_sink, scoring_metric_key, cover_model, cover_primary, err)
+        _record_cover_failure_metric(metrics_sink, final_metric_key, cover_model, cover_primary, err)
         print(f"    ⚠ 封面评分失败[{cover_mode}]: {err}", flush=True)
-        return ""
+        raise RuntimeError(f"封面评分失败[{cover_mode}]: {err}") from err
 
 
 def step_cover(

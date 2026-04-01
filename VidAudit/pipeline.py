@@ -255,6 +255,24 @@ def _usage_model_ref(usage: dict | None, default_candidate: dict) -> str:
     return f"{model}@{endpoint}" if endpoint else model
 
 
+def _cover_metric_keys_for_mode(cover_mode: str | None) -> list[str]:
+    mode = normalize_cover_mode(cover_mode)
+    if mode == "compare":
+        return ["step_01_03_cover_v10_5", "step_01_03_cover"]
+    if mode == "v10":
+        return ["step_01_03_cover"]
+    return [f"step_01_03_cover_{mode}"]
+
+
+def _resolve_cover_model_refs(stage_metrics: dict[str, dict] | None, cover_mode: str | None) -> tuple[str, str]:
+    metrics = stage_metrics or {}
+    for metric_key in _cover_metric_keys_for_mode(cover_mode):
+        usage = metrics.get(metric_key)
+        if isinstance(usage, dict) and usage:
+            return _usage_model_ref(usage, _primary_candidate("cover")), _usage_model_ref(usage, {})
+    return _usage_model_ref({}, _primary_candidate("cover")), ""
+
+
 def _load_translation_model_ref(vid: str) -> str:
     path = REPORT_DIR / f"{vid}.translation_metrics.json"
     if not path.exists():
@@ -1711,13 +1729,14 @@ def run_pipeline(
             break
 
     translate_used_ref = _load_translation_model_ref(vid) or _usage_model_ref(stage_metrics.get("step_00_01_translate"), {})
+    cover_model_ref, cover_used_model_ref = _resolve_cover_model_refs(stage_metrics, cover_mode)
     pm = {
         "translate": translate_used_ref or _usage_model_ref(stage_metrics.get("step_00_01_translate"), _primary_candidate("translate")),
         "scene_tag": _usage_model_ref(stage_metrics.get("step_00_05_scene_tag"), _primary_candidate("scene_tag")),
         "premise": _usage_model_ref(stage_metrics.get("step_00_09_premise"), _primary_candidate("premise")),
         "story": _usage_model_ref(stage_metrics.get("step_01_01_story"), _primary_candidate("story")),
         "data": _usage_model_ref(stage_metrics.get("step_01_02_data"), _primary_candidate("data")),
-        "cover": _usage_model_ref(stage_metrics.get("step_01_03_cover"), _primary_candidate("cover")),
+        "cover": cover_model_ref,
         "visual_pre": _usage_model_ref(stage_metrics.get("step_01_04_visual_precheck"), _primary_candidate("visual_pre")),
         "diagnosis": _usage_model_ref(stage_metrics.get("step_01_05_diagnosis"), _primary_candidate("diagnosis")),
         "scoring": _usage_model_ref(stage_metrics.get("step_01_06_scoring"), _primary_candidate("scoring")),
@@ -1731,7 +1750,7 @@ def run_pipeline(
         "premise": _usage_model_ref(stage_metrics.get("step_00_09_premise"), {}),
         "story": _usage_model_ref(stage_metrics.get("step_01_01_story"), {}),
         "data": _usage_model_ref(stage_metrics.get("step_01_02_data"), {}),
-        "cover": _usage_model_ref(stage_metrics.get("step_01_03_cover"), {}),
+        "cover": cover_used_model_ref,
         "visual_pre": _usage_model_ref(stage_metrics.get("step_01_04_visual_precheck"), {}),
         "diagnosis": _usage_model_ref(stage_metrics.get("step_01_05_diagnosis"), {}),
         "scoring": _usage_model_ref(stage_metrics.get("step_01_06_scoring"), {}),
