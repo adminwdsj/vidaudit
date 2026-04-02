@@ -144,6 +144,7 @@ def test_learning_api_market_signals_and_shadow_cycle(tmp_path):
     env["VIDAUDIT_CACHE_DIR"] = str(cache_dir)
     env["REPORTS_DIR"] = str(reports_dir)
     env["VIDAUDIT_DB_PATH"] = str(db_path)
+    env["DISCOVERY_CONFIG_FILE"] = str(tmp_path / "discovery_keywords.json")
     env["VIDAUDIT_ENV_FILE"] = str(tmp_path / "empty.env")
     env.pop("AUDIT_BEARER_TOKEN", None)
 
@@ -208,6 +209,24 @@ def test_learning_api_market_signals_and_shadow_cycle(tmp_path):
         assert status == 200
         assert payload["snapshots"]
 
+        status, payload = _request_json("GET", f"{base}/api/discovery/config")
+        assert status == 200
+        assert "config" in payload
+
+        status, payload = _request_json(
+            "POST",
+            f"{base}/api/discovery/config",
+            {
+                "enabled": True,
+                "queries": ["minecraft for kids"],
+                "daily_limit": 5,
+                "select_top_n": 1,
+                "enqueue_learning": True,
+            },
+        )
+        assert status == 200
+        assert payload["config"]["enabled"] is True
+
         fixture_path = tmp_path / "discovery_fixture.json"
         fixture_path.write_text(
             json.dumps(
@@ -253,6 +272,11 @@ def test_learning_api_market_signals_and_shadow_cycle(tmp_path):
         else:
             raise AssertionError(proc.stdout.read() if proc.stdout else "server not ready")
 
+        status, payload = _request_json("POST", f"{base}/api/discovery/run-once")
+        assert status == 200
+        assert payload["status"] == "completed"
+        assert payload["discovered_count"] == 1
+
         status, payload = _request_json(
             "POST",
             f"{base}/api/discovery/keyword-run",
@@ -264,7 +288,7 @@ def test_learning_api_market_signals_and_shadow_cycle(tmp_path):
         )
         assert status == 200
         assert payload["discovered_count"] == 1
-        assert payload["queued_learning_tasks"]
+        assert payload["selected"]
 
         run_id = payload["discovery_run_id"]
         status, payload = _request_json("GET", f"{base}/api/discovery/runs?limit=10")

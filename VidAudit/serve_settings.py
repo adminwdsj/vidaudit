@@ -80,8 +80,10 @@ WEB_DIR = _resolve_web_dir()
 REPORTS_DIR = _resolve_path_env("REPORTS_DIR", REPORTS_WEB_DIR)
 SETTINGS_FILE = _resolve_path_env("MODEL_SETTINGS_FILE", BASE_DIR / "model-settings.json")
 CACHE_DIR = _resolve_path_env("VIDAUDIT_CACHE_DIR", CACHE_DIR)
+DISCOVERY_CONFIG_FILE = _resolve_path_env("DISCOVERY_CONFIG_FILE", BASE_DIR / "config" / "discovery_keywords.json")
 PROMPTS_DIR = BASE_DIR / "prompts"
 TASKS_FILE = CACHE_DIR / "tasks.json"
+DISCOVERY_STATE_FILE = CACHE_DIR / "discovery_watchdog_state.json"
 BENCH50_ARCHIVE_SOURCES = [
     {
         "path": (BASE_DIR.parent / "docs" / ".sub_cache_v1_archive" / "cover_bench50_results.json").resolve(),
@@ -140,6 +142,8 @@ _task_subscribers = set()  # set[queue.Queue]
 _task_subscribers_lock = threading.Lock()
 _ytdlp_watchdog_lock = threading.Lock()
 _ytdlp_watchdog_thread = None
+_discovery_watchdog_lock = threading.Lock()
+_discovery_watchdog_thread = None
 _ATTEMPT_STORAGE_DIRNAME = "attempts"
 _SCORE_VERSION = "score_v7"
 
@@ -240,6 +244,155 @@ def _ensure_ytdlp_watchdog() -> None:
             return
         worker = threading.Thread(target=_ytdlp_version_watchdog_loop, name="ytdlp-version-watchdog", daemon=True)
         _ytdlp_watchdog_thread = worker
+        worker.start()
+
+
+def _default_discovery_config() -> dict:
+    return {
+        "enabled": False,
+        "interval_sec": 1800,
+        "daily_limit": 20,
+        "max_results_per_query": 10,
+        "select_top_n": 5,
+        "order": "relevance",
+        "region_code": "",
+        "relevance_language": "",
+        "lookback_days": 30,
+        "enqueue_learning": True,
+        "visibility": "hidden",
+        "queries": ["minecraft for kids", "roblox for kids"],
+    }
+
+
+def _load_discovery_config() -> dict:
+    try:
+        payload = json.loads(DISCOVERY_CONFIG_FILE.read_text(encoding="utf-8")) if DISCOVERY_CONFIG_FILE.exists() else {}
+    except Exception:
+        payload = {}
+    merged = {**_default_discovery_config(), **(payload if isinstance(payload, dict) else {})}
+    merged["queries"] = [str(item or "").strip() for item in merged.get("queries", []) if str(item or "").strip()]
+    merged["enabled"] = bool(merged.get("enabled"))
+    merged["enqueue_learning"] = bool(merged.get("enqueue_learning", True))
+    merged["interval_sec"] = max(60, int(merged.get("interval_sec", 1800) or 1800))
+    merged["daily_limit"] = max(1, int(merged.get("daily_limit", 20) or 20))
+    merged["max_results_per_query"] = max(1, min(50, int(merged.get("max_results_per_query", 10) or 10)))
+    merged["select_top_n"] = max(1, int(merged.get("select_top_n", 5) or 5))
+    merged["lookback_days"] = max(0, int(merged.get("lookback_days", 30) or 30))
+    merged["order"] = str(merged.get("order") or "relevance")
+    merged["region_code"] = str(merged.get("region_code") or "").strip()
+    merged["relevance_language"] = str(merged.get("relevance_language") or "").strip()
+    merged["visibility"] = str(merged.get("visibility") or "hidden").strip() or "hidden"
+    return merged
+
+
+def _save_discovery_config(config: dict) -> dict:
+    merged = {**_default_discovery_config(), **(config if isinstance(config, dict) else {})}
+    atomic_write_json(DISCOVERY_CONFIG_FILE, merged)
+    return _load_discovery_config()
+
+
+def _load_discovery_state() -> dict:
+    if not DISCOVERY_STATE_FILE.exists():
+        return {}
+    try:
+        payload = json.loads(DISCOVERY_STATE_FILE.read_text(encoding="utf-8"))
+        return payload if isinstance(payload, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_discovery_state(state: dict) -> None:
+    atomic_write_json(DISCOVERY_STATE_FILE, state if isinstance(state, dict) else {})
+
+
+def _has_business_pressure() -> bool:
+    with _task_lock:
+        _ensure_task_store_loaded_locked()
+        for task in _tasks:
+            task_kind = str(task.get("task_kind") or "business").strip().lower()
+            status = str(task.get("status") or "").strip().lower()
+            if task_kind == "learning":
+                continue
+            if status in {"queued", "running"}:
+                return True
+    return False
+
+
+def _run_auto_discovery_once() -> dict:
+    config = _load_discovery_config()
+    state = _load_discovery_state()
+    today = date.today().isoformat()
+    if not config.get("enabled"):
+        result = {"status": "disabled", "config": config}
+        _save_discovery_state({**state, "last_status": "disabled", "last_checked_at": _now_iso()})
+        return result
+    if not config.get("queries"):
+        result = {"status": "no_queries", "config": config}
+        _save_discovery_state({**state, "last_status": "no_queries", "last_checked_at": _now_iso()})
+        return result
+    if _has_business_pressure():
+        result = {"status": "busy", "reason": "business_tasks_present"}
+        _save_discovery_state({**state, "last_status": "busy", "last_checked_at": _now_iso()})
+        return result
+
+    if state.get("date") != today:
+        state = {**state, "date": today, "queued_today": 0}
+    queued_today = int(state.get("queued_today", 0) or 0)
+    if queued_today >= int(config.get("daily_limit", 20) or 20):
+        result = {"status": "daily_limit_reached", "queued_today": queued_today}
+        _save_discovery_state({**state, "last_status": "daily_limit_reached", "last_checked_at": _now_iso()})
+        return result
+
+    result = discover_keyword_candidates(
+        queries=config.get("queries") or [],
+        max_results_per_query=int(config.get("max_results_per_query", 10) or 10),
+        order=str(config.get("order") or "relevance"),
+        region_code=str(config.get("region_code") or "").strip(),
+        relevance_language=str(config.get("relevance_language") or "").strip(),
+        lookback_days=int(config.get("lookback_days", 30) or 30),
+        select_top_n=int(config.get("select_top_n", 5) or 5),
+    )
+    queued: list[dict] = []
+    if bool(config.get("enqueue_learning", True)):
+        queued, updated_candidates = _queue_learning_tasks_from_candidates(result.get("candidates") or [], visibility=str(config.get("visibility") or "hidden"))
+        replace_discovery_candidates(discovery_run_id=str(result.get("discovery_run_id") or ""), candidates=updated_candidates)
+        result["candidates"] = updated_candidates
+    state = {
+        **state,
+        "date": today,
+        "queued_today": queued_today + len(queued),
+        "last_status": "completed",
+        "last_checked_at": _now_iso(),
+        "last_run": {
+            "discovery_run_id": result.get("discovery_run_id"),
+            "discovered_count": result.get("discovered_count"),
+            "selected_count": result.get("selected_count"),
+            "queued_learning_tasks": len(queued),
+        },
+    }
+    _save_discovery_state(state)
+    return {"status": "completed", **result, "queued_learning_tasks": queued, "config": config, "state": state}
+
+
+def _discovery_watchdog_loop() -> None:
+    while True:
+        config = _load_discovery_config()
+        interval_sec = max(60, int(config.get("interval_sec", 1800) or 1800))
+        try:
+            result = _run_auto_discovery_once()
+            print(f"ℹ️ discovery 自动巡航: {json.dumps(result.get('last_run') or {'status': result.get('status')}, ensure_ascii=False)}", flush=True)
+        except Exception as exc:
+            print(f"⚠️ discovery 巡航线程异常：{exc}", flush=True)
+        time.sleep(interval_sec)
+
+
+def _ensure_discovery_watchdog() -> None:
+    global _discovery_watchdog_thread
+    with _discovery_watchdog_lock:
+        if _discovery_watchdog_thread is not None and _discovery_watchdog_thread.is_alive():
+            return
+        worker = threading.Thread(target=_discovery_watchdog_loop, name="discovery-watchdog", daemon=True)
+        _discovery_watchdog_thread = worker
         worker.start()
 
 
@@ -1750,6 +1903,10 @@ class Handler(SimpleHTTPRequestHandler):
                 pass
             return
 
+        # GET /api/discovery/config
+        if path == "/api/discovery/config":
+            return self._json_ok({"config": _load_discovery_config(), "state": _load_discovery_state()})
+
         # GET /api/discovery/runs?query=xxx&limit=50
         if path == "/api/discovery/runs":
             qs = urllib.parse.parse_qs(parsed.query)
@@ -2275,6 +2432,21 @@ class Handler(SimpleHTTPRequestHandler):
             _enqueue_task(task_id)
             return self._json_ok({"ok": True, "task": snap})
 
+        # POST /api/discovery/config
+        if path == "/api/discovery/config":
+            body = self._read_body()
+            try:
+                data = json.loads(body) if body else {}
+            except Exception:
+                return self._json_err(400, "invalid JSON")
+            config = _save_discovery_config(data if isinstance(data, dict) else {})
+            return self._json_ok({"ok": True, "config": config})
+
+        # POST /api/discovery/run-once
+        if path == "/api/discovery/run-once":
+            result = _run_auto_discovery_once()
+            return self._json_ok({"ok": True, **result})
+
         # POST /api/discovery/keyword-run
         if path == "/api/discovery/keyword-run":
             body = self._read_body()
@@ -2404,6 +2576,7 @@ if __name__ == "__main__":
     backfill_summary = _backfill_bench50_tasks()
     _ensure_task_workers()
     _ensure_ytdlp_watchdog()
+    _ensure_discovery_watchdog()
 
     print(f"Serving static root {WEB_DIR} on http://localhost:{PORT}")
     print(f"bench50 历史任务回填：created={backfill_summary['created']} skipped={backfill_summary['skipped']}")
@@ -2419,6 +2592,12 @@ if __name__ == "__main__":
     print("GET  /api/tasks/{id}          -> task detail")
     print("GET  /api/tasks/{id}/logs     -> task recent logs")
     print("GET  /api/tasks/events        -> task SSE events")
+    print("GET  /api/discovery/config    -> discovery watchdog config + state")
+    print("GET  /api/discovery/runs      -> discovery run history")
+    print("GET  /api/discovery/candidates -> discovery candidates")
+    print("POST /api/discovery/config    -> update discovery watchdog config")
+    print("POST /api/discovery/run-once  -> trigger one discovery watchdog cycle")
+    print("POST /api/discovery/keyword-run -> run one keyword discovery job")
     print("POST /api/tasks/{id}/retry-sync -> retry sync only")
     print("POST /api/tasks/{id}/retry-pipeline -> re-run full pipeline (same task id)")
     print("POST /api/pipeline-run        -> run pipeline")

@@ -1,0 +1,17 @@
+{
+  "enabled": false,
+  "interval_sec": 1800,
+  "daily_limit": 20,
+  "max_results_per_query": 10,
+  "select_top_n": 5,
+  "order": "relevance",
+  "region_code": "",
+  "relevance_language": "",
+  "lookback_days": 30,
+  "enqueue_learning": true,
+  "visibility": "hidden",
+  "queries": [
+    "minecraft for kids",
+    "roblox for kids"
+  ]
+}

@@ -226,6 +226,26 @@ export function retryTaskPipeline(taskId: string) {
   });
 }
 
+export function fetchDiscoveryConfig() {
+  return requestJson<{ config: Record<string, unknown>; state: Record<string, unknown> }>(`${API_BASE_PATH}/discovery/config?_=${Date.now()}`, {
+    cache: 'no-store',
+  });
+}
+
+export function saveDiscoveryConfig(payload: Record<string, unknown>) {
+  return requestJson<{ ok: true; config: Record<string, unknown> }>(`${API_BASE_PATH}/discovery/config`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function runAutoDiscoveryOnce() {
+  return requestJson<{ ok: true; status?: string; queued_learning_tasks?: Record<string, unknown>[] }>(`${API_BASE_PATH}/discovery/run-once`, {
+    method: 'POST',
+  });
+}
+
 export function runKeywordDiscovery(payload: {
   queries: string[];
   max_results_per_query?: number;
