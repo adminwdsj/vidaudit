@@ -230,4 +230,4 @@
 - 目的：刷新持续学习 transcript 增量索引，把新增的 subagent transcript mtime 收口进索引，同时确认本轮没有新增高信号记忆，不改 `AGENTS.md`。
 - 文件：`.cursor/hooks/state/continual-learning-index.json`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：已校验刷新后索引 `tracked=340 / actual=340 / new_or_updated=0 / missing=0`；人工复核本轮增量 transcript 未发现需新增到 `AGENTS.md` 的长期记忆。
-- 提交：待本次提交后补充
+- 提交：`91c2411`
