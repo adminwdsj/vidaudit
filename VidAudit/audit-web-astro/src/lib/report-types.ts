@@ -24,6 +24,12 @@ export interface MarkdownHeading {
   line: number;
 }
 
+export interface ReportReaderSection {
+  id: string;
+  label: string;
+  note?: string;
+}
+
 export interface TimelineMarker {
   id: string;
   startSec: number;
@@ -141,6 +147,21 @@ export interface ScoreBreakdown {
   [key: string]: unknown;
 }
 
+export type ReportScoreTone = 'strong' | 'steady' | 'weak' | 'unknown';
+
+export interface ReportScoreDimensionCard {
+  key: 'G1' | 'G2' | 'B1' | 'L1' | 'R1' | 'M1' | 'M2';
+  label: string;
+  value: number | null;
+  progress: number;
+  tone: ReportScoreTone;
+  toneLabel: string;
+  evidence: string;
+  comment: string;
+  reason: string;
+  hint: string;
+}
+
 export interface PredictionSummary {
   channel_rank?: string;
   completion?: string;
@@ -254,6 +275,10 @@ export interface ReportDetailOverview {
   architecture: string;
   hasSubtitles: boolean;
   hasHotspotSupplement: boolean;
+  videoUrl: string;
+  channelUrl: string;
+  channelName: string;
+  channelAvatarUrl: string;
 }
 
 export interface ReportDetailData {
@@ -270,6 +295,8 @@ export interface ReportDetailData {
   stageResultEntries: StageResultEntry[];
   assetUrls: ReportAssetUrls;
   headings: MarkdownHeading[];
+  readerSections: ReportReaderSection[];
+  scoreDimensionCards: ReportScoreDimensionCard[];
 }
 
 export interface TaskArtifactStageEntry {

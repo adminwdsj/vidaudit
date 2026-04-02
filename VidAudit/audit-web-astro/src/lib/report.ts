@@ -16,6 +16,8 @@ import type {
   ReportDetailData,
   ReportDetailOverview,
   ReportMetaData,
+  ReportReaderSection,
+  ReportScoreDimensionCard,
   ReportSummaryData,
   StageResultEntry,
   StageResultKey,
@@ -34,6 +36,25 @@ const STAGE_RESULT_LABELS: Record<StageResultKey, string> = {
   step_03_05_grade_fix: '评级修正',
   step_03_07_highlight_calibration: '重播热点校准',
 };
+
+const REPORT_READER_SECTIONS: ReportReaderSection[] = [
+  { id: 'detail-summary', label: '先看结论', note: '先看这份报告值不值得深读' },
+  { id: 'detail-scores', label: '内容评分', note: '综合评级、预测和七维理由' },
+  { id: 'detail-article', label: '正文精读', note: '进入主阅读轨' },
+  { id: 'detail-media', label: '视频字幕', note: '播放器、热力图和字幕联动' },
+  { id: 'detail-pipeline', label: '管线节点', note: '查看本条报告关键模型' },
+  { id: 'detail-stage-results', label: '阶段结果', note: '展开看各阶段原文' },
+];
+
+const SCORE_DIMENSION_META = [
+  { key: 'G1', sourceLabel: '钩子', label: '前奏吸附力', hint: '看开头钩子是不是够快、够准。' },
+  { key: 'G2', sourceLabel: '秒懂', label: '认知门槛', hint: '看观众能不能快速看懂。' },
+  { key: 'B1', sourceLabel: '内容回报', label: '内容回报力', hint: '看内容承诺有没有持续兑现。' },
+  { key: 'L1', sourceLabel: '台词引导', label: '台词引导力', hint: '看剧情推进和信息交付，是否被台词稳定带着走。旧报告未重跑时这里会先显示为空。' },
+  { key: 'R1', sourceLabel: '节奏', label: '节奏控制力', hint: '看中段是否塌陷、冷区是否过长。' },
+  { key: 'M1', sourceLabel: '沉浸', label: '沉浸拉力', hint: '看观众会不会停不下来。' },
+  { key: 'M2', sourceLabel: '传播', label: '社交弹药', hint: '看有没有想转发、想复述的点。' },
+] as const;
 
 function readJsonFile<T>(filePath: string, fallback: T): T {
   if (!fs.existsSync(filePath)) return fallback;
@@ -116,6 +137,85 @@ function getDetailRecommendationText(data: ReportDetailData): string {
   if (issues >= 3) return '这份报告更适合当反例或避坑样本，不建议只看分数就直接照抄。';
   if (learning === 'high') return '这份报告更适合拿来拆方法和结构，而不是只看表面题材。';
   return '这份报告适合先快速扫读，再决定要不要深读全文。';
+}
+
+function buildVideoUrl(vid: string): string {
+  const id = String(vid || '').trim();
+  return id ? `https://www.youtube.com/watch?v=${id}` : '';
+}
+
+function buildChannelUrl(channelName: string): string {
+  const name = String(channelName || '').trim();
+  if (!name) return '';
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(name)}`;
+}
+
+function buildChannelAvatarUrl(channelName: string): string {
+  const name = String(channelName || '').trim();
+  if (!name) return '';
+  return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=F1E7D6&color=3B2E22&size=96&bold=true&format=png`;
+}
+
+function parseOverviewScoreRows(reportMarkdown: string): Map<string, { score: number | null; evidence: string; comment: string }> {
+  const rows = new Map<string, { score: number | null; evidence: string; comment: string }>();
+  const match = reportMarkdown.match(/##\s*总评总览[\s\S]*?\n\|\s*维度\s*\|\s*分数\s*\|\s*证据\/内容\s*\|\s*点评\s*\|([\s\S]*?)(?:\n---\s*\n|\n##\s|$)/);
+  const tableBody = match?.[1] || '';
+  const lines = tableBody.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+
+  for (const line of lines) {
+    if (!line.startsWith('|')) continue;
+    const cells = line
+      .split('|')
+      .map((cell) => cell.trim())
+      .filter(Boolean);
+    if (cells.length < 4) continue;
+    if (cells[0] === '------' || cells[0] === '维度') continue;
+
+    rows.set(cells[0], {
+      score: Number.isFinite(Number(cells[1])) ? Number(cells[1]) : null,
+      evidence: cells[2] || '',
+      comment: cells[3] || '',
+    });
+  }
+
+  return rows;
+}
+
+function getScoreTone(value: number | null): { tone: ReportScoreDimensionCard['tone']; toneLabel: string } {
+  if (typeof value !== 'number' || Number.isNaN(value)) {
+    return { tone: 'unknown', toneLabel: '待补齐' };
+  }
+  if (value >= 8) return { tone: 'strong', toneLabel: '强项' };
+  if (value >= 6) return { tone: 'steady', toneLabel: '中位' };
+  return { tone: 'weak', toneLabel: '短板' };
+}
+
+function buildScoreDimensionCards(data: ReportDetailData): ReportScoreDimensionCard[] {
+  const scoreBreakdown = data.summary.scores ?? {};
+  const overviewRows = parseOverviewScoreRows(data.reportMarkdown);
+
+  return SCORE_DIMENSION_META.map((item) => {
+    const value = typeof scoreBreakdown[item.key] === 'number' ? scoreBreakdown[item.key] : null;
+    const overviewRow = overviewRows.get(item.sourceLabel);
+    const evidence = overviewRow?.evidence || '';
+    const comment = overviewRow?.comment || '';
+    const progress = typeof value === 'number' ? Math.max(0, Math.min(100, Math.round((value / 10) * 100))) : 0;
+    const { tone, toneLabel } = getScoreTone(value);
+    const reason = [comment, evidence ? `证据：${evidence}` : ''].filter(Boolean).join('｜') || item.hint;
+
+    return {
+      key: item.key,
+      label: item.label,
+      value,
+      progress,
+      tone,
+      toneLabel,
+      evidence,
+      comment,
+      reason,
+      hint: item.hint,
+    };
+  });
 }
 
 export function buildDetailQuickSummary(data: ReportDetailData) {
@@ -213,20 +313,36 @@ export function loadReportDetail(vid: string): ReportDetailData | null {
 
   const stageResults = loadStageResults(vid);
   const pipelineMetrics = loadPipelineMetrics(vid);
-  return {
+  const meta = loadReportMeta(vid);
+  const summary = loadReportSummary(vid);
+  const subtitleZh = loadSubtitleText(vid, 'zh');
+  const subtitleEn = loadSubtitleText(vid, 'en');
+  const translationMetrics = loadTranslationMetrics(vid);
+  const alert = loadAlertMetrics(vid);
+  const assetUrls = getReportAssetUrls(vid);
+  const headings = extractMarkdownHeadings(reportMarkdown);
+
+  const baseData: ReportDetailData = {
     entry,
-    meta: loadReportMeta(vid),
-    summary: loadReportSummary(vid),
+    meta,
+    summary,
     reportMarkdown,
-    subtitleZh: loadSubtitleText(vid, 'zh'),
-    subtitleEn: loadSubtitleText(vid, 'en'),
+    subtitleZh,
+    subtitleEn,
     pipelineMetrics,
-    translationMetrics: loadTranslationMetrics(vid),
-    alert: loadAlertMetrics(vid),
+    translationMetrics,
+    alert,
     stageResults,
     stageResultEntries: buildStageResultEntries(vid, stageResults, pipelineMetrics),
-    assetUrls: getReportAssetUrls(vid),
-    headings: extractMarkdownHeadings(reportMarkdown),
+    assetUrls,
+    headings,
+    readerSections: REPORT_READER_SECTIONS,
+    scoreDimensionCards: [],
+  };
+
+  return {
+    ...baseData,
+    scoreDimensionCards: buildScoreDimensionCards(baseData),
   };
 }
 
@@ -261,6 +377,7 @@ export function getPrimaryScore(data: ReportDetailData): string {
 }
 
 export function buildReportDetailOverview(data: ReportDetailData): ReportDetailOverview {
+  const channelName = data.meta.channel || data.entry.channel || '未知频道';
   return {
     title: formatReportTitle(data),
     subtitle: formatReportSubtitle(data),
@@ -279,5 +396,9 @@ export function buildReportDetailOverview(data: ReportDetailData): ReportDetailO
     architecture: data.summary.architecture || 'triangle_v2',
     hasSubtitles: Boolean(data.entry.has_subs) || Boolean(data.assetUrls.zhSubtitle),
     hasHotspotSupplement: data.reportMarkdown.includes('重播热点校准补充'),
+    videoUrl: buildVideoUrl(data.entry.vid),
+    channelUrl: buildChannelUrl(channelName),
+    channelName,
+    channelAvatarUrl: buildChannelAvatarUrl(channelName),
   };
 }

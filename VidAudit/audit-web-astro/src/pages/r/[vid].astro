@@ -24,7 +24,34 @@ if (!data) {
   throw new Error(`Report not found: ${vid}`);
 }
 
+async function loadYoutubeChannelMeta(videoId: string, fallbackName: string) {
+  if (!videoId) return null;
+  try {
+    const response = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}&format=json`, {
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!response.ok) return null;
+    const payload = await response.json() as { author_name?: string; author_url?: string };
+    const authorName = typeof payload.author_name === 'string' && payload.author_name.trim() ? payload.author_name.trim() : fallbackName;
+    const authorUrl = typeof payload.author_url === 'string' ? payload.author_url.trim() : '';
+    const avatarToken = authorUrl
+      ? new URL(authorUrl).pathname.replace(/^\/+/, '')
+      : authorName;
+
+    return {
+      authorName,
+      authorUrl,
+      avatarUrl: avatarToken ? `https://unavatar.io/youtube/${encodeURIComponent(avatarToken)}` : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
 const overview = buildReportDetailOverview(data);
+const youtubeChannelMeta = data.entry.content_kind === 'video'
+  ? await loadYoutubeChannelMeta(data.entry.vid, overview.channelName)
+  : null;
 const quickSummary = buildDetailQuickSummary(data);
 const primaryCompareCandidate = quickSummary.compareCandidates[0]?.item ?? null;
 const primaryCompareHref = primaryCompareCandidate
@@ -44,16 +71,12 @@ const predictions = (data.summary.predictions && typeof data.summary.predictions
 const heatmapMarkers = extractTimelineMarkers(data.reportMarkdown, overview.duration || 0);
 const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https://i.ytimg.com/vi/${data.entry.vid}/hqdefault.jpg` : undefined;
 const primaryScore = data.summary.scores?.final_score ?? data.summary.weighted ?? '—';
-const scoreBreakdown = data.summary.scores ?? {};
-const scoreDimensionCards = [
-  { key: 'G1', label: '前奏吸附力', value: scoreBreakdown.G1, hint: '看开头钩子是不是够快、够准。' },
-  { key: 'G2', label: '认知门槛', value: scoreBreakdown.G2, hint: '看观众能不能快速看懂。' },
-  { key: 'B1', label: '内容回报力', value: scoreBreakdown.B1, hint: '看内容承诺有没有持续兑现。' },
-  { key: 'L1', label: '台词引导力', value: scoreBreakdown.L1, hint: '看剧情推进和信息交付，是否被台词稳定带着走。旧报告未重跑时这里会先显示为空。' },
-  { key: 'R1', label: '节奏控制力', value: scoreBreakdown.R1, hint: '看中段是否塌陷、冷区是否过长。' },
-  { key: 'M1', label: '沉浸拉力', value: scoreBreakdown.M1, hint: '看观众会不会停不下来。' },
-  { key: 'M2', label: '社交弹药', value: scoreBreakdown.M2, hint: '看有没有想转发、想复述的点。' },
-];
+const scoreDimensionCards = data.scoreDimensionCards;
+const readerSections = data.readerSections;
+const channelName = youtubeChannelMeta?.authorName || overview.channelName;
+const channelUrl = youtubeChannelMeta?.authorUrl || overview.channelUrl;
+const channelAvatarUrl = youtubeChannelMeta?.avatarUrl || overview.channelAvatarUrl;
+const channelAvatarFallbackUrl = overview.channelAvatarUrl;
 const pipelineSource = ((data.summary.pipeline_used_models && Object.keys(data.summary.pipeline_used_models).length > 0)
   ? data.summary.pipeline_used_models
   : data.summary.pipeline_models) as Record<string, unknown> | undefined;
@@ -87,27 +110,67 @@ const scoringLogicNotes = [
 
 <Base title={`${overview.title}｜AI 剧本审计`} description={overview.description} image={ogImage} canonical={`/r/${data.entry.vid}`}>
   <div class="detail-page custom-scrollbar">
-    <div class="detail-inner page-container">
+    <div class="detail-reader page-container">
       <div class="detail-main">
-        <header class="detail-hero">
-          <div class="detail-hero__tags">
-            <span class="detail-tag">{data.entry.content_kind === 'text' ? '文本分析' : 'YouTube 视频分析'}</span>
-            <span class="detail-tag detail-tag--mono">{formatDate(data.summary.generated_at)}</span>
-            <span class="detail-tag detail-tag--accent">学习价值: {formatLearningValue(overview.learningValue)}</span>
-            <span class="detail-tag detail-tag--warn">风险级别: {formatRiskLevel(overview.riskLevel)}</span>
-          </div>
-          <h1 class="detail-hero__title">{overview.title}</h1>
-          <div class="detail-hero__meta">
-            <div class="detail-hero__channel">
-              <div class="detail-hero__avatar">{(data.meta.channel || 'U').charAt(0).toUpperCase()}</div>
-              <span class="detail-hero__channel-name">{data.meta.channel || data.entry.channel || '未知频道'}</span>
+        <header class="detail-hero surface-panel-strong" id="detail-top">
+          <div class="detail-hero__lead">
+            <div class="detail-hero__tags">
+              <span class="detail-tag">{data.entry.content_kind === 'text' ? '文本分析' : 'YouTube 视频分析'}</span>
+              <span class="detail-tag detail-tag--mono">{formatDate(data.summary.generated_at)}</span>
+              <span class="detail-tag detail-tag--accent">学习价值: {formatLearningValue(overview.learningValue)}</span>
+              <span class="detail-tag detail-tag--warn">风险级别: {formatRiskLevel(overview.riskLevel)}</span>
             </div>
-            <span>{formatCompactCount(overview.viewCount)} 播放</span>
-            <span class="ui-mono">{data.entry.vid}</span>
+            <div class="detail-hero__headline-row">
+              <div class="detail-hero__headline-copy">
+                <div class="ui-kicker">报告详情阅读器</div>
+                <h1 class="detail-hero__title">{overview.title}</h1>
+                {overview.subtitle && <p class="detail-hero__subtitle">{overview.subtitle}</p>}
+              </div>
+              <div class="detail-hero__grade-card">
+                <span class="detail-hero__grade-label">综合评级</span>
+                <div class="detail-hero__grade-value">{data.summary.score || '—'}</div>
+                <div class="detail-hero__grade-sub">{primaryScore} 分</div>
+              </div>
+            </div>
+            <div class="detail-hero__meta-grid">
+              <a class="detail-hero__channel card-link" href={channelUrl || '#'} target="_blank" rel="noreferrer">
+                {channelAvatarUrl ? (
+                  <img class="detail-hero__avatar-image" src={channelAvatarUrl} alt={channelName} loading="lazy" referrerpolicy="no-referrer" onerror={`this.onerror=null;this.src='${channelAvatarFallbackUrl}';`} />
+                ) : (
+                  <div class="detail-hero__avatar">{channelName.charAt(0).toUpperCase()}</div>
+                )}
+                <div class="detail-hero__channel-copy">
+                  <span class="detail-hero__meta-label">频道</span>
+                  <span class="detail-hero__channel-name">{channelName}</span>
+                </div>
+              </a>
+              <div class="detail-hero__meta-chip">
+                <span class="detail-hero__meta-label">播放</span>
+                <span>{formatCompactCount(overview.viewCount)}</span>
+              </div>
+              <a class="detail-hero__meta-chip card-link ui-mono" href={overview.videoUrl || '#'} target="_blank" rel="noreferrer">
+                <span class="detail-hero__meta-label">视频 ID</span>
+                <span>{data.entry.vid}</span>
+              </a>
+              <div class="detail-hero__meta-chip">
+                <span class="detail-hero__meta-label">阅读建议</span>
+                <span>{quickSummary.primaryDecision}</span>
+              </div>
+            </div>
+            <p class="detail-hero__summary">{quickSummary.summaryText}</p>
           </div>
         </header>
 
-        <section class="detail-quicklook surface-panel-strong">
+        <nav class="detail-jumpbar surface-panel" aria-label="详情页快速导航">
+          {readerSections.map((section) => (
+            <a class="detail-jumpbar__item" href={`#${section.id}`}>
+              <span class="detail-jumpbar__label">{section.label}</span>
+              {section.note && <span class="detail-jumpbar__note">{section.note}</span>}
+            </a>
+          ))}
+        </nav>
+
+        <section class="detail-quicklook surface-panel-strong" id="detail-summary">
           <div class="detail-quicklook__header">
             <div>
               <div class="ui-kicker">先看这里</div>
@@ -181,10 +244,10 @@ const scoringLogicNotes = [
           </details>
         </section>
 
-        <section class="detail-score-forecast surface-panel">
+        <section class="detail-score-forecast surface-panel" id="detail-scores">
           <div class="detail-score-forecast__header">
             <div>
-              <div class="ui-kicker">评分概览</div>
+              <div class="ui-kicker">内容评分卡</div>
               <h2 class="detail-score-forecast__title">评分与预测</h2>
               <p class="detail-score-forecast__desc">先看综合判断，再根据七维拆解决定你要重点学哪里、避哪里。</p>
             </div>
@@ -194,7 +257,27 @@ const scoringLogicNotes = [
             <div class="detail-score-card detail-score-card--primary">
               <span class="detail-score-card__label">综合评级</span>
               <div class="detail-score-card__value">{data.summary.score || '—'}</div>
-              <div class="detail-score-card__sub">{primaryScore} 分</div>
+              <div class="detail-score-card__sub">这条内容当前最适合你拿来学还是拿来避坑</div>
+            </div>
+            <div class="detail-score-card">
+              <span class="detail-score-card__label">综合得分</span>
+              <div class="detail-score-card__value">{typeof primaryScore === 'number' ? primaryScore.toFixed(2) : primaryScore}</div>
+              <div class="detail-score-card__sub">七维加权后的最终分数</div>
+            </div>
+            <div class="detail-score-card">
+              <span class="detail-score-card__label">频道表现</span>
+              <div class="detail-score-card__value detail-score-card__value--compact">{predictions.channel_rank || '—'}</div>
+              <div class="detail-score-card__sub">相对本频道历史样本的预估位次</div>
+            </div>
+            <div class="detail-score-card">
+              <span class="detail-score-card__label">完播表现</span>
+              <div class="detail-score-card__value detail-score-card__value--compact">{predictions.completion || '—'}</div>
+              <div class="detail-score-card__sub">后半段还能不能把人留住</div>
+            </div>
+            <div class="detail-score-card">
+              <span class="detail-score-card__label">重播概率</span>
+              <div class="detail-score-card__value detail-score-card__value--compact">{predictions.replay || '—'}</div>
+              <div class="detail-score-card__sub">有没有值得回看或复述的爆点</div>
             </div>
           </div>
 
@@ -205,24 +288,6 @@ const scoringLogicNotes = [
             </ul>
           </div>
 
-          {scoreDimensionCards.length > 0 && (
-            <div class="detail-score-breakdown">
-              <div class="detail-score-breakdown__title">七维拆解</div>
-              <div class="detail-score-breakdown__grid">
-                {scoreDimensionCards.map((item) => (
-                  <div class="detail-score-breakdown__card">
-                    <div class="detail-score-breakdown__top">
-                      <span class="detail-score-breakdown__key">{item.key}</span>
-                      <span class="detail-score-breakdown__value">{typeof item.value === 'number' ? item.value.toFixed(1) : '—'}</span>
-                    </div>
-                    <div class="detail-score-breakdown__label">{item.label}</div>
-                    <p class="detail-score-breakdown__hint">{item.hint}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
           <div class="detail-predictions">
             <div class="detail-predictions__title">表现预测</div>
             <ul class="detail-predictions__list">
@@ -230,18 +295,38 @@ const scoringLogicNotes = [
               <li>{formatPredictionLabel('预测·完播表现', predictions.completion)}</li>
               <li>{formatPredictionLabel('预测·重播概率', predictions.replay)}</li>
             </ul>
+          </div>
+
+          {scoreDimensionCards.length > 0 && (
+            <div class="detail-score-breakdown">
+              <div class="detail-score-breakdown__title">七维拆解</div>
+              <div class="detail-score-breakdown__grid">
+                {scoreDimensionCards.map((item) => (
+                  <div class:list={['detail-score-breakdown__card', `is-${item.tone}`]}>
+                    <div class="detail-score-breakdown__top">
+                      <span class="detail-score-breakdown__key">{item.key}</span>
+                      <span class="detail-score-breakdown__tone">{item.toneLabel}</span>
+                    </div>
+                    <div class="detail-score-breakdown__score-row">
+                      <div class="detail-score-breakdown__label">{item.label}</div>
+                      <span class="detail-score-breakdown__value">{typeof item.value === 'number' ? item.value.toFixed(1) : '—'}</span>
+                    </div>
+                    <div class="detail-score-breakdown__bar"><span style={`width:${item.progress}%`}></span></div>
+                    <p class="detail-score-breakdown__reason">{item.reason}</p>
+                    {item.comment && <p class="detail-score-breakdown__comment">{item.comment}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div class="detail-predictions detail-predictions--callout">
+            <div class="detail-predictions__title">跑差预警</div>
             <p class="detail-predictions__reason">{predictions.bottom_reason ? `如果最后跑差了，最可能原因：${predictions.bottom_reason}` : '这条暂时还看不出明确的跑差主因。'}</p>
           </div>
         </section>
 
-        <section class="detail-article-shell surface-panel-strong">
-          <div class="detail-article-shell__inner">
-            <div class="detail-article-shell__eyebrow">正文精读</div>
-            <article class="report-prose detail-prose" set:html={reportHtml} />
-          </div>
-        </section>
-
-        <div class="detail-bento detail-bento--supporting">
+        <div class="detail-bento detail-bento--supporting" id="detail-media">
           <div class="detail-bento__video">
             <VideoPlayer client:visible vid={data.entry.vid} title={overview.title} subtitleCount={subtitleCues.length} />
             <HeatmapBar client:visible markers={heatmapMarkers} duration={overview.duration} heatmapPoints={data.meta.heatmap || []} />
@@ -253,8 +338,15 @@ const scoringLogicNotes = [
           </div>
         </div>
 
+        <section class="detail-article-shell surface-panel-strong" id="detail-article">
+          <div class="detail-article-shell__inner">
+            <div class="detail-article-shell__eyebrow">正文精读</div>
+            <article class="report-prose detail-prose" set:html={reportHtml} />
+          </div>
+        </section>
+
         {pipelineHighlights.length > 0 && (
-          <section class="detail-pipeline-strip surface-panel">
+          <section class="detail-pipeline-strip surface-panel" id="detail-pipeline">
             <div class="detail-pipeline-strip__title">本条报告使用的关键管线节点</div>
             <div class="detail-pipeline-strip__list">
               {pipelineHighlights.map((item) => (
@@ -274,7 +366,7 @@ const scoringLogicNotes = [
           </div>
         )}
 
-        <div class="detail-stage-results">
+        <div class="detail-stage-results" id="detail-stage-results">
           <StageResults client:visible entries={data.stageResultEntries} />
         </div>
 
@@ -282,12 +374,21 @@ const scoringLogicNotes = [
       </div>
 
       <aside class="detail-sidebar">
-        <ChapterNav client:visible headings={data.headings} />
+        <div class="detail-sidebar__stack">
+          <div class="detail-sidebar__summary surface-panel">
+            <div class="ui-kicker">阅读导航</div>
+            <div class="detail-sidebar__score">{data.summary.score || '—'}</div>
+            <p class="detail-sidebar__summary-text">{quickSummary.recommendation}</p>
+            <div class="detail-sidebar__chips">
+              <a href="#detail-summary">结论</a>
+              <a href="#detail-scores">评分</a>
+              <a href="#detail-article">正文</a>
+              <a href="#detail-media">视频</a>
+            </div>
+          </div>
+          <ChapterNav client:visible headings={data.headings} sections={readerSections} />
+        </div>
       </aside>
-
-      <div class="detail-mobile-nav">
-        <ChapterNav client:visible headings={data.headings} mobile={true} />
-      </div>
     </div>
   </div>
 </Base>
@@ -300,21 +401,191 @@ const scoringLogicNotes = [
       linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, var(--surface-dim)) 0%, var(--surface-dim) 100%);
   }
 
-  .detail-inner {
-    display: flex;
-    gap: 2.4rem;
-    padding-top: 2.2rem;
+  .detail-reader {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 2rem;
+    padding-top: 1.8rem;
     padding-bottom: 3rem;
+    align-items: start;
   }
 
   .detail-main {
-    flex: 1;
     min-width: 0;
-    max-width: 1040px;
   }
 
   .detail-hero {
-    margin-bottom: 1.4rem;
+    margin-bottom: 1.15rem;
+    padding: 1.35rem 1.45rem;
+    border-radius: 28px;
+    border: 1px solid var(--border-subtle);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface-card) 97%, transparent), color-mix(in srgb, var(--surface) 98%, transparent));
+  }
+
+  .detail-hero__lead {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .detail-hero__headline-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 172px;
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .detail-hero__headline-copy {
+    min-width: 0;
+  }
+
+  .detail-hero__subtitle {
+    margin: 0.55rem 0 0;
+    max-width: 62ch;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+
+  .detail-hero__grade-card {
+    display: grid;
+    gap: 0.4rem;
+    padding: 1rem;
+    border-radius: 22px;
+    border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border-subtle));
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface-card));
+  }
+
+  .detail-hero__grade-label,
+  .detail-hero__meta-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .detail-hero__grade-value {
+    font-size: clamp(2rem, 4vw, 2.6rem);
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    color: var(--text-primary);
+  }
+
+  .detail-hero__grade-sub {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+  }
+
+  .detail-hero__meta-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr));
+    gap: 0.8rem;
+  }
+
+  .detail-hero__meta-chip,
+  .detail-hero__channel {
+    display: grid;
+    gap: 0.3rem;
+    align-content: center;
+    min-height: 4.5rem;
+    padding: 0.9rem 1rem;
+    border-radius: 18px;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-card) 88%, transparent);
+  }
+
+  .card-link {
+    transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  }
+
+  .card-link:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--text-secondary) 20%, var(--border));
+    background: color-mix(in srgb, var(--surface-card-hover) 88%, transparent);
+  }
+
+  .detail-hero__channel {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.7rem;
+    align-items: center;
+  }
+
+  .detail-hero__channel-copy {
+    display: grid;
+    gap: 0.28rem;
+    min-width: 0;
+  }
+
+  .detail-hero__avatar-image,
+  .detail-hero__avatar {
+    width: 2.8rem;
+    height: 2.8rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+
+  .detail-hero__avatar-image {
+    object-fit: cover;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-card-hover);
+  }
+
+  .detail-hero__avatar {
+    background: var(--surface-card-hover);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.92rem;
+    color: var(--text-dim);
+  }
+
+  .detail-hero__summary {
+    margin: 0;
+    max-width: 74ch;
+    font-size: 1rem;
+    line-height: 1.85;
+    color: var(--text-secondary);
+  }
+
+  .detail-jumpbar {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.7rem;
+    padding: 0.8rem;
+    margin-bottom: 1.15rem;
+    border-radius: 22px;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-card) 88%, transparent);
+  }
+
+  .detail-jumpbar__item {
+    display: grid;
+    gap: 0.18rem;
+    min-height: 4rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: 16px;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface) 84%, transparent);
+    transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  }
+
+  .detail-jumpbar__item:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+    background: color-mix(in srgb, var(--accent) 6%, var(--surface-card));
+  }
+
+  .detail-jumpbar__label {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .detail-jumpbar__note {
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--text-muted);
   }
 
   .detail-hero__tags {
@@ -356,46 +627,22 @@ const scoringLogicNotes = [
 
   .detail-hero__title {
     margin: 0;
-    max-width: 16ch;
-    font-size: clamp(2.25rem, 4.3vw, 3.55rem);
-    font-weight: 800;
-    letter-spacing: -0.05em;
-    line-height: 1.04;
+    max-width: 20ch;
+    font-size: clamp(1.85rem, 3vw, 2.75rem);
+    font-weight: 780;
+    letter-spacing: -0.045em;
+    line-height: 1.08;
     color: var(--text-primary);
     text-wrap: balance;
   }
 
-  .detail-hero__meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1.25rem;
-    margin-top: 1rem;
-    font-size: 0.88rem;
-    color: var(--text-muted);
-  }
-
-  .detail-hero__channel {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .detail-hero__avatar {
-    width: 1.55rem;
-    height: 1.55rem;
-    border-radius: 999px;
-    background: var(--surface-card-hover);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.7rem;
-    color: var(--text-dim);
-  }
-
   .detail-hero__channel-name {
-    font-weight: 500;
-    color: var(--text-secondary);
+    font-size: 0.96rem;
+    font-weight: 650;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .detail-quicklook {
@@ -772,7 +1019,7 @@ const scoringLogicNotes = [
 
   .detail-score-breakdown__top {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 0.6rem;
   }
@@ -785,6 +1032,27 @@ const scoringLogicNotes = [
     text-transform: uppercase;
   }
 
+  .detail-score-breakdown__tone {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.45rem;
+    padding: 0 0.52rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .detail-score-breakdown__score-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.65rem;
+    margin-top: 0.5rem;
+  }
+
   .detail-score-breakdown__value {
     font-family: var(--font-mono);
     font-size: 1rem;
@@ -793,17 +1061,72 @@ const scoringLogicNotes = [
   }
 
   .detail-score-breakdown__label {
-    margin-top: 0.4rem;
     font-size: 0.92rem;
     font-weight: 600;
     color: var(--text-primary);
   }
 
-  .detail-score-breakdown__hint {
-    margin: 0.35rem 0 0;
+  .detail-score-breakdown__bar {
+    width: 100%;
+    height: 5px;
+    margin-top: 0.7rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--border-subtle) 82%, transparent);
+    overflow: hidden;
+  }
+
+  .detail-score-breakdown__bar span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+  }
+
+  .detail-score-breakdown__reason {
+    margin: 0.7rem 0 0;
     font-size: 0.82rem;
-    line-height: 1.65;
+    line-height: 1.7;
     color: var(--text-secondary);
+  }
+
+  .detail-score-breakdown__comment {
+    margin: 0.55rem 0 0;
+    font-size: 0.78rem;
+    line-height: 1.65;
+    color: var(--text-muted);
+  }
+
+  .detail-score-breakdown__card.is-strong {
+    border-color: color-mix(in srgb, var(--success) 24%, var(--border-subtle));
+    background: color-mix(in srgb, var(--success) 7%, var(--surface-card));
+  }
+
+  .detail-score-breakdown__card.is-strong .detail-score-breakdown__bar span,
+  .detail-score-breakdown__card.is-strong .detail-score-breakdown__tone {
+    color: var(--success);
+    border-color: color-mix(in srgb, var(--success) 24%, var(--border-subtle));
+    background: color-mix(in srgb, var(--success) 7%, transparent);
+  }
+
+  .detail-score-breakdown__card.is-steady {
+    border-color: color-mix(in srgb, var(--accent) 24%, var(--border-subtle));
+    background: color-mix(in srgb, var(--accent) 6%, var(--surface-card));
+  }
+
+  .detail-score-breakdown__card.is-weak {
+    border-color: color-mix(in srgb, var(--warning) 24%, var(--border-subtle));
+    background: color-mix(in srgb, var(--warning) 7%, var(--surface-card));
+  }
+
+  .detail-score-breakdown__card.is-weak .detail-score-breakdown__bar span,
+  .detail-score-breakdown__card.is-weak .detail-score-breakdown__tone {
+    color: var(--warning);
+    border-color: color-mix(in srgb, var(--warning) 24%, var(--border-subtle));
+    background: color-mix(in srgb, var(--warning) 8%, transparent);
+  }
+
+  .detail-score-breakdown__card.is-unknown .detail-score-breakdown__bar span {
+    background: var(--text-dim);
   }
 
   .detail-predictions {
@@ -840,7 +1163,7 @@ const scoringLogicNotes = [
   }
 
   .detail-article-shell__inner {
-    padding: clamp(1.25rem, 2vw, 1.65rem) clamp(1.15rem, 3vw, 3.2rem) clamp(2rem, 3vw, 3rem);
+    padding: clamp(1.25rem, 2vw, 1.65rem) clamp(1rem, 2.4vw, 2.4rem) clamp(2rem, 3vw, 3rem);
   }
 
   .detail-article-shell__eyebrow {
@@ -859,8 +1182,8 @@ const scoringLogicNotes = [
   }
 
   .detail-prose {
-    max-width: 70ch;
-    margin-top: 1.15rem;
+    max-width: min(78ch, 100%);
+    margin: 1.15rem auto 0;
   }
 
   .detail-bento {
@@ -938,18 +1261,59 @@ const scoringLogicNotes = [
   }
 
   .detail-sidebar {
-    width: 220px;
-    flex-shrink: 0;
+    min-width: 0;
     position: sticky;
-    top: calc(var(--topbar-height) + 1.5rem);
-    display: none;
-    align-self: flex-start;
-    max-height: calc(100dvh - var(--topbar-height) - 3rem);
+    top: calc(var(--topbar-height) + 1rem);
+    align-self: start;
+    max-height: calc(100dvh - var(--topbar-height) - 2rem);
     overflow-y: auto;
   }
 
-  .detail-mobile-nav {
-    display: block;
+  .detail-sidebar__stack {
+    display: grid;
+    gap: 0.85rem;
+  }
+
+  .detail-sidebar__summary {
+    padding: 1rem;
+    border-radius: 22px;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
+  }
+
+  .detail-sidebar__score {
+    margin-top: 0.55rem;
+    font-size: 1.75rem;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    color: var(--text-primary);
+  }
+
+  .detail-sidebar__summary-text {
+    margin: 0.7rem 0 0;
+    font-size: 0.82rem;
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+
+  .detail-sidebar__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.8rem;
+  }
+
+  .detail-sidebar__chips a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.8rem;
+    padding: 0 0.58rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
   }
 
   .detail-stage-results {
@@ -967,56 +1331,38 @@ const scoringLogicNotes = [
 
   @media (min-width: 1024px) {
     .detail-bento--supporting {
-      grid-template-columns: 2fr 1fr;
+      grid-template-columns: 1.35fr minmax(280px, 0.9fr);
     }
 
     .detail-bento__subtitle {
       height: 100%;
-      max-height: 520px;
+      max-height: 560px;
     }
   }
 
-  @media (max-width: 768px) {
-    .detail-inner {
-      padding-top: 1.4rem;
-      padding-bottom: 1.6rem;
+  @media (max-width: 1180px) {
+    .detail-reader {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .detail-hero__title {
-      max-width: none;
-      font-size: 2rem;
-      line-height: 1.08;
+    .detail-sidebar {
+      position: static;
+      max-height: none;
+      overflow: visible;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    .detail-jumpbar {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
-    .detail-assets__list,
+    .detail-hero__headline-row,
+    .detail-hero__meta-grid,
     .detail-pipeline-strip__list,
     .detail-score-breakdown__grid,
-    .detail-quicklook__grid {
+    .detail-assets__list {
       grid-template-columns: 1fr;
-    }
-
-    .detail-bento__subtitle {
-      height: 320px;
-    }
-
-    .detail-article-shell {
-      border-radius: 22px;
-    }
-
-    .detail-article-shell__inner {
-      padding: 1rem 1rem 1.7rem;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .detail-sidebar {
-      display: flex;
-    }
-  }
-
-  @media (min-width: 1280px) {
-    .detail-mobile-nav {
-      display: none;
     }
   }
 </style>

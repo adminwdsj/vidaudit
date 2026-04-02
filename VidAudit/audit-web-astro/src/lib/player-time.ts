@@ -5,6 +5,8 @@ export interface PlayerState {
   duration: number;
   isPlaying: boolean;
   vid: string;
+  isMiniPlayerOpen: boolean;
+  isMiniPlayerDismissed: boolean;
   version: number;
 }
 
@@ -13,6 +15,8 @@ const initialPlayerState: PlayerState = {
   duration: 0,
   isPlaying: false,
   vid: '',
+  isMiniPlayerOpen: false,
+  isMiniPlayerDismissed: false,
   version: 0,
 };
 
@@ -45,6 +49,14 @@ export function setPlayerState(partial: Partial<PlayerState>) {
       next.vid = partial.vid;
       changed = true;
     }
+    if (partial.isMiniPlayerOpen !== undefined && next.isMiniPlayerOpen !== partial.isMiniPlayerOpen) {
+      next.isMiniPlayerOpen = partial.isMiniPlayerOpen;
+      changed = true;
+    }
+    if (partial.isMiniPlayerDismissed !== undefined && next.isMiniPlayerDismissed !== partial.isMiniPlayerDismissed) {
+      next.isMiniPlayerDismissed = partial.isMiniPlayerDismissed;
+      changed = true;
+    }
 
     if (!changed) {
       return state;
@@ -67,4 +79,16 @@ export function seekTo(sec: number) {
   if (_seekCallback) {
     _seekCallback(sec);
   }
+}
+
+export function openMiniPlayer() {
+  setPlayerState({ isMiniPlayerOpen: true, isMiniPlayerDismissed: false });
+}
+
+export function closeMiniPlayer() {
+  setPlayerState({ isMiniPlayerOpen: false, isMiniPlayerDismissed: true });
+}
+
+export function restoreInlinePlayer() {
+  setPlayerState({ isMiniPlayerOpen: false, isMiniPlayerDismissed: false });
 }

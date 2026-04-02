@@ -1,6 +1,14 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
-  import { setPlayerState, registerSeekCallback, unregisterSeekCallback } from '../lib/player-time';
+  import {
+    closeMiniPlayer,
+    openMiniPlayer,
+    playerState,
+    registerSeekCallback,
+    restoreInlinePlayer,
+    setPlayerState,
+    unregisterSeekCallback,
+  } from '../lib/player-time';
 
   interface Props {
     vid: string;
@@ -46,11 +54,17 @@
   let normalizedVid = $derived(normalizeVid(vid));
   let hasVideo = $derived(normalizedVid.length > 0);
   let displayTitle = $derived(title?.trim() || '未命名视频');
+  let playerStore = $derived($playerState);
+  let isMiniPlayerVisible = $derived(
+    playerStore.vid === normalizedVid && playerStore.isMiniPlayerOpen && !playerStore.isMiniPlayerDismissed,
+  );
+  let playerStateLabel = $derived(playerStore.isPlaying ? '播放中' : '已暂停');
 
   let containerEl: HTMLDivElement | undefined = $state();
   let player: any = null;
   let pollTimer: ReturnType<typeof setInterval> | null = null;
   let apiReady = $state(false);
+  let unsubscribePlayerState: (() => void) | null = null;
 
   function loadYTApi(): Promise<void> {
     if (typeof window === 'undefined') return Promise.resolve();
@@ -79,7 +93,9 @@
     if (!containerEl || !window.YT || !window.YT.Player || !normalizedVid) return;
 
     if (player) {
-      try { player.destroy(); } catch {}
+      try {
+        player.destroy();
+      } catch {}
       player = null;
     }
 
@@ -98,9 +114,12 @@
           setPlayerState({ vid: normalizedVid, duration: dur });
           startPolling();
         },
-        onStateChange: (e: any) => {
-          const playing = e.data === window.YT.PlayerState.PLAYING;
+        onStateChange: (event: any) => {
+          const playing = event.data === window.YT.PlayerState.PLAYING;
           setPlayerState({ isPlaying: playing });
+          if (playing) {
+            openMiniPlayer();
+          }
         },
       },
     });
@@ -129,33 +148,82 @@
     }
   }
 
-  onMount(async () => {
-    await loadYTApi();
-    if (hasVideo && containerEl) {
+  function mountPlayerFrame(node: HTMLDivElement) {
+    containerEl = node;
+    if (apiReady && hasVideo && !player) {
       initPlayer();
     }
+
+    return () => {
+      if (containerEl === node) {
+        containerEl = undefined;
+      }
+    };
+  }
+
+  onMount(() => {
+    unsubscribePlayerState = playerState.subscribe((state) => {
+      if (state.vid !== normalizedVid) return;
+      if (!state.isPlaying && !state.isMiniPlayerDismissed) {
+        restoreInlinePlayer();
+      }
+    });
+
+    void loadYTApi().then(() => {
+      if (hasVideo && containerEl && !player) {
+        initPlayer();
+      }
+    });
   });
 
   onDestroy(() => {
+    unsubscribePlayerState?.();
+    unsubscribePlayerState = null;
     stopPolling();
     unregisterSeekCallback();
     if (player) {
-      try { player.destroy(); } catch {}
+      try {
+        player.destroy();
+      } catch {}
       player = null;
     }
-    setPlayerState({ currentTime: 0, duration: 0, isPlaying: false, vid: '' });
+    setPlayerState({
+      currentTime: 0,
+      duration: 0,
+      isPlaying: false,
+      vid: '',
+      isMiniPlayerOpen: false,
+      isMiniPlayerDismissed: false,
+    });
   });
 
-  $effect(() => {
-    if (apiReady && hasVideo && containerEl && !player) {
-      initPlayer();
+  function handleRestoreInline() {
+    restoreInlinePlayer();
+  }
+
+  function handleCloseMiniPlayer() {
+    if (player?.pauseVideo) {
+      player.pauseVideo();
     }
-  });
+    closeMiniPlayer();
+  }
 </script>
 
 {#if hasVideo}
-  <div class="player-shell">
-    <div class="player-frame" bind:this={containerEl}></div>
+  <div class={['player-shell', isMiniPlayerVisible && 'is-mini']}>
+    <div class="player-frame" {@attach mountPlayerFrame}></div>
+    <div class="player-overlay">
+      <div class="player-overlay__meta">
+        <span class="player-overlay__title">{displayTitle}</span>
+        <span class="player-overlay__status">{playerStateLabel}</span>
+      </div>
+      {#if isMiniPlayerVisible}
+        <div class="player-overlay__actions">
+          <button type="button" class="player-overlay__btn" onclick={handleRestoreInline}>回到正文</button>
+          <button type="button" class="player-overlay__btn player-overlay__btn--ghost" onclick={handleCloseMiniPlayer}>关闭悬浮</button>
+        </div>
+      {/if}
+    </div>
   </div>
 {:else}
   <div class="empty-state">
@@ -166,10 +234,23 @@
 
 <style>
   .player-shell {
+    position: relative;
     overflow: hidden;
     border-radius: var(--radius-2xl, 20px);
     background: color-mix(in srgb, var(--surface-dim) 92%, var(--surface));
     aspect-ratio: 16 / 9;
+    transition: box-shadow 180ms ease, transform 180ms ease;
+  }
+
+  .player-shell.is-mini {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 40;
+    width: min(420px, 30vw);
+    min-width: 340px;
+    aspect-ratio: 16 / 9;
+    box-shadow: 0 18px 44px rgba(8, 8, 10, 0.34);
   }
 
   .player-frame {
@@ -182,6 +263,66 @@
     width: 100%;
     height: 100%;
     border: 0;
+  }
+
+  .player-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.9rem;
+    background: linear-gradient(180deg, transparent, rgba(13, 10, 8, 0.78));
+    pointer-events: none;
+  }
+
+  .player-overlay__meta {
+    display: grid;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+
+  .player-overlay__title {
+    display: block;
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: #fff8f1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .player-overlay__status {
+    font-size: 0.72rem;
+    color: rgba(255, 248, 241, 0.72);
+  }
+
+  .player-overlay__actions {
+    display: flex;
+    gap: 0.45rem;
+    pointer-events: auto;
+  }
+
+  .player-overlay__btn {
+    border: 1px solid rgba(255, 248, 241, 0.22);
+    border-radius: 999px;
+    background: rgba(255, 248, 241, 0.14);
+    color: #fff8f1;
+    font-size: 0.72rem;
+    padding: 0.42rem 0.72rem;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+
+  .player-overlay__btn:hover {
+    background: rgba(255, 248, 241, 0.2);
+  }
+
+  .player-overlay__btn--ghost {
+    background: rgba(24, 18, 14, 0.48);
   }
 
   .empty-state {

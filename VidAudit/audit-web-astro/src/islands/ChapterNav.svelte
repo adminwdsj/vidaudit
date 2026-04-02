@@ -1,10 +1,10 @@
 <script lang="ts">
   import type { Attachment } from 'svelte/attachments';
-  import type { MarkdownHeading } from '../lib/report-types';
+  import type { MarkdownHeading, ReportReaderSection } from '../lib/report-types';
 
   interface Props {
     headings: MarkdownHeading[];
-    mobile?: boolean;
+    sections?: ReportReaderSection[];
   }
 
   const MAX_DEPTH = 3;
@@ -19,9 +19,8 @@
   const uid = $props.id();
 
   let headings = $derived(props.headings ?? []);
-  let isMobile = $derived(Boolean(props.mobile));
+  let sections = $derived(props.sections ?? []);
   let activeId = $state('');
-  let isMobileOpen = $state(false);
   let userClickLockUntil = $state(0);
 
   let visibleHeadings = $derived(
@@ -58,13 +57,9 @@
     return elements[0]?.id ?? '';
   }
 
-  function handleLinkClick(id: string, shouldCloseMobile = false) {
+  function handleLinkClick(id: string) {
     activeId = id;
     userClickLockUntil = Date.now() + 320;
-
-    if (shouldCloseMobile) {
-      isMobileOpen = false;
-    }
   }
 
   function observeHeadings(items: MarkdownHeading[]): Attachment<HTMLElement> {
@@ -99,76 +94,45 @@
   }
 </script>
 
-{#if isMobile}
-  <div class="toc-mobile" {@attach observeHeadings(visibleHeadings)}>
-    {#if visibleHeadings.length > 0}
-      <button
-        type="button"
-        class="toc-mobile__trigger"
-        aria-expanded={isMobileOpen}
-        aria-controls={`${uid}-mobile-panel`}
-        onclick={() => (isMobileOpen = true)}
-      >
-        章节导航
-      </button>
+<div class="toc" aria-labelledby={`${uid}-title`}>
+  <h3 class="toc__heading" id={`${uid}-title`}>阅读索引</h3>
 
-      {#if isMobileOpen}
-        <button type="button" class="toc-mobile__backdrop" aria-label="关闭章节导航" onclick={() => (isMobileOpen = false)}></button>
-        <div class="toc-mobile__panel" id={`${uid}-mobile-panel`}>
-          <div class="toc-mobile__header">
-            <h3 class="toc-mobile__title">章节导航</h3>
-            <button type="button" class="toc-mobile__close" onclick={() => (isMobileOpen = false)}>关闭</button>
-          </div>
-          <nav class="toc__list toc__list--mobile" aria-label="报告章节导航">
-            <div class="toc__line" aria-hidden="true"></div>
-            {#each visibleHeadings as heading (heading.id)}
-              <a
-                href={`#${heading.id}`}
-                class={[
-                  'toc__item',
-                  activeId === heading.id && 'is-active',
-                  heading.depth >= 3 && 'is-sub'
-                ]}
-                aria-current={activeId === heading.id ? 'location' : undefined}
-                onclick={() => handleLinkClick(heading.id, true)}
-              >
-                <span class="toc__dot" aria-hidden="true"></span>
-                <span class="toc__text">{heading.text}</span>
-              </a>
-            {/each}
-          </nav>
-        </div>
-      {/if}
-    {/if}
-  </div>
-{:else}
-  <div class="toc" aria-labelledby={`${uid}-title`}>
-    <h3 class="toc__heading" id={`${uid}-title`}>目录导航</h3>
+  {#if sections.length > 0}
+    <nav class="toc-sections" aria-label="页面主要区块导航">
+      {#each sections as section (section.id)}
+        <a href={`#${section.id}`} class={['toc-sections__item', activeId === section.id && 'is-active']} onclick={() => handleLinkClick(section.id)}>
+          <span class="toc-sections__label">{section.label}</span>
+          {#if section.note}
+            <span class="toc-sections__note">{section.note}</span>
+          {/if}
+        </a>
+      {/each}
+    </nav>
+  {/if}
 
-    {#if visibleHeadings.length > 0}
-      <nav class="toc__list" aria-label="报告章节导航" {@attach observeHeadings(visibleHeadings)}>
-        <div class="toc__line" aria-hidden="true"></div>
-        {#each visibleHeadings as heading (heading.id)}
-          <a
-            href={`#${heading.id}`}
-            class={[
-              'toc__item',
-              activeId === heading.id && 'is-active',
-              heading.depth >= 3 && 'is-sub'
-            ]}
-            aria-current={activeId === heading.id ? 'location' : undefined}
-            onclick={() => handleLinkClick(heading.id)}
-          >
-            <span class="toc__dot" aria-hidden="true"></span>
-            <span class="toc__text">{heading.text}</span>
-          </a>
-        {/each}
-      </nav>
-    {:else}
-      <p class="toc__empty">暂无可导航章节</p>
-    {/if}
-  </div>
-{/if}
+  {#if visibleHeadings.length > 0}
+    <nav class="toc__list" aria-label="报告章节导航" {@attach observeHeadings(visibleHeadings)}>
+      <div class="toc__line" aria-hidden="true"></div>
+      {#each visibleHeadings as heading (heading.id)}
+        <a
+          href={`#${heading.id}`}
+          class={[
+            'toc__item',
+            activeId === heading.id && 'is-active',
+            heading.depth >= 3 && 'is-sub'
+          ]}
+          aria-current={activeId === heading.id ? 'location' : undefined}
+          onclick={() => handleLinkClick(heading.id)}
+        >
+          <span class="toc__dot" aria-hidden="true"></span>
+          <span class="toc__text">{heading.text}</span>
+        </a>
+      {/each}
+    </nav>
+  {:else}
+    <p class="toc__empty">暂无可导航章节</p>
+  {/if}
+</div>
 
 <style>
   .toc {
@@ -188,6 +152,44 @@
     display: flex;
     align-items: center;
     gap: 0.4rem;
+  }
+
+  .toc-sections {
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .toc-sections__item {
+    display: grid;
+    gap: 0.18rem;
+    padding: 0.7rem 0.8rem;
+    border-radius: 14px;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    color: var(--text-secondary);
+    transition: border-color 150ms, background-color 150ms, transform 150ms;
+  }
+
+  .toc-sections__item:hover,
+  .toc-sections__item.is-active {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface-card));
+  }
+
+  .toc-sections__label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .toc-sections__note {
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: var(--text-muted);
   }
 
   .toc__list {
