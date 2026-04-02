@@ -82,7 +82,19 @@ function firstSentence(value: string): string {
 
 function extractAudienceText(value: string): string {
   const normalized = normalizeStoryLeadText(value).replace(/^\|\s*/, '');
-  return normalized.replace(/^观众(?:状态)?[：:]/, '').trim();
+  const audience = normalized.replace(/^观众(?:状态)?[：:]/, '').trim();
+  return audience;
+}
+
+function inferAudienceState(tag: string, summary: string, detailParts: string[]): string {
+  const text = normalizeStoryLeadText([tag, summary, ...detailParts].join(' | '));
+  if (tag.includes('钩子')) return '好奇，先被勾住';
+  if (tag.includes('回报') || tag.includes('反转') || tag.includes('高潮') || tag.includes('兑现')) return '兴奋，想继续看';
+  if (tag.includes('冷场') || tag.includes('低谷')) return '走神，想快点看结果';
+  if (tag.includes('铺垫')) return '轻松，等下一轮';
+  if (/忘了|糟了|不好|危险|快跑|来不及|只剩|爆炸|僵尸|怪物|追来/.test(text)) return '紧张，怕翻车';
+  if (/展示|打分|公布|揭晓|结果|作品/.test(text)) return '等结果，看谁更强';
+  return '跟着看，等下一步';
 }
 
 function transformAdviceMarkdown(md: string): string {
@@ -127,6 +139,7 @@ function transformStoryTimelineMarkdown(md: string): string {
       const flushPending = () => {
         if (!pendingItem) return;
         const derivedSummary = pendingItem.summary || firstSentence(pendingItem.detailParts[0] || '');
+        const derivedAudience = pendingItem.audience || inferAudienceState(pendingItem.tag, derivedSummary, pendingItem.detailParts);
         const detailHtml = pendingItem.detailParts.length > 0
           ? `<div class="tl-item__detail">${pendingItem.detailParts.map((part) => `<p>${escapeHtml(part)}</p>`).join('')}</div>`
           : '';
@@ -136,7 +149,7 @@ function transformStoryTimelineMarkdown(md: string): string {
     <span class="tl-item__time">${escapeHtml(pendingItem.time)}</span>
     <span class="tl-item__tag">${escapeHtml(pendingItem.tag)}</span>
     <span class="tl-item__summary">${escapeHtml(derivedSummary || '—')}</span>
-    <span class="tl-item__audience">${escapeHtml(pendingItem.audience ? `观众：${pendingItem.audience}` : '观众：—')}</span>
+    <span class="tl-item__audience">${escapeHtml(`观众：${derivedAudience}`)}</span>
   </div>
   ${detailHtml}
 </article>`);

@@ -124,6 +124,9 @@ def test_text_scoring_prompt_uses_v7_dimensions_and_l1_formula():
     assert "节奏控制力(R1)" in prompt
     assert "沉浸拉力(M1)" in prompt
     assert "社交弹药(M2)" in prompt
+    assert "只听台词，也能不能跟上画面里正在发生什么" in prompt
+    assert "Mikey 把所有 TNT 都引爆了" in prompt
+    assert "短、准、不啰嗦" in prompt
     assert "情绪穿透力(d7)" not in prompt
     assert "情绪拉扯×承诺兑现(d4)" not in prompt
 
@@ -166,11 +169,25 @@ def test_distiller_prompt_tracks_l1_in_scoring_fields():
     assert "七维评分" in prompt
     assert "行数固定 7 行" in prompt
     assert "钩子、秒懂、内容回报、台词引导、节奏、沉浸、传播" in prompt
+    assert "每一个普通段都必须补上“观众状态”" in prompt
 
 
 def test_pipeline_distill_score_lines_include_l1():
     source = PIPELINE_PATH.read_text(encoding="utf-8")
     assert 'for key in ["G1", "G2", "B1", "L1", "R1", "M1", "M2"]:' in source
+
+
+def test_story_timeline_render_fills_missing_audience_with_inferred_state():
+    md = """## 故事线×观众体验
+
+[00:26-01:25] [回报/反转] 10秒极限挑战，所有人乱搭
+
+时间压迫感制造了天然的喜剧效果。
+"""
+
+    html = _render_markdown(md, hide_overview_score_table=False)
+
+    assert "观众：兴奋，想继续看" in html
 
 
 def test_pipeline_default_parallel_is_at_least_five(monkeypatch):
