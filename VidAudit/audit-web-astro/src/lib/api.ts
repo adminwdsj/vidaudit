@@ -226,6 +226,82 @@ export function retryTaskPipeline(taskId: string) {
   });
 }
 
+export function importLearningMarketSignals(rows: Record<string, unknown>[]) {
+  return requestJson<{ ok: true; inserted: number }>(`${API_BASE_PATH}/learning/market-signals/import`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rows }),
+  });
+}
+
+export function fetchLearningMarketSignals(params: { contentId?: string; window?: string; limit?: number } = {}) {
+  const query = new URLSearchParams();
+  if (params.contentId) query.set('content_id', params.contentId);
+  if (params.window) query.set('window', params.window);
+  if (params.limit) query.set('limit', String(params.limit));
+  query.set('_', String(Date.now()));
+  return requestJson<{ rows: Record<string, unknown>[] }>(`${API_BASE_PATH}/learning/market-signals?${query.toString()}`, {
+    cache: 'no-store',
+  });
+}
+
+export function runLearningShadowCycle(limit = 100) {
+  return requestJson<{ ok: true; extracted_count: number; proposal_count: number; proposals: Record<string, unknown>[] }>(`${API_BASE_PATH}/learning/shadow-cycle`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ limit }),
+  });
+}
+
+export function runLearningGovernance(payload: { include_cover_benchmark?: boolean; include_heatmap?: boolean; proposal_id?: string } = {}) {
+  return requestJson<{ ok: true; passed: boolean; failed_checks: string[]; checks: Record<string, unknown>[]; evaluation_id?: string }>(`${API_BASE_PATH}/learning/governance/run`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchLearningProposals(params: { status?: string; limit?: number } = {}) {
+  const query = new URLSearchParams();
+  if (params.status) query.set('status', params.status);
+  if (params.limit) query.set('limit', String(params.limit));
+  query.set('_', String(Date.now()));
+  return requestJson<{ proposals: Record<string, unknown>[] }>(`${API_BASE_PATH}/learning/proposals?${query.toString()}`, {
+    cache: 'no-store',
+  });
+}
+
+export function fetchLearningEvaluations(params: { runnerName?: string; limit?: number } = {}) {
+  const query = new URLSearchParams();
+  if (params.runnerName) query.set('runner_name', params.runnerName);
+  if (params.limit) query.set('limit', String(params.limit));
+  query.set('_', String(Date.now()));
+  return requestJson<{ evaluations: Record<string, unknown>[] }>(`${API_BASE_PATH}/learning/evaluations?${query.toString()}`, {
+    cache: 'no-store',
+  });
+}
+
+export function fetchLearningFeatures(params: { kind?: string; limit?: number } = {}) {
+  const query = new URLSearchParams();
+  if (params.kind) query.set('kind', params.kind);
+  if (params.limit) query.set('limit', String(params.limit));
+  query.set('_', String(Date.now()));
+  return requestJson<{ snapshots: Record<string, unknown>[] }>(`${API_BASE_PATH}/learning/features?${query.toString()}`, {
+    cache: 'no-store',
+  });
+}
+
+export function fetchLearningAttempts(params: { status?: string[]; activeOnly?: boolean; limit?: number } = {}) {
+  const query = new URLSearchParams();
+  for (const status of params.status || []) query.append('status', status);
+  if (params.activeOnly) query.set('active_only', '1');
+  if (params.limit) query.set('limit', String(params.limit));
+  query.set('_', String(Date.now()));
+  return requestJson<{ attempts: Record<string, unknown>[] }>(`${API_BASE_PATH}/learning/attempts?${query.toString()}`, {
+    cache: 'no-store',
+  });
+}
+
 export function fetchCompare(vids: string[]) {
   const query = vids.filter(Boolean).join(',');
   return requestJson<{ videos: CompareVideo[] }>(`${API_BASE_PATH}/compare?vids=${encodeURIComponent(query)}&_=${Date.now()}`, {

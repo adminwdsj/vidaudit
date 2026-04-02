@@ -28,12 +28,20 @@ from pipeline import DEFAULT_COVER_MODE, DEFAULT_VIDEOS, REPORT_SCHEMA_VERSION, 
 from scripts.prompt_fingerprint import collect_fingerprints
 from lib.db import (
     file_artifact_payload,
+    list_attempts,
+    list_evaluation_runs,
+    list_feature_snapshots,
+    list_learning_proposals,
+    list_market_signals,
     replace_artifact_refs,
     replace_stage_runs,
     set_active_version,
     upsert_attempt,
     upsert_task,
 )
+from services.learning.market_signals import import_market_signals as import_learning_market_signals
+from services.learning.service import run_shadow_cycle
+from services.learning.governance import run_learning_governance_suite
 
 REPORTS_WEB_DIR = BASE_DIR / "audit-web-astro" / "public" / "reports"
 ASTRO_DIST_DIR = BASE_DIR / "audit-web-astro" / "dist"
@@ -1652,6 +1660,64 @@ class Handler(SimpleHTTPRequestHandler):
                 pass
             return
 
+        # GET /api/learning/market-signals?content_id=vid&window=7d&limit=100
+        if path == "/api/learning/market-signals":
+            qs = urllib.parse.parse_qs(parsed.query)
+            content_id = str(qs.get("content_id", [""])[0] or "").strip()
+            window = str(qs.get("window", [""])[0] or "").strip()
+            try:
+                limit = int(qs.get("limit", ["100"])[0])
+            except Exception:
+                limit = 100
+            limit = max(1, min(1000, limit))
+            return self._json_ok({"rows": list_market_signals(content_id=content_id, window=window, limit=limit)})
+
+        # GET /api/learning/proposals?status=draft&limit=50
+        if path == "/api/learning/proposals":
+            qs = urllib.parse.parse_qs(parsed.query)
+            status = str(qs.get("status", [""])[0] or "").strip()
+            try:
+                limit = int(qs.get("limit", ["50"])[0])
+            except Exception:
+                limit = 50
+            limit = max(1, min(500, limit))
+            return self._json_ok({"proposals": list_learning_proposals(status=status, limit=limit)})
+
+        # GET /api/learning/evaluations?runner_name=learning_governance_suite&limit=50
+        if path == "/api/learning/evaluations":
+            qs = urllib.parse.parse_qs(parsed.query)
+            runner_name = str(qs.get("runner_name", [""])[0] or "").strip()
+            try:
+                limit = int(qs.get("limit", ["50"])[0])
+            except Exception:
+                limit = 50
+            limit = max(1, min(500, limit))
+            return self._json_ok({"evaluations": list_evaluation_runs(runner_name=runner_name, limit=limit)})
+
+        # GET /api/learning/features?kind=report_features&limit=50
+        if path == "/api/learning/features":
+            qs = urllib.parse.parse_qs(parsed.query)
+            feature_kind = str(qs.get("kind", [""])[0] or "").strip()
+            try:
+                limit = int(qs.get("limit", ["50"])[0])
+            except Exception:
+                limit = 50
+            limit = max(1, min(500, limit))
+            return self._json_ok({"snapshots": list_feature_snapshots(feature_kind=feature_kind, limit=limit)})
+
+        # GET /api/learning/attempts?status=completed&active_only=1&limit=100
+        if path == "/api/learning/attempts":
+            qs = urllib.parse.parse_qs(parsed.query)
+            status_values = [str(item or "").strip() for item in qs.get("status", []) if str(item or "").strip()]
+            active_only = str(qs.get("active_only", [""])[0] or "").strip() in {"1", "true", "yes", "on"}
+            try:
+                limit = int(qs.get("limit", ["100"])[0])
+            except Exception:
+                limit = 100
+            limit = max(1, min(1000, limit))
+            statuses = tuple(status_values) if status_values else None
+            return self._json_ok({"attempts": list_attempts(statuses=statuses, only_active=active_only, limit=limit)})
+
         # GET /api/compare?vids=vid1,vid2
         if path == "/api/compare":
             qs = urllib.parse.parse_qs(parsed.query)
@@ -2094,6 +2160,51 @@ class Handler(SimpleHTTPRequestHandler):
             _append_pipeline_log(f"🔁 retry_pipeline: {task_id} -> {task.get('vid')}")
             _enqueue_task(task_id)
             return self._json_ok({"ok": True, "task": snap})
+
+        # POST /api/learning/market-signals/import
+        if path == "/api/learning/market-signals/import":
+            body = self._read_body()
+            try:
+                data = json.loads(body)
+            except Exception:
+                return self._json_err(400, "invalid JSON")
+            rows = data.get("rows") if isinstance(data, dict) else None
+            if not isinstance(rows, list):
+                return self._json_err(400, "rows 必须是数组")
+            inserted = import_learning_market_signals([row for row in rows if isinstance(row, dict)])
+            return self._json_ok({"ok": True, "inserted": inserted})
+
+        # POST /api/learning/shadow-cycle
+        if path == "/api/learning/shadow-cycle":
+            body = self._read_body()
+            try:
+                data = json.loads(body) if body else {}
+            except Exception:
+                return self._json_err(400, "invalid JSON")
+            try:
+                limit = int((data or {}).get("limit", 100))
+            except Exception:
+                limit = 100
+            limit = max(1, min(1000, limit))
+            result = run_shadow_cycle(limit=limit)
+            return self._json_ok({"ok": True, **result})
+
+        # POST /api/learning/governance/run
+        if path == "/api/learning/governance/run":
+            body = self._read_body()
+            try:
+                data = json.loads(body) if body else {}
+            except Exception:
+                return self._json_err(400, "invalid JSON")
+            result = run_learning_governance_suite(
+                include_cover_benchmark=bool((data or {}).get("include_cover_benchmark")),
+                include_heatmap=bool((data or {}).get("include_heatmap")),
+                proposal_id=str((data or {}).get("proposal_id") or "").strip(),
+            )
+            status_code = 200 if result.get("passed") else 400
+            if status_code == 200:
+                return self._json_ok({"ok": True, **result})
+            return self._json_err(status_code, "学习治理门禁未通过", result)
 
         # POST /model-settings.json
         if path == "/model-settings.json":
