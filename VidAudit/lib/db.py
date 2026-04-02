@@ -1073,8 +1073,8 @@ def upsert_learning_sample(
             """,
             (
                 sample_id,
-                _safe_text(attempt_id),
-                _safe_text(task_id),
+                _safe_text(attempt_id) or None,
+                _safe_text(task_id) or None,
                 vid,
                 _safe_text(sample_class),
                 _safe_text(source_label),
@@ -1346,6 +1346,27 @@ def list_learning_proposals(*, status: str = "", limit: int = 200) -> list[dict]
                 "SELECT * FROM learning_proposals ORDER BY created_at DESC LIMIT ?",
                 (max(1, int(limit)),),
             ).fetchall()
+        return _rows_to_dicts(rows)
+    finally:
+        conn.close()
+
+
+def list_learning_samples(*, sample_class: str = "", source_label: str = "", limit: int = 200) -> list[dict]:
+    conn = get_connection()
+    try:
+        clauses: list[str] = []
+        params: list[object] = []
+        if sample_class:
+            clauses.append("sample_class = ?")
+            params.append(sample_class)
+        if source_label:
+            clauses.append("source_label = ?")
+            params.append(source_label)
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        rows = conn.execute(
+            f"SELECT * FROM learning_samples {where_sql} ORDER BY created_at DESC LIMIT ?",
+            tuple([*params, max(1, int(limit))]),
+        ).fetchall()
         return _rows_to_dicts(rows)
     finally:
         conn.close()

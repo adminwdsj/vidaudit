@@ -140,3 +140,20 @@ def test_run_auto_discovery_once_script_imports_cleanly(tmp_path):
 
     assert result.returncode == 0, result.stderr or result.stdout
     assert '"status": "disabled"' in result.stdout
+
+
+def test_sync_l1_gold_samples_script_imports_cleanly(tmp_path):
+    cache_dir, reports_dir = _prepare_cache(tmp_path)
+    db_path = tmp_path / "audit.db"
+    sample_path = tmp_path / "l1_gold_samples.json"
+    sample_path.write_text('{"samples": [{"id": "sample_high", "band": "high", "mode": "video", "title": "高分例子", "excerpt": "哦不，房子炸了！快去补墙！", "rationale": "纯听也能知道画面和下一步动作。"}]}', encoding="utf-8")
+
+    result = _run_script(
+      "sync_l1_gold_samples.py",
+      cache_dir,
+      reports_dir,
+      extra_env={"VIDAUDIT_DB_PATH": str(db_path), "L1_GOLD_SAMPLES_FILE": str(sample_path)},
+    )
+
+    assert result.returncode == 0, result.stderr or result.stdout
+    assert '"count": 1' in result.stdout

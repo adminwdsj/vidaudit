@@ -138,6 +138,25 @@ def _prepare_active_attempt(tmp_path: Path) -> tuple[Path, Path, Path]:
 
 def test_learning_api_market_signals_and_shadow_cycle(tmp_path):
     cache_dir, reports_dir, db_path = _prepare_active_attempt(tmp_path)
+    sample_path = tmp_path / "l1_gold_samples.json"
+    sample_path.write_text(
+        json.dumps(
+            {
+                "samples": [
+                    {
+                        "id": "sample_high",
+                        "band": "high",
+                        "mode": "video",
+                        "title": "高分例子",
+                        "excerpt": "哦不，房子炸了！快去补墙！",
+                        "rationale": "纯听也能知道画面和下一步动作。",
+                    }
+                ]
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
     port = _free_port()
     env = dict(os.environ)
     env["PORT"] = str(port)
@@ -145,6 +164,7 @@ def test_learning_api_market_signals_and_shadow_cycle(tmp_path):
     env["REPORTS_DIR"] = str(reports_dir)
     env["VIDAUDIT_DB_PATH"] = str(db_path)
     env["DISCOVERY_CONFIG_FILE"] = str(tmp_path / "discovery_keywords.json")
+    env["L1_GOLD_SAMPLES_FILE"] = str(sample_path)
     env["VIDAUDIT_ENV_FILE"] = str(tmp_path / "empty.env")
     env.pop("AUDIT_BEARER_TOKEN", None)
 
@@ -208,6 +228,15 @@ def test_learning_api_market_signals_and_shadow_cycle(tmp_path):
         status, payload = _request_json("GET", f"{base}/api/learning/features?kind=report_features")
         assert status == 200
         assert payload["snapshots"]
+
+        status, payload = _request_json("POST", f"{base}/api/learning/l1-gold/sync")
+        assert status == 200
+        assert payload["count"] == 1
+
+        status, payload = _request_json("GET", f"{base}/api/learning/l1-gold?limit=10")
+        assert status == 200
+        assert payload["samples"]
+        assert payload["samples"][0]["id"] == "sample_high"
 
         status, payload = _request_json("GET", f"{base}/api/discovery/config")
         assert status == 200

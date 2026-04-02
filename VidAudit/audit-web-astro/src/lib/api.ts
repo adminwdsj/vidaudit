@@ -336,6 +336,18 @@ export function fetchLearningEvaluations(params: { runnerName?: string; limit?: 
   });
 }
 
+export function fetchLearningL1Gold(limit = 50) {
+  return requestJson<{ samples: Record<string, unknown>[] }>(`${API_BASE_PATH}/learning/l1-gold?limit=${encodeURIComponent(String(limit))}&_=${Date.now()}`, {
+    cache: 'no-store',
+  });
+}
+
+export function syncLearningL1Gold() {
+  return requestJson<{ ok: true; count: number; samples: Record<string, unknown>[] }>(`${API_BASE_PATH}/learning/l1-gold/sync`, {
+    method: 'POST',
+  });
+}
+
 export function fetchLearningFeatures(params: { kind?: string; limit?: number } = {}) {
   const query = new URLSearchParams();
   if (params.kind) query.set('kind', params.kind);

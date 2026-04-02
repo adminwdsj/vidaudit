@@ -48,6 +48,7 @@ from services.learning.market_signals import (
 )
 from services.learning.service import run_shadow_cycle
 from services.learning.governance import run_learning_governance_suite
+from services.learning.l1_gold import list_l1_gold_samples, sync_l1_gold_samples
 from services.discovery.service import discover_keyword_candidates
 from lib.youtube_data_api import build_watch_url
 
@@ -1965,6 +1966,16 @@ class Handler(SimpleHTTPRequestHandler):
             limit = max(1, min(500, limit))
             return self._json_ok({"evaluations": list_evaluation_runs(runner_name=runner_name, limit=limit)})
 
+        # GET /api/learning/l1-gold?limit=50
+        if path == "/api/learning/l1-gold":
+            qs = urllib.parse.parse_qs(parsed.query)
+            try:
+                limit = int(qs.get("limit", ["50"])[0])
+            except Exception:
+                limit = 50
+            limit = max(1, min(200, limit))
+            return self._json_ok({"samples": list_l1_gold_samples(limit=limit)})
+
         # GET /api/learning/features?kind=report_features&limit=50
         if path == "/api/learning/features":
             qs = urllib.parse.parse_qs(parsed.query)
@@ -2514,6 +2525,11 @@ class Handler(SimpleHTTPRequestHandler):
             limit = max(1, min(1000, limit))
             market_window = str((data or {}).get("market_window") or "7d").strip()
             result = run_shadow_cycle(limit=limit, market_window=market_window)
+            return self._json_ok({"ok": True, **result})
+
+        # POST /api/learning/l1-gold/sync
+        if path == "/api/learning/l1-gold/sync":
+            result = sync_l1_gold_samples()
             return self._json_ok({"ok": True, **result})
 
         # POST /api/learning/governance/run
