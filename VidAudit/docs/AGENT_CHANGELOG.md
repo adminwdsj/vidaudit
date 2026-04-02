@@ -278,4 +278,4 @@
 - 目的：把最近的 learning 任务链也挂进 discovery 管理页里，让你在同一个页面里直接看到 discovery 候选之后哪些任务已经排队、运行、完成或失败，形成“发现 → 入队 → 分析”的可观察闭环。
 - 文件：`VidAudit/audit-web-astro/src/islands/DiscoverySettingsPanel.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 对 `DiscoverySettingsPanel.svelte`、`settings.astro`、`api.ts` 无报错；`cd "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/audit-web-astro" && npm run build` 通过；`DiscoverySettingsPanel.svelte` 已通过 Svelte 专项校验。
-- 提交：待本次提交后补充
+- 提交：`39b5d14`
