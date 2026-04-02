@@ -302,4 +302,4 @@
 - 目的：把 L1 金标样本也挂到 discovery/learning 管理页里，让这套 L1 小型金标入口从“后台可用”升级成“前台可管”：现在能在同一页查看样本列表，并手动点按钮同步到学习索引层，后续加样本和校准会顺手很多。
 - 文件：`VidAudit/audit-web-astro/src/islands/DiscoverySettingsPanel.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 对 `DiscoverySettingsPanel.svelte` 与 `api.ts` 无报错；`cd "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/audit-web-astro" && npm run build` 通过；`DiscoverySettingsPanel.svelte` 已通过 Svelte 专项校验。
-- 提交：待本次提交后补充
+- 提交：`3857c9f`
