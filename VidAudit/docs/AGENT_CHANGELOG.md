@@ -243,3 +243,9 @@
 - 文件：`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/islands/VideoPlayer.svelte`、`VidAudit/audit-web-astro/src/islands/ChapterNav.svelte`、`VidAudit/audit-web-astro/src/lib/player-time.ts`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 对本次前端改动文件无报错；Svelte 官方 `svelte-autofixer` 对 `VideoPlayer.svelte` 与 `ChapterNav.svelte` 均为无 issue / 无 suggestion；`cd VidAudit/audit-web-astro && npm run build` 两次均通过；`npm run preview -- --host 127.0.0.1 --port 4321` 后，用 Playwright 打开 `http://127.0.0.1:4321/r/dcrZM1w2CQs` 验证阅读器首屏结构可正常渲染，console 为 `0 errors / 0 warnings`。
 - 提交：`537705f`
+
+## 2026-04-03 03:54 PST
+- 目的：按用户新增口径把详情页进一步收紧成硬朗直角风，去掉报告详情页主区域的圆角，压缩内容评分卡占位，缩小正文左右留白，并把故事线、热点校准、架构说明统一成稳定表格格式，避免页面看起来松散、正文结构不稳、生成格式前后不一致。
+- 文件：`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/lib/markdown.ts`、`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/prompts/step-03-01-distill/distiller.md`、`VidAudit/prompts/step-03-07-highlight-calibration/common.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 对本轮相关前端与 prompt 文件无报错；Svelte 官方 `svelte-autofixer` 对 `VideoPlayer.svelte` 与 `ChapterNav.svelte` 继续为无 issue / 无 suggestion；`cd VidAudit/audit-web-astro && npm run build` 通过；`python3 VidAudit/scripts/regression_check.py` 结果为固定样本 `4/4 PASS`。
+- 提交：`待补充`
