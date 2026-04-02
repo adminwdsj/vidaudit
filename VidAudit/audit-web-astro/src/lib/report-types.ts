@@ -300,6 +300,7 @@ export interface TaskRecord {
   line?: string;
   last_line?: string;
   can_retry_sync?: boolean;
+  can_retry_pipeline?: boolean;
   error_code?: string;
   failed_stage?: string;
   artifact_incomplete?: boolean;
@@ -334,6 +335,7 @@ export interface TaskDeltaEvent {
   line: string;
   error: string;
   can_retry_sync?: boolean;
+  can_retry_pipeline?: boolean;
   error_code?: string;
   failed_stage?: string;
   artifact_incomplete?: boolean;

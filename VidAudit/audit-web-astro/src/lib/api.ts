@@ -220,6 +220,12 @@ export function retryTaskSync(taskId: string) {
   });
 }
 
+export function retryTaskPipeline(taskId: string) {
+  return requestJson<{ ok: true; task: TaskRecord }>(`${API_BASE_PATH}/tasks/${encodeURIComponent(taskId)}/retry-pipeline`, {
+    method: 'POST',
+  });
+}
+
 export function fetchCompare(vids: string[]) {
   const query = vids.filter(Boolean).join(',');
   return requestJson<{ videos: CompareVideo[] }>(`${API_BASE_PATH}/compare?vids=${encodeURIComponent(query)}&_=${Date.now()}`, {

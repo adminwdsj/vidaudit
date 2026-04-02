@@ -24,8 +24,8 @@ def test_task_guidance_treats_completed_but_retryable_sync_as_warning():
 import { getSubmitGuidanceTitle, getSubmitGuidanceTone, shouldTreatTaskAsWarning } from './src/lib/task-guidance.ts';
 const task = {
   status: 'completed',
-  can_retry_sync: true,
-  artifact_summary: { report_ready: true, summary_ready: false, meta_ready: true, artifact_incomplete: true }
+  artifact_incomplete: true,
+  artifact_summary: { report_ready: true, summary_ready: false, meta_ready: true }
 };
 console.log(JSON.stringify({
   warning: shouldTreatTaskAsWarning(task),

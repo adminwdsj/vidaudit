@@ -105,6 +105,8 @@ _task_loaded = False
 _tasks = []  # list[dict]
 _task_map = {}  # task_id -> dict
 _task_queue = queue.Queue()
+_pending_task_ids: set[str] = set()
+_pending_enqueue_lock = threading.Lock()
 _task_workers = []
 _task_worker_seq = 0
 _task_worker_lock = threading.Lock()
@@ -323,6 +325,24 @@ def _is_task_artifact_incomplete(task_type: str, artifact_summary: dict | None) 
     return False
 
 
+def _task_can_retry_pipeline(task: dict) -> bool:
+    """是否允许对同一任务重新跑完整管线（不新增任务 ID）。"""
+    status = str(task.get("status") or "")
+    if status in ("queued", "running"):
+        return False
+    vid = str(task.get("vid") or "").strip()
+    if not vid or vid == "—":
+        return False
+    if status == "failed":
+        return True
+    if status == "completed" and _is_task_artifact_incomplete(
+        str(task.get("type") or "video"),
+        task.get("artifact_summary") or _build_task_artifact_summary(task),
+    ):
+        return True
+    return False
+
+
 def _build_task_public_fields(task: dict) -> dict:
     if not task:
         return {}
@@ -333,11 +353,9 @@ def _build_task_public_fields(task: dict) -> dict:
     task_type = str(task.get("type") or "video")
     artifact_summary = task.get("artifact_summary") or _build_task_artifact_summary(task)
     artifact_incomplete = _is_task_artifact_incomplete(task_type, artifact_summary)
-    can_retry_sync = False
-    if status == "failed" and _is_frontend_sync_issue(error):
-        can_retry_sync = True
-    elif status == "completed" and progress >= 99 and artifact_incomplete:
-        can_retry_sync = True
+    # 仅「同步/构建产物」类失败才适合只重试同步；缓存里缺摘要/封面时必须重跑管线。
+    can_retry_sync = bool(status == "failed" and error.strip() and _is_frontend_sync_issue(error))
+    can_retry_pipeline = _task_can_retry_pipeline(task)
     return {
         "status": status,
         "stage": stage,
@@ -346,6 +364,7 @@ def _build_task_public_fields(task: dict) -> dict:
         "artifact_summary": artifact_summary,
         "artifact_incomplete": artifact_incomplete,
         "can_retry_sync": can_retry_sync,
+        "can_retry_pipeline": can_retry_pipeline,
     }
 
 
@@ -652,7 +671,41 @@ def _update_task(task_id: str, **updates) -> dict | None:
 
 
 def _enqueue_task(task_id: str) -> None:
+    with _pending_enqueue_lock:
+        if task_id in _pending_task_ids:
+            return
+        _pending_task_ids.add(task_id)
     _task_queue.put(task_id)
+
+
+def _prepare_task_for_pipeline_retry(task_id: str) -> dict | None:
+    """将任务重置为排队状态并保留 vid / 来源等配置，供完整管线重跑。"""
+    with _task_lock:
+        _ensure_task_store_loaded_locked()
+        task = _task_map.get(task_id)
+        if not task:
+            return None
+        if not _task_can_retry_pipeline(task):
+            return None
+        now = _now_iso()
+        line = "已重新排队，将完整重跑管线（含同步）"
+        task["status"] = "queued"
+        task["progress"] = 0
+        task["stage"] = "queued"
+        task["error"] = ""
+        task["error_code"] = ""
+        task["failed_stage"] = ""
+        task["line"] = line
+        task["finished_at"] = ""
+        logs = list(task.get("logs") or [])
+        logs.append(line)
+        task["logs"] = _clip_task_logs(logs)
+        task.update(_build_task_public_fields(task))
+        task["updated_at"] = now
+        _persist_tasks_locked()
+        snap = _json_clone(task)
+    _broadcast_task_event(snap)
+    return snap
 
 
 def _safe_load_json(path: Path):
@@ -896,6 +949,9 @@ def _task_worker_loop():
             failed_stage = str((_get_task(task_id) or {}).get("stage") or "")
             _update_task(task_id, status="failed", stage=failed_stage or "failed", failed_stage=failed_stage, error=str(e), line=f"Worker 异常：{e}")
         finally:
+            if task_id is not None:
+                with _pending_enqueue_lock:
+                    _pending_task_ids.discard(task_id)
             _task_queue.task_done()
 
 
@@ -1684,7 +1740,7 @@ class Handler(SimpleHTTPRequestHandler):
                 )
                 _append_pipeline_log(f"🔁 retry_sync: {task_id} -> {vid}")
                 _sync_frontend_assets_for_vid(vid)
-                _verify_synced_report_exists(vid)
+                _verify_synced_report_bundle(vid, task_type=str(task.get("type") or "video"))
                 snap = _update_task(
                     task_id,
                     status="completed",
@@ -1704,6 +1760,25 @@ class Handler(SimpleHTTPRequestHandler):
                     line=f"同步重试失败：{e}",
                 )
                 return self._json_err(400, str(e), {"task": snap})
+
+        # POST /api/tasks/{task_id}/retry-pipeline
+        if path.startswith("/api/tasks/") and path.endswith("/retry-pipeline"):
+            task_id = path[len("/api/tasks/") : -len("/retry-pipeline")].strip().strip("/")
+            if not task_id:
+                return self._json_err(400, "missing task_id")
+            task = _get_task(task_id)
+            if not task:
+                return self._json_err(404, "task not found")
+            if not task.get("can_retry_pipeline"):
+                return self._json_err(400, "当前任务不支持完整重跑管线")
+
+            snap = _prepare_task_for_pipeline_retry(task_id)
+            if not snap:
+                return self._json_err(400, "无法重置任务状态")
+
+            _append_pipeline_log(f"🔁 retry_pipeline: {task_id} -> {task.get('vid')}")
+            _enqueue_task(task_id)
+            return self._json_ok({"ok": True, "task": snap})
 
         # POST /model-settings.json
         if path == "/model-settings.json":
@@ -1764,6 +1839,7 @@ if __name__ == "__main__":
     print("GET  /api/tasks/{id}/logs     -> task recent logs")
     print("GET  /api/tasks/events        -> task SSE events")
     print("POST /api/tasks/{id}/retry-sync -> retry sync only")
+    print("POST /api/tasks/{id}/retry-pipeline -> re-run full pipeline (same task id)")
     print("POST /api/pipeline-run        -> run pipeline")
     print("GET  /api/pipeline-logs       -> SSE logs")
     print("POST /api/pipeline-stop       -> stop pipeline")

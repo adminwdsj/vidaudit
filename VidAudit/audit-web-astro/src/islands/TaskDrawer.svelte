@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { getTaskLogs, listTasks, retryTaskSync, streamTaskEvents, submitAnalyze, submitAnalyzeText } from '../lib/api';
+  import { getTaskLogs, listTasks, retryTaskPipeline, retryTaskSync, streamTaskEvents, submitAnalyze, submitAnalyzeText } from '../lib/api';
   import type { TaskRecord, TaskSseMessage } from '../lib/report-types';
   import {
     getSubmitGuidanceDescription,
@@ -23,7 +23,7 @@
         variant: GuidanceActionVariant;
       }
     | {
-        key: 'refresh-logs' | 'retry-sync' | 'focus-task';
+        key: 'refresh-logs' | 'retry-sync' | 'retry-pipeline' | 'focus-task';
         kind: 'button';
         label: string;
         variant: GuidanceActionVariant;
@@ -61,6 +61,7 @@
   let logsTruncated = $state(false);
 
   let retryingTaskIds = $state.raw<string[]>([]);
+  let retryingPipelineTaskIds = $state.raw<string[]>([]);
   let recentNotice = $state('');
   let recentNoticeTone = $state<NoticeTone>('neutral');
 
@@ -113,11 +114,11 @@
     const tone = getSubmitGuidanceTone(guidanceTask);
 
     if (warningState) {
-      if (selectedTaskId) {
+      if (guidanceTask.can_retry_pipeline) {
         actions.push({
-          key: 'refresh-logs',
+          key: 'retry-pipeline',
           kind: 'button',
-          label: '刷新日志',
+          label: '重新分析（完整管线）',
           variant: 'primary',
         });
       }
@@ -126,6 +127,14 @@
           key: 'retry-sync',
           kind: 'button',
           label: '重试同步',
+          variant: actions.length === 0 ? 'primary' : 'secondary',
+        });
+      }
+      if (selectedTaskId) {
+        actions.push({
+          key: 'refresh-logs',
+          kind: 'button',
+          label: '刷新日志',
           variant: actions.length === 0 ? 'primary' : 'secondary',
         });
       }
@@ -145,20 +154,27 @@
         variant: 'secondary',
       });
     } else if (status === 'failed') {
-      if (selectedTaskId) {
+      if (guidanceTask.can_retry_pipeline) {
         actions.push({
-          key: 'refresh-logs',
+          key: 'retry-pipeline',
           kind: 'button',
-          label: '刷新日志',
+          label: '重新分析（完整管线）',
           variant: 'primary',
         });
       }
-
       if (guidanceTask.can_retry_sync) {
         actions.push({
           key: 'retry-sync',
           kind: 'button',
           label: '重试同步',
+          variant: actions.length === 0 ? 'primary' : 'secondary',
+        });
+      }
+      if (selectedTaskId) {
+        actions.push({
+          key: 'refresh-logs',
+          kind: 'button',
+          label: '刷新日志',
           variant: actions.length === 0 ? 'primary' : 'secondary',
         });
       }
@@ -196,7 +212,7 @@
       description,
       footnote,
       tone,
-      actions: actions.slice(0, 2),
+      actions: actions.slice(0, 3),
     };
   });
 
@@ -327,6 +343,7 @@
       line: message.line,
       last_line: message.line,
       can_retry_sync: message.can_retry_sync ?? current?.can_retry_sync,
+      can_retry_pipeline: message.can_retry_pipeline ?? current?.can_retry_pipeline,
       error_code: message.error_code ?? current?.error_code,
       failed_stage: message.failed_stage ?? current?.failed_stage,
       artifact_incomplete: message.artifact_incomplete ?? current?.artifact_incomplete,
@@ -373,6 +390,7 @@
       line: typeof task.line === 'string' ? task.line : fallbackLine,
       last_line: fallbackLine,
       can_retry_sync: Boolean(task.can_retry_sync),
+      can_retry_pipeline: Boolean(task.can_retry_pipeline),
       artifact_incomplete: Boolean(task.artifact_incomplete),
       artifact_summary: task.artifact_summary,
     } as TaskRecord;
@@ -522,6 +540,27 @@
     }
   }
 
+  async function handleRetryPipeline(event: MouseEvent, task: TaskRecord) {
+    event.stopPropagation();
+    event.preventDefault();
+
+    if (retryingPipelineTaskIds.includes(task.task_id)) return;
+
+    setRetryingPipelineState(task.task_id, true);
+
+    try {
+      const response = await retryTaskPipeline(task.task_id);
+      upsertTask(normalizeTask(response.task));
+      recentNoticeTone = 'success';
+      recentNotice = `已重新排队完整分析：${task.title || task.vid}`;
+    } catch (error) {
+      recentNoticeTone = 'danger';
+      recentNotice = toErrorMessage(error, '重新分析排队失败，请稍后再试。');
+    } finally {
+      setRetryingPipelineState(task.task_id, false);
+    }
+  }
+
   async function handleSubmitGuidanceAction(action: SubmitGuidanceAction, event?: MouseEvent) {
     const task = submitGuidance?.task;
     if (!task) return;
@@ -542,6 +581,11 @@
       return;
     }
 
+    if (action.key === 'retry-pipeline') {
+      await handleRetryPipeline(event ?? new MouseEvent('click'), task);
+      return;
+    }
+
     if (action.key === 'focus-task') {
       selectedTaskId = task.task_id;
       return;
@@ -555,6 +599,15 @@
     }
 
     retryingTaskIds = retryingTaskIds.filter((id) => id !== taskId);
+  }
+
+  function setRetryingPipelineState(taskId: string, nextState: boolean) {
+    if (nextState) {
+      retryingPipelineTaskIds = [...new Set([...retryingPipelineTaskIds, taskId])];
+      return;
+    }
+
+    retryingPipelineTaskIds = retryingPipelineTaskIds.filter((id) => id !== taskId);
   }
 
   function getTriggerTab(element: Element): DrawerTab | undefined {
@@ -856,7 +909,7 @@
                 </div>
 
                 <div class="submit-guidance-actions">
-                  {#each submitGuidance.actions as action (action.key)}
+                  {#each submitGuidance.actions as action, actionIndex (`${action.kind}-${'key' in action ? action.key : 'link'}-${actionIndex}`)}
                     {#if action.kind === 'link'}
                       <a
                         class={[
@@ -875,12 +928,22 @@
                         ]}
                         type="button"
                         onclick={(event) => handleSubmitGuidanceAction(action, event)}
-                        disabled={action.key === 'refresh-logs' ? logsLoading : action.key === 'retry-sync' ? retryingTaskIds.includes(submitGuidance.task.task_id) : false}
+                        disabled={
+                          action.key === 'refresh-logs'
+                            ? logsLoading
+                            : action.key === 'retry-sync'
+                              ? retryingTaskIds.includes(submitGuidance.task.task_id)
+                              : action.key === 'retry-pipeline'
+                                ? retryingPipelineTaskIds.includes(submitGuidance.task.task_id)
+                                : false
+                        }
                       >
                         {#if action.key === 'refresh-logs' && logsLoading}
                           刷新中…
                         {:else if action.key === 'retry-sync' && retryingTaskIds.includes(submitGuidance.task.task_id)}
                           重试中…
+                        {:else if action.key === 'retry-pipeline' && retryingPipelineTaskIds.includes(submitGuidance.task.task_id)}
+                          排队中…
                         {:else}
                           {action.label}
                         {/if}
@@ -951,16 +1014,28 @@
                       <p class="task-detail">{getTaskLatestText(task)}</p>
                     </button>
 
-                    {#if task.can_retry_sync}
+                    {#if task.can_retry_pipeline || task.can_retry_sync}
                       <div class="task-side">
-                        <button
-                          class="ghost-button"
-                          type="button"
-                          onclick={(event) => handleRetrySync(event, task)}
-                          disabled={retryingTaskIds.includes(task.task_id)}
-                        >
-                          {retryingTaskIds.includes(task.task_id) ? '重试中…' : '重试同步'}
-                        </button>
+                        {#if task.can_retry_pipeline}
+                          <button
+                            class="ghost-button"
+                            type="button"
+                            onclick={(event) => handleRetryPipeline(event, task)}
+                            disabled={retryingPipelineTaskIds.includes(task.task_id)}
+                          >
+                            {retryingPipelineTaskIds.includes(task.task_id) ? '排队中…' : '重新分析'}
+                          </button>
+                        {/if}
+                        {#if task.can_retry_sync}
+                          <button
+                            class="ghost-button"
+                            type="button"
+                            onclick={(event) => handleRetrySync(event, task)}
+                            disabled={retryingTaskIds.includes(task.task_id)}
+                          >
+                            {retryingTaskIds.includes(task.task_id) ? '重试中…' : '重试同步'}
+                          </button>
+                        {/if}
                       </div>
                     {/if}
                   </article>

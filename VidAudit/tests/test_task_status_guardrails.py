@@ -16,13 +16,14 @@ def _load_module(path: Path, module_name: str):
     return module
 
 
-def test_task_public_fields_mark_incomplete_completed_as_retryable_sync(monkeypatch, tmp_path):
+def test_task_public_fields_mark_incomplete_completed_as_pipeline_retry(monkeypatch, tmp_path):
     module = _load_module(ROOT / "serve_settings.py", "serve_settings_task_guardrails_test")
 
     monkeypatch.setattr(module, "CACHE_DIR", tmp_path)
     task = {
         "task_id": "task-1",
         "vid": "demo_vid",
+        "type": "video",
         "status": "completed",
         "stage": "completed",
         "progress": 100,
@@ -39,8 +40,35 @@ def test_task_public_fields_mark_incomplete_completed_as_retryable_sync(monkeypa
 
     public = module._build_task_public_fields(task)
 
-    assert public["can_retry_sync"] is True
+    assert public["can_retry_pipeline"] is True
+    assert public["can_retry_sync"] is False
     assert public["artifact_summary"]["summary_ready"] is False
+
+
+def test_task_public_fields_failed_sync_allows_retry_sync_and_pipeline(monkeypatch, tmp_path):
+    module = _load_module(ROOT / "serve_settings.py", "serve_settings_task_sync_retry_test")
+
+    monkeypatch.setattr(module, "CACHE_DIR", tmp_path)
+    task = {
+        "task_id": "task-sync",
+        "vid": "demo_vid",
+        "type": "video",
+        "status": "failed",
+        "stage": "sync_assets",
+        "progress": 99,
+        "error": "同步后缺少摘要: demo_vid.report_summary.json",
+        "artifact_summary": {
+            "report_ready": True,
+            "summary_ready": True,
+            "meta_ready": True,
+            "stage_results": [{"stage": "step-01-03-cover", "path": "/x", "size": 1}],
+        },
+    }
+
+    public = module._build_task_public_fields(task)
+
+    assert public["can_retry_sync"] is True
+    assert public["can_retry_pipeline"] is True
 
 
 
