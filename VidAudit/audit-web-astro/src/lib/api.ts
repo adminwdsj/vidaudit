@@ -316,13 +316,22 @@ export function runLearningGovernance(payload: { include_cover_benchmark?: boole
   });
 }
 
-export function fetchLearningProposals(params: { status?: string; limit?: number } = {}) {
+export function fetchLearningProposals(params: { status?: string; proposalKind?: string; limit?: number } = {}) {
   const query = new URLSearchParams();
   if (params.status) query.set('status', params.status);
+  if (params.proposalKind) query.set('proposal_kind', params.proposalKind);
   if (params.limit) query.set('limit', String(params.limit));
   query.set('_', String(Date.now()));
   return requestJson<{ proposals: Record<string, unknown>[] }>(`${API_BASE_PATH}/learning/proposals?${query.toString()}`, {
     cache: 'no-store',
+  });
+}
+
+export function reviewLearningProposal(proposalId: string, payload: { status: 'accepted' | 'rejected' | 'draft'; note?: string }) {
+  return requestJson<{ ok: true; proposal: Record<string, unknown> }>(`${API_BASE_PATH}/learning/proposals/${encodeURIComponent(proposalId)}/review`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
   });
 }
 

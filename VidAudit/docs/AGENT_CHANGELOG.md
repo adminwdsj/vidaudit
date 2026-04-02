@@ -315,3 +315,9 @@
 - 文件：`VidAudit/audit-web-astro/src/islands/DiscoverySettingsPanel.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 对 `DiscoverySettingsPanel.svelte` 与 `api.ts` 无报错；`cd "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/audit-web-astro" && npm run build` 通过；`DiscoverySettingsPanel.svelte` 已通过 Svelte 专项校验。
 - 提交：`928bbc6`
+
+## 2026-04-03 03:24 PST
+- 目的：给 L1 专项提案补最小人工复核闭环：支持在管理页里直接对 `l1_gold_mismatch` 提案做“同意 / 驳回 / 备注”，并把复核状态写回 learning proposal 本身，方便后续继续把人工判断沉淀回学习副链。
+- 文件：`VidAudit/lib/db.py`、`VidAudit/serve_settings.py`、`VidAudit/audit-web-astro/src/lib/api.ts`、`VidAudit/audit-web-astro/src/islands/DiscoverySettingsPanel.svelte`、`VidAudit/tests/test_learning_proposal_review.py`、`VidAudit/tests/test_learning_api_integration.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 对本次新增/改动的 Python、TS、Svelte 文件无报错；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_learning_proposal_review.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_learning_api_integration.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_l1_shadow_learning.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_l1_gold_samples.py" -q` 为 `4 passed`；`cd "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/audit-web-astro" && npm run build` 通过；`DiscoverySettingsPanel.svelte` 已通过 Svelte 专项校验。
+- 提交：待本次提交后补充

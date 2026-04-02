@@ -221,9 +221,18 @@ def test_learning_api_market_signals_and_shadow_cycle(tmp_path):
         assert payload["market_window"] == "7d"
         assert payload["extracted_count"] >= 1
 
-        status, payload = _request_json("GET", f"{base}/api/learning/proposals?status=draft")
+        status, payload = _request_json("GET", f"{base}/api/learning/proposals?status=draft&proposal_kind=l1_gold_mismatch")
         assert status == 200
         assert payload["proposals"]
+        proposal_id = payload["proposals"][0]["proposal_id"]
+
+        status, payload = _request_json(
+            "POST",
+            f"{base}/api/learning/proposals/{proposal_id}/review",
+            {"status": "accepted", "note": "人工确认这条提案成立"},
+        )
+        assert status == 200
+        assert payload["proposal"]["status"] == "accepted"
 
         status, payload = _request_json("GET", f"{base}/api/learning/features?kind=report_features")
         assert status == 200

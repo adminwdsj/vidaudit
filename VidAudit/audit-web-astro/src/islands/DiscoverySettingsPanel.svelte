@@ -7,6 +7,7 @@
     fetchLearningAttempts,
     fetchLearningL1Gold,
     fetchLearningProposals,
+    reviewLearningProposal,
     runAutoDiscoveryOnce,
     runLearningShadowCycle,
     saveDiscoveryConfig,
@@ -58,6 +59,8 @@
   let running = $state(false);
   let syncingGold = $state(false);
   let runningShadow = $state(false);
+  let reviewingProposalIds = $state.raw<string[]>([]);
+  let reviewNotes = $state<Record<string, string>>({});
   let errorMessage = $state('');
   let noticeMessage = $state('');
   let noticeTone = $state<Tone>('neutral');
@@ -122,7 +125,7 @@
   }
 
   async function loadLearningProposals() {
-    const response = await fetchLearningProposals({ limit: 20, status: 'draft' });
+    const response = await fetchLearningProposals({ limit: 20, proposalKind: 'l1_gold_mismatch' });
     learningProposals = response.proposals ?? [];
   }
 
@@ -188,6 +191,22 @@
       setNotice('danger', '学习影子分析没有成功，请稍后再试。');
     } finally {
       runningShadow = false;
+    }
+  }
+
+  async function handleReviewProposal(proposalId: string, status: 'accepted' | 'rejected') {
+    reviewingProposalIds = [...new Set([...reviewingProposalIds, proposalId])];
+    errorMessage = '';
+    try {
+      const note = String(reviewNotes[proposalId] || '').trim();
+      await reviewLearningProposal(proposalId, { status, note });
+      setNotice('success', `提案已标记为${status === 'accepted' ? '同意' : '驳回'}。`);
+      await loadLearningProposals();
+    } catch (error) {
+      errorMessage = toErrorMessage(error, '更新提案复核结果失败。');
+      setNotice('danger', '提案复核没有成功，请稍后再试。');
+    } finally {
+      reviewingProposalIds = reviewingProposalIds.filter((id) => id !== proposalId);
     }
   }
 
@@ -483,6 +502,7 @@
                 <div class="candidate-meta task-meta-grid">
                   <span>类型：{String(item.proposal_kind || '—')}</span>
                   <span>置信度：{String(item.confidence || '—')}</span>
+                  <span>状态：{String(item.status || 'draft')}</span>
                 </div>
                 <div class="candidate-detail">{String(item.summary || '—')}</div>
                 {#if item.payload && typeof item.payload === 'object' && item.payload.reference_sample && typeof item.payload.reference_sample === 'object'}
@@ -491,6 +511,32 @@
                     <span>分档：{String(item.payload.reference_sample.band || '—')}</span>
                   </div>
                 {/if}
+                <div class="review-row">
+                  <textarea
+                    rows="3"
+                    placeholder="可选：写一句人工复核备注"
+                    bind:value={reviewNotes[String(item.proposal_id || '')]}
+                    disabled={reviewingProposalIds.includes(String(item.proposal_id || ''))}
+                  ></textarea>
+                  <div class="review-actions">
+                    <button
+                      type="button"
+                      class="secondary-button"
+                      onclick={() => handleReviewProposal(String(item.proposal_id || ''), 'rejected')}
+                      disabled={reviewingProposalIds.includes(String(item.proposal_id || ''))}
+                    >
+                      驳回
+                    </button>
+                    <button
+                      type="button"
+                      class="primary-button"
+                      onclick={() => handleReviewProposal(String(item.proposal_id || ''), 'accepted')}
+                      disabled={reviewingProposalIds.includes(String(item.proposal_id || ''))}
+                    >
+                      {reviewingProposalIds.includes(String(item.proposal_id || '')) ? '提交中…' : '同意'}
+                    </button>
+                  </div>
+                </div>
               </li>
             {/each}
           </ul>
@@ -644,6 +690,19 @@
     color: var(--text-primary);
     padding: 10px 12px;
     border-radius: 0;
+  }
+
+  .review-row {
+    margin-top: 10px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .review-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
   textarea {

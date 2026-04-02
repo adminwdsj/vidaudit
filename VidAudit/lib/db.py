@@ -1333,20 +1333,57 @@ def list_feature_snapshots(*, feature_kind: str = "", limit: int = 500) -> list[
         conn.close()
 
 
-def list_learning_proposals(*, status: str = "", limit: int = 200) -> list[dict]:
+def list_learning_proposals(*, status: str = "", proposal_kind: str = "", limit: int = 200) -> list[dict]:
     conn = get_connection()
     try:
+        clauses: list[str] = []
+        params: list[object] = []
         if status:
-            rows = conn.execute(
-                "SELECT * FROM learning_proposals WHERE status = ? ORDER BY created_at DESC LIMIT ?",
-                (status, max(1, int(limit))),
-            ).fetchall()
-        else:
-            rows = conn.execute(
-                "SELECT * FROM learning_proposals ORDER BY created_at DESC LIMIT ?",
-                (max(1, int(limit)),),
-            ).fetchall()
+            clauses.append("status = ?")
+            params.append(status)
+        if proposal_kind:
+            clauses.append("proposal_kind = ?")
+            params.append(proposal_kind)
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        rows = conn.execute(
+            f"SELECT * FROM learning_proposals {where_sql} ORDER BY created_at DESC LIMIT ?",
+            tuple([*params, max(1, int(limit))]),
+        ).fetchall()
         return _rows_to_dicts(rows)
+    finally:
+        conn.close()
+
+
+def update_learning_proposal_review(*, proposal_id: str, status: str, review_note: str = "") -> dict | None:
+    if not proposal_id:
+        return None
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            "SELECT * FROM learning_proposals WHERE proposal_id = ?",
+            (proposal_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        payload = {}
+        try:
+            payload = json.loads(str(row["payload_json"] or "{}"))
+        except Exception:
+            payload = {}
+        payload["review"] = {
+            "status": _safe_text(status),
+            "note": _safe_text(review_note),
+        }
+        conn.execute(
+            "UPDATE learning_proposals SET status = ?, payload_json = ? WHERE proposal_id = ?",
+            (_safe_text(status), _json_dumps(payload), proposal_id),
+        )
+        conn.commit()
+        updated = conn.execute(
+            "SELECT * FROM learning_proposals WHERE proposal_id = ?",
+            (proposal_id,),
+        ).fetchone()
+        return dict(updated) if updated else None
     finally:
         conn.close()
 

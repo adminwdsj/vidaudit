@@ -35,6 +35,7 @@ from lib.db import (
     list_feature_snapshots,
     list_learning_proposals,
     list_market_signals,
+    update_learning_proposal_review,
     replace_artifact_refs,
     replace_stage_runs,
     replace_discovery_candidates,
@@ -1944,16 +1945,17 @@ class Handler(SimpleHTTPRequestHandler):
             limit = max(1, min(1000, limit))
             return self._json_ok({"rows": list_learning_market_signals(content_id=content_id, window=window, source=source, limit=limit)})
 
-        # GET /api/learning/proposals?status=draft&limit=50
+        # GET /api/learning/proposals?status=draft&proposal_kind=l1_gold_mismatch&limit=50
         if path == "/api/learning/proposals":
             qs = urllib.parse.parse_qs(parsed.query)
             status = str(qs.get("status", [""])[0] or "").strip()
+            proposal_kind = str(qs.get("proposal_kind", [""])[0] or "").strip()
             try:
                 limit = int(qs.get("limit", ["50"])[0])
             except Exception:
                 limit = 50
             limit = max(1, min(500, limit))
-            return self._json_ok({"proposals": list_learning_proposals(status=status, limit=limit)})
+            return self._json_ok({"proposals": list_learning_proposals(status=status, proposal_kind=proposal_kind, limit=limit)})
 
         # GET /api/learning/evaluations?runner_name=learning_governance_suite&limit=50
         if path == "/api/learning/evaluations":
@@ -2531,6 +2533,25 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/learning/l1-gold/sync":
             result = sync_l1_gold_samples()
             return self._json_ok({"ok": True, **result})
+
+        # POST /api/learning/proposals/{proposal_id}/review
+        if path.startswith("/api/learning/proposals/") and path.endswith("/review"):
+            proposal_id = path[len("/api/learning/proposals/") : -len("/review")].strip().strip("/")
+            if not proposal_id:
+                return self._json_err(400, "missing proposal_id")
+            body = self._read_body()
+            try:
+                data = json.loads(body) if body else {}
+            except Exception:
+                return self._json_err(400, "invalid JSON")
+            status = str((data or {}).get("status") or "").strip()
+            review_note = str((data or {}).get("note") or "").strip()
+            if status not in {"accepted", "rejected", "draft"}:
+                return self._json_err(400, "status 必须是 accepted / rejected / draft")
+            updated = update_learning_proposal_review(proposal_id=proposal_id, status=status, review_note=review_note)
+            if not updated:
+                return self._json_err(404, "proposal not found")
+            return self._json_ok({"ok": True, "proposal": updated})
 
         # POST /api/learning/governance/run
         if path == "/api/learning/governance/run":
