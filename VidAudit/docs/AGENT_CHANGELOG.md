@@ -236,4 +236,4 @@
 - 目的：继续按增量规则刷新持续学习记忆，本轮补记用户对 `L1/台词引导力` 的稳定评分口径，并同步收口新增 parent/subagent transcript 的索引时间戳。
 - 文件：`AGENTS.md`、`.cursor/hooks/state/continual-learning-index.json`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：已按索引增量人工复核 2 份 parent transcript 及其新增/更新 subagent transcript；确认仅新增 1 条高信号用户偏好；已校验当前增量集合为 `new=8 / updated=2 / removed=0`，索引时间戳已同步到最新值。
-- 提交：待本次提交后补充
+- 提交：`c4f7332`
