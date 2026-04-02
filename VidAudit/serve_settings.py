@@ -29,12 +29,15 @@ from scripts.prompt_fingerprint import collect_fingerprints
 from lib.db import (
     file_artifact_payload,
     list_attempts,
+    list_discovery_candidates,
+    list_discovery_runs,
     list_evaluation_runs,
     list_feature_snapshots,
     list_learning_proposals,
     list_market_signals,
     replace_artifact_refs,
     replace_stage_runs,
+    replace_discovery_candidates,
     set_active_version,
     upsert_attempt,
     upsert_task,
@@ -45,6 +48,8 @@ from services.learning.market_signals import (
 )
 from services.learning.service import run_shadow_cycle
 from services.learning.governance import run_learning_governance_suite
+from services.discovery.service import discover_keyword_candidates
+from lib.youtube_data_api import build_watch_url
 
 REPORTS_WEB_DIR = BASE_DIR / "audit-web-astro" / "public" / "reports"
 ASTRO_DIST_DIR = BASE_DIR / "audit-web-astro" / "dist"
@@ -124,7 +129,8 @@ _task_lock = threading.Lock()
 _task_loaded = False
 _tasks = []  # list[dict]
 _task_map = {}  # task_id -> dict
-_task_queue = queue.Queue()
+_task_queue = queue.PriorityQueue()
+_task_queue_seq = 0
 _pending_task_ids: set[str] = set()
 _pending_enqueue_lock = threading.Lock()
 _task_workers = []
@@ -597,6 +603,72 @@ def _sync_task_control_plane(task: dict) -> None:
         pass
 
 
+def _find_existing_task_for_vid(vid: str, *, task_kind: str, source_type: str) -> dict | None:
+    with _task_lock:
+        _ensure_task_store_loaded_locked()
+        for task in _tasks:
+            if str(task.get("vid") or "").strip() != vid:
+                continue
+            if str(task.get("task_kind") or "").strip() != task_kind:
+                continue
+            if str(task.get("source_type") or "").strip() != source_type:
+                continue
+            return _json_clone(task)
+    return None
+
+
+def _queue_learning_tasks_from_candidates(candidates: list[dict], *, visibility: str = "hidden") -> tuple[list[dict], list[dict]]:
+    queued: list[dict] = []
+    reused: list[dict] = []
+    updated_candidates: list[dict] = []
+    for item in candidates or []:
+        candidate = dict(item)
+        if not candidate.get("selected_for_learning"):
+            updated_candidates.append(candidate)
+            continue
+        vid = str(candidate.get("video_id") or "").strip()
+        if not vid:
+            updated_candidates.append(candidate)
+            continue
+        existing = _find_existing_task_for_vid(vid, task_kind="learning", source_type="youtube_keyword_discovery")
+        if existing:
+            candidate["queued_task_id"] = existing.get("task_id") or existing.get("task_id", "")
+            reused.append({
+                "video_id": vid,
+                "task_id": existing.get("task_id"),
+                "status": existing.get("status"),
+            })
+            updated_candidates.append(candidate)
+            continue
+        title = str(candidate.get("title") or "").strip() or f"关键词学习采样 {vid}"
+        task = _create_task(
+            vid=vid,
+            task_type="video",
+            title=title,
+            source_type="youtube_keyword_discovery",
+            task_kind="learning",
+            visibility=visibility,
+            created_by="discovery_collector",
+        )
+        with _task_lock:
+            _ensure_task_store_loaded_locked()
+            stored = _task_map.get(task["task_id"])
+            if stored is not None:
+                stored["source_url"] = str(candidate.get("video_url") or build_watch_url(vid))
+                stored["updated_at"] = _now_iso()
+                _persist_tasks_locked()
+                task = _json_clone(stored)
+        _enqueue_task(task["task_id"], priority=100)
+        candidate["queued_task_id"] = task["task_id"]
+        queued.append({
+            "video_id": vid,
+            "task_id": task["task_id"],
+            "status": task.get("status"),
+        })
+        updated_candidates.append(candidate)
+    return queued, updated_candidates
+
+
 def _is_public_prompt_file(path: Path) -> bool:
     rel = path.relative_to(PROMPTS_DIR).as_posix()
     if rel == "README.md":
@@ -909,12 +981,26 @@ def _update_task(task_id: str, **updates) -> dict | None:
     return snap
 
 
-def _enqueue_task(task_id: str) -> None:
+def _task_queue_priority(task: dict | None) -> int:
+    task_kind = str((task or {}).get("task_kind") or "business").strip().lower()
+    if task_kind == "learning":
+        return 100
+    if task_kind == "benchmark":
+        return 50
+    return 10
+
+
+def _enqueue_task(task_id: str, *, priority: int | None = None) -> None:
+    global _task_queue_seq
+    task = _get_task(task_id)
+    effective_priority = int(priority) if priority is not None else _task_queue_priority(task)
     with _pending_enqueue_lock:
         if task_id in _pending_task_ids:
             return
         _pending_task_ids.add(task_id)
-    _task_queue.put(task_id)
+        _task_queue_seq += 1
+        queue_seq = _task_queue_seq
+    _task_queue.put((effective_priority, queue_seq, task_id))
 
 
 def _prepare_task_for_pipeline_retry(task_id: str) -> dict | None:
@@ -1266,7 +1352,8 @@ def _ensure_task_workers() -> None:
 
 def _task_worker_loop():
     while True:
-        task_id = _task_queue.get()
+        item = _task_queue.get()
+        task_id = item[2] if isinstance(item, tuple) else item
         try:
             if task_id is None:
                 return
@@ -1662,6 +1749,29 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 pass
             return
+
+        # GET /api/discovery/runs?query=xxx&limit=50
+        if path == "/api/discovery/runs":
+            qs = urllib.parse.parse_qs(parsed.query)
+            query = str(qs.get("query", [""])[0] or "").strip()
+            try:
+                limit = int(qs.get("limit", ["50"])[0])
+            except Exception:
+                limit = 50
+            limit = max(1, min(500, limit))
+            return self._json_ok({"runs": list_discovery_runs(query=query, limit=limit)})
+
+        # GET /api/discovery/candidates?discovery_run_id=xxx&selected_only=1&limit=100
+        if path == "/api/discovery/candidates":
+            qs = urllib.parse.parse_qs(parsed.query)
+            discovery_run_id = str(qs.get("discovery_run_id", [""])[0] or "").strip()
+            selected_only = str(qs.get("selected_only", [""])[0] or "").strip() in {"1", "true", "yes", "on"}
+            try:
+                limit = int(qs.get("limit", ["100"])[0])
+            except Exception:
+                limit = 100
+            limit = max(1, min(1000, limit))
+            return self._json_ok({"candidates": list_discovery_candidates(discovery_run_id=discovery_run_id, selected_only=selected_only, limit=limit)})
 
         # GET /api/learning/market-signals?content_id=vid&window=7d&source=youtube&limit=100
         if path == "/api/learning/market-signals":
@@ -2164,6 +2274,46 @@ class Handler(SimpleHTTPRequestHandler):
             _append_pipeline_log(f"🔁 retry_pipeline: {task_id} -> {task.get('vid')}")
             _enqueue_task(task_id)
             return self._json_ok({"ok": True, "task": snap})
+
+        # POST /api/discovery/keyword-run
+        if path == "/api/discovery/keyword-run":
+            body = self._read_body()
+            try:
+                data = json.loads(body) if body else {}
+            except Exception:
+                return self._json_err(400, "invalid JSON")
+            queries = [str(item or "").strip() for item in (data or {}).get("queries", []) if str(item or "").strip()]
+            if not queries:
+                return self._json_err(400, "queries 不能为空")
+            try:
+                max_results_per_query = int((data or {}).get("max_results_per_query", 10))
+            except Exception:
+                max_results_per_query = 10
+            try:
+                lookback_days = int((data or {}).get("lookback_days", 30))
+            except Exception:
+                lookback_days = 30
+            try:
+                select_top_n = int((data or {}).get("select_top_n", 5))
+            except Exception:
+                select_top_n = 5
+            enqueue_learning = bool((data or {}).get("enqueue_learning", True))
+            result = discover_keyword_candidates(
+                queries=queries,
+                max_results_per_query=max(1, min(50, max_results_per_query)),
+                order=str((data or {}).get("order") or "relevance"),
+                region_code=str((data or {}).get("region_code") or "").strip(),
+                relevance_language=str((data or {}).get("relevance_language") or "").strip(),
+                lookback_days=max(0, lookback_days),
+                select_top_n=max(1, select_top_n),
+            )
+            queued: list[dict] = []
+            candidates = result.get("candidates") or []
+            if enqueue_learning:
+                queued, updated_candidates = _queue_learning_tasks_from_candidates(candidates)
+                replace_discovery_candidates(discovery_run_id=str(result.get("discovery_run_id") or ""), candidates=updated_candidates)
+                result["candidates"] = updated_candidates
+            return self._json_ok({"ok": True, **result, "queued_learning_tasks": queued})
 
         # POST /api/learning/market-signals/import
         if path == "/api/learning/market-signals/import":

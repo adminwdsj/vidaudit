@@ -115,3 +115,12 @@ def test_run_learning_shadow_cycle_script_help_works(tmp_path):
 
     assert result.returncode == 0, result.stderr or result.stdout
     assert "影子周期" in result.stdout
+
+
+def test_run_keyword_discovery_script_help_works(tmp_path):
+    cache_dir, reports_dir = _prepare_cache(tmp_path)
+
+    result = _run_script("run_keyword_discovery.py", cache_dir, reports_dir, extra_args=["--help"])
+
+    assert result.returncode == 0, result.stderr or result.stdout
+    assert "关键词发现 YouTube 候选视频" in result.stdout

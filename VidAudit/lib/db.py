@@ -296,6 +296,43 @@ CREATE TABLE IF NOT EXISTS evaluation_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_evaluation_runs_proposal ON evaluation_runs(proposal_id);
 CREATE INDEX IF NOT EXISTS idx_evaluation_runs_runner ON evaluation_runs(runner_name);
+
+CREATE TABLE IF NOT EXISTS discovery_runs (
+    discovery_run_id      TEXT PRIMARY KEY,
+    source                TEXT NOT NULL,
+    query                 TEXT NOT NULL,
+    order_by              TEXT,
+    region_code           TEXT,
+    relevance_language    TEXT,
+    published_after       TEXT,
+    max_results           INTEGER,
+    discovered_count      INTEGER DEFAULT 0,
+    selected_count        INTEGER DEFAULT 0,
+    status                TEXT,
+    result_summary_json   TEXT,
+    created_at            TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_discovery_runs_query ON discovery_runs(query, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS discovery_candidates (
+    candidate_id          TEXT PRIMARY KEY,
+    discovery_run_id      TEXT NOT NULL REFERENCES discovery_runs(discovery_run_id) ON DELETE CASCADE,
+    video_id              TEXT NOT NULL,
+    video_url             TEXT,
+    title                 TEXT,
+    channel_title         TEXT,
+    published_at          TEXT,
+    duration_sec          INTEGER,
+    view_count            INTEGER,
+    daily_views           REAL,
+    discovery_score       REAL,
+    queued_task_id        TEXT,
+    selected_for_learning INTEGER DEFAULT 0,
+    payload_json          TEXT,
+    created_at            TEXT DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_discovery_candidates_run_video ON discovery_candidates(discovery_run_id, video_id);
+CREATE INDEX IF NOT EXISTS idx_discovery_candidates_video ON discovery_candidates(video_id, created_at DESC);
 """
 
 
@@ -1327,6 +1364,146 @@ def list_evaluation_runs(*, runner_name: str = "", limit: int = 200) -> list[dic
                 "SELECT * FROM evaluation_runs ORDER BY created_at DESC LIMIT ?",
                 (max(1, int(limit)),),
             ).fetchall()
+        return _rows_to_dicts(rows)
+    finally:
+        conn.close()
+
+
+def insert_discovery_run(
+    *,
+    discovery_run_id: str,
+    source: str,
+    query: str,
+    order_by: str,
+    region_code: str,
+    relevance_language: str,
+    published_after: str,
+    max_results: int,
+    discovered_count: int,
+    selected_count: int,
+    status: str,
+    result_summary: dict,
+) -> None:
+    if not discovery_run_id or not source or not query:
+        return
+    conn = get_connection()
+    try:
+        conn.execute(
+            """INSERT INTO discovery_runs (
+                discovery_run_id, source, query, order_by, region_code,
+                relevance_language, published_after, max_results,
+                discovered_count, selected_count, status, result_summary_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(discovery_run_id) DO UPDATE SET
+                source=excluded.source,
+                query=excluded.query,
+                order_by=excluded.order_by,
+                region_code=excluded.region_code,
+                relevance_language=excluded.relevance_language,
+                published_after=excluded.published_after,
+                max_results=excluded.max_results,
+                discovered_count=excluded.discovered_count,
+                selected_count=excluded.selected_count,
+                status=excluded.status,
+                result_summary_json=excluded.result_summary_json
+            """,
+            (
+                discovery_run_id,
+                _safe_text(source),
+                _safe_text(query),
+                _safe_text(order_by),
+                _safe_text(region_code),
+                _safe_text(relevance_language),
+                _safe_text(published_after),
+                max(1, int(max_results)),
+                max(0, int(discovered_count)),
+                max(0, int(selected_count)),
+                _safe_text(status),
+                _json_dumps(result_summary),
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def replace_discovery_candidates(*, discovery_run_id: str, candidates: list[dict]) -> None:
+    if not discovery_run_id:
+        return
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM discovery_candidates WHERE discovery_run_id = ?", (discovery_run_id,))
+        rows = []
+        for item in candidates or []:
+            video_id = _safe_text(item.get("video_id") or item.get("vid"))
+            if not video_id:
+                continue
+            rows.append(
+                (
+                    _safe_text(item.get("candidate_id")) or hashlib.sha256(f"{discovery_run_id}:{video_id}".encode("utf-8")).hexdigest()[:24],
+                    discovery_run_id,
+                    video_id,
+                    _safe_text(item.get("video_url") or item.get("url")),
+                    _safe_text(item.get("title")),
+                    _safe_text(item.get("channel_title") or item.get("channel")),
+                    _safe_text(item.get("published_at")),
+                    _safe_int(item.get("duration_sec") or item.get("duration")),
+                    _safe_int(item.get("view_count")),
+                    _safe_float(item.get("daily_views")),
+                    _safe_float(item.get("discovery_score")),
+                    _safe_text(item.get("queued_task_id")),
+                    _to_bool_int(item.get("selected_for_learning")),
+                    _json_dumps(item),
+                )
+            )
+        if rows:
+            conn.executemany(
+                """INSERT INTO discovery_candidates (
+                    candidate_id, discovery_run_id, video_id, video_url, title,
+                    channel_title, published_at, duration_sec, view_count,
+                    daily_views, discovery_score, queued_task_id,
+                    selected_for_learning, payload_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                rows,
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def list_discovery_runs(*, query: str = "", limit: int = 100) -> list[dict]:
+    conn = get_connection()
+    try:
+        if query:
+            rows = conn.execute(
+                "SELECT * FROM discovery_runs WHERE query = ? ORDER BY created_at DESC LIMIT ?",
+                (query, max(1, int(limit))),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM discovery_runs ORDER BY created_at DESC LIMIT ?",
+                (max(1, int(limit)),),
+            ).fetchall()
+        return _rows_to_dicts(rows)
+    finally:
+        conn.close()
+
+
+def list_discovery_candidates(*, discovery_run_id: str = "", selected_only: bool = False, limit: int = 500) -> list[dict]:
+    conn = get_connection()
+    try:
+        clauses: list[str] = []
+        params: list[object] = []
+        if discovery_run_id:
+            clauses.append("discovery_run_id = ?")
+            params.append(discovery_run_id)
+        if selected_only:
+            clauses.append("selected_for_learning = 1")
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        rows = conn.execute(
+            f"SELECT * FROM discovery_candidates {where_sql} ORDER BY discovery_score DESC, created_at DESC LIMIT ?",
+            tuple([*params, max(1, int(limit))]),
+        ).fetchall()
         return _rows_to_dicts(rows)
     finally:
         conn.close()

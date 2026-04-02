@@ -208,6 +208,73 @@ def test_learning_api_market_signals_and_shadow_cycle(tmp_path):
         assert status == 200
         assert payload["snapshots"]
 
+        fixture_path = tmp_path / "discovery_fixture.json"
+        fixture_path.write_text(
+            json.dumps(
+                {
+                    "candidates": [
+                        {
+                            "video_id": "abc123def45",
+                            "video_url": "https://www.youtube.com/watch?v=abc123def45",
+                            "title": "发现的视频",
+                            "channel_title": "发现频道",
+                            "published_at": "2026-04-01T00:00:00Z",
+                            "duration_sec": 600,
+                            "view_count": 123456,
+                            "daily_views": 1234.5,
+                            "discovery_score": 1234.5,
+                            "selected_for_learning": True,
+                        }
+                    ]
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        proc.terminate()
+        proc.wait(timeout=10)
+
+        env["VIDAUDIT_DISCOVERY_FIXTURE"] = str(fixture_path)
+        proc = subprocess.Popen(
+            [sys.executable, str(ROOT / "serve_settings.py")],
+            cwd=ROOT,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        for _ in range(50):
+            try:
+                status, _ = _request_json("GET", f"{base}/api/tasks?limit=1")
+                if status == 200:
+                    break
+            except Exception:
+                time.sleep(0.1)
+        else:
+            raise AssertionError(proc.stdout.read() if proc.stdout else "server not ready")
+
+        status, payload = _request_json(
+            "POST",
+            f"{base}/api/discovery/keyword-run",
+            {
+                "queries": ["minecraft for kids"],
+                "select_top_n": 1,
+                "enqueue_learning": True,
+            },
+        )
+        assert status == 200
+        assert payload["discovered_count"] == 1
+        assert payload["queued_learning_tasks"]
+
+        run_id = payload["discovery_run_id"]
+        status, payload = _request_json("GET", f"{base}/api/discovery/runs?limit=10")
+        assert status == 200
+        assert payload["runs"]
+
+        status, payload = _request_json("GET", f"{base}/api/discovery/candidates?discovery_run_id={run_id}&selected_only=1")
+        assert status == 200
+        assert payload["candidates"]
+
         status, payload = _request_json("GET", f"{base}/api/learning/attempts?active_only=1")
         assert status == 200
         assert payload["attempts"][0]["attempt_id"] == "att-1"

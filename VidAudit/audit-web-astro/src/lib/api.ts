@@ -226,6 +226,40 @@ export function retryTaskPipeline(taskId: string) {
   });
 }
 
+export function runKeywordDiscovery(payload: {
+  queries: string[];
+  max_results_per_query?: number;
+  order?: string;
+  region_code?: string;
+  relevance_language?: string;
+  lookback_days?: number;
+  select_top_n?: number;
+  enqueue_learning?: boolean;
+}) {
+  return requestJson<{ ok: true; discovery_run_id: string; discovered_count: number; selected_count: number; candidates: Record<string, unknown>[]; selected: Record<string, unknown>[]; queued_learning_tasks: Record<string, unknown>[] }>(`${API_BASE_PATH}/discovery/keyword-run`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchDiscoveryRuns(params: { query?: string; limit?: number } = {}) {
+  const query = new URLSearchParams();
+  if (params.query) query.set('query', params.query);
+  if (params.limit) query.set('limit', String(params.limit));
+  query.set('_', String(Date.now()));
+  return requestJson<{ runs: Record<string, unknown>[] }>(`${API_BASE_PATH}/discovery/runs?${query.toString()}`, { cache: 'no-store' });
+}
+
+export function fetchDiscoveryCandidates(params: { discoveryRunId?: string; selectedOnly?: boolean; limit?: number } = {}) {
+  const query = new URLSearchParams();
+  if (params.discoveryRunId) query.set('discovery_run_id', params.discoveryRunId);
+  if (params.selectedOnly) query.set('selected_only', '1');
+  if (params.limit) query.set('limit', String(params.limit));
+  query.set('_', String(Date.now()));
+  return requestJson<{ candidates: Record<string, unknown>[] }>(`${API_BASE_PATH}/discovery/candidates?${query.toString()}`, { cache: 'no-store' });
+}
+
 export function importLearningMarketSignals(rows: Record<string, unknown>[]) {
   return requestJson<{ ok: true; received: number; accepted: number; inserted: number; rejected: number; errors: Record<string, unknown>[] }>(`${API_BASE_PATH}/learning/market-signals/import`, {
     method: 'POST',
