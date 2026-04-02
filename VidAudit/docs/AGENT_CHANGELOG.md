@@ -308,4 +308,4 @@
 - 目的：让 learning sidecar 开始真正利用 L1 金标样本：在特征抽取里补上台词引导信号快照，并在影子学习里新增 `l1_gold_mismatch` 专项提案，用来专门发现“L1 打高了但像施工讲解”或“L1 打低了但其实有强引导”的样本，作为后续 L1 校准入口。
 - 文件：`VidAudit/services/learning/feature_extractor.py`、`VidAudit/services/learning/service.py`、`VidAudit/tests/test_learning_feature_extractor.py`、`VidAudit/tests/test_l1_shadow_learning.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 对本次新增/改动的 Python 文件无报错；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_l1_shadow_learning.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_learning_feature_extractor.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_l1_gold_samples.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_learning_api_integration.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_prompt_pipeline_guardrails.py" -q` 为 `18 passed`。
-- 提交：待本次提交后补充
+- 提交：`bfbe0bd`
