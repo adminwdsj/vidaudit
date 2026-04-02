@@ -127,7 +127,7 @@
     bottom: 0.5rem;
     right: 0.5rem;
     padding: 0.15rem 0.4rem;
-    border-radius: 4px;
+    border-radius: 0;
     border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
     background: color-mix(in srgb, var(--surface-dim) 82%, transparent);
     font-family: var(--font-mono);
@@ -167,7 +167,7 @@
     min-height: 1.55rem;
     padding: 0 0.58rem;
     border: 1px solid var(--border-subtle);
-    border-radius: 999px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--surface-card) 94%, transparent);
     font-size: 0.68rem;
     font-weight: 600;

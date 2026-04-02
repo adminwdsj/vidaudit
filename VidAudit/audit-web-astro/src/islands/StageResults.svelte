@@ -105,13 +105,14 @@
 
 <style>
   .stage-results {
+    border-radius: 0;
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
   }
 
   .result-count {
     flex-shrink: 0;
     border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 999px;
+    border-radius: 0;
     background: rgba(255, 255, 255, 0.03);
     color: var(--text-secondary);
     padding: 0.45rem 0.8rem;
@@ -122,14 +123,14 @@
   .empty-state {
     margin-top: 1rem;
     border: 1px dashed rgba(255, 255, 255, 0.12);
-    border-radius: 14px;
+    border-radius: 0;
     background: rgba(255, 255, 255, 0.022);
     padding: 1rem;
   }
 
   .entry-card {
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
+    border-radius: 0;
     background: rgba(255, 255, 255, 0.022);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
     transition:
@@ -174,7 +175,7 @@
   .entry-link:focus-visible {
     outline: 2px solid rgba(202, 165, 109, 0.5);
     outline-offset: 3px;
-    border-radius: 10px;
+    border-radius: 0;
   }
 
   .entry-trigger:active,
@@ -223,7 +224,7 @@
     flex-shrink: 0;
     align-self: center;
     border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 999px;
+    border-radius: 0;
     background: rgba(255, 255, 255, 0.015);
     color: rgba(255,255,255,0.62);
     padding: 0.45rem 0.72rem;
@@ -279,7 +280,7 @@
     max-height: 360px;
     overflow: auto;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
+    border-radius: 0;
     background: rgba(10, 9, 8, 0.22);
     color: var(--text-secondary);
     padding: 0.9rem;

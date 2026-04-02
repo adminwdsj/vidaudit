@@ -1149,7 +1149,7 @@
     flex-direction: column;
     overflow: hidden;
     border: 1px solid var(--line-strong);
-    border-radius: 4px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--panel) 94%, transparent);
     box-shadow: none;
     pointer-events: auto;
@@ -1195,7 +1195,7 @@
   .ghost-button,
   .tab-button {
     border: 1px solid var(--line-strong);
-    border-radius: 4px;
+    border-radius: 0;
     transition:
       transform 0.18s ease,
       border-color 0.18s ease,
@@ -1284,7 +1284,7 @@
 
   .panel-block {
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--panel-2) 92%, transparent);
     padding: 14px;
   }
@@ -1324,7 +1324,7 @@
     gap: 6px;
     min-height: 28px;
     padding: 0 10px;
-    border-radius: 2px;
+    border-radius: 0;
     border: 1px solid var(--line-strong);
     font-size: 11px;
     line-height: 1;
@@ -1379,7 +1379,7 @@
   .field-input {
     width: 100%;
     border: 1px solid var(--line-strong);
-    border-radius: 4px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--panel) 96%, transparent);
     color: var(--text-primary);
     padding: 11px 12px;
@@ -1468,7 +1468,7 @@
 
   .notice,
   .state-panel {
-    border-radius: 12px;
+    border-radius: 0;
     border: 1px solid var(--line-strong);
     background: rgba(255, 255, 255, 0.025);
   }
@@ -1497,7 +1497,7 @@
     gap: 12px;
     padding: 14px;
     border: 1px solid var(--line-strong);
-    border-radius: 14px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--panel) 94%, var(--accent-soft));
   }
 
@@ -1604,7 +1604,7 @@
 
   .loading-card {
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: 0;
     background: rgba(255, 255, 255, 0.025);
     padding: 12px;
     display: flex;
@@ -1614,7 +1614,7 @@
 
   .loading-line {
     height: 10px;
-    border-radius: 999px;
+    border-radius: 0;
     background: rgba(255, 255, 255, 0.06);
   }
 
@@ -1639,7 +1639,7 @@
     align-items: stretch;
     padding: 10px;
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--panel) 96%, transparent);
   }
 
@@ -1729,13 +1729,13 @@
   .progress-track {
     height: 8px;
     overflow: hidden;
-    border-radius: 2px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--panel-3) 88%, transparent);
   }
 
   .progress-fill {
     height: 100%;
-    border-radius: inherit;
+    border-radius: 0;
     background: var(--accent);
   }
 
@@ -1771,7 +1771,7 @@
     align-items: flex-start;
     padding: 8px 10px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: 0;
     background: rgba(255, 255, 255, 0.02);
   }
 

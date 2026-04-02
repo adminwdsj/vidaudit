@@ -694,6 +694,7 @@
     gap: 18px;
     padding: 18px;
     border-color: var(--panel-border-strong);
+    border-radius: 0;
     background: color-mix(in srgb, var(--surface-container-lowest) 100%, transparent);
     box-shadow: none;
   }
@@ -731,7 +732,7 @@
   .summary-card {
     min-height: 92px;
     border: 1px solid var(--panel-border);
-    border-radius: 4px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--surface-container-low) 94%, transparent);
     padding: 12px 14px;
   }
@@ -778,7 +779,7 @@
   .ghost-button {
     min-height: 38px;
     border: 1px solid var(--panel-border);
-    border-radius: 4px;
+    border-radius: 0;
     background: var(--panel-bg);
     color: var(--text-secondary);
     padding: 0 14px;
@@ -851,7 +852,7 @@
     align-items: center;
     min-height: 30px;
     border: 1px solid var(--panel-border);
-    border-radius: 2px;
+    border-radius: 0;
     padding: 0 10px;
     font-size: 11px;
     line-height: 1;
@@ -886,7 +887,7 @@
 
   .status-banner {
     border: 1px solid var(--panel-border);
-    border-radius: 4px;
+    border-radius: 0;
     background: var(--panel-bg);
     color: var(--text-secondary);
     padding: 12px 14px;
@@ -939,7 +940,7 @@
   .token-banner__field input {
     width: 100%;
     min-height: 42px;
-    border-radius: 10px;
+    border-radius: 0;
     border: 1px solid var(--panel-border-strong);
     background: rgba(0, 0, 0, 0.18);
     color: var(--text-primary);
@@ -955,7 +956,7 @@
     display: grid;
     gap: 14px;
     border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 16px;
+    border-radius: 0;
     background: rgba(255, 255, 255, 0.025);
     padding: 16px;
   }
@@ -976,7 +977,7 @@
 
   .loading-block {
     height: 86px;
-    border-radius: 14px;
+    border-radius: 0;
     background:
       linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.04));
     background-size: 180% 100%;
@@ -1007,7 +1008,7 @@
 
   .section-panel {
     border: 1px solid var(--panel-border);
-    border-radius: 4px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--surface-container-low) 94%, transparent);
     overflow: hidden;
   }
@@ -1058,7 +1059,7 @@
     display: inline-flex;
     align-items: center;
     min-height: 30px;
-    border-radius: 999px;
+    border-radius: 0;
     border: 1px solid rgba(255, 255, 255, 0.08);
     background: rgba(255, 255, 255, 0.04);
     padding: 0 10px;
@@ -1084,7 +1085,7 @@
     display: grid;
     gap: 12px;
     border: 1px solid var(--panel-border);
-    border-radius: 4px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--surface-container-lowest) 100%, transparent);
     padding: 14px;
   }
@@ -1144,7 +1145,7 @@
     min-width: 0;
     min-height: 40px;
     border: 1px solid var(--panel-border);
-    border-radius: 4px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--surface-container-lowest) 100%, transparent);
     color: var(--text-primary);
     padding: 9px 11px;
@@ -1205,7 +1206,7 @@
     gap: 10px;
     align-items: end;
     border: 1px solid var(--panel-border);
-    border-radius: 4px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--surface-container-lowest) 100%, transparent);
     padding: 10px;
   }
@@ -1220,7 +1221,7 @@
 
   .empty-card {
     border: 1px dashed var(--panel-border);
-    border-radius: 4px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--surface-container-lowest) 100%, transparent);
     color: var(--text-secondary);
     padding: 16px;
@@ -1238,7 +1239,7 @@
     min-height: 280px;
     max-height: 680px;
     border: 1px solid var(--panel-border);
-    border-radius: 4px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--surface-container-lowest) 100%, transparent);
     color: var(--text-primary);
     padding: 14px;

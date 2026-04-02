@@ -167,7 +167,7 @@
 <style>
   .player-shell {
     overflow: hidden;
-    border-radius: var(--radius-2xl, 20px);
+    border-radius: 0;
     background: color-mix(in srgb, var(--surface-dim) 92%, var(--surface));
     aspect-ratio: 16 / 9;
   }
@@ -189,7 +189,7 @@
     gap: 0.4rem;
     padding: 1.2rem 1rem;
     border: 1px dashed var(--border-subtle);
-    border-radius: var(--radius-2xl, 20px);
+    border-radius: 0;
     background: var(--surface-card);
   }
 

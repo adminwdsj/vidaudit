@@ -329,7 +329,7 @@
     min-height: 2.4rem;
     padding: 0.55rem 0.8rem;
     border: 1px solid var(--border-subtle);
-    border-radius: 999px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--surface-card) 90%, transparent);
   }
 

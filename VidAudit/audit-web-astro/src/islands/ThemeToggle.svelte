@@ -104,7 +104,7 @@
     min-height: 30px;
     padding: 4px 6px 4px 10px;
     border: 1px solid var(--panel-border-strong);
-    border-radius: 2px;
+    border-radius: 0;
     background: var(--panel-bg-strong);
     color: var(--text-secondary);
     font-family: var(--font-label);
@@ -144,7 +144,7 @@
     min-width: 76px;
     padding: 2px;
     border: 1px solid var(--panel-border);
-    border-radius: 2px;
+    border-radius: 0;
     background: var(--surface-container-high);
   }
 

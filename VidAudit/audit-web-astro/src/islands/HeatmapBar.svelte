@@ -290,7 +290,7 @@
   .hm__live {
     margin-left: 0.4rem;
     padding: 0.06rem 0.3rem;
-    border-radius: 3px;
+    border-radius: 0;
     background: rgba(239, 68, 68, 0.2);
     color: rgba(248, 113, 113, 1);
     font-size: 0.52rem;
@@ -302,7 +302,7 @@
     position: relative;
     height: 38px;
     background: rgba(9, 9, 11, 1);
-    border-radius: 4px;
+    border-radius: 0;
     overflow: hidden;
     cursor: pointer;
   }
@@ -352,7 +352,7 @@
     align-items: center;
     gap: 0.3rem;
     padding: 0.2rem 0.45rem;
-    border-radius: 4px;
+    border-radius: 0;
     background: rgba(9, 9, 11, 0.92);
     border: 1px solid rgba(63, 63, 70, 0.6);
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);

@@ -103,7 +103,7 @@
     width: 100%;
     overflow: hidden;
     border: 1px solid var(--panel-border);
-    border-radius: 4px;
+    border-radius: 0;
     background: var(--surface-container-low);
   }
 
@@ -145,7 +145,7 @@
     min-height: 1.25rem;
     padding: 0 0.38rem;
     border: 1px solid var(--highlight-border);
-    border-radius: 2px;
+    border-radius: 0;
     background: var(--highlight-bg);
     font-family: var(--font-mono);
     font-size: 0.64rem;
@@ -181,7 +181,7 @@
     min-height: 2rem;
     padding: 0.48rem 0.68rem;
     border: 1px solid var(--panel-border);
-    border-radius: 2px;
+    border-radius: 0;
     background: var(--surface-container-low);
     font-family: var(--font-label);
     font-size: 0.68rem;
@@ -257,7 +257,7 @@
     min-height: 2.3rem;
     padding: 0.62rem 0.68rem;
     border: 1px solid transparent;
-    border-radius: 2px;
+    border-radius: 0;
     background: transparent;
     color: inherit;
     text-decoration: none;
@@ -314,7 +314,7 @@
 
     .detail-float__card {
       max-width: 100%;
-      border-radius: 4px;
+      border-radius: 0;
     }
 
     .detail-float__header {

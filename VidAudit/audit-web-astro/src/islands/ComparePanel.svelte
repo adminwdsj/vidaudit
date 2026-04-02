@@ -749,7 +749,7 @@
     margin-top: 0.1rem;
     border: 2px solid var(--panel-border);
     border-top-color: var(--accent);
-    border-radius: 999px;
+    border-radius: 0;
     animation: compare-spin 0.8s linear infinite;
   }
 

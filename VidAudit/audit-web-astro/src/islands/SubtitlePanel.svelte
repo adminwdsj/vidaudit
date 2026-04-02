@@ -179,7 +179,7 @@
   .subtitle-panel__icon {
     width: 1.25rem;
     height: 1.25rem;
-    border-radius: 4px;
+    border-radius: 0;
     background: var(--accent-soft);
     color: var(--accent);
     display: flex;
@@ -202,14 +202,14 @@
     color: var(--text-muted);
     padding: 0.1rem 0.4rem;
     border: 1px solid var(--border-subtle);
-    border-radius: 4px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--surface-card) 88%, transparent);
   }
 
   .subtitle-panel__follow-btn {
     padding: 0.3rem 0.65rem;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: 0;
     background: var(--surface-card);
     font-size: 0.7rem;
     font-weight: 500;
@@ -244,7 +244,7 @@
     grid-template-columns: 3rem minmax(0, 1fr);
     gap: 0.35rem;
     padding: 0.35rem 0.5rem;
-    border-radius: 4px;
+    border-radius: 0;
     transition: background-color 150ms, transform 150ms;
     background: transparent;
     cursor: pointer;

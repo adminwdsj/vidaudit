@@ -239,7 +239,7 @@
   .toc__dot {
     width: 7px;
     height: 7px;
-    border-radius: 999px;
+    border-radius: 0;
     background: var(--text-dim);
     flex-shrink: 0;
     position: relative;
@@ -283,7 +283,7 @@
     border: 1px solid var(--border);
     background: color-mix(in srgb, var(--surface-card) 92%, transparent);
     color: var(--text-primary);
-    border-radius: 999px;
+    border-radius: 0;
     min-height: 2.75rem;
     padding: 0 0.95rem;
     backdrop-filter: blur(10px);
