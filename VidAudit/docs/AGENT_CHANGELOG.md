@@ -218,4 +218,4 @@
 - 目的：在已提示「缺件」的前提下，区分「只重试同步」与「同一任务 ID 完整重跑管线」；修正此前「缓存缺件仍给重试同步」的误导；补齐 `POST /api/tasks/{id}/retry-pipeline`、队列去重，并修复 `retry-sync` 仍调用已删除的 `_verify_synced_report_exists` 的问题；前端任务抽屉与列表提供「重新分析」入口。按阶段单独重跑仍依赖未来管线能力，当前仅支持整条管线重跑。
 - 文件：`VidAudit/serve_settings.py`、`VidAudit/audit-web-astro/src/lib/api.ts`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/audit-web-astro/src/lib/task-guidance.ts`、`VidAudit/audit-web-astro/src/islands/TaskDrawer.svelte`、`VidAudit/tests/test_task_status_guardrails.py`、`VidAudit/tests/test_task_guidance_entrypoints.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`VidAudit/.venv/bin/python -m pytest tests/test_task_status_guardrails.py tests/test_task_guidance_entrypoints.py -q` 为 `6 passed`；`cd VidAudit/audit-web-astro && npm run build` 通过。
-- 提交：`e5df592`
+- 提交：`80534d0`
