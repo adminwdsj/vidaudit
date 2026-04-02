@@ -5,8 +5,10 @@
     fetchDiscoveryConfig,
     fetchDiscoveryRuns,
     fetchLearningAttempts,
+    fetchLearningL1Gold,
     runAutoDiscoveryOnce,
     saveDiscoveryConfig,
+    syncLearningL1Gold,
   } from '../lib/api';
 
   type Tone = 'neutral' | 'success' | 'danger' | 'attention';
@@ -46,10 +48,12 @@
   let discoveryRuns = $state.raw<Record<string, unknown>[]>([]);
   let discoveryCandidates = $state.raw<Record<string, unknown>[]>([]);
   let learningTasks = $state.raw<Record<string, unknown>[]>([]);
+  let l1GoldSamples = $state.raw<Record<string, unknown>[]>([]);
 
   let loading = $state(true);
   let saving = $state(false);
   let running = $state(false);
+  let syncingGold = $state(false);
   let errorMessage = $state('');
   let noticeMessage = $state('');
   let noticeTone = $state<Tone>('neutral');
@@ -75,7 +79,7 @@
     loading = true;
     errorMessage = '';
     try {
-      await Promise.all([loadConfig(), loadRuns(), loadLearningTasks()]);
+      await Promise.all([loadConfig(), loadRuns(), loadLearningTasks(), loadL1Gold()]);
     } catch (error) {
       errorMessage = toErrorMessage(error, 'Discovery 配置加载失败，请稍后再试。');
     } finally {
@@ -107,6 +111,11 @@
     learningTasks = response.attempts ?? [];
   }
 
+  async function loadL1Gold() {
+    const response = await fetchLearningL1Gold(20);
+    l1GoldSamples = response.samples ?? [];
+  }
+
   async function handleSave() {
     saving = true;
     errorMessage = '';
@@ -133,12 +142,27 @@
     try {
       const response = await runAutoDiscoveryOnce();
       setNotice('success', `已触发一轮 Discovery：${String(response.status || 'completed')}`);
-      await Promise.all([loadConfig(), loadRuns(), loadLearningTasks()]);
+      await Promise.all([loadConfig(), loadRuns(), loadLearningTasks(), loadL1Gold()]);
     } catch (error) {
       errorMessage = toErrorMessage(error, '手动触发 Discovery 失败。');
       setNotice('danger', '手动运行没有成功，请稍后再试。');
     } finally {
       running = false;
+    }
+  }
+
+  async function handleSyncL1Gold() {
+    syncingGold = true;
+    errorMessage = '';
+    try {
+      const response = await syncLearningL1Gold();
+      setNotice('success', `L1 金标已同步：${response.count} 条`);
+      await loadL1Gold();
+    } catch (error) {
+      errorMessage = toErrorMessage(error, '同步 L1 金标失败。');
+      setNotice('danger', 'L1 金标同步没有成功，请稍后再试。');
+    } finally {
+      syncingGold = false;
     }
   }
 
@@ -395,6 +419,31 @@
       </div>
 
       <div class="list-block">
+        <h4>L1 金标样本</h4>
+        <div class="list-block__actions">
+          <button type="button" class="secondary-button" onclick={handleSyncL1Gold} disabled={loading || saving || running || syncingGold}>
+            {syncingGold ? '同步中…' : '同步 L1 金标'}
+          </button>
+        </div>
+        {#if l1GoldSamples.length === 0}
+          <div class="empty-state">当前还没有同步进系统的 L1 金标样本。</div>
+        {:else}
+          <ul class="candidate-list">
+            {#each l1GoldSamples.slice(0, 6) as item, index (String(item.id ?? item.title ?? index))}
+              <li>
+                <div class="candidate-title">{String(item.title || item.id || '未命名样本')}</div>
+                <div class="candidate-meta">
+                  <span>分档：{String(item.band || '—')}</span>
+                  <span>模式：{String(item.mode || '—')}</span>
+                </div>
+                <div class="candidate-detail">{String(item.excerpt || '—')}</div>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
+
+      <div class="list-block">
         <h4>最近候选</h4>
         {#if discoveryCandidates.length === 0}
           <div class="empty-state">当前还没有候选结果。</div>
@@ -469,6 +518,7 @@
   .summary-label,
   .block-head p,
   .candidate-meta,
+  .candidate-detail,
   .meta-row,
   .summary-detail {
     color: var(--text-muted);
@@ -492,6 +542,12 @@
   .list-block h4 {
     margin: 0;
     color: var(--text-primary);
+  }
+
+  .list-block__actions {
+    margin-top: 10px;
+    display: flex;
+    justify-content: flex-end;
   }
 
   .field-grid {
