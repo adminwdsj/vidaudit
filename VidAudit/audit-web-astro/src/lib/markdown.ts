@@ -105,15 +105,8 @@ function transformStoryTimelineMarkdown(md: string): string {
       const lines = body.split(/\r?\n/);
       if (lines.every((line) => !line.trim())) return `${heading}${body}`;
 
-      const items: string[] = [];
-      let pendingItem: {
-        time: string;
-        tag: string;
-        summary: string;
-        audience: string;
-        detailParts: string[];
-        tone: string;
-      } | null = null;
+      const rows: Array<{ time: string; tag: string; summary: string; audience: string; note: string; tone: string }> = [];
+      let current: { time: string; tag: string; summary: string; audience: string; note: string[]; tone: string } | null = null;
       let hasStructuredStory = false;
 
       const getTone = (tag: string) => {
@@ -124,73 +117,55 @@ function transformStoryTimelineMarkdown(md: string): string {
         return 'neutral';
       };
 
-      const flushPending = () => {
-        if (!pendingItem) return;
-        const derivedSummary = pendingItem.summary || firstSentence(pendingItem.detailParts[0] || '');
-        const detailHtml = pendingItem.detailParts.length > 0
-          ? `<div class="tl-item__detail">${pendingItem.detailParts.map((part) => `<p>${escapeHtml(part)}</p>`).join('')}</div>`
-          : '';
-
-        items.push(`<article class="tl-item tl-item--${pendingItem.tone}">
-  <div class="tl-item__row tl-item__row--meta">
-    <span class="tl-item__time">${escapeHtml(pendingItem.time)}</span>
-    <span class="tl-item__tag">${escapeHtml(pendingItem.tag)}</span>
-    <span class="tl-item__summary">${escapeHtml(derivedSummary || '—')}</span>
-    <span class="tl-item__audience">${escapeHtml(pendingItem.audience ? `观众：${pendingItem.audience}` : '观众：—')}</span>
-  </div>
-  ${detailHtml}
-</article>`);
-        pendingItem = null;
-      };
-
-      const appendDetail = (text: string) => {
-        if (!pendingItem) return;
-        const clean = normalizeStoryLeadText(text);
-        if (!clean) return;
-        pendingItem.detailParts.push(clean);
+      const flush = () => {
+        if (!current) return;
+        rows.push({
+          time: current.time,
+          tag: current.tag,
+          summary: current.summary || '—',
+          audience: current.audience || '—',
+          note: current.note.join(' ').trim(),
+          tone: current.tone,
+        });
+        current = null;
       };
 
       for (const rawLine of lines) {
         const line = rawLine.trim();
         if (!line) continue;
-
         const normalized = normalizeStoryLeadText(line);
         const matched = normalized.match(/^\[([^\]]+)\]\s*\[([^\]]+)\]\s*(.*)$/);
         if (matched) {
           hasStructuredStory = true;
-          flushPending();
-
+          flush();
           const tail = matched[3].trim().replace(/^\|\s*/, '');
           const parts = tail.split('|').map((part) => part.trim()).filter(Boolean);
-          const summary = parts[0] || '';
-          const audience = parts[1] ? extractAudienceText(parts[1]) : '';
-          const leftoverDetail = parts.slice(2).join(' | ').trim();
-
-          pendingItem = {
+          current = {
             time: matched[1].trim(),
             tag: matched[2].trim(),
-            summary,
-            audience,
-            detailParts: leftoverDetail ? [leftoverDetail] : [],
+            summary: parts[0] || '',
+            audience: parts[1] ? extractAudienceText(parts[1]) : '',
+            note: parts.slice(2),
             tone: getTone(matched[2].trim()),
           };
           continue;
         }
 
-        if (pendingItem) {
+        if (current) {
           const audienceOnly = normalized.match(/^\|?\s*观众(?:状态)?[：:](.+)$/);
           if (audienceOnly) {
-            pendingItem.audience = extractAudienceText(audienceOnly[0]);
+            current.audience = extractAudienceText(audienceOnly[0]);
             continue;
           }
+          current.note.push(normalized);
         }
-
-        appendDetail(line);
       }
 
-      flushPending();
-      if (!hasStructuredStory || items.length === 0) return `${heading}${body}`;
-      return `${heading}<div class="story-timeline">${items.join('')}</div>`;
+      flush();
+      if (!hasStructuredStory || rows.length === 0) return `${heading}${body}`;
+
+      const tableRows = rows.map((row) => `<tr class="story-table__row story-table__row--${row.tone}"><td>${escapeHtml(row.time)}</td><td>${escapeHtml(row.tag)}</td><td>${escapeHtml(row.summary)}</td><td>${escapeHtml(row.audience)}</td><td>${escapeHtml(row.note || '—')}</td></tr>`).join('');
+      return `${heading}<div class="story-table-wrap"><table class="story-table"><thead><tr><th>时间</th><th>标签</th><th>发生了什么</th><th>观众体验</th><th>说明</th></tr></thead><tbody>${tableRows}</tbody></table></div>`;
     }
   );
 }
@@ -200,9 +175,27 @@ function transformStoryTimelineMarkdown(md: string): string {
  * 1. 只在建议区内部把 `**键**：值` 转成原生 HTML，避免误伤其他章节
  * 2. 再把故事线区预先转成稳定的结构化条目
  */
+function normalizeArchitectureMarkdown(md: string): string {
+  return (md || '').replace(
+    /(^-\s*架构:\s*.+$\n?-\s*story:\s*.+$)/m,
+    (match) => {
+      const lines = match.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      if (lines.length < 2) return match;
+      const arch = lines[0].replace(/^-\s*架构:\s*/, '').trim();
+      const parts = lines[1].replace(/^-\s*/, '').split('|').map((part) => part.trim()).filter(Boolean);
+      const rows = parts.map((part) => {
+        const [key, ...rest] = part.split(':');
+        return `| ${key.trim()} | ${rest.join(':').trim()} |`;
+      }).join('\n');
+      return `## 架构总览\n\n| 项目 | 内容 |\n| --- | --- |\n| 架构 | ${arch} |\n${rows}\n`;
+    }
+  );
+}
+
 function normalizeStructuredMarkdown(md: string): string {
   const withAdviceBlocks = transformAdviceMarkdown(md || '');
-  return transformStoryTimelineMarkdown(withAdviceBlocks);
+  const withArchitecture = normalizeArchitectureMarkdown(withAdviceBlocks);
+  return transformStoryTimelineMarkdown(withArchitecture);
 }
 
 /**
@@ -225,14 +218,16 @@ function enhanceStructuredBlocks(html: string, ctx?: RenderContext): string {
   // 建议卡片：h3 标题含"建议"→ 操作卡片
   result = transformAdviceCards(result);
 
-  // 故事线时间轴：只在目标章节还没被预结构化时才进入 fallback
+  // 故事线：若还没被标准表格化，再走 fallback
   result = result.replace(
     /(<h2[^>]*>[\s\S]*?故事线[\s\S]*?<\/h2>)([\s\S]*?)(?=<hr|<h2|$)/g,
     (sectionMatch, heading: string, body: string) => {
-      if (body.includes('tl-item__row--meta')) return sectionMatch;
+      if (body.includes('story-table')) return sectionMatch;
       return transformStoryTimeline(`${heading}${body}`);
     }
   );
+
+  result = transformHeatmapSupplement(result);
 
   // 用标记式方法处理章节级区块（避免嵌套 regex）
   result = transformSectionBlocks(result);
@@ -292,6 +287,26 @@ function removeOverviewScoreTable(html: string): string {
   );
 }
 
+function transformHeatmapSupplement(html: string): string {
+  return html.replace(
+    /(<h3[^>]*>\s*重播热点校准补充\s*<\/h3>\s*<p>[^<]*<\/p>\s*)([\s\S]*?)(?=<h2|<hr|$)/g,
+    (_match, heading: string, body: string) => {
+      const blocks = body
+        .split(/<p>\s*<strong>|<p>\s*【|<p>\s*\*\*关于|<hr\s*\/?>/)
+        .map((chunk) => chunk.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+      if (blocks.length === 0) return `${heading}${body}`;
+      const rows = blocks.map((chunk) => {
+        const titleMatch = chunk.match(/^([^：:]+)[：:]/);
+        const title = titleMatch?.[1]?.trim() || '补充项';
+        const detail = chunk.replace(/^([^：:]+)[：:]/, '').trim() || '—';
+        return `<tr><td>${escapeHtml(title)}</td><td>${escapeHtml(detail)}</td></tr>`;
+      }).join('');
+      return `${heading}<div class="heatmap-table-wrap"><table class="heatmap-table"><thead><tr><th>校准项</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+  );
+}
+
 /**
  * 「建议一/二/三」→ 操作卡片
  * 识别 h3 标题含"建议"，后面跟着的 prose-kv 组构成卡片体
@@ -321,13 +336,13 @@ function transformStoryTimeline(html: string): string {
     (_match, heading: string, body: string) => {
       const $ = load(`<div class="story-timeline-source">${body}</div>`);
       const blocks = $('.story-timeline-source').children().toArray();
-      const items: string[] = [];
+      const rows: Array<{ time: string; tag: string; summary: string; audience: string; note: string; tone: string }> = [];
       let pendingItem: {
         time: string;
         tag: string;
         summary: string;
         audience: string;
-        detailParts: string[];
+        note: string[];
         tone: string;
       } | null = null;
 
@@ -348,91 +363,64 @@ function transformStoryTimeline(html: string): string {
         return 'neutral';
       }
 
-      function firstSentence(text: string): string {
-        const normalized = normalizeInlineText(text);
-        const matched = normalized.match(/^(.+?[。！？!?])/);
-        if (matched?.[1]) return matched[1].trim();
-        return normalized;
-      }
-
       function parseTimelineLead(rawHtml: string) {
-        const segments = rawHtml.split(/<br\s*\/?>/i);
-        const head = normalizeInlineText(segments.shift() || rawHtml);
-        const inlineDetailHtml = segments.join('<br>').trim();
-        const matched = head.match(/^\[([^\]]+)\]\s*\[([^\]]+)\]\s*(.*)$/);
+        const text = normalizeInlineText(rawHtml);
+        const matched = text.match(/^\[([^\]]+)\]\s*\[([^\]]+)\]\s*(.*)$/);
         if (!matched) return null;
-
         const tail = matched[3].trim().replace(/^\|\s*/, '');
         const parts = tail.split('|').map((part) => part.trim()).filter(Boolean);
-        const inlineDetailText = normalizeInlineText(inlineDetailHtml);
-        const summary = parts[0] || firstSentence(inlineDetailText) || '';
-        const audience = parts[1]?.replace(/^观众[：:]/, '').trim() || '';
-
         return {
           time: matched[1].trim(),
           tag: matched[2].trim(),
-          summary,
-          audience,
-          inlineDetailHtml,
+          summary: parts[0] || '',
+          audience: parts[1]?.replace(/^观众[：:]/, '').trim() || '',
+          note: parts.slice(2),
         };
       }
 
-      function flushPending() {
+      const flushPending = () => {
         if (!pendingItem) return;
-        const detailHtml = pendingItem.detailParts.length > 0
-          ? `<div class="tl-item__detail">${pendingItem.detailParts.join('')}</div>`
-          : '';
-        items.push(`<article class="tl-item tl-item--${pendingItem.tone}">
-  <div class="tl-item__row tl-item__row--meta">
-    <span class="tl-item__time">${pendingItem.time}</span>
-    <span class="tl-item__tag">${pendingItem.tag}</span>
-    <span class="tl-item__summary">${pendingItem.summary || '—'}</span>
-    <span class="tl-item__audience">${pendingItem.audience ? `观众：${pendingItem.audience}` : '观众：—'}</span>
-  </div>
-  ${detailHtml}
-</article>`);
+        rows.push({
+          time: pendingItem.time,
+          tag: pendingItem.tag,
+          summary: pendingItem.summary || '—',
+          audience: pendingItem.audience || '—',
+          note: pendingItem.note.join(' ').trim() || '—',
+          tone: pendingItem.tone,
+        });
         pendingItem = null;
-      }
+      };
 
       for (const block of blocks) {
         const tagName = block.tagName?.toLowerCase();
         if (!tagName) continue;
+        const htmlContent = $(block).html() || '';
+        const textContent = $(block).text() || '';
+        const lead = parseTimelineLead(htmlContent || textContent);
 
-        if (tagName === 'p') {
-          const htmlContent = $(block).html() || '';
-          const textContent = $(block).text() || '';
-          const lead = parseTimelineLead(htmlContent || textContent);
-
-          if (lead) {
-            flushPending();
-            pendingItem = {
-              time: lead.time,
-              tag: lead.tag,
-              summary: lead.summary,
-              audience: lead.audience,
-              detailParts: lead.inlineDetailHtml ? [`<p>${lead.inlineDetailHtml}</p>`] : [],
-              tone: getTone(lead.tag),
-            };
-            continue;
-          }
-
-          if (pendingItem) {
-            pendingItem.detailParts.push(`<p>${htmlContent}</p>`);
-            continue;
-          }
-        }
-
-        if (pendingItem && ['ul', 'ol', 'blockquote', 'table'].includes(tagName)) {
-          pendingItem.detailParts.push($.html(block));
+        if (lead) {
+          flushPending();
+          pendingItem = {
+            time: lead.time,
+            tag: lead.tag,
+            summary: lead.summary,
+            audience: lead.audience,
+            note: lead.note,
+            tone: getTone(lead.tag),
+          };
           continue;
         }
 
-        flushPending();
-        items.push($.html(block));
+        if (pendingItem) {
+          const normalized = normalizeInlineText(htmlContent || textContent);
+          if (normalized) pendingItem.note.push(normalized);
+        }
       }
 
       flushPending();
-      return `${heading}<div class="story-timeline">${items.join('')}</div>`;
+      if (rows.length === 0) return `${heading}${body}`;
+      const tableRows = rows.map((row) => `<tr class="story-table__row story-table__row--${row.tone}"><td>${escapeHtml(row.time)}</td><td>${escapeHtml(row.tag)}</td><td>${escapeHtml(row.summary)}</td><td>${escapeHtml(row.audience)}</td><td>${escapeHtml(row.note)}</td></tr>`).join('');
+      return `${heading}<div class="story-table-wrap"><table class="story-table"><thead><tr><th>时间</th><th>标签</th><th>发生了什么</th><th>观众体验</th><th>说明</th></tr></thead><tbody>${tableRows}</tbody></table></div>`;
     }
   );
 }
