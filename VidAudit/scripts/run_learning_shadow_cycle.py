@@ -16,9 +16,10 @@ from services.learning.service import run_shadow_cycle
 def main() -> int:
     parser = argparse.ArgumentParser(description="运行学习副链影子周期：抽特征并生成候选提案")
     parser.add_argument("--limit", type=int, default=100, help="最大处理 active attempts 数量")
+    parser.add_argument("--market-window", default="7d", help="消费哪一档市场窗口，例如 1d / 7d / 30d")
     args = parser.parse_args()
 
-    result = run_shadow_cycle(limit=max(1, int(args.limit)))
+    result = run_shadow_cycle(limit=max(1, int(args.limit)), market_window=str(args.market_window or "7d"))
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 

@@ -20,8 +20,9 @@ from pathlib import Path
 
 import os as _os
 
-_db_override = _os.environ.get("VIDAUDIT_DB_PATH", "").strip()
-DB_PATH = Path(_db_override) if _db_override else (Path(__file__).resolve().parent.parent / "data" / "audit.db")
+def _resolve_db_path() -> Path:
+    override = _os.environ.get("VIDAUDIT_DB_PATH", "").strip()
+    return Path(override) if override else (Path(__file__).resolve().parent.parent / "data" / "audit.db")
 
 _SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS videos (
@@ -300,8 +301,9 @@ CREATE INDEX IF NOT EXISTS idx_evaluation_runs_runner ON evaluation_runs(runner_
 
 def get_connection() -> sqlite3.Connection:
     """获取数据库连接（自动建表）。调用方负责 close。"""
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(DB_PATH))
+    db_path = _resolve_db_path()
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(db_path))
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
     conn.row_factory = sqlite3.Row
@@ -1242,7 +1244,7 @@ def get_active_version(content_id: str) -> dict | None:
         conn.close()
 
 
-def list_market_signals(*, content_id: str = "", window: str = "", limit: int = 500) -> list[dict]:
+def list_market_signals(*, content_id: str = "", window: str = "", source: str = "", limit: int = 500) -> list[dict]:
     conn = get_connection()
     try:
         clauses: list[str] = []
@@ -1253,6 +1255,9 @@ def list_market_signals(*, content_id: str = "", window: str = "", limit: int = 
         if window:
             clauses.append("window = ?")
             params.append(window)
+        if source:
+            clauses.append("source = ?")
+            params.append(source)
         where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         rows = conn.execute(
             f"SELECT * FROM market_signals {where_sql} ORDER BY captured_at DESC LIMIT ?",
@@ -1263,8 +1268,8 @@ def list_market_signals(*, content_id: str = "", window: str = "", limit: int = 
         conn.close()
 
 
-def latest_market_signal_map(*, window: str = "") -> dict[str, dict]:
-    rows = list_market_signals(window=window, limit=5000)
+def latest_market_signal_map(*, window: str = "", source: str = "") -> dict[str, dict]:
+    rows = list_market_signals(window=window, source=source, limit=5000)
     result: dict[str, dict] = {}
     for row in rows:
         content_id = _safe_text(row.get("content_id"))

@@ -43,9 +43,9 @@ def main() -> int:
 
     path = Path(args.path).expanduser().resolve()
     rows = _load_rows(path)
-    inserted = import_market_signals(rows)
-    print(json.dumps({"path": str(path), "rows": len(rows), "inserted": inserted}, ensure_ascii=False, indent=2))
-    return 0
+    result = import_market_signals(rows)
+    print(json.dumps({"path": str(path), **result}, ensure_ascii=False, indent=2))
+    return 0 if result.get("rejected", 0) == 0 else 1
 
 
 if __name__ == "__main__":

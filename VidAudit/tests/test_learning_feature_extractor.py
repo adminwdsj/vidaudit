@@ -114,8 +114,8 @@ def test_learning_feature_extractor_reads_cache_and_market_signal(monkeypatch, t
     )
 
     module = _load_module(ROOT / "services" / "learning" / "feature_extractor.py", "learning_feature_extractor_test")
-    payload = module.build_feature_payload(vid)
-    extracted = module.extract_active_attempts(limit=10)
+    payload = module.build_feature_payload(vid, market_window="7")
+    extracted = module.extract_active_attempts(limit=10, market_window="7d")
 
     assert payload["score"] == "A"
     assert payload["market_signal"]["ctr"] == 0.12

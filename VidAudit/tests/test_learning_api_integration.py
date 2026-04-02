@@ -174,24 +174,30 @@ def test_learning_api_market_signals_and_shadow_cycle(tmp_path):
                 "rows": [
                     {
                         "content_id": "demo_vid",
-                        "source": "youtube",
-                        "window": "7d",
+                        "source": "yt",
+                        "window": "7",
                         "captured_at": "2026-04-02T00:00:00Z",
-                        "ctr": 0.12,
-                        "completion_rate": 0.2,
+                        "ctr": 12,
+                        "completion_rate": 20,
                     }
                 ]
             },
         )
         assert status == 200
         assert payload["inserted"] == 1
+        assert payload["accepted"] == 1
+        assert payload["rejected"] == 0
 
-        status, payload = _request_json("GET", f"{base}/api/learning/market-signals?content_id=demo_vid&window=7d")
+        status, payload = _request_json("GET", f"{base}/api/learning/market-signals?content_id=demo_vid&window=7d&source=youtube")
         assert status == 200
         assert payload["rows"][0]["content_id"] == "demo_vid"
+        assert payload["rows"][0]["source"] == "youtube"
+        assert payload["rows"][0]["window"] == "7d"
+        assert abs(payload["rows"][0]["ctr"] - 0.12) < 1e-9
 
-        status, payload = _request_json("POST", f"{base}/api/learning/shadow-cycle", {"limit": 5})
+        status, payload = _request_json("POST", f"{base}/api/learning/shadow-cycle", {"limit": 5, "market_window": "7"})
         assert status == 200
+        assert payload["market_window"] == "7d"
         assert payload["extracted_count"] >= 1
 
         status, payload = _request_json("GET", f"{base}/api/learning/proposals?status=draft")

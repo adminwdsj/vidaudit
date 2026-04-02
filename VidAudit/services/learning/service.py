@@ -4,9 +4,10 @@ import hashlib
 
 from lib.db import insert_learning_proposal, list_attempts
 from services.learning.feature_extractor import build_feature_payload, extract_active_attempts
+from services.learning.market_signals import _normalize_window
 
 
-def _proposal_candidates(limit: int) -> list[dict]:
+def _proposal_candidates(limit: int, *, market_window: str) -> list[dict]:
     proposals: list[dict] = []
     attempts = list_attempts(only_active=True, limit=limit)
     for attempt in attempts:
@@ -14,7 +15,7 @@ def _proposal_candidates(limit: int) -> list[dict]:
         attempt_id = str(attempt.get("attempt_id") or "")
         if not vid or not attempt_id:
             continue
-        payload = build_feature_payload(vid)
+        payload = build_feature_payload(vid, market_window=market_window)
         market = payload.get("market_signal") or {}
         weighted = payload.get("weighted")
         completion_rate = market.get("completion_rate")
@@ -54,12 +55,14 @@ def _proposal_candidates(limit: int) -> list[dict]:
     return proposals
 
 
-def run_shadow_cycle(limit: int = 100) -> dict:
-    extracted = extract_active_attempts(limit=limit)
-    proposals = _proposal_candidates(limit)
+def run_shadow_cycle(limit: int = 100, *, market_window: str = "7d") -> dict:
+    normalized_window = _normalize_window(market_window)
+    extracted = extract_active_attempts(limit=limit, market_window=normalized_window)
+    proposals = _proposal_candidates(limit, market_window=normalized_window)
     for proposal in proposals:
         insert_learning_proposal(status="draft", **proposal)
     return {
+        "market_window": normalized_window,
         "extracted_count": len(extracted),
         "proposal_count": len(proposals),
         "proposals": [

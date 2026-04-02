@@ -39,7 +39,10 @@ from lib.db import (
     upsert_attempt,
     upsert_task,
 )
-from services.learning.market_signals import import_market_signals as import_learning_market_signals
+from services.learning.market_signals import (
+    import_market_signals as import_learning_market_signals,
+    list_signals as list_learning_market_signals,
+)
 from services.learning.service import run_shadow_cycle
 from services.learning.governance import run_learning_governance_suite
 
@@ -1660,17 +1663,18 @@ class Handler(SimpleHTTPRequestHandler):
                 pass
             return
 
-        # GET /api/learning/market-signals?content_id=vid&window=7d&limit=100
+        # GET /api/learning/market-signals?content_id=vid&window=7d&source=youtube&limit=100
         if path == "/api/learning/market-signals":
             qs = urllib.parse.parse_qs(parsed.query)
             content_id = str(qs.get("content_id", [""])[0] or "").strip()
             window = str(qs.get("window", [""])[0] or "").strip()
+            source = str(qs.get("source", [""])[0] or "").strip()
             try:
                 limit = int(qs.get("limit", ["100"])[0])
             except Exception:
                 limit = 100
             limit = max(1, min(1000, limit))
-            return self._json_ok({"rows": list_market_signals(content_id=content_id, window=window, limit=limit)})
+            return self._json_ok({"rows": list_learning_market_signals(content_id=content_id, window=window, source=source, limit=limit)})
 
         # GET /api/learning/proposals?status=draft&limit=50
         if path == "/api/learning/proposals":
@@ -2171,8 +2175,8 @@ class Handler(SimpleHTTPRequestHandler):
             rows = data.get("rows") if isinstance(data, dict) else None
             if not isinstance(rows, list):
                 return self._json_err(400, "rows 必须是数组")
-            inserted = import_learning_market_signals([row for row in rows if isinstance(row, dict)])
-            return self._json_ok({"ok": True, "inserted": inserted})
+            result = import_learning_market_signals([row for row in rows if isinstance(row, dict)])
+            return self._json_ok({"ok": True, **result})
 
         # POST /api/learning/shadow-cycle
         if path == "/api/learning/shadow-cycle":
@@ -2186,7 +2190,8 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 limit = 100
             limit = max(1, min(1000, limit))
-            result = run_shadow_cycle(limit=limit)
+            market_window = str((data or {}).get("market_window") or "7d").strip()
+            result = run_shadow_cycle(limit=limit, market_window=market_window)
             return self._json_ok({"ok": True, **result})
 
         # POST /api/learning/governance/run

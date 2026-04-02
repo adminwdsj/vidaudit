@@ -227,17 +227,18 @@ export function retryTaskPipeline(taskId: string) {
 }
 
 export function importLearningMarketSignals(rows: Record<string, unknown>[]) {
-  return requestJson<{ ok: true; inserted: number }>(`${API_BASE_PATH}/learning/market-signals/import`, {
+  return requestJson<{ ok: true; received: number; accepted: number; inserted: number; rejected: number; errors: Record<string, unknown>[] }>(`${API_BASE_PATH}/learning/market-signals/import`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ rows }),
   });
 }
 
-export function fetchLearningMarketSignals(params: { contentId?: string; window?: string; limit?: number } = {}) {
+export function fetchLearningMarketSignals(params: { contentId?: string; window?: string; source?: string; limit?: number } = {}) {
   const query = new URLSearchParams();
   if (params.contentId) query.set('content_id', params.contentId);
   if (params.window) query.set('window', params.window);
+  if (params.source) query.set('source', params.source);
   if (params.limit) query.set('limit', String(params.limit));
   query.set('_', String(Date.now()));
   return requestJson<{ rows: Record<string, unknown>[] }>(`${API_BASE_PATH}/learning/market-signals?${query.toString()}`, {
@@ -245,11 +246,11 @@ export function fetchLearningMarketSignals(params: { contentId?: string; window?
   });
 }
 
-export function runLearningShadowCycle(limit = 100) {
-  return requestJson<{ ok: true; extracted_count: number; proposal_count: number; proposals: Record<string, unknown>[] }>(`${API_BASE_PATH}/learning/shadow-cycle`, {
+export function runLearningShadowCycle(limit = 100, marketWindow = '7d') {
+  return requestJson<{ ok: true; market_window: string; extracted_count: number; proposal_count: number; proposals: Record<string, unknown>[] }>(`${API_BASE_PATH}/learning/shadow-cycle`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ limit }),
+    body: JSON.stringify({ limit, market_window: marketWindow }),
   });
 }
 

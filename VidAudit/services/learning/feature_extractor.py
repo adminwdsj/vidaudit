@@ -14,6 +14,7 @@ from lib.db import (
     upsert_feature_snapshot,
     upsert_learning_sample,
 )
+from services.learning.market_signals import _normalize_window
 from pipeline import STAGE_RESULT_KEYS
 
 _FEATURE_VERSION = "learning_features_v1"
@@ -42,7 +43,7 @@ def _stage_result_texts(vid: str) -> dict[str, str]:
     return results
 
 
-def build_feature_payload(vid: str) -> dict:
+def build_feature_payload(vid: str, *, market_window: str = "") -> dict:
     cache_dir = _cache_dir()
     summary = _read_json(cache_dir / f"{vid}.report_summary.json")
     meta = _read_json(cache_dir / f"{vid}.meta.json")
@@ -50,7 +51,8 @@ def build_feature_payload(vid: str) -> dict:
     translation_metrics = _read_json(cache_dir / f"{vid}.translation_metrics.json")
     report_text = safe_read_text(cache_dir / f"{vid}.report.md")
     stages = _stage_result_texts(vid)
-    market = latest_market_signal_map().get(vid, {})
+    normalized_window = _normalize_window(market_window) if market_window else ""
+    market = latest_market_signal_map(window=normalized_window).get(vid, {})
 
     report_lines = [line.strip() for line in report_text.splitlines() if line.strip()]
     headings = [line.lstrip('#').strip() for line in report_lines if line.startswith('#')]
@@ -132,9 +134,9 @@ def persist_feature_payload(*, attempt_id: str, task_id: str, vid: str, payload:
     }
 
 
-def extract_for_attempt(attempt: dict) -> dict:
+def extract_for_attempt(attempt: dict, *, market_window: str = "") -> dict:
     vid = str(attempt.get("vid") or "").strip()
-    payload = build_feature_payload(vid)
+    payload = build_feature_payload(vid, market_window=market_window)
     return persist_feature_payload(
         attempt_id=str(attempt.get("attempt_id") or ""),
         task_id=str(attempt.get("task_id") or ""),
@@ -144,27 +146,27 @@ def extract_for_attempt(attempt: dict) -> dict:
     )
 
 
-def extract_active_attempts(limit: int = 100) -> list[dict]:
+def extract_active_attempts(limit: int = 100, *, market_window: str = "") -> list[dict]:
     attempts = list_attempts(only_active=True, limit=limit)
     results = []
     for attempt in attempts:
-        results.append(extract_for_attempt(attempt))
+        results.append(extract_for_attempt(attempt, market_window=market_window))
     return results
 
 
-def extract_attempt_by_id(attempt_id: str) -> dict | None:
+def extract_attempt_by_id(attempt_id: str, *, market_window: str = "") -> dict | None:
     for attempt in list_attempts(limit=5000):
         if str(attempt.get("attempt_id") or "") == attempt_id:
-            return extract_for_attempt(attempt)
+            return extract_for_attempt(attempt, market_window=market_window)
     return None
 
 
-def summarize_active_attempt(content_id: str) -> dict:
+def summarize_active_attempt(content_id: str, *, market_window: str = "") -> dict:
     active = get_active_version(content_id)
     if not active:
         return {}
     artifact_refs = list_artifact_refs(attempt_id=str(active.get("attempt_id") or ""))
-    payload = build_feature_payload(str(active.get("vid") or content_id))
+    payload = build_feature_payload(str(active.get("vid") or content_id), market_window=market_window)
     return {
         "active_version": active,
         "artifact_refs": artifact_refs,

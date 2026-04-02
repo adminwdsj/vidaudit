@@ -94,7 +94,7 @@ def test_import_market_signals_script_entrypoint_imports_cleanly(tmp_path):
     cache_dir, reports_dir = _prepare_cache(tmp_path)
     db_path = tmp_path / "audit.db"
     payload_path = tmp_path / "signals.json"
-    payload_path.write_text('[{"content_id":"demo","source":"youtube","window":"7d","captured_at":"2026-04-02T00:00:00Z","ctr":0.12}]', encoding="utf-8")
+    payload_path.write_text('[{"content_id":"demo","source":"yt","window":"7","captured_at":"2026-04-02T00:00:00Z","ctr":12}]', encoding="utf-8")
 
     result = _run_script(
         "import_market_signals.py",
