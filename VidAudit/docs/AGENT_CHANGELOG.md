@@ -225,3 +225,9 @@
 - 文件：`AGENTS.md`、`.cursor/hooks/state/continual-learning-index.json`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：已人工核对本轮仅处理索引中新增或 mtime 变新的 2 份 parent transcript；`AGENTS.md` 已按高信号去重，仅补充官方 bench50 样本源与 `yt-dlp` 日检这 2 条稳定工作区事实；`ReadLints` 对 `AGENTS.md` 无报错；增量 transcript 索引已刷新到最新 mtime。
 - 提交：`3f99d9e`
+
+## 2026-04-02 14:32 PST
+- 目的：刷新持续学习 transcript 增量索引，把新增的 subagent transcript mtime 收口进索引，同时确认本轮没有新增高信号记忆，不改 `AGENTS.md`。
+- 文件：`.cursor/hooks/state/continual-learning-index.json`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：已校验刷新后索引 `tracked=340 / actual=340 / new_or_updated=0 / missing=0`；人工复核本轮增量 transcript 未发现需新增到 `AGENTS.md` 的长期记忆。
+- 提交：待本次提交后补充
