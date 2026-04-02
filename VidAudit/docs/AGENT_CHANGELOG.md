@@ -242,4 +242,4 @@
 - 目的：把报告详情页重构成桌面端阅读器，统一首屏资料条、顶部导航、内容评分卡和右下角悬浮播放器，避免边看视频边读报告时来回跳，顺手补齐频道/视频链接与七维理由展示。
 - 文件：`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/islands/VideoPlayer.svelte`、`VidAudit/audit-web-astro/src/islands/ChapterNav.svelte`、`VidAudit/audit-web-astro/src/lib/player-time.ts`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 对本次前端改动文件无报错；Svelte 官方 `svelte-autofixer` 对 `VideoPlayer.svelte` 与 `ChapterNav.svelte` 均为无 issue / 无 suggestion；`cd VidAudit/audit-web-astro && npm run build` 两次均通过；`npm run preview -- --host 127.0.0.1 --port 4321` 后，用 Playwright 打开 `http://127.0.0.1:4321/r/dcrZM1w2CQs` 验证阅读器首屏结构可正常渲染，console 为 `0 errors / 0 warnings`。
-- 提交：`待补充`
+- 提交：`537705f`
