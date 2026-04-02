@@ -120,4 +120,5 @@ def test_learning_feature_extractor_reads_cache_and_market_signal(monkeypatch, t
     assert payload["score"] == "A"
     assert payload["market_signal"]["ctr"] == 0.12
     assert payload["stage_presence"]["step_01_03_cover"] is True
+    assert "l1_signal" in payload
     assert extracted and extracted[0]["attempt_id"] == "att-1"

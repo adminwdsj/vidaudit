@@ -43,6 +43,21 @@ def _stage_result_texts(vid: str) -> dict[str, str]:
     return results
 
 
+def _l1_signal_snapshot(subtitle_text: str) -> dict:
+    text = str(subtitle_text or "")
+    action_markers = ["哦不", "快", "赶紧", "让我们", "我们得", "看看", "出事", "来了", "忘了", "只剩", "快跑", "怎么办"]
+    explanation_markers = ["这里我们", "再把", "然后把", "其实", "等会儿", "先把", "我刚才", "这个地方", "接下来我们来", "现在我们"]
+    action_hits = sum(text.count(marker) for marker in action_markers)
+    explanation_hits = sum(text.count(marker) for marker in explanation_markers)
+    heuristic_score = action_hits - explanation_hits
+    return {
+        "action_hits": action_hits,
+        "explanation_hits": explanation_hits,
+        "heuristic_score": heuristic_score,
+        "excerpt": text[:600],
+    }
+
+
 def build_feature_payload(vid: str, *, market_window: str = "") -> dict:
     cache_dir = _cache_dir()
     summary = _read_json(cache_dir / f"{vid}.report_summary.json")
@@ -50,6 +65,7 @@ def build_feature_payload(vid: str, *, market_window: str = "") -> dict:
     pipeline_metrics = _read_json(cache_dir / f"{vid}.pipeline_metrics.json")
     translation_metrics = _read_json(cache_dir / f"{vid}.translation_metrics.json")
     report_text = safe_read_text(cache_dir / f"{vid}.report.md")
+    subtitle_text = safe_read_text(cache_dir / f"{vid}.zh.txt") or safe_read_text(cache_dir / f"{vid}.default-only.txt")
     stages = _stage_result_texts(vid)
     normalized_window = _normalize_window(market_window) if market_window else ""
     market = latest_market_signal_map(window=normalized_window).get(vid, {})
@@ -99,6 +115,8 @@ def build_feature_payload(vid: str, *, market_window: str = "") -> dict:
             "heading_count": len(headings),
             "headings": headings[:20],
         },
+        "subtitle_excerpt": subtitle_text[:600],
+        "l1_signal": _l1_signal_snapshot(subtitle_text),
         "market_signal": market,
     }
 
