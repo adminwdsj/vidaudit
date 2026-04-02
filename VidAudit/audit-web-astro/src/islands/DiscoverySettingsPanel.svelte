@@ -4,6 +4,7 @@
     fetchDiscoveryCandidates,
     fetchDiscoveryConfig,
     fetchDiscoveryRuns,
+    fetchLearningAttempts,
     runAutoDiscoveryOnce,
     saveDiscoveryConfig,
   } from '../lib/api';
@@ -44,6 +45,7 @@
   let state = $state<Record<string, unknown>>({});
   let discoveryRuns = $state.raw<Record<string, unknown>[]>([]);
   let discoveryCandidates = $state.raw<Record<string, unknown>[]>([]);
+  let learningTasks = $state.raw<Record<string, unknown>[]>([]);
 
   let loading = $state(true);
   let saving = $state(false);
@@ -57,6 +59,13 @@
   let latestRun = $derived.by(() => discoveryRuns[0] ?? null);
   let selectedCandidates = $derived.by(() => discoveryCandidates.filter((item) => Boolean(item.selected_for_learning)));
   let queuedCandidates = $derived.by(() => discoveryCandidates.filter((item) => typeof item.queued_task_id === 'string' && item.queued_task_id));
+  let discoveryLearningTasks = $derived.by(() => learningTasks.filter((item) => String(item.source_type || '') === 'youtube_keyword_discovery'));
+  let learningStatusSummary = $derived.by(() => ({
+    queued: discoveryLearningTasks.filter((item) => String(item.status || '') === 'queued').length,
+    running: discoveryLearningTasks.filter((item) => String(item.status || '') === 'running').length,
+    completed: discoveryLearningTasks.filter((item) => String(item.status || '') === 'completed').length,
+    failed: discoveryLearningTasks.filter((item) => String(item.status || '') === 'failed').length,
+  }));
 
   onMount(() => {
     void bootstrap();
@@ -66,7 +75,7 @@
     loading = true;
     errorMessage = '';
     try {
-      await Promise.all([loadConfig(), loadRuns()]);
+      await Promise.all([loadConfig(), loadRuns(), loadLearningTasks()]);
     } catch (error) {
       errorMessage = toErrorMessage(error, 'Discovery 配置加载失败，请稍后再试。');
     } finally {
@@ -91,6 +100,11 @@
     }
     const candidates = await fetchDiscoveryCandidates({ discoveryRunId: runId, limit: 50 });
     discoveryCandidates = candidates.candidates ?? [];
+  }
+
+  async function loadLearningTasks() {
+    const response = await fetchLearningAttempts({ limit: 20, status: ['queued', 'running', 'completed', 'failed'] });
+    learningTasks = response.attempts ?? [];
   }
 
   async function handleSave() {
@@ -119,7 +133,7 @@
     try {
       const response = await runAutoDiscoveryOnce();
       setNotice('success', `已触发一轮 Discovery：${String(response.status || 'completed')}`);
-      await Promise.all([loadConfig(), loadRuns()]);
+      await Promise.all([loadConfig(), loadRuns(), loadLearningTasks()]);
     } catch (error) {
       errorMessage = toErrorMessage(error, '手动触发 Discovery 失败。');
       setNotice('danger', '手动运行没有成功，请稍后再试。');
@@ -176,6 +190,21 @@
       second: '2-digit',
       hour12: false,
     }).format(parsed);
+  }
+
+  function getTaskStatusLabel(status: unknown) {
+    switch (String(status || '')) {
+      case 'queued':
+        return '排队中';
+      case 'running':
+        return '进行中';
+      case 'completed':
+        return '已完成';
+      case 'failed':
+        return '失败';
+      default:
+        return String(status || '—');
+    }
   }
 </script>
 
@@ -329,6 +358,40 @@
           <strong>已排队 learning</strong>
           <span>{queuedCandidates.length}</span>
         </div>
+        <div class="mini-card">
+          <strong>learning 排队中</strong>
+          <span>{learningStatusSummary.queued}</span>
+        </div>
+        <div class="mini-card">
+          <strong>learning 进行中</strong>
+          <span>{learningStatusSummary.running}</span>
+        </div>
+      </div>
+
+      <div class="list-block">
+        <h4>最近 learning 任务</h4>
+        {#if discoveryLearningTasks.length === 0}
+          <div class="empty-state">还没有 discovery 触发的 learning 任务。</div>
+        {:else}
+          <ul class="candidate-list">
+            {#each discoveryLearningTasks.slice(0, 8) as task, index (String(task.task_id ?? task.vid ?? index))}
+              <li>
+                <div class="candidate-title">{String(task.title || task.vid || '未命名任务')}</div>
+                <div class="candidate-meta task-meta-grid">
+                  <span>状态：{getTaskStatusLabel(task.status)}</span>
+                  <span>阶段：{String(task.failed_stage || task.stage || '—')}</span>
+                  <span>进度：{String(task.progress ?? '—')}%</span>
+                  <span>attempt：{String(task.attempt_count ?? 0)}</span>
+                </div>
+                <div class="candidate-meta">
+                  <span>VID：{String(task.vid || '—')}</span>
+                  <span>来源：{String(task.source_type || '—')}</span>
+                  <span>最后更新：{formatDateTime(task.updated_at || task.finished_at || task.created_at)}</span>
+                </div>
+              </li>
+            {/each}
+          </ul>
+        {/if}
       </div>
 
       <div class="list-block">
@@ -494,6 +557,10 @@
   .stats-stack {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-top: 14px;
+  }
+
+  .task-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .mini-card strong,
