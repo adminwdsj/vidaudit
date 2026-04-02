@@ -1505,6 +1505,7 @@ def run_pipeline(
     on_progress: Callable | None = None,
     distill_scoring_mode: str = "with_ops",
     cover_mode: str = DEFAULT_COVER_MODE,
+    attempt_context: dict | None = None,
 ) -> dict:
     """对单个视频跑完整流水线（三角架构），返回结果 dict。"""
 
@@ -1837,11 +1838,21 @@ def run_pipeline(
             print(f"  ⚠ title_zh 回写失败: {e}", flush=True)
 
     pipeline_metrics_path = REPORT_DIR / f"{vid}.pipeline_metrics{mode_suffix}.json"
+    attempt_context = attempt_context or {}
     pipeline_metrics = {
         "vid": vid,
         "generated_at": datetime.now().isoformat(),
         "total_sec": round(total, 3),
         "stages": stage_metrics,
+        "attempt": {
+            "attempt_id": str(attempt_context.get("attempt_id") or ""),
+            "task_id": str(attempt_context.get("task_id") or ""),
+            "attempt_no": attempt_context.get("attempt_no"),
+            "prompt_fingerprint": str(attempt_context.get("prompt_fingerprint") or ""),
+            "config_snapshot_hash": str(attempt_context.get("config_snapshot_hash") or ""),
+            "model_settings_hash": str(attempt_context.get("model_settings_hash") or ""),
+            "score_version": str(attempt_context.get("score_version") or ""),
+        },
     }
     try:
         atomic_write_json(pipeline_metrics_path, pipeline_metrics)
@@ -1894,6 +1905,13 @@ def run_pipeline(
             "report_schema_version": REPORT_SCHEMA_VERSION,
             "vid": vid,
             "generated_at": datetime.now().isoformat(),
+            "attempt_id": str(attempt_context.get("attempt_id") or ""),
+            "task_id": str(attempt_context.get("task_id") or ""),
+            "attempt_no": attempt_context.get("attempt_no"),
+            "prompt_fingerprint": str(attempt_context.get("prompt_fingerprint") or ""),
+            "config_snapshot_hash": str(attempt_context.get("config_snapshot_hash") or ""),
+            "model_settings_hash": str(attempt_context.get("model_settings_hash") or ""),
+            "score_version": str(attempt_context.get("score_version") or ""),
             "score": report_meta.get("score", "—"),
             "audience": report_meta.get("audience", ""),
             "title_zh": report_meta.get("title_zh", ""),

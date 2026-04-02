@@ -30,13 +30,15 @@ def _prepare_cache(tmp_path: Path) -> tuple[Path, Path]:
     return cache_dir, reports_dir
 
 
-def _run_script(script_name: str, cache_dir: Path, reports_dir: Path) -> subprocess.CompletedProcess[str]:
+def _run_script(script_name: str, cache_dir: Path, reports_dir: Path, extra_args: list[str] | None = None, extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     script = BASE_DIR / "scripts" / script_name
     env = os.environ.copy()
     env["VIDAUDIT_CACHE_DIR"] = str(cache_dir)
     env["REPORTS_DIR"] = str(reports_dir)
+    if extra_env:
+        env.update(extra_env)
     return subprocess.run(
-        [sys.executable, str(script)],
+        [sys.executable, str(script), *(extra_args or [])],
         cwd=BASE_DIR,
         env=env,
         capture_output=True,
@@ -61,3 +63,55 @@ def test_build_patterns_db_script_entrypoint_imports_cleanly(tmp_path):
 
     assert result.returncode == 0, result.stderr or result.stdout
     assert (reports_dir / "patterns.json").exists()
+
+
+def test_extract_learning_features_script_entrypoint_imports_cleanly(tmp_path):
+    cache_dir, reports_dir = _prepare_cache(tmp_path)
+    db_path = tmp_path / "audit.db"
+
+    result = _run_script(
+        "extract_learning_features.py",
+        cache_dir,
+        reports_dir,
+        extra_args=["--limit", "1"],
+        extra_env={"VIDAUDIT_DB_PATH": str(db_path)},
+    )
+
+    assert result.returncode == 0, result.stderr or result.stdout
+    assert '"count"' in result.stdout
+
+
+def test_run_learning_governance_script_help_works(tmp_path):
+    cache_dir, reports_dir = _prepare_cache(tmp_path)
+
+    result = _run_script("run_learning_governance.py", cache_dir, reports_dir, extra_args=["--help"])
+
+    assert result.returncode == 0, result.stderr or result.stdout
+    assert "学习副链第一版治理门禁" in result.stdout
+
+
+def test_import_market_signals_script_entrypoint_imports_cleanly(tmp_path):
+    cache_dir, reports_dir = _prepare_cache(tmp_path)
+    db_path = tmp_path / "audit.db"
+    payload_path = tmp_path / "signals.json"
+    payload_path.write_text('[{"content_id":"demo","source":"youtube","window":"7d","captured_at":"2026-04-02T00:00:00Z","ctr":0.12}]', encoding="utf-8")
+
+    result = _run_script(
+        "import_market_signals.py",
+        cache_dir,
+        reports_dir,
+        extra_args=[str(payload_path)],
+        extra_env={"VIDAUDIT_DB_PATH": str(db_path)},
+    )
+
+    assert result.returncode == 0, result.stderr or result.stdout
+    assert '"inserted": 1' in result.stdout
+
+
+def test_run_learning_shadow_cycle_script_help_works(tmp_path):
+    cache_dir, reports_dir = _prepare_cache(tmp_path)
+
+    result = _run_script("run_learning_shadow_cycle.py", cache_dir, reports_dir, extra_args=["--help"])
+
+    assert result.returncode == 0, result.stderr or result.stdout
+    assert "影子周期" in result.stdout

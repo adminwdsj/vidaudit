@@ -160,6 +160,13 @@ export interface ReportSummaryData {
   oneliner?: string;
   cover_grade?: string;
   cover_model?: string;
+  attempt_id?: string;
+  task_id?: string;
+  attempt_no?: number;
+  prompt_fingerprint?: string;
+  config_snapshot_hash?: string;
+  model_settings_hash?: string;
+  score_version?: string;
   audit_verdict?: AuditVerdict;
   pipeline_models?: Record<string, unknown>;
   pipeline_used_models?: Record<string, unknown>;
@@ -303,6 +310,9 @@ export interface TaskRecord {
   can_retry_pipeline?: boolean;
   error_code?: string;
   failed_stage?: string;
+  current_attempt_id?: string;
+  active_attempt_id?: string;
+  attempt_count?: number;
   artifact_incomplete?: boolean;
   content_kind?: string;
   task_kind?: string;
@@ -338,6 +348,9 @@ export interface TaskDeltaEvent {
   can_retry_pipeline?: boolean;
   error_code?: string;
   failed_stage?: string;
+  current_attempt_id?: string;
+  active_attempt_id?: string;
+  attempt_count?: number;
   artifact_incomplete?: boolean;
   artifact_summary?: TaskArtifactSummary;
   ts: number;

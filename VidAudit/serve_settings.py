@@ -24,7 +24,16 @@ from lib.common_utils import (
     extract_vid,
     load_env_value,
 )
-from pipeline import DEFAULT_COVER_MODE, DEFAULT_VIDEOS, normalize_cover_mode, run_pipeline, reload_model_config
+from pipeline import DEFAULT_COVER_MODE, DEFAULT_VIDEOS, REPORT_SCHEMA_VERSION, normalize_cover_mode, run_pipeline, reload_model_config
+from scripts.prompt_fingerprint import collect_fingerprints
+from lib.db import (
+    file_artifact_payload,
+    replace_artifact_refs,
+    replace_stage_runs,
+    set_active_version,
+    upsert_attempt,
+    upsert_task,
+)
 
 REPORTS_WEB_DIR = BASE_DIR / "audit-web-astro" / "public" / "reports"
 ASTRO_DIST_DIR = BASE_DIR / "audit-web-astro" / "dist"
@@ -114,6 +123,8 @@ _task_subscribers = set()  # set[queue.Queue]
 _task_subscribers_lock = threading.Lock()
 _ytdlp_watchdog_lock = threading.Lock()
 _ytdlp_watchdog_thread = None
+_ATTEMPT_STORAGE_DIRNAME = "attempts"
+_SCORE_VERSION = "score_v7"
 
 
 def _now_iso() -> str:
@@ -361,6 +372,9 @@ def _build_task_public_fields(task: dict) -> dict:
         "stage": stage,
         "progress": progress,
         "failed_stage": str(task.get("failed_stage") or ""),
+        "current_attempt_id": str(task.get("current_attempt_id") or ""),
+        "active_attempt_id": str(task.get("active_attempt_id") or ""),
+        "attempt_count": int(task.get("attempt_count", 0) or 0),
         "artifact_summary": artifact_summary,
         "artifact_incomplete": artifact_incomplete,
         "can_retry_sync": can_retry_sync,
@@ -379,6 +393,197 @@ def _persist_tasks_locked() -> None:
 
 def _resolve_submission_cover_mode(_requested_cover_mode) -> str:
     return DEFAULT_COVER_MODE
+
+
+def _attempts_dir() -> Path:
+    path = CACHE_DIR / _ATTEMPT_STORAGE_DIRNAME
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _task_attempt_dir(task_id: str, attempt_id: str) -> Path:
+    path = _attempts_dir() / task_id / attempt_id
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _collect_prompt_fingerprint_digest() -> str:
+    files = collect_fingerprints()
+    payload = json.dumps(files, ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _collect_model_settings_hash() -> str:
+    try:
+        raw = SETTINGS_FILE.read_bytes()
+    except Exception:
+        return ""
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _build_config_snapshot_hash(*, cover_mode: str, task_type: str, source_type: str) -> str:
+    snapshot = {
+        "cover_mode": str(cover_mode or ""),
+        "task_type": str(task_type or ""),
+        "source_type": str(source_type or ""),
+        "model_settings_hash": _collect_model_settings_hash(),
+        "prompt_fingerprint": _collect_prompt_fingerprint_digest(),
+    }
+    return hashlib.sha256(json.dumps(snapshot, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _next_attempt_number(task: dict) -> int:
+    try:
+        return max(1, int(task.get("attempt_count") or 0) + 1)
+    except Exception:
+        return 1
+
+
+def _new_attempt_id(task_id: str, attempt_no: int) -> str:
+    seed = f"{task_id}:{attempt_no}:{time.time_ns()}"
+    return hashlib.sha256(seed.encode("utf-8")).hexdigest()[:16]
+
+
+def _prepare_task_attempt(task_id: str, *, trigger_type: str) -> tuple[dict, dict] | tuple[None, None]:
+    with _task_lock:
+        _ensure_task_store_loaded_locked()
+        task = _task_map.get(task_id)
+        if not task:
+            return None, None
+        attempt_no = _next_attempt_number(task)
+        attempt_id = _new_attempt_id(task_id, attempt_no)
+        now = _now_iso()
+        task["current_attempt_id"] = attempt_id
+        task["attempt_count"] = attempt_no
+        task["updated_at"] = now
+        task.update(_build_task_public_fields(task))
+        _persist_tasks_locked()
+        task_snapshot = _json_clone(task)
+
+    cover_mode = normalize_cover_mode(task_snapshot.get("cover_mode") or DEFAULT_COVER_MODE)
+    attempt = {
+        "attempt_id": attempt_id,
+        "task_id": task_id,
+        "vid": str(task_snapshot.get("vid") or "").strip(),
+        "attempt_no": attempt_no,
+        "trigger_type": trigger_type,
+        "status": "queued",
+        "failed_stage": "",
+        "error_code": "",
+        "error": "",
+        "report_schema_version": REPORT_SCHEMA_VERSION,
+        "score_version": _SCORE_VERSION,
+        "prompt_fingerprint": _collect_prompt_fingerprint_digest(),
+        "config_snapshot_hash": _build_config_snapshot_hash(
+            cover_mode=cover_mode,
+            task_type=str(task_snapshot.get("type") or "video"),
+            source_type=str(task_snapshot.get("source_type") or ""),
+        ),
+        "model_settings_hash": _collect_model_settings_hash(),
+        "cover_mode": cover_mode,
+        "distill_scoring_mode": "with_ops",
+        "started_at": "",
+        "finished_at": "",
+    }
+    upsert_attempt(**attempt)
+    _broadcast_task_event(task_snapshot)
+    _sync_task_control_plane(task_snapshot)
+    return task_snapshot, attempt
+
+
+def _mark_attempt_status(task_id: str, attempt: dict | None, *, status: str, failed_stage: str = "", error_code: str = "", error: str = "", started_at: str | None = None, finished_at: str | None = None) -> None:
+    if not attempt:
+        return
+    upsert_attempt(
+        attempt_id=str(attempt.get("attempt_id") or ""),
+        task_id=task_id,
+        vid=str(attempt.get("vid") or ""),
+        attempt_no=int(attempt.get("attempt_no") or 1),
+        trigger_type=str(attempt.get("trigger_type") or "initial"),
+        status=status,
+        failed_stage=failed_stage,
+        error_code=error_code,
+        error=error,
+        report_schema_version=str(attempt.get("report_schema_version") or REPORT_SCHEMA_VERSION),
+        score_version=str(attempt.get("score_version") or _SCORE_VERSION),
+        prompt_fingerprint=str(attempt.get("prompt_fingerprint") or ""),
+        config_snapshot_hash=str(attempt.get("config_snapshot_hash") or ""),
+        model_settings_hash=str(attempt.get("model_settings_hash") or ""),
+        cover_mode=str(attempt.get("cover_mode") or DEFAULT_COVER_MODE),
+        distill_scoring_mode=str(attempt.get("distill_scoring_mode") or "with_ops"),
+        started_at=started_at if started_at is not None else str(attempt.get("started_at") or ""),
+        finished_at=finished_at if finished_at is not None else str(attempt.get("finished_at") or ""),
+    )
+
+
+def _copy_attempt_file(src: Path, dst: Path) -> None:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_bytes(src.read_bytes())
+
+
+def _collect_attempt_artifacts(vid: str, *, task_type: str, task_id: str, attempt_id: str, mark_active: bool = False) -> list[dict]:
+    attempt_dir = _task_attempt_dir(task_id, attempt_id)
+    artifacts: list[dict] = []
+
+    canonical_files: list[tuple[str, Path, str]] = [
+        ("report", CACHE_DIR / f"{vid}.report.md", ""),
+        ("summary", CACHE_DIR / f"{vid}.report_summary.json", ""),
+        ("meta", CACHE_DIR / f"{vid}.meta.json", ""),
+        ("pipeline_metrics", CACHE_DIR / f"{vid}.pipeline_metrics.json", ""),
+    ]
+    optional_files: list[tuple[str, Path, str]] = [
+        ("translation_metrics", CACHE_DIR / f"{vid}.translation_metrics.json", ""),
+        ("alert", CACHE_DIR / f"{vid}.alert.json", ""),
+        ("subtitle_zh", CACHE_DIR / f"{vid}.zh.txt", ""),
+        ("subtitle_en", CACHE_DIR / f"{vid}.en.txt", ""),
+        ("scene", CACHE_DIR / f"{vid}.scene.txt", ""),
+        ("source_subtitle", CACHE_DIR / f"{vid}.default-only.txt", ""),
+    ]
+
+    for kind, src, stage_name in [*canonical_files, *optional_files]:
+        if not src.exists() or src.stat().st_size <= 0:
+            continue
+        dst = attempt_dir / src.name
+        _copy_attempt_file(src, dst)
+        artifact = file_artifact_payload(
+            dst,
+            base_dir=attempt_dir,
+            kind=kind,
+            stage_name=stage_name,
+            storage_tier="warm",
+                retention_class="attempt_archive",
+                is_active=mark_active and kind in {"report", "summary", "meta", "pipeline_metrics"},
+            )
+        artifact["rel_path"] = dst.relative_to(CACHE_DIR).as_posix()
+        artifacts.append(artifact)
+
+    for path in sorted(CACHE_DIR.glob(f"{vid}.*.md")):
+        if path.name.endswith(".report.md") or path.stat().st_size <= 0:
+            continue
+        dst = attempt_dir / path.name
+        _copy_attempt_file(path, dst)
+        suffix = path.name[len(vid) + 1 : -3]
+        artifact = file_artifact_payload(
+            dst,
+            base_dir=attempt_dir,
+            kind="stage_result",
+            stage_name=suffix,
+            storage_tier="warm",
+                retention_class="attempt_archive",
+                is_active=mark_active,
+            )
+        artifact["rel_path"] = dst.relative_to(CACHE_DIR).as_posix()
+        artifacts.append(artifact)
+
+    replace_artifact_refs(attempt_id=attempt_id, task_id=task_id, vid=vid, artifacts=artifacts)
+    return artifacts
+
+
+def _sync_task_control_plane(task: dict) -> None:
+    try:
+        upsert_task(task)
+    except Exception:
+        pass
 
 
 def _is_public_prompt_file(path: Path) -> bool:
@@ -477,6 +682,10 @@ def _backfill_bench50_tasks() -> dict:
                 "updated_at": now,
                 "finished_at": now,
                 "source_url": "",
+                "cover_mode": DEFAULT_COVER_MODE,
+                "current_attempt_id": "",
+                "active_attempt_id": "",
+                "attempt_count": 0,
             }
             task.update(_build_task_public_fields(task))
             _tasks.insert(0, task)
@@ -542,6 +751,10 @@ def _load_tasks_from_disk_locked() -> None:
             task.setdefault("visibility", "default")
             task.setdefault("created_by", "")
             task.setdefault("source_url", "")
+            task.setdefault("cover_mode", DEFAULT_COVER_MODE)
+            task.setdefault("current_attempt_id", "")
+            task.setdefault("active_attempt_id", "")
+            task.setdefault("attempt_count", 0)
             task.update(_build_task_public_fields(task))
             _tasks.append(task)
             _task_map[task_id] = task
@@ -600,6 +813,10 @@ def _create_task(
         "updated_at": now,
         "finished_at": "",
         "source_url": "",
+        "cover_mode": DEFAULT_COVER_MODE,
+        "current_attempt_id": "",
+        "active_attempt_id": "",
+        "attempt_count": 0,
     }
     with _task_lock:
         _ensure_task_store_loaded_locked()
@@ -608,6 +825,7 @@ def _create_task(
         _persist_tasks_locked()
         snap = _json_clone(task)
     _broadcast_task_event(snap)
+    _sync_task_control_plane(snap)
     return snap
 
 
@@ -651,6 +869,15 @@ def _update_task(task_id: str, **updates) -> dict | None:
             task["error_code"] = str(updates["error_code"] or "")
         if "failed_stage" in updates and updates["failed_stage"] is not _NO_CHANGE:
             task["failed_stage"] = str(updates["failed_stage"] or "")
+        if "current_attempt_id" in updates and updates["current_attempt_id"] is not _NO_CHANGE:
+            task["current_attempt_id"] = str(updates["current_attempt_id"] or "")
+        if "active_attempt_id" in updates and updates["active_attempt_id"] is not _NO_CHANGE:
+            task["active_attempt_id"] = str(updates["active_attempt_id"] or "")
+        if "attempt_count" in updates and updates["attempt_count"] is not _NO_CHANGE:
+            try:
+                task["attempt_count"] = max(0, int(updates["attempt_count"] or 0))
+            except Exception:
+                pass
         if "line" in updates and updates["line"] is not _NO_CHANGE:
             task["line"] = str(updates["line"] or "")
             if task["line"].strip():
@@ -667,6 +894,7 @@ def _update_task(task_id: str, **updates) -> dict | None:
         _persist_tasks_locked()
         snap = _json_clone(task)
     _broadcast_task_event(snap)
+    _sync_task_control_plane(snap)
     return snap
 
 
@@ -695,6 +923,7 @@ def _prepare_task_for_pipeline_retry(task_id: str) -> dict | None:
         task["error"] = ""
         task["error_code"] = ""
         task["failed_stage"] = ""
+        task["current_attempt_id"] = ""
         task["line"] = line
         task["finished_at"] = ""
         logs = list(task.get("logs") or [])
@@ -705,6 +934,7 @@ def _prepare_task_for_pipeline_retry(task_id: str) -> dict | None:
         _persist_tasks_locked()
         snap = _json_clone(task)
     _broadcast_task_event(snap)
+    _sync_task_control_plane(snap)
     return snap
 
 
@@ -841,13 +1071,29 @@ def _run_task_pipeline(task_id: str) -> None:
     if not task:
         return
 
+    trigger_type = "retry_pipeline" if int(task.get("attempt_count") or 0) > 0 else "initial"
+    task, attempt = _prepare_task_attempt(task_id, trigger_type=trigger_type)
+    if not task or not attempt:
+        return
+
     vid = str(task.get("vid") or "").strip()
+    task_type = str(task.get("type") or "video")
     source_type = str(task.get("source_type") or "")
     source_url = str(task.get("source_url") or "").strip()
-    # 展示名 v10.5 ↔ API/CLI 参数值 v10_5，两者等价；任务内统一归一成 v10_5。
     cover_mode = normalize_cover_mode(task.get("cover_mode") or DEFAULT_COVER_MODE)
+    started_at = _now_iso()
 
-    _update_task(task_id, status="running", stage="starting", progress=3, error="", error_code="", line="任务已开始，准备读取输入")
+    _mark_attempt_status(task_id, attempt, status="running", started_at=started_at)
+    _update_task(
+        task_id,
+        status="running",
+        stage="starting",
+        progress=3,
+        error="",
+        error_code="",
+        current_attempt_id=attempt["attempt_id"],
+        line="任务已开始，准备读取输入",
+    )
 
     original_print = print
 
@@ -895,15 +1141,84 @@ def _run_task_pipeline(task_id: str) -> None:
 
         cover_mode_label = "v10.5（CLI/API 值: v10_5）" if cover_mode == "v10_5" else cover_mode
         _update_task(task_id, stage="pipeline_running", progress=11, line=f"Pipeline 运行中（封面模式: {cover_mode_label}）")
-        run_pipeline(vid, on_progress=progress_cb, cover_mode=cover_mode)
+        run_pipeline(
+            vid,
+            on_progress=progress_cb,
+            cover_mode=cover_mode,
+            attempt_context={
+                "attempt_id": attempt["attempt_id"],
+                "task_id": task_id,
+                "attempt_no": attempt["attempt_no"],
+                "prompt_fingerprint": attempt["prompt_fingerprint"],
+                "config_snapshot_hash": attempt["config_snapshot_hash"],
+                "model_settings_hash": attempt["model_settings_hash"],
+                "score_version": attempt["score_version"],
+            },
+        )
         _update_task(task_id, status="running", progress=99, stage="sync_assets", error="", line="正在同步前端资源")
         _append_pipeline_log("🔄 sync_assets: 正在刷新前端资源")
         _sync_frontend_assets_for_vid(vid)
-        _verify_synced_report_bundle(vid, task_type=task.get("type") or "video")
-        _update_task(task_id, status="completed", progress=100, stage="completed", failed_stage="", error="", error_code="", line="任务已完成，前端资源已同步")
+        _verify_synced_report_bundle(vid, task_type=task_type)
+
+        pipeline_metrics_path = CACHE_DIR / f"{vid}.pipeline_metrics.json"
+        pipeline_metrics = _safe_load_json(pipeline_metrics_path) or {}
+        replace_stage_runs(
+            attempt_id=attempt["attempt_id"],
+            task_id=task_id,
+            vid=vid,
+            stages=pipeline_metrics.get("stages") if isinstance(pipeline_metrics, dict) else {},
+        )
+        artifacts = _collect_attempt_artifacts(vid, task_type=task_type, task_id=task_id, attempt_id=attempt["attempt_id"], mark_active=True)
+        set_active_version(
+            content_id=vid,
+            task_id=task_id,
+            attempt_id=attempt["attempt_id"],
+            vid=vid,
+            activated_at=_now_iso(),
+            artifact_refs=artifacts,
+            prompt_fingerprint=str(attempt.get("prompt_fingerprint") or ""),
+            config_snapshot_hash=str(attempt.get("config_snapshot_hash") or ""),
+            score_version=str(attempt.get("score_version") or _SCORE_VERSION),
+        )
+        finished_at = _now_iso()
+        _mark_attempt_status(task_id, attempt, status="completed", started_at=started_at, finished_at=finished_at)
+        _update_task(
+            task_id,
+            status="completed",
+            progress=100,
+            stage="completed",
+            failed_stage="",
+            error="",
+            error_code="",
+            active_attempt_id=attempt["attempt_id"],
+            line="任务已完成，前端资源已同步",
+        )
     except Exception as e:
         code = "sync_failed" if _is_frontend_sync_issue(str(e)) else "pipeline_failed"
         failed_stage = str((_get_task(task_id) or {}).get("stage") or task.get("stage") or "")
+        pipeline_metrics_path = CACHE_DIR / f"{vid}.pipeline_metrics.json"
+        pipeline_metrics = _safe_load_json(pipeline_metrics_path) or {}
+        replace_stage_runs(
+            attempt_id=attempt["attempt_id"],
+            task_id=task_id,
+            vid=vid,
+            stages=pipeline_metrics.get("stages") if isinstance(pipeline_metrics, dict) else {},
+            failed_stage=failed_stage,
+            error_code=code,
+            error=str(e),
+        )
+        _collect_attempt_artifacts(vid, task_type=task_type, task_id=task_id, attempt_id=attempt["attempt_id"], mark_active=False)
+        finished_at = _now_iso()
+        _mark_attempt_status(
+            task_id,
+            attempt,
+            status="failed",
+            failed_stage=failed_stage,
+            error_code=code,
+            error=str(e),
+            started_at=started_at,
+            finished_at=finished_at,
+        )
         _update_task(
             task_id,
             status="failed",

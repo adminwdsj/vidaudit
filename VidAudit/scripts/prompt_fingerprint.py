@@ -5,10 +5,26 @@ import argparse
 import hashlib
 import json
 import os
+import subprocess
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
 PROMPTS_DIR = BASE / "prompts"
+
+
+def _git_common_dir() -> Path | None:
+    try:
+        proc = subprocess.run(
+            ["git", "rev-parse", "--git-common-dir"],
+            cwd=BASE,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        common_dir = Path(proc.stdout.strip()).resolve()
+        return common_dir
+    except Exception:
+        return None
 
 
 def _resolve_fingerprints_path() -> Path:
@@ -17,6 +33,12 @@ def _resolve_fingerprints_path() -> Path:
     if override:
         candidates.append(Path(override) / "prompt_fingerprints.json")
     candidates.append(BASE / "data" / "prompt_fingerprints.json")
+
+    common_dir = _git_common_dir()
+    if common_dir is not None:
+        repo_root = common_dir.parent
+        candidates.append(repo_root / "VidAudit" / "data" / "prompt_fingerprints.json")
+
     for ancestor in BASE.parents:
         candidates.append(ancestor / "VidAudit" / "data" / "prompt_fingerprints.json")
     return next((path for path in candidates if path.exists()), candidates[0])
