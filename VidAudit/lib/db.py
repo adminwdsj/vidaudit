@@ -1378,6 +1378,41 @@ def update_learning_proposal_review(*, proposal_id: str, status: str, review_not
             "UPDATE learning_proposals SET status = ?, payload_json = ? WHERE proposal_id = ?",
             (_safe_text(status), _json_dumps(payload), proposal_id),
         )
+        attempt_id = _safe_text(row["based_on_attempt_id"])
+        if attempt_id:
+            exists = conn.execute("SELECT 1 FROM attempts WHERE attempt_id = ?", (attempt_id,)).fetchone()
+            if exists is None:
+                attempt_id = ""
+        conn.execute(
+            """INSERT INTO learning_samples (
+                sample_id, attempt_id, task_id, vid, sample_class, source_label, payload_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(sample_id) DO UPDATE SET
+                attempt_id=excluded.attempt_id,
+                task_id=excluded.task_id,
+                vid=excluded.vid,
+                sample_class=excluded.sample_class,
+                source_label=excluded.source_label,
+                payload_json=excluded.payload_json
+            """,
+            (
+                f"proposal_review::{proposal_id}",
+                attempt_id or None,
+                None,
+                _safe_text(row["content_id"]) or f"proposal_review::{proposal_id}",
+                "proposal_review",
+                "proposal_review",
+                _json_dumps(
+                    {
+                        "proposal_id": proposal_id,
+                        "proposal_kind": _safe_text(row["proposal_kind"]),
+                        "content_id": _safe_text(row["content_id"]),
+                        "direction": _safe_text(payload.get("l1_mismatch_direction")),
+                        "review": payload.get("review") or {},
+                    }
+                ),
+            ),
+        )
         conn.commit()
         updated = conn.execute(
             "SELECT * FROM learning_proposals WHERE proposal_id = ?",

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 
-from lib.db import insert_learning_proposal, list_attempts
+from lib.db import insert_learning_proposal, list_attempts, list_learning_samples
 from services.learning.feature_extractor import build_feature_payload, extract_active_attempts
 from services.learning.l1_gold import list_l1_gold_samples
 from services.learning.market_signals import _normalize_window
@@ -13,6 +13,31 @@ def _best_l1_reference(samples: list[dict], *, band: str) -> dict:
         if str(sample.get("band") or "") == band:
             return sample
     return samples[0] if samples else {}
+
+
+def _l1_review_feedback(direction: str) -> dict:
+    accepted = 0
+    rejected = 0
+    rows = list_learning_samples(sample_class="proposal_review", source_label="proposal_review", limit=500)
+    for row in rows:
+        payload = row.get("payload_json")
+        if not isinstance(payload, str):
+            continue
+        try:
+            parsed = __import__("json").loads(payload)
+        except Exception:
+            continue
+        if str(parsed.get("proposal_kind") or "") != "l1_gold_mismatch":
+            continue
+        if str(parsed.get("direction") or "") != direction:
+            continue
+        review = parsed.get("review") if isinstance(parsed.get("review"), dict) else {}
+        status = str(review.get("status") or "")
+        if status == "accepted":
+            accepted += 1
+        elif status == "rejected":
+            rejected += 1
+    return {"accepted": accepted, "rejected": rejected}
 
 
 def _proposal_candidates(limit: int, *, market_window: str) -> list[dict]:
@@ -66,16 +91,26 @@ def _proposal_candidates(limit: int, *, market_window: str) -> list[dict]:
         l1_summary = ""
         l1_confidence = "medium"
         l1_band = "mid"
+        l1_direction = ""
         if l1_score >= 8 and heuristic_score <= 0:
             l1_summary = "当前 L1 打得偏高，但字幕里更像施工讲解/补说明，建议对照低分反例复核台词是否真的能让观众只听就跟上画面。"
             l1_confidence = "high"
             l1_band = "low"
+            l1_direction = "overrated"
         elif l1_score <= 5 and heuristic_score >= 2:
             l1_summary = "当前 L1 打得偏低，但字幕里持续出现风险、动作和下一步提示，建议对照高分样本复核是否低估了台词的画面替代感。"
             l1_confidence = "high"
             l1_band = "high"
+            l1_direction = "underrated"
         if not l1_summary:
             continue
+        feedback = _l1_review_feedback(l1_direction)
+        if feedback["rejected"] > feedback["accepted"]:
+            l1_confidence = "low"
+            l1_summary += " 同类判断过去更常被人工驳回，这次建议先审慎复核。"
+        elif feedback["accepted"] > 0:
+            l1_confidence = "high"
+            l1_summary += f" 同类判断过去已有 {feedback['accepted']} 次人工确认。"
         proposals.append(
             {
                 "proposal_id": hashlib.sha256(f"proposal:{attempt_id}:l1_gold_mismatch".encode("utf-8")).hexdigest()[:24],
@@ -90,6 +125,8 @@ def _proposal_candidates(limit: int, *, market_window: str) -> list[dict]:
                     "feature_payload": payload,
                     "l1_score": l1_score,
                     "l1_signal": l1_signal,
+                    "l1_mismatch_direction": l1_direction,
+                    "historical_feedback": feedback,
                     "reference_sample": _best_l1_reference(l1_gold_samples, band=l1_band),
                 },
             }

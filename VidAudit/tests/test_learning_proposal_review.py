@@ -37,3 +37,5 @@ def test_update_learning_proposal_review_persists_status_and_note(monkeypatch, t
     assert updated["status"] == "accepted"
     proposals = module.list_learning_proposals(status="accepted", proposal_kind="l1_gold_mismatch", limit=10)
     assert proposals and proposals[0]["proposal_id"] == "proposal-1"
+    reviews = module.list_learning_samples(sample_class="proposal_review", source_label="proposal_review", limit=10)
+    assert reviews and reviews[0]["sample_id"] == "proposal_review::proposal-1"

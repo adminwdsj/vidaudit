@@ -38,6 +38,13 @@ def test_l1_shadow_learning_generates_mismatch_proposal(monkeypatch):
             {"id": "high_case", "band": "high", "excerpt": "哦不，房子炸了！", "rationale": "动作连续推进"},
         ],
     )
+    monkeypatch.setattr(
+        module,
+        "list_learning_samples",
+        lambda **kwargs: [
+            {"payload_json": '{"proposal_kind":"l1_gold_mismatch","direction":"overrated","review":{"status":"accepted"}}'}
+        ],
+    )
 
     proposals = module._proposal_candidates(10, market_window='7d')
     kinds = {item["proposal_kind"] for item in proposals}
@@ -45,3 +52,5 @@ def test_l1_shadow_learning_generates_mismatch_proposal(monkeypatch):
     assert "l1_gold_mismatch" in kinds
     l1_proposal = next(item for item in proposals if item["proposal_kind"] == "l1_gold_mismatch")
     assert l1_proposal["payload"]["reference_sample"]["band"] == "low"
+    assert l1_proposal["payload"]["historical_feedback"]["accepted"] == 1
+    assert "人工确认" in l1_proposal["summary"]
