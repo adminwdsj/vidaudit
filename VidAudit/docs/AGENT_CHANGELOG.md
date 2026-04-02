@@ -219,3 +219,9 @@
 - 文件：`VidAudit/serve_settings.py`、`VidAudit/audit-web-astro/src/lib/api.ts`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/audit-web-astro/src/lib/task-guidance.ts`、`VidAudit/audit-web-astro/src/islands/TaskDrawer.svelte`、`VidAudit/tests/test_task_status_guardrails.py`、`VidAudit/tests/test_task_guidance_entrypoints.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`VidAudit/.venv/bin/python -m pytest tests/test_task_status_guardrails.py tests/test_task_guidance_entrypoints.py -q` 为 `6 passed`；`cd VidAudit/audit-web-astro && npm run build` 通过。
 - 提交：`80534d0`
+
+## 2026-04-02 14:14 PST
+- 目的：更新持续学习记忆，把高信号的长期口径沉淀回 `AGENTS.md`：补齐评分整改必须统一主口径、阶段计划应自动审计衔接、正式重跑 bench50 必须用官方历史样本源，以及 `yt-dlp` 改为后台日检这几条稳定记忆；同时刷新增量 transcript 索引，避免后续 agent 重复处理旧转录或继续走回头路。
+- 文件：`AGENTS.md`、`.cursor/hooks/state/continual-learning-index.json`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：已人工核对本轮仅处理索引中新增或 mtime 变新的 2 份 parent transcript；`AGENTS.md` 已按高信号去重，仅补充官方 bench50 样本源与 `yt-dlp` 日检这 2 条稳定工作区事实；`ReadLints` 对 `AGENTS.md` 无报错；增量 transcript 索引已刷新到最新 mtime。
+- 提交：待本次提交后补充
