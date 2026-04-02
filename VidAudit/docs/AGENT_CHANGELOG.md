@@ -272,4 +272,4 @@
 - 目的：给 discovery 补一个真正可用的管理页，直接挂到系统设置里：可查看当前自动巡航配置与状态、编辑关键词池和节奏参数、手动触发 run once，并查看最近 discovery run 与候选样本，方便后续把这套学习巡航真正运营起来。
 - 文件：`VidAudit/audit-web-astro/src/pages/settings.astro`、`VidAudit/audit-web-astro/src/islands/DiscoverySettingsPanel.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 对 `DiscoverySettingsPanel.svelte`、`settings.astro`、`api.ts` 无报错；`cd "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/audit-web-astro" && npm run build` 通过；`DiscoverySettingsPanel.svelte` 已通过 Svelte 专项校验。
-- 提交：待本次提交后补充
+- 提交：`46fa29b`
