@@ -285,3 +285,9 @@
 - 文件：`VidAudit/audit-web-astro/src/lib/markdown.ts`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/prompts/step-01-06-scoring/common.md`、`VidAudit/prompts/step-01-06-scoring/common_text.md`、`VidAudit/prompts/step-03-01-distill/distiller.md`、`VidAudit/tests/test_prompt_pipeline_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 对本次相关前端与 prompt 文件无报错；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_prompt_pipeline_guardrails.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_score_v7.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_scoring_context_parse.py" -q` 为 `28 passed`；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/scripts/regression_check.py"` 为 `4/4 PASS`；`cd "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/audit-web-astro" && npm run build` 通过。
 - 提交：`667c9e0`
+
+## 2026-04-03 01:05 PST
+- 目的：继续把 L1 做得更像“判例库”而不是抽象定义：给视频和文本评分 prompt 都补上高分/中档/低分例子，让模型更容易理解“闭眼听也能跟上画面、但又不能啰嗦”的具体边界，减少后续再把施工讲解误判成高引导力。
+- 文件：`VidAudit/prompts/step-01-06-scoring/common.md`、`VidAudit/prompts/step-01-06-scoring/common_text.md`、`VidAudit/tests/test_prompt_pipeline_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 对本次 prompt 与测试文件无报错；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_prompt_pipeline_guardrails.py" -q` 为 `14 passed`；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/scripts/regression_check.py"` 为 `4/4 PASS`。
+- 提交：待本次提交后补充
