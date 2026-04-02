@@ -326,4 +326,4 @@
 - 目的：把 L1 提案的人工复核结果真正反哺回学习链路：现在 proposal review 会额外沉淀为 `proposal_review` 学习信号，后续 L1 专项影子学习会读取这些历史 accepted/rejected 结果，自动调整同类 proposal 的置信度和说明，减少误报时继续高置信度重复输出。
 - 文件：`VidAudit/lib/db.py`、`VidAudit/services/learning/service.py`、`VidAudit/tests/test_learning_proposal_review.py`、`VidAudit/tests/test_l1_shadow_learning.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 对本次新增/改动的 Python 文件无报错；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_learning_proposal_review.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_l1_shadow_learning.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_l1_gold_samples.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_learning_api_integration.py" -q` 为 `4 passed`。
-- 提交：待本次提交后补充
+- 提交：`0594c12`
