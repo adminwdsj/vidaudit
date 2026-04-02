@@ -314,4 +314,4 @@
 - 目的：把 L1 专项提案也挂到管理页里，并补一个手动触发 learning shadow cycle 的入口，这样你在同一个 discovery/learning 管理台里就能直接看到 `l1_gold_mismatch` 提案、对应摘要和参考金标样本，不用再去后台查库。
 - 文件：`VidAudit/audit-web-astro/src/islands/DiscoverySettingsPanel.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 对 `DiscoverySettingsPanel.svelte` 与 `api.ts` 无报错；`cd "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/audit-web-astro" && npm run build` 通过；`DiscoverySettingsPanel.svelte` 已通过 Svelte 专项校验。
-- 提交：待本次提交后补充
+- 提交：`928bbc6`
