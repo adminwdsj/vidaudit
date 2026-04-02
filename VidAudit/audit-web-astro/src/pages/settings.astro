@@ -1,14 +1,30 @@
 ---
 import Base from '../layouts/Base.astro';
+import DiscoverySettingsPanel from '../islands/DiscoverySettingsPanel.svelte';
 import SettingsPanel from '../islands/SettingsPanel.svelte';
 ---
 
-<Base title="系统设置｜AI 剧本审计" description="管理模型配置、API Endpoints 和 Fallback 策略。" noindex={true}>
-  <div class="page-container py-8">
+<Base title="系统设置｜AI 剧本审计" description="管理模型配置、API Endpoints、Discovery 巡航与 Fallback 策略。" noindex={true}>
+  <div class="page-container py-8 settings-page">
     <div class="mb-6">
       <h1 class="text-2xl font-semibold tracking-tight" style="color: var(--text-primary);">系统设置</h1>
-      <p class="text-sm mt-1" style="color: var(--text-muted);">管理模型配置、API Endpoints 和 Fallback 策略</p>
+      <p class="text-sm mt-1" style="color: var(--text-muted);">管理模型配置、API Endpoints、Discovery 巡航与 Fallback 策略</p>
     </div>
-    <SettingsPanel client:load />
+    <div class="settings-stack">
+      <DiscoverySettingsPanel client:load />
+      <SettingsPanel client:load />
+    </div>
   </div>
 </Base>
+
+<style>
+  .settings-page {
+    display: grid;
+    gap: 18px;
+  }
+
+  .settings-stack {
+    display: grid;
+    gap: 18px;
+  }
+</style>
