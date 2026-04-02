@@ -6,7 +6,9 @@
     fetchDiscoveryRuns,
     fetchLearningAttempts,
     fetchLearningL1Gold,
+    fetchLearningProposals,
     runAutoDiscoveryOnce,
+    runLearningShadowCycle,
     saveDiscoveryConfig,
     syncLearningL1Gold,
   } from '../lib/api';
@@ -49,11 +51,13 @@
   let discoveryCandidates = $state.raw<Record<string, unknown>[]>([]);
   let learningTasks = $state.raw<Record<string, unknown>[]>([]);
   let l1GoldSamples = $state.raw<Record<string, unknown>[]>([]);
+  let learningProposals = $state.raw<Record<string, unknown>[]>([]);
 
   let loading = $state(true);
   let saving = $state(false);
   let running = $state(false);
   let syncingGold = $state(false);
+  let runningShadow = $state(false);
   let errorMessage = $state('');
   let noticeMessage = $state('');
   let noticeTone = $state<Tone>('neutral');
@@ -64,6 +68,7 @@
   let selectedCandidates = $derived.by(() => discoveryCandidates.filter((item) => Boolean(item.selected_for_learning)));
   let queuedCandidates = $derived.by(() => discoveryCandidates.filter((item) => typeof item.queued_task_id === 'string' && item.queued_task_id));
   let discoveryLearningTasks = $derived.by(() => learningTasks.filter((item) => String(item.source_type || '') === 'youtube_keyword_discovery'));
+  let l1MismatchProposals = $derived.by(() => learningProposals.filter((item) => String(item.proposal_kind || '') === 'l1_gold_mismatch'));
   let learningStatusSummary = $derived.by(() => ({
     queued: discoveryLearningTasks.filter((item) => String(item.status || '') === 'queued').length,
     running: discoveryLearningTasks.filter((item) => String(item.status || '') === 'running').length,
@@ -79,7 +84,7 @@
     loading = true;
     errorMessage = '';
     try {
-      await Promise.all([loadConfig(), loadRuns(), loadLearningTasks(), loadL1Gold()]);
+      await Promise.all([loadConfig(), loadRuns(), loadLearningTasks(), loadL1Gold(), loadLearningProposals()]);
     } catch (error) {
       errorMessage = toErrorMessage(error, 'Discovery 配置加载失败，请稍后再试。');
     } finally {
@@ -116,6 +121,11 @@
     l1GoldSamples = response.samples ?? [];
   }
 
+  async function loadLearningProposals() {
+    const response = await fetchLearningProposals({ limit: 20, status: 'draft' });
+    learningProposals = response.proposals ?? [];
+  }
+
   async function handleSave() {
     saving = true;
     errorMessage = '';
@@ -142,7 +152,7 @@
     try {
       const response = await runAutoDiscoveryOnce();
       setNotice('success', `已触发一轮 Discovery：${String(response.status || 'completed')}`);
-      await Promise.all([loadConfig(), loadRuns(), loadLearningTasks(), loadL1Gold()]);
+      await Promise.all([loadConfig(), loadRuns(), loadLearningTasks(), loadL1Gold(), loadLearningProposals()]);
     } catch (error) {
       errorMessage = toErrorMessage(error, '手动触发 Discovery 失败。');
       setNotice('danger', '手动运行没有成功，请稍后再试。');
@@ -163,6 +173,21 @@
       setNotice('danger', 'L1 金标同步没有成功，请稍后再试。');
     } finally {
       syncingGold = false;
+    }
+  }
+
+  async function handleRunL1Shadow() {
+    runningShadow = true;
+    errorMessage = '';
+    try {
+      const response = await runLearningShadowCycle(100, '7d');
+      setNotice('success', `已触发一轮学习影子分析：产出 ${response.proposal_count} 条提案。`);
+      await Promise.all([loadLearningProposals(), loadLearningTasks()]);
+    } catch (error) {
+      errorMessage = toErrorMessage(error, '触发 learning shadow cycle 失败。');
+      setNotice('danger', '学习影子分析没有成功，请稍后再试。');
+    } finally {
+      runningShadow = false;
     }
   }
 
@@ -232,7 +257,7 @@
   }
 </script>
 
-<section class="discovery-panel surface-panel" aria-busy={loading || saving || running}>
+<section class="discovery-panel surface-panel" aria-busy={loading || saving || running || syncingGold || runningShadow}>
   <div class="section-head">
     <div>
       <div class="ui-kicker">Discovery 管理台</div>
@@ -421,8 +446,11 @@
       <div class="list-block">
         <h4>L1 金标样本</h4>
         <div class="list-block__actions">
-          <button type="button" class="secondary-button" onclick={handleSyncL1Gold} disabled={loading || saving || running || syncingGold}>
+          <button type="button" class="secondary-button" onclick={handleSyncL1Gold} disabled={loading || saving || running || syncingGold || runningShadow}>
             {syncingGold ? '同步中…' : '同步 L1 金标'}
+          </button>
+          <button type="button" class="secondary-button" onclick={handleRunL1Shadow} disabled={loading || saving || running || syncingGold || runningShadow}>
+            {runningShadow ? '分析中…' : '运行 L1 专项影子学习'}
           </button>
         </div>
         {#if l1GoldSamples.length === 0}
@@ -437,6 +465,32 @@
                   <span>模式：{String(item.mode || '—')}</span>
                 </div>
                 <div class="candidate-detail">{String(item.excerpt || '—')}</div>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
+
+      <div class="list-block">
+        <h4>L1 专项提案</h4>
+        {#if l1MismatchProposals.length === 0}
+          <div class="empty-state">当前还没有 L1 专项提案，先同步金标后再跑一轮影子学习。</div>
+        {:else}
+          <ul class="candidate-list">
+            {#each l1MismatchProposals.slice(0, 8) as item, index (String(item.proposal_id ?? item.content_id ?? index))}
+              <li>
+                <div class="candidate-title">{String(item.title || item.content_id || '未命名提案')}</div>
+                <div class="candidate-meta task-meta-grid">
+                  <span>类型：{String(item.proposal_kind || '—')}</span>
+                  <span>置信度：{String(item.confidence || '—')}</span>
+                </div>
+                <div class="candidate-detail">{String(item.summary || '—')}</div>
+                {#if item.payload && typeof item.payload === 'object' && item.payload.reference_sample && typeof item.payload.reference_sample === 'object'}
+                  <div class="candidate-meta">
+                    <span>参考金标：{String(item.payload.reference_sample.title || item.payload.reference_sample.id || '—')}</span>
+                    <span>分档：{String(item.payload.reference_sample.band || '—')}</span>
+                  </div>
+                {/if}
               </li>
             {/each}
           </ul>

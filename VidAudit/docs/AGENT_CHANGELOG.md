@@ -309,3 +309,9 @@
 - 文件：`VidAudit/services/learning/feature_extractor.py`、`VidAudit/services/learning/service.py`、`VidAudit/tests/test_learning_feature_extractor.py`、`VidAudit/tests/test_l1_shadow_learning.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 对本次新增/改动的 Python 文件无报错；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_l1_shadow_learning.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_learning_feature_extractor.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_l1_gold_samples.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_learning_api_integration.py" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_prompt_pipeline_guardrails.py" -q` 为 `18 passed`。
 - 提交：`bfbe0bd`
+
+## 2026-04-03 03:04 PST
+- 目的：把 L1 专项提案也挂到管理页里，并补一个手动触发 learning shadow cycle 的入口，这样你在同一个 discovery/learning 管理台里就能直接看到 `l1_gold_mismatch` 提案、对应摘要和参考金标样本，不用再去后台查库。
+- 文件：`VidAudit/audit-web-astro/src/islands/DiscoverySettingsPanel.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 对 `DiscoverySettingsPanel.svelte` 与 `api.ts` 无报错；`cd "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/audit-web-astro" && npm run build` 通过；`DiscoverySettingsPanel.svelte` 已通过 Svelte 专项校验。
+- 提交：待本次提交后补充
