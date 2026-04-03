@@ -332,4 +332,4 @@
 - 目的：继续收口 L1 台词引导力口径，把“推动剧情”改成“像说明书一样提示前后信息、降低理解门槛”，同时把这套口径接到 discovery 管理页：L1 提案现在会显示历史同意/驳回与失配方向，并兼容后端返回 `payload_json` 字符串，避免前端看不到反馈回流数据。
 - 文件：`VidAudit/prompts/step-01-06-scoring/common.md`、`VidAudit/prompts/step-01-06-scoring/common_text.md`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/islands/DiscoverySettingsPanel.svelte`、`VidAudit/tests/test_prompt_pipeline_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 对本次改动文件无报错；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/tests/test_prompt_pipeline_guardrails.py" -q` 为 `14 passed`；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/scripts/regression_check.py"` 为 `4/4 PASS`；`cd "/Users/mac/.config/superpowers/worktrees/ai剧本审计/learning-sidecar-architecture/VidAudit/audit-web-astro" && npm run build` 通过。
-- 提交：待本次提交后补充
+- 提交：`ddeee77`
