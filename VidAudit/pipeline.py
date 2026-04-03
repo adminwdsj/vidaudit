@@ -31,7 +31,7 @@ from lib.llm_client import (
 from lib.heatmap import build_heatmap_summary
 from lib.anchor_scores import compute_anchor_scores, format_anchor_scores
 from lib.cover_analysis import step_cover
-from lib.score_grading import auto_fix_score_grade, check_score_deviation, compute_score_v7
+from lib.score_grading import auto_fix_score_grade, check_score_deviation, compute_score_v7, grade_from_final_score
 from lib.common_utils import atomic_write_json, extract_comment_json
 from lib.few_shot_highlights import build_few_shot_block
 from lib.benchmark_store import match_benchmarks, format_benchmark_block
@@ -518,51 +518,33 @@ def _parse_ops_v7_scores(text: str) -> dict[str, float]:
 
 
 def _compute_v7_grade(final_score: float, g1: float | None, g2: float | None) -> str:
-    grade = "D"
-    for threshold, token in [(9.0, "SSS"), (8.2, "S"), (7.2, "A"), (5.5, "B"), (3.5, "C")]:
-        if final_score >= threshold:
-            grade = token
-            break
-    gate_vals = [v for v in [g1, g2] if v is not None]
-    if any(v < 3 for v in gate_vals):
-        grade_order = ["D", "C", "B", "A", "S", "SSS"]
-        return "B" if grade_order.index(grade) > grade_order.index("B") else grade
-    if any(v < 5 for v in gate_vals):
-        grade_order = ["D", "C", "B", "A", "S", "SSS"]
-        return "A" if grade_order.index(grade) > grade_order.index("A") else grade
-    return grade
+    del g1, g2
+    return grade_from_final_score(final_score)
 
 
 def _extract_scoring_v7_context(text: str) -> dict[str, object]:
-    """从 ops 原文里提取评分结论，并优先在 Python 侧重算最终分与评级。"""
+    """从 ops 原文里提取 7 维评分，并以 compute_score_v7 作为唯一算分口径。"""
     scores = _parse_ops_v7_scores(text)
     text_str = str(text or "")
 
-    b1 = _safe_float(scores.get("B1"))
-    l1 = _safe_float(scores.get("L1"))
-    r1 = _safe_float(scores.get("R1"))
-    m1 = _safe_float(scores.get("M1"))
-    m2 = _safe_float(scores.get("M2"))
     g1 = _safe_float(scores.get("G1"))
     g2 = _safe_float(scores.get("G2"))
 
-    base_score = None
-    rhythm_factor = None
-    burst_factor = None
-    final_score = None
+    v7 = compute_score_v7(scores) if scores else {"final_score": None, "grade": ""}
+    final_score = _safe_float(v7.get("final_score"))
+    grade = str(v7.get("grade") or "")
+    base_score = _safe_float(v7.get("base"))
+    rhythm_adj = _safe_float(v7.get("rhythm_adj"))
+    burst_bonus = _safe_float(v7.get("burst"))
+    ceiling = _safe_float(v7.get("ceiling"))
 
-    if None not in (b1, l1, r1, m1, m2):
-        base_score = round(b1 * 0.6 + l1 * 0.4, 3)
-        rhythm_factor = round(0.82 + r1 * 0.025, 3)
-        burst_factor = round(1.0 + max(0.0, m1 - 5) * 0.025 + max(0.0, m2 - 5) * 0.025, 3)
-        final_score = round(min(base_score * rhythm_factor * burst_factor, 10.0), 2)
-    else:
+    if final_score is None:
         for pattern in [
             r'最终分[：:]\s*(\d+(?:\.\d+)?)',
             r'=\s*最终分[：:]\s*(\d+(?:\.\d+)?)',
             r'最终分\s*=\s*.*?=\s*(\d+(?:\.\d+)?)\s*(?:→|\n|$)',
-            r'基础分[：:]\s*\d+(?:\.\d+)?\s*×\s*节奏[：:]\s*\d+(?:\.\d+)?\s*×\s*爆发[：:]\s*\d+(?:\.\d+)?\s*=\s*最终分[：:]\s*(\d+(?:\.\d+)?)',
-            r'底盘分[：:]\s*\d+(?:\.\d+)?\s*×\s*节奏[：:]\s*\d+(?:\.\d+)?\s*×\s*爆发[：:]\s*\d+(?:\.\d+)?\s*=\s*最终分[：:]\s*(\d+(?:\.\d+)?)',
+            r'原始分[：:]\s*\d+(?:\.\d+)?\s*→\s*门槛上限[：:]\s*\d+(?:\.\d+)?\s*→\s*最终分[：:]\s*(\d+(?:\.\d+)?)',
+            r'底盘分[：:]\s*.*?最终分[：:]\s*(\d+(?:\.\d+)?)',
         ]:
             matches = re.findall(pattern, text_str, re.DOTALL)
             if matches:
@@ -571,7 +553,8 @@ def _extract_scoring_v7_context(text: str) -> dict[str, object]:
         if final_score is None and scores:
             print("    ⚠ ops 输出缺少关键维度，且未找到可解析的最终分，跳过分数直通", flush=True)
 
-    grade = _compute_v7_grade(final_score, g1, g2) if final_score is not None else ""
+    if not grade and final_score is not None:
+        grade = _compute_v7_grade(final_score, g1, g2)
     if not grade and scores:
         print("    ⚠ ops 输出中未找到可解析的评级，跳过评级直通", flush=True)
 
@@ -583,8 +566,11 @@ def _extract_scoring_v7_context(text: str) -> dict[str, object]:
         "grade": grade,
         "weighted": final_score,
         "base_score": base_score,
-        "rhythm_factor": rhythm_factor,
-        "burst_factor": burst_factor,
+        "rhythm_factor": None,
+        "burst_factor": None,
+        "rhythm_adj": rhythm_adj,
+        "burst_bonus": burst_bonus,
+        "ceiling": ceiling,
         "d2": scores.get("G1"),
         "d3": scores.get("G2"),
         "d6": scores.get("M2"),
@@ -661,6 +647,13 @@ def _normalize_distill_report(
         score_token = str(scoring_context.get("grade") or llm_meta.get("score") or "—")
         final_score = scoring_context.get("final_score")
         scores = dict(scoring_context.get("scores") or {})
+
+        if final_score is None and scores:
+            v7 = compute_score_v7(scores)
+            if v7.get("final_score") is not None:
+                final_score = v7["final_score"]
+                score_token = str(v7.get("grade") or score_token)
+
         scores_payload = {
             "G1": scores.get("G1"),
             "G2": scores.get("G2"),
@@ -671,21 +664,12 @@ def _normalize_distill_report(
             "M2": scores.get("M2"),
             "final_score": final_score,
             "grade": score_token if score_token != "—" else "",
-            "weighted": scoring_context.get("weighted"),
+            "weighted": final_score,
             "d2": scoring_context.get("d2"),
             "d3": scoring_context.get("d3"),
             "d6": scoring_context.get("d6"),
         }
         scores_obj.update(scores_payload)
-
-        v7 = compute_score_v7(scores)
-        if v7.get("final_score") is not None:
-            final_score = v7["final_score"]
-            score_token = v7["grade"]
-            scores_payload["final_score"] = final_score
-            scores_payload["grade"] = score_token
-            scores_payload["weighted"] = final_score
-            scores_obj.update(scores_payload)
     else:
         score_token = "—"
         scores_obj.update({

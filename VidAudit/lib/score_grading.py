@@ -8,11 +8,28 @@ import re
 _SCORES_RE = re.compile(r'<!--scores:(.*?)-->')
 _META_RE = re.compile(r'<!--meta:(.*?)-->')
 _QUICK_LOC_RE = re.compile(r'(##\s*快速定位\s*\n)(.*?)(?=\n##\s|\Z)', re.S)
-_DEVIATION_ITEMS = [
-    ("d2_hook", "d2", "开头钩子(d2)"),
-    ("d4_emotion", "d4", "情绪拉扯×承诺兑现(d4)"),
-    ("d5_reward", "d5", "每分钟回报密度(d5)"),
+_GRADE_MAP = [
+    (9.0, "SSS"),
+    (8.2, "S"),
+    (7.2, "A"),
+    (5.5, "B"),
+    (3.5, "C"),
 ]
+_DEVIATION_ITEMS = [
+    ("G1", "G1", "前奏吸附力(G1)"),
+    ("B1", "B1", "内容回报力(B1)"),
+    ("R1", "R1", "节奏控制力(R1)"),
+]
+
+
+def grade_from_final_score(final_score: float | None) -> str:
+    score = _safe_float(final_score)
+    if score is None:
+        return ""
+    for threshold, token in _GRADE_MAP:
+        if score >= threshold:
+            return token
+    return "D"
 
 
 def _safe_float(value) -> float | None:
@@ -69,37 +86,13 @@ def auto_fix_score_grade(report: str) -> str:
     weighted = _safe_float(scores.get("weighted"))
     score_num = final_score if final_score is not None else weighted
 
-    _GRADE_MAP = [
-        (9.0, "SSS"), (8.2, "S"), (7.2, "A"),
-        (5.5, "B"), (3.5, "C"),
-    ]
-    _GRADE_ORDER = ["D", "C", "B", "A", "S", "SSS"]
+    grade_order = ["D", "C", "B", "A", "S", "SSS"]
 
     correct_grade = str(scores.get("grade") or "").upper()
     if score_num is not None:
-        correct_grade = "D"
-        for thr, g in _GRADE_MAP:
-            if score_num >= thr:
-                correct_grade = g
-                break
+        correct_grade = grade_from_final_score(score_num)
 
-        g1 = _safe_float(scores.get("G1"))
-        g2 = _safe_float(scores.get("G2"))
-        d2 = _safe_float(scores.get("d2"))
-        d3 = _safe_float(scores.get("d3"))
-        gate_vals = [v for v in [g1, g2, d2, d3] if v is not None]
-        gate_cap = None
-        if any(v < 3 for v in gate_vals):
-            gate_cap = "B"
-        elif any(v < 5 for v in gate_vals):
-            gate_cap = "A"
-        if gate_cap is not None:
-            cap_idx = _GRADE_ORDER.index(gate_cap)
-            cur_idx = _GRADE_ORDER.index(correct_grade) if correct_grade in _GRADE_ORDER else 0
-            if cur_idx > cap_idx:
-                correct_grade = gate_cap
-
-    if correct_grade not in _GRADE_ORDER:
+    if correct_grade not in grade_order:
         return report
 
     changed = False
@@ -201,13 +194,15 @@ def check_score_deviation(report: str, anchors: dict) -> tuple[list[dict], str]:
         deviation = round(llm_score - anchor_score, 1)
         if abs(deviation) <= 2.0:
             continue
-        alerts.append({
-            "dimension": anchor_key,
-            "anchor": round(anchor_score, 1),
-            "llm_score": round(llm_score, 1),
-            "deviation": deviation,
-            "reason": str(anchor_obj.get("reason") or ""),
-        })
+        alerts.append(
+            {
+                "dimension": anchor_key,
+                "anchor": round(anchor_score, 1),
+                "llm_score": round(llm_score, 1),
+                "deviation": deviation,
+                "reason": str(anchor_obj.get("reason") or ""),
+            }
+        )
 
     if not alerts:
         return [], report
@@ -253,11 +248,7 @@ def compute_score_v7(scores: dict) -> dict:
 
     final = round(min(raw, ceiling), 2)
 
-    grade = "D"
-    for threshold, token in [(9.0, "SSS"), (8.2, "S"), (7.2, "A"), (5.5, "B"), (3.5, "C")]:
-        if final >= threshold:
-            grade = token
-            break
+    grade = grade_from_final_score(final)
 
     return {
         "final_score": final,

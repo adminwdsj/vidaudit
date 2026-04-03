@@ -201,7 +201,7 @@ function buildScoreDimensionCards(data: ReportDetailData): ReportScoreDimensionC
     const comment = overviewRow?.comment || '';
     const progress = typeof value === 'number' ? Math.max(0, Math.min(100, Math.round((value / 10) * 100))) : 0;
     const { tone, toneLabel } = getScoreTone(value);
-    const reason = [comment, evidence ? `证据：${evidence}` : ''].filter(Boolean).join('｜') || item.hint;
+    const reason = comment || item.hint;
 
     return {
       key: item.key,

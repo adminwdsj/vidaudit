@@ -34,6 +34,14 @@ CREATE TABLE IF NOT EXISTS videos (
     d4              REAL,
     d5              REAL,
     d6              REAL,
+    g1              REAL,
+    g2              REAL,
+    b1              REAL,
+    l1              REAL,
+    r1              REAL,
+    m1              REAL,
+    m2              REAL,
+    final_score     REAL,
     weighted        REAL,
     grade           TEXT,
     audience        TEXT,
@@ -116,6 +124,27 @@ def get_connection() -> sqlite3.Connection:
 
 def _init_db(conn: sqlite3.Connection):
     conn.executescript(_SCHEMA_SQL)
+    _ensure_video_columns(conn)
+
+
+def _ensure_video_columns(conn: sqlite3.Connection) -> None:
+    existing = {
+        row[1]
+        for row in conn.execute("PRAGMA table_info(videos)").fetchall()
+    }
+    required_columns = {
+        "g1": "REAL",
+        "g2": "REAL",
+        "b1": "REAL",
+        "l1": "REAL",
+        "r1": "REAL",
+        "m1": "REAL",
+        "m2": "REAL",
+        "final_score": "REAL",
+    }
+    for column, column_type in required_columns.items():
+        if column not in existing:
+            conn.execute(f"ALTER TABLE videos ADD COLUMN {column} {column_type}")
 
 
 def _safe_float(val) -> float | None:
@@ -220,14 +249,16 @@ def _sync_videos_table(conn: sqlite3.Connection, vid: str, meta: dict, report_te
         """INSERT INTO videos (
             vid, title, title_zh, channel, duration,
             view_count, like_count, comment_count, upload_date,
-            d1a, d1b, d2, d3, d4, d5, d6, weighted,
+            d1a, d1b, d2, d3, d4, d5, d6,
+            g1, g2, b1, l1, r1, m1, m2, final_score, weighted,
             grade, audience, confidence, issue_count,
             audit_verdict, audit_issues, models_json, architecture,
             oneliner, cover_grade, report_path, updated_at
         ) VALUES (
             ?, ?, ?, ?, ?,
             ?, ?, ?, ?,
-            ?, ?, ?, ?, ?, ?, ?, ?,
+            ?, ?, ?, ?, ?, ?, ?,
+            ?, ?, ?, ?, ?, ?, ?, ?, ?,
             ?, ?, ?, ?,
             ?, ?, ?, ?,
             ?, ?, ?, datetime('now')
@@ -237,7 +268,10 @@ def _sync_videos_table(conn: sqlite3.Connection, vid: str, meta: dict, report_te
             like_count=excluded.like_count, comment_count=excluded.comment_count,
             upload_date=excluded.upload_date,
             d1a=excluded.d1a, d1b=excluded.d1b, d2=excluded.d2, d3=excluded.d3,
-            d4=excluded.d4, d5=excluded.d5, d6=excluded.d6, weighted=excluded.weighted,
+            d4=excluded.d4, d5=excluded.d5, d6=excluded.d6,
+            g1=excluded.g1, g2=excluded.g2, b1=excluded.b1, l1=excluded.l1,
+            r1=excluded.r1, m1=excluded.m1, m2=excluded.m2,
+            final_score=excluded.final_score, weighted=excluded.weighted,
             grade=excluded.grade, audience=excluded.audience, confidence=excluded.confidence,
             issue_count=excluded.issue_count, audit_verdict=excluded.audit_verdict,
             audit_issues=excluded.audit_issues, models_json=excluded.models_json,
@@ -262,6 +296,14 @@ def _sync_videos_table(conn: sqlite3.Connection, vid: str, meta: dict, report_te
             _safe_float(scores.get("d4")),
             _safe_float(scores.get("d5")),
             _safe_float(scores.get("d6")),
+            _safe_float(scores.get("G1")),
+            _safe_float(scores.get("G2")),
+            _safe_float(scores.get("B1")),
+            _safe_float(scores.get("L1")),
+            _safe_float(scores.get("R1")),
+            _safe_float(scores.get("M1")),
+            _safe_float(scores.get("M2")),
+            _safe_float(scores.get("final_score")),
             _safe_float(scores.get("weighted")),
             rm.get("score", ""),
             rm.get("audience", ""),

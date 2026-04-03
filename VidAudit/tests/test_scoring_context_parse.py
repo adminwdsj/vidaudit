@@ -4,6 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from lib.score_grading import compute_score_v7
 from pipeline import _extract_scoring_v7_context
 
 
@@ -30,9 +31,27 @@ SAMPLE_TEXT = """
 
 def test_extract_scoring_context_reads_l1_and_predictions():
     result = _extract_scoring_v7_context(SAMPLE_TEXT)
+    expected = compute_score_v7(result["scores"])
     assert result["scores"]["L1"] == 6.0
     assert result["predictions"]["channel_rank"] == "Top 30%"
     assert result["weighted"] == result["final_score"]
+    assert result["final_score"] == expected["final_score"]
+    assert result["grade"] == expected["grade"]
+    assert result["base_score"] == expected["base"]
+    assert result["rhythm_adj"] == expected["rhythm_adj"]
+    assert result["burst_bonus"] == expected["burst"]
+    assert result["ceiling"] == expected["ceiling"]
+
+
+def test_extract_scoring_context_ignores_legacy_formula_text():
+    mismatched_formula = SAMPLE_TEXT.replace(
+        "基础分：7.20 × 节奏：1.020 × 爆发：1.100 = 最终分：8.08 → 评级：S → 门槛：无",
+        "基础分：9.99 × 节奏：9.999 × 爆发：9.999 = 最终分：9.99 → 评级：SSS → 门槛：无",
+    )
+    result = _extract_scoring_v7_context(mismatched_formula)
+    expected = compute_score_v7(result["scores"])
+    assert result["final_score"] == expected["final_score"]
+    assert result["grade"] == expected["grade"]
 
 
 def test_l1_changes_primary_score():

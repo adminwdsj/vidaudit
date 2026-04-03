@@ -15,6 +15,7 @@ REGRESSION_CHECK_SCRIPT = ROOT / "scripts" / "regression_check.py"
 SERVE_SETTINGS_PATH = ROOT / "serve_settings.py"
 PIPELINE_PATH = ROOT / "pipeline.py"
 TEXT_SCORING_PROMPT = ROOT / "prompts" / "step-01-06-scoring" / "common_text.md"
+VIDEO_SCORING_PROMPT = ROOT / "prompts" / "step-01-06-scoring" / "common.md"
 DISTILLER_PROMPT = ROOT / "prompts" / "step-03-01-distill" / "distiller.md"
 
 sys.path.insert(0, str(ROOT))
@@ -116,16 +117,18 @@ def test_serve_settings_forces_latest_cover_mode_for_new_submissions(monkeypatch
     assert module._resolve_submission_cover_mode("v11b") == module.DEFAULT_COVER_MODE
 
 
-def test_text_scoring_prompt_uses_v7_dimensions_and_l1_formula():
+def test_text_scoring_prompt_uses_v7_dimensions_and_additive_formula():
     prompt = TEXT_SCORING_PROMPT.read_text(encoding="utf-8")
 
     assert "台词引导力(L1)" in prompt
     assert "底盘分 = B1×0.6 + L1×0.4" in prompt
-    assert "节奏控制力(R1)" in prompt
-    assert "沉浸拉力(M1)" in prompt
-    assert "社交弹药(M2)" in prompt
+    assert "节奏修正" in prompt
+    assert "爆发加成" in prompt
+    assert "S≥8.2 | A≥7.2 | B≥5.5 | C≥3.5" in prompt
     assert "情绪穿透力(d7)" not in prompt
     assert "情绪拉扯×承诺兑现(d4)" not in prompt
+    assert "节奏因子 = 0.82 + R1 × 0.025" not in prompt
+    assert "爆发系数 = 1.0 + max(0, M1-5)×0.025 + max(0, M2-5)×0.025" not in prompt
 
 
 def test_regression_check_requires_v7_scores_for_text_sample():
@@ -137,8 +140,7 @@ def test_regression_check_requires_v7_scores_for_text_sample():
     summary = {
         "score": "S",
         "architecture": "triangle_v2",
-        "final_score_v7": 8.08,
-        "grade_v7": "S",
+        "weighted": 8.08,
         "predictions": {},
         "scores": {
             "G1": 8.0,
@@ -148,6 +150,8 @@ def test_regression_check_requires_v7_scores_for_text_sample():
             "R1": 7.0,
             "M1": 8.0,
             "M2": 7.0,
+            "final_score": 8.08,
+            "grade": "S",
         },
     }
 
@@ -155,6 +159,17 @@ def test_regression_check_requires_v7_scores_for_text_sample():
 
     assert "scores.L1 缺失" in errors
     assert "predictions.channel_rank 缺失" not in errors
+
+
+def test_video_scoring_prompt_uses_additive_formula_and_new_thresholds():
+    prompt = VIDEO_SCORING_PROMPT.read_text(encoding="utf-8")
+
+    assert "七维统一评分" in prompt
+    assert "节奏修正" in prompt
+    assert "爆发加成" in prompt
+    assert "S≥8.2 | A≥7.2 | B≥5.5 | C≥3.5" in prompt
+    assert "节奏因子 = 0.82 + R1 × 0.025" not in prompt
+    assert "爆发系数 = 1.0 + max(0, M1-5) × 0.025 + max(0, M2-5) × 0.025" not in prompt
 
 
 def test_distiller_prompt_tracks_l1_in_scoring_fields():
@@ -171,6 +186,13 @@ def test_distiller_prompt_tracks_l1_in_scoring_fields():
 def test_pipeline_distill_score_lines_include_l1():
     source = PIPELINE_PATH.read_text(encoding="utf-8")
     assert 'for key in ["G1", "G2", "B1", "L1", "R1", "M1", "M2"]:' in source
+
+
+def test_pipeline_scoring_context_uses_single_v7_source():
+    source = PIPELINE_PATH.read_text(encoding="utf-8")
+    assert 'v7 = compute_score_v7(scores) if scores else {"final_score": None, "grade": ""}' in source
+    assert '"rhythm_factor": None' in source
+    assert '"burst_factor": None' in source
 
 
 def test_pipeline_default_parallel_is_at_least_five(monkeypatch):

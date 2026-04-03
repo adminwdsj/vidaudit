@@ -236,7 +236,8 @@
   .player-shell {
     position: relative;
     overflow: hidden;
-    border-radius: var(--radius-2xl, 20px);
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 88%, transparent);
+    border-radius: 0;
     background: color-mix(in srgb, var(--surface-dim) 92%, var(--surface));
     aspect-ratio: 16 / 9;
     transition: box-shadow 180ms ease, transform 180ms ease;
@@ -250,7 +251,8 @@
     width: min(420px, 30vw);
     min-width: 340px;
     aspect-ratio: 16 / 9;
-    box-shadow: 0 18px 44px rgba(8, 8, 10, 0.34);
+    border-color: color-mix(in srgb, var(--border) 72%, rgba(255, 248, 241, 0.22));
+    box-shadow: 0 14px 30px rgba(8, 8, 10, 0.34);
   }
 
   .player-frame {
@@ -273,23 +275,24 @@
     display: flex;
     align-items: end;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.9rem;
-    background: linear-gradient(180deg, transparent, rgba(13, 10, 8, 0.78));
+    gap: 0.6rem;
+    padding: 0.72rem 0.78rem;
+    background: linear-gradient(180deg, transparent 0%, rgba(10, 8, 6, 0.34) 34%, rgba(10, 8, 6, 0.82) 100%);
     pointer-events: none;
   }
 
   .player-overlay__meta {
     display: grid;
-    gap: 0.2rem;
+    gap: 0.16rem;
     min-width: 0;
   }
 
   .player-overlay__title {
     display: block;
-    font-size: 0.84rem;
+    font-size: 0.8rem;
     font-weight: 600;
-    line-height: 1.45;
+    line-height: 1.42;
+    letter-spacing: 0.01em;
     color: #fff8f1;
     white-space: nowrap;
     overflow: hidden;
@@ -297,41 +300,46 @@
   }
 
   .player-overlay__status {
-    font-size: 0.72rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     color: rgba(255, 248, 241, 0.72);
   }
 
   .player-overlay__actions {
     display: flex;
-    gap: 0.45rem;
+    gap: 0.35rem;
     pointer-events: auto;
   }
 
   .player-overlay__btn {
-    border: 1px solid rgba(255, 248, 241, 0.22);
-    border-radius: 999px;
-    background: rgba(255, 248, 241, 0.14);
+    border: 1px solid rgba(255, 248, 241, 0.24);
+    border-radius: 0;
+    background: rgba(18, 14, 11, 0.58);
     color: #fff8f1;
-    font-size: 0.72rem;
-    padding: 0.42rem 0.72rem;
-    transition: background-color 150ms ease, border-color 150ms ease;
+    font-size: 0.7rem;
+    line-height: 1.2;
+    padding: 0.42rem 0.68rem;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
   }
 
   .player-overlay__btn:hover {
-    background: rgba(255, 248, 241, 0.2);
+    border-color: rgba(255, 248, 241, 0.34);
+    background: rgba(255, 248, 241, 0.18);
   }
 
   .player-overlay__btn--ghost {
-    background: rgba(24, 18, 14, 0.48);
+    background: rgba(24, 18, 14, 0.42);
+    color: rgba(255, 248, 241, 0.92);
   }
 
   .empty-state {
     display: grid;
     gap: 0.4rem;
-    padding: 1.2rem 1rem;
+    padding: 1rem 0.9rem;
     border: 1px dashed var(--border-subtle);
-    border-radius: var(--radius-2xl, 20px);
-    background: var(--surface-card);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--surface-card) 94%, transparent);
   }
 
   .empty-state strong {
