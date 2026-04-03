@@ -124,9 +124,62 @@
     l1GoldSamples = response.samples ?? [];
   }
 
+  function toRecord(value: unknown): Record<string, unknown> | null {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    return value as Record<string, unknown>;
+  }
+
+  function parseProposalPayloadJson(value: unknown): Record<string, unknown> | null {
+    if (typeof value !== 'string') return null;
+    const text = value.trim();
+    if (!text) return null;
+    try {
+      const parsed = JSON.parse(text);
+      return toRecord(parsed);
+    } catch {
+      return null;
+    }
+  }
+
+  function normalizeLearningProposal(item: unknown): Record<string, unknown> {
+    const proposal = toRecord(item) ?? {};
+    const parsedPayload = parseProposalPayloadJson(proposal.payload_json);
+    const payloadObject = toRecord(proposal.payload);
+    return {
+      ...proposal,
+      payload: parsedPayload ?? payloadObject ?? {},
+    };
+  }
+
+  function getProposalHistoricalFeedback(item: Record<string, unknown>) {
+    const payload = toRecord(item.payload);
+    return toRecord(payload?.historical_feedback);
+  }
+
+  function toNonNegativeInt(value: unknown) {
+    const num = Number(value);
+    if (!Number.isFinite(num) || num < 0) return 0;
+    return Math.round(num);
+  }
+
+  function getHistoricalFeedbackCount(item: Record<string, unknown>, key: 'accepted' | 'rejected') {
+    const feedback = getProposalHistoricalFeedback(item);
+    return toNonNegativeInt(feedback?.[key]);
+  }
+
+  function getL1MismatchDirectionLabel(item: Record<string, unknown>) {
+    const payload = toRecord(item.payload);
+    const direction = String(payload?.l1_mismatch_direction || '').trim();
+    if (!direction) return '—';
+    if (direction === 'overrated') return '疑似高估';
+    if (direction === 'underrated') return '疑似低估';
+    return direction;
+  }
+
   async function loadLearningProposals() {
     const response = await fetchLearningProposals({ limit: 20, proposalKind: 'l1_gold_mismatch' });
-    learningProposals = response.proposals ?? [];
+    const proposals = Array.isArray(response.proposals) ? response.proposals : [];
+    learningProposals = proposals.map((item) => normalizeLearningProposal(item));
   }
 
   async function handleSave() {
@@ -509,6 +562,13 @@
                   <div class="candidate-meta">
                     <span>参考金标：{String(item.payload.reference_sample.title || item.payload.reference_sample.id || '—')}</span>
                     <span>分档：{String(item.payload.reference_sample.band || '—')}</span>
+                  </div>
+                {/if}
+                {#if getProposalHistoricalFeedback(item)}
+                  <div class="candidate-meta task-meta-grid">
+                    <span>历史同意：{getHistoricalFeedbackCount(item, 'accepted')}</span>
+                    <span>历史驳回：{getHistoricalFeedbackCount(item, 'rejected')}</span>
+                    <span>失配方向：{getL1MismatchDirectionLabel(item)}</span>
                   </div>
                 {/if}
                 <div class="review-row">

@@ -125,6 +125,8 @@ def test_text_scoring_prompt_uses_v7_dimensions_and_l1_formula():
     assert "沉浸拉力(M1)" in prompt
     assert "社交弹药(M2)" in prompt
     assert "只听台词，也能不能跟上画面里正在发生什么" in prompt
+    assert "降低理解门槛" in prompt
+    assert "说明书" in prompt
     assert "Mikey 把所有 TNT 都引爆了" in prompt
     assert "高分正例（L1≈8.5-10）" in prompt
     assert "中档例子（L1≈6-8）" in prompt
