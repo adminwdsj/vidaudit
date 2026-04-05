@@ -111,9 +111,14 @@
       ]
     },
     "distill": {
-      "model": "Claude-S-46",
+      "model": "kimi-k2.5-turbo",
       "endpoint": "mcfan",
-      "fallbacks": []
+      "fallbacks": [
+        {
+          "model": "nv-kimi-k2-instruct",
+          "endpoint": "mcfan"
+        }
+      ]
     },
     "audit": {
       "model": "gpt-5.4",
@@ -135,7 +140,7 @@
     {
       "name": "A",
       "label": "V2 主链路定稿",
-      "desc": "translate 用 kimi-k2.5-turbo；scene_tag 用 Claude-S-46；premise / visual_pre / diagnosis 用 qwen3.6-plus；story 用 nv-qwen-122b；data 用 gpt-5.4；cover 用 Gemini-3-Flash；scoring 用 kimi-k2.5-turbo；distill / highlight_cal 用 Claude-S-46；audit 用 gpt-5.4。除封面外不再使用 Gemini-3-Flash。",
+      "desc": "translate 用 kimi-k2.5-turbo；scene_tag 用 Claude-S-46；premise / visual_pre / diagnosis 用 qwen3.6-plus；story 用 nv-qwen-122b；data 用 gpt-5.4；cover 用 Gemini-3-Flash；scoring 用 kimi-k2.5-turbo；distill 用 kimi-k2.5-turbo；highlight_cal 用 Claude-S-46；audit 用 gpt-5.4。除封面外不再使用 Gemini-3-Flash。",
       "stages": {
         "translate": {
           "model": "kimi-k2.5-turbo",
@@ -231,9 +236,14 @@
           ]
         },
         "distill": {
-          "model": "Claude-S-46",
+          "model": "kimi-k2.5-turbo",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "nv-kimi-k2-instruct",
+              "endpoint": "mcfan"
+            }
+          ]
         },
         "audit": {
           "model": "gpt-5.4",
@@ -255,7 +265,7 @@
     {
       "name": "B",
       "label": "历史对照（Claude 主链）",
-      "desc": "translate 用 kimi-k2.5-turbo；cover 用 Gemini-3-Flash；scene_tag / distill / highlight_cal 用 Claude-S-46；premise / visual_pre / diagnosis 用 qwen3.6-plus；story 用 nv-gpt-oss-120b；data 与 audit 用 gpt-5.4；scoring 用 kimi-k2.5-turbo。除封面外不再使用 Gemini-3-Flash。",
+      "desc": "translate 用 kimi-k2.5-turbo；cover 用 Gemini-3-Flash；scene_tag / distill 用 kimi-k2.5-turbo；highlight_cal 用 Claude-S-46；premise / visual_pre / diagnosis 用 qwen3.6-plus；story 用 nv-gpt-oss-120b；data 与 audit 用 gpt-5.4；scoring 用 kimi-k2.5-turbo。除封面外不再使用 Gemini-3-Flash。",
       "stages": {
         "translate": {
           "model": "kimi-k2.5-turbo",
@@ -338,9 +348,14 @@
           ]
         },
         "distill": {
-          "model": "Claude-S-46",
+          "model": "kimi-k2.5-turbo",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "nv-kimi-k2-instruct",
+              "endpoint": "mcfan"
+            }
+          ]
         },
         "audit": {
           "model": "gpt-5.4",
