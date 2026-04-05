@@ -23,10 +23,21 @@ from lib.pipeline_guard import (
     ensure_zh_optional, CACHE_DIR,
 )
 from lib.llm_client import (
-    llm_chat, load_prompt, load_metadata, load_title,
-    format_count, format_duration, get_models,
-    estimate_duration, get_hook_deadline, get_rhythm_tolerance,
-    get_stage_config, get_stage_candidates, load_model_settings,
+    bind_request_context,
+    llm_chat,
+    llm_request_context,
+    load_prompt,
+    load_metadata,
+    load_title,
+    format_count,
+    format_duration,
+    get_models,
+    estimate_duration,
+    get_hook_deadline,
+    get_rhythm_tolerance,
+    get_stage_config,
+    get_stage_candidates,
+    load_model_settings,
 )
 from lib.heatmap import build_heatmap_summary
 from lib.anchor_scores import compute_anchor_scores, format_anchor_scores
@@ -426,6 +437,18 @@ def _record_stage_metric(
     metrics[stage] = item
 
 
+def _request_meta(stage: str, vid: str, **extra) -> dict:
+    payload = {
+        "stage": str(stage or ""),
+        "vid": str(vid or ""),
+    }
+    for key, value in extra.items():
+        if value in (None, ""):
+            continue
+        payload[str(key)] = value
+    return payload
+
+
 STAGE_RESULT_KEYS = (
     "step_00_09_premise",
     "step_01_01_story",
@@ -689,6 +712,7 @@ def step0_5_scene_tag(
     text: str,
     meta: dict,
     metrics_sink: dict[str, dict] | None = None,
+    request_observer=None,
 ) -> tuple[str, Path]:
     """纯文本模式下，为文案补充分镜编号，返回 (scene_text, scene_path)。"""
     scene_path = CACHE_DIR / f"{vid}.scene.txt"
@@ -710,6 +734,8 @@ def step0_5_scene_tag(
         max_tokens=4000, temperature=0.2, timeout=180,
         base_url=primary.get("base_url"), api_key=primary.get("api_key"),
         candidates=stage_candidates,
+        request_observer=request_observer,
+        request_meta=_request_meta("step_00_05_scene_tag", vid),
     )
     scene_text = (out or "").strip()
     if not scene_text:
@@ -749,6 +775,7 @@ def step_00_09_premise(
     sub_text: str,
     meta: dict,
     metrics_sink: dict[str, dict] | None = None,
+    request_observer=None,
 ) -> str:
     cache_path = CACHE_DIR / f"{vid}.step-00-09-premise.md"
     if cache_path.exists():
@@ -770,6 +797,8 @@ def step_00_09_premise(
         max_tokens=1500, temperature=0.4, timeout=120,
         base_url=primary.get("base_url"), api_key=primary.get("api_key"),
         candidates=candidates,
+        request_observer=request_observer,
+        request_meta=_request_meta("step_00_09_premise", vid),
     )
     premise_text = (out or "").strip()
     if not premise_text:
@@ -951,6 +980,7 @@ def run_stage_01_content_pipeline(
     premise_out: str = "",
     cover_mode: str = DEFAULT_COVER_MODE,
     phase1_outputs: dict[str, str] | None = None,
+    request_observer=None,
 ) -> dict[str, str]:
     """三角架构：编剧+数据+封面并行 → 运营综合。"""
     stages = _resolve_models()
@@ -984,29 +1014,45 @@ def run_stage_01_content_pipeline(
                 max_tokens=3000, temperature=0.3, timeout=180,
                 base_url=data_primary.get("base_url"), api_key=data_primary.get("api_key"),
                 candidates=data_candidates,
+                request_observer=request_observer,
+                request_meta=_request_meta("step_01_02_data", vid),
             )
 
         _cover_opening = (sub_text or "").strip()[:400] if sub_text else ""
 
         def _cover_call():
-            return step_cover(
-                vid,
-                meta,
-                cover_candidates=stages["cover"],
-                metrics_sink=stage_metrics,
-                subtitle_first_30s=_cover_opening or None,
-                cover_mode=cover_mode,
-            )
+            with llm_request_context(
+                request_observer=request_observer,
+                request_meta=_request_meta("step_01_03_cover", vid, cover_mode=cover_mode),
+            ):
+                return step_cover(
+                    vid,
+                    meta,
+                    cover_candidates=stages["cover"],
+                    metrics_sink=stage_metrics,
+                    subtitle_first_30s=_cover_opening or None,
+                    cover_mode=cover_mode,
+                )
 
         with ThreadPoolExecutor(max_workers=3) as pool:
             fut_story = pool.submit(
-                llm_chat, story_model, story_prompt, story_user,
-                max_tokens=4000, temperature=0.5, timeout=180,
-                base_url=story_primary.get("base_url"), api_key=story_primary.get("api_key"),
-                candidates=story_candidates,
+                bind_request_context(
+                    llm_chat,
+                    story_model,
+                    story_prompt,
+                    story_user,
+                    max_tokens=4000,
+                    temperature=0.5,
+                    timeout=180,
+                    base_url=story_primary.get("base_url"),
+                    api_key=story_primary.get("api_key"),
+                    candidates=story_candidates,
+                    request_observer=request_observer,
+                    request_meta=_request_meta("step_01_01_story", vid),
+                )
             )
-            fut_data = pool.submit(_data_call)
-            fut_cover = pool.submit(_cover_call) if not is_text_vid else None
+            fut_data = pool.submit(bind_request_context(_data_call))
+            fut_cover = pool.submit(bind_request_context(_cover_call)) if not is_text_vid else None
 
             story_out, story_elapsed, story_usage = fut_story.result()
             story_tokens = story_usage.get('total_tokens', '?')
@@ -1046,6 +1092,8 @@ def run_stage_01_content_pipeline(
                 max_tokens=800, temperature=0.3, timeout=60,
                 base_url=vp_primary.get("base_url"), api_key=vp_primary.get("api_key"),
                 candidates=vp_candidates,
+                request_observer=request_observer,
+                request_meta=_request_meta("step_01_04_visual_precheck", vid),
             )
             vp_tokens = vp_usage.get('total_tokens', '?')
             _record_stage_metric(stage_metrics, "step_01_04_visual_precheck", sec=vp_elapsed, tokens=vp_tokens, usage=vp_usage)
@@ -1079,6 +1127,8 @@ def run_stage_01_content_pipeline(
         base_url=diagnosis_primary.get("base_url"), api_key=diagnosis_primary.get("api_key"),
         candidates=diagnosis_candidates,
         min_result_len=600,
+        request_observer=request_observer,
+        request_meta=_request_meta("step_01_05_diagnosis", vid),
     )
     diagnosis_tokens = diagnosis_usage.get('total_tokens', '?')
     _record_stage_metric(stage_metrics, "step_01_05_diagnosis", sec=diagnosis_elapsed, tokens=diagnosis_tokens, usage=diagnosis_usage)
@@ -1113,6 +1163,8 @@ def run_stage_01_content_pipeline(
         candidates=ops_candidates,
         min_result_len=1500,
         result_validator=_validate_scoring_output,
+        request_observer=request_observer,
+        request_meta=_request_meta("step_01_06_scoring", vid),
     )
     ops_tokens = ops_usage.get('total_tokens', '?')
     _record_stage_metric(stage_metrics, "step_01_06_scoring", sec=ops_elapsed, tokens=ops_tokens, usage=ops_usage)
@@ -1157,6 +1209,7 @@ def run_stage_03_01_distill(
     metrics_sink: dict[str, dict] | None = None,
     metrics_stage_name: str = "step_03_01_distill",
     include_scoring: bool = True,
+    request_observer=None,
 ) -> str:
     """主编顾问生成最终报告。材料来源：编剧+数据+运营三角 + 锚点分。"""
     stages = _resolve_models()
@@ -1261,6 +1314,8 @@ def run_stage_03_01_distill(
         candidates=s3_candidates,
         min_result_len=1600,
         result_validator=_validate_distill_output,
+        request_observer=request_observer,
+        request_meta=_request_meta(metrics_stage_name, vid),
     )
     tokens = usage.get("total_tokens", "?")
     _record_stage_metric(metrics_sink, metrics_stage_name, sec=elapsed, tokens=tokens, usage=usage)
@@ -1278,6 +1333,7 @@ def run_stage_03_07_highlight_calibration(
     report: str,
     meta: dict,
     metrics_sink: dict[str, dict] | None = None,
+    request_observer=None,
 ) -> tuple[str, str]:
     """基于 heatmap 对重播热点做一次保守校准，仅在低命中率时触发。"""
     if vid.startswith("txt_"):
@@ -1373,6 +1429,8 @@ def run_stage_03_07_highlight_calibration(
         base_url=s3_primary.get("base_url"),
         api_key=s3_primary.get("api_key"),
         candidates=s3_candidates,
+        request_observer=request_observer,
+        request_meta=_request_meta("step_03_07_highlight_calibration", vid),
     )
     tokens = usage.get("total_tokens", "?")
     _record_stage_metric(metrics_sink, "step_03_07_highlight_calibration", sec=elapsed, tokens=tokens, usage=usage)
@@ -1425,6 +1483,8 @@ def run_pipeline(
     on_progress: Callable | None = None,
     distill_scoring_mode: str = "with_ops",
     cover_mode: str = DEFAULT_COVER_MODE,
+    request_observer=None,
+    request_meta: dict | None = None,
 ) -> dict:
     """对单个视频跑完整流水线（三角架构），返回结果 dict。"""
 
@@ -1447,6 +1507,15 @@ def run_pipeline(
     stage_metrics: dict[str, dict] = {}
     is_text_vid = vid.startswith("txt_")
     scene_path: Path | None = None
+    effective_request_meta = _request_meta(
+        "pipeline",
+        vid,
+        task_id=str((request_meta or {}).get("task_id") or ""),
+        task_type=str((request_meta or {}).get("task_type") or meta.get("content_kind") or ("text" if is_text_vid else "video")),
+        content_kind=str(meta.get("content_kind") or ("text" if is_text_vid else "video")),
+    )
+    if request_meta:
+        effective_request_meta.update({k: v for k, v in dict(request_meta).items() if v not in (None, "")})
 
     _log(f"\n{'='*60}")
     _log(f"🎬 {title} ({vid})")
@@ -1456,15 +1525,17 @@ def run_pipeline(
     # Step 00.01: 翻译
     _emit_progress("step-00-01", 12, "Step 00.01: 确保中文字幕")
     _log("  📝 Step 00.01: 确保中文字幕...")
-    step_started = time.time()
-    sub_text, sub_kind, sub_path = step0_translate(vid)
-    _record_stage_metric(stage_metrics, "step_00_01_translate", sec=time.time() - step_started)
+    with llm_request_context(request_observer=request_observer, request_meta=effective_request_meta):
+        step_started = time.time()
+        sub_text, sub_kind, sub_path = step0_translate(vid)
+        _record_stage_metric(stage_metrics, "step_00_01_translate", sec=time.time() - step_started)
     print(f"    ✓ {sub_kind} | {sub_path.name} | {len(sub_text)}字", flush=True)
 
     if is_text_vid:
         _emit_progress("step-00-05", 20, "Step 00.05: 纯文本分镜标注")
         _log("  🎞️ Step 00.05: 纯文本分镜标注...")
-        sub_text, scene_path = step0_5_scene_tag(vid, sub_text, meta, metrics_sink=stage_metrics)
+        with llm_request_context(request_observer=request_observer, request_meta=_request_meta("step_00_05_scene_tag", vid)):
+            sub_text, scene_path = step0_5_scene_tag(vid, sub_text, meta, metrics_sink=stage_metrics, request_observer=request_observer)
         print(f"    ✓ 使用分镜稿 | {scene_path.name} | {len(sub_text)}字", flush=True)
 
     _emit_progress("step-00-08-09", 30, "Step 00.08+00.09 + Step 01 前半段：锚点 / 前提 / 编剧 / 数据 / 封面")
@@ -1511,25 +1582,47 @@ def run_pipeline(
                 base_url=data_primary.get("base_url"),
                 api_key=data_primary.get("api_key"),
                 candidates=data_candidates,
+                request_observer=request_observer,
+                request_meta=_request_meta("step_01_02_data", vid),
             )
 
-        fut_premise = pool.submit(step_00_09_premise, vid, sub_text, meta, stage_metrics)
+        def _do_premise():
+            with llm_request_context(request_observer=request_observer, request_meta=_request_meta("step_00_09_premise", vid)):
+                return step_00_09_premise(vid, sub_text, meta, stage_metrics, request_observer=request_observer)
+
+        def _do_cover():
+            with llm_request_context(
+                request_observer=request_observer,
+                request_meta=_request_meta("step_01_03_cover", vid, cover_mode=cover_mode),
+            ):
+                return step_cover(
+                    vid,
+                    meta,
+                    cover_candidates=stages["cover"],
+                    metrics_sink=stage_metrics,
+                    subtitle_first_30s=_cover_opening or None,
+                    cover_mode=cover_mode,
+                )
+
+        fut_premise = pool.submit(bind_request_context(_do_premise))
         fut_story = pool.submit(
-            llm_chat, story_model, story_prompt, story_user,
-            max_tokens=4000, temperature=0.5, timeout=180,
-            base_url=story_primary.get("base_url"), api_key=story_primary.get("api_key"),
-            candidates=story_candidates,
+            bind_request_context(
+                llm_chat,
+                story_model,
+                story_prompt,
+                story_user,
+                max_tokens=4000,
+                temperature=0.5,
+                timeout=180,
+                base_url=story_primary.get("base_url"),
+                api_key=story_primary.get("api_key"),
+                candidates=story_candidates,
+                request_observer=request_observer,
+                request_meta=_request_meta("step_01_01_story", vid),
+            )
         )
-        fut_data = pool.submit(_do_data)
-        fut_cover = pool.submit(
-            step_cover,
-            vid,
-            meta,
-            cover_candidates=stages["cover"],
-            metrics_sink=stage_metrics,
-            subtitle_first_30s=_cover_opening or None,
-            cover_mode=cover_mode,
-        ) if not is_text_vid else None
+        fut_data = pool.submit(bind_request_context(_do_data))
+        fut_cover = pool.submit(bind_request_context(_do_cover)) if not is_text_vid else None
 
         anchors = fut_anchors.result()
         premise_out = fut_premise.result()
@@ -1564,6 +1657,7 @@ def run_pipeline(
         premise_out=premise_out,
         cover_mode=cover_mode,
         phase1_outputs={"story": story_out, "data": data_out, "cover": cover_out},
+        request_observer=request_observer,
     )
     _record_stage_metric(stage_metrics, "step_01_total", sec=time.time() - step_started)
     _emit_progress("step-01-06", 70, "Step 01 完成：进入主编顾问")
@@ -1591,6 +1685,7 @@ def run_pipeline(
         metrics_sink=stage_metrics,
         metrics_stage_name="step_03_01_distill",
         include_scoring=include_scoring,
+        request_observer=request_observer,
     )
     report = _normalize_distill_report(report, scoring_context=distill_scoring_context, include_scoring=include_scoring, vid=vid, meta=meta)
     stage_outputs["step_03_01_distill"] = report
@@ -1604,6 +1699,7 @@ def run_pipeline(
             meta,
             metrics_stage_name="distill_compare_no_scoring",
             include_scoring=False,
+            request_observer=request_observer,
         )
         distill_compare_reports["no_ops"] = _normalize_distill_report(distill_compare_reports["no_ops"], scoring_context=None, include_scoring=False, vid=vid, meta=meta)
 
@@ -1633,7 +1729,13 @@ def run_pipeline(
     if not is_text_vid:
         _emit_progress("step-03-07", 97, "Step 03.07: 重播热点校准")
         _log("  🎯 Step 03.07: 重播热点校准...")
-        report, highlight_cal_output = run_stage_03_07_highlight_calibration(vid, report, meta, metrics_sink=stage_metrics)
+        report, highlight_cal_output = run_stage_03_07_highlight_calibration(
+            vid,
+            report,
+            meta,
+            metrics_sink=stage_metrics,
+            request_observer=request_observer,
+        )
         if highlight_cal_output:
             stage_outputs["step_03_07_highlight_calibration"] = highlight_cal_output
 

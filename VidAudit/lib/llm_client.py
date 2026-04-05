@@ -2,8 +2,10 @@
 """共享 LLM 客户端模块 — 消除各脚本重复的 env 加载、API 调用、提示词渲染、元数据/字幕加载。"""
 from __future__ import annotations
 
-import json, os, re, sys, time, random, urllib.request, urllib.error
-from contextlib import nullcontext
+import json, os, re, sys, time, random, urllib.request, urllib.error, uuid
+from contextlib import contextmanager, nullcontext
+from contextvars import ContextVar, copy_context
+from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
 
@@ -24,6 +26,124 @@ _ZG_ROUTE_MODELS = {
     "Gemini-CS-46",
 }
 _MODEL_QUEUE_LOCKS: dict[str, Lock] = {}
+_REQUEST_CONTEXT_UNSET = object()
+_REQUEST_OBSERVER_VAR: ContextVar = ContextVar("llm_request_observer", default=None)
+_REQUEST_META_VAR: ContextVar = ContextVar("llm_request_meta", default={})
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+@contextmanager
+def llm_request_context(*, request_observer=_REQUEST_CONTEXT_UNSET, request_meta=_REQUEST_CONTEXT_UNSET):
+    """为当前执行上下文注入默认请求观察器与元信息。"""
+    tokens = []
+    try:
+        if request_observer is not _REQUEST_CONTEXT_UNSET:
+            tokens.append((_REQUEST_OBSERVER_VAR, _REQUEST_OBSERVER_VAR.set(request_observer)))
+        if request_meta is not _REQUEST_CONTEXT_UNSET:
+            merged_meta = dict(_REQUEST_META_VAR.get() or {})
+            merged_meta.update(dict(request_meta or {}))
+            tokens.append((_REQUEST_META_VAR, _REQUEST_META_VAR.set(merged_meta)))
+        yield
+    finally:
+        for var, token in reversed(tokens):
+            var.reset(token)
+
+
+
+def bind_request_context(fn, *args, **kwargs):
+    """捕获当前请求上下文，供线程池任务继续沿用。"""
+    ctx = copy_context()
+
+    def _runner():
+        return ctx.run(fn, *args, **kwargs)
+
+    return _runner
+
+
+
+def _resolve_request_context(request_observer=None, request_meta: dict | None = None):
+    observer = request_observer or _REQUEST_OBSERVER_VAR.get()
+    merged_meta = dict(_REQUEST_META_VAR.get() or {})
+    if request_meta:
+        merged_meta.update(dict(request_meta))
+    return observer, merged_meta
+
+
+
+def _notify_request_observer(observer, payload: dict) -> None:
+    if not callable(observer):
+        return
+    try:
+        observer(payload)
+    except Exception as exc:
+        print(f"⚠ 请求观察器异常: {exc}", flush=True)
+
+
+
+def _new_request_record(
+    *,
+    kind: str,
+    candidate: dict,
+    attempt: int,
+    system_prompt: str,
+    user_prompt: str,
+    request_meta: dict | None = None,
+    image_url: str = "",
+) -> dict:
+    payload = dict(request_meta or {})
+    started_at = _now_iso()
+    payload.update(
+        {
+            "request_id": uuid.uuid4().hex,
+            "kind": str(kind or "chat"),
+            "status": "running",
+            "started_at": started_at,
+            "updated_at": started_at,
+            "finished_at": "",
+            "attempt": int(attempt or 0),
+            "model": str(candidate.get("model") or ""),
+            "endpoint": str(candidate.get("endpoint") or ""),
+            "base_url": str(candidate.get("base_url") or ""),
+            "candidate_index": int(candidate.get("candidate_index") or 0),
+            "system_prompt": str(system_prompt or ""),
+            "user_prompt": str(user_prompt or ""),
+            "response_text": "",
+            "error": "",
+            "usage": {},
+        }
+    )
+    if image_url:
+        payload["image_url"] = str(image_url)
+    return payload
+
+
+
+def _finish_request_record(
+    request_record: dict,
+    *,
+    status: str,
+    elapsed: float | None = None,
+    response_text: str = "",
+    error: str = "",
+    usage: dict | None = None,
+) -> dict:
+    payload = dict(request_record or {})
+    finished_at = _now_iso()
+    payload["status"] = str(status or payload.get("status") or "completed")
+    payload["updated_at"] = finished_at
+    payload["finished_at"] = finished_at
+    payload["response_text"] = str(response_text or "")
+    payload["error"] = str(error or "")
+    payload["usage"] = dict(usage or {})
+    if elapsed is not None:
+        try:
+            payload["elapsed_sec"] = round(float(elapsed), 3)
+        except Exception:
+            pass
+    return payload
 
 
 class _LockReleaseContext:
@@ -490,7 +610,7 @@ def _retry_loop_candidates(
             if time.time() > deadline:
                 raise TimeoutError(f"重试循环总耗时超过 {max_wall_clock_sec}s，放弃")
             try:
-                data, elapsed = send_request_fn(candidate, payload)
+                data, elapsed, usage = send_request_fn(candidate, payload, attempt=attempt)
                 content = _extract_content(data)
                 should_retry, reason = should_retry_content_fn(content)
                 if should_retry and attempt < per_candidate_retries:
@@ -508,7 +628,7 @@ def _retry_loop_candidates(
                     break
                 if should_retry:
                     raise RuntimeError(reason)
-                return content, elapsed, _enrich_usage(data.get("usage", {}), candidate)
+                return content, elapsed, usage
             except urllib.error.HTTPError as e:
                 last_error = e
                 is_rate_limit = (e.code == 429)
@@ -739,7 +859,7 @@ def _retry_loop(
         if time.time() > deadline:
             raise TimeoutError(f"重试循环总耗时超过 {max_wall_clock_sec}s，放弃")
         try:
-            data, elapsed = send_request_fn(payload)
+            data, elapsed, usage = send_request_fn(payload, attempt=attempt)
             content = _extract_content(data)
 
             should_retry, reason = should_retry_content_fn(content)
@@ -754,7 +874,7 @@ def _retry_loop(
                 _sleep_before_retry(short_retry_wait_factor * attempt, deadline=deadline)
                 continue
 
-            return content, elapsed, data.get("usage", {})
+            return content, elapsed, usage
 
         except urllib.error.HTTPError as e:
             is_rate_limit = (e.code == 429)
@@ -832,12 +952,15 @@ def llm_chat(
     candidates: list[dict] | None = None,
     result_validator=None,
     allow_model_fallback: bool = True,
+    request_observer=None,
+    request_meta: dict | None = None,
 ) -> tuple[str, float, dict]:
     """调用 LLM chat completions，返回 (content, elapsed_sec, usage_dict)。
     min_result_len>0 时，若返回内容过短则自动重试。
     candidates 存在时，按候选链依次兜底；否则兼容旧单模型逻辑。
     allow_model_fallback=False 时，禁止在单模型调用里自动切到别的模型。
     """
+    observer, resolved_request_meta = _resolve_request_context(request_observer, request_meta)
     candidate_chain = [c for c in (candidates or []) if isinstance(c, dict)]
     if not candidate_chain:
         candidate_chain = [
@@ -861,9 +984,14 @@ def llm_chat(
             max_tokens,
         )
 
-    def _send(current_candidate: dict, payload: bytes) -> tuple[dict, float]:
+    def _send(current_candidate: dict, payload: bytes, *, attempt: int = 1) -> tuple[dict, float, dict]:
         effective_url = str(current_candidate.get("base_url") or base_url or get_llm_base_url()).rstrip('/')
         effective_key = str(current_candidate.get("api_key") or api_key or get_llm_api_key())
+        current_candidate = {
+            **current_candidate,
+            "base_url": effective_url,
+            "api_key": effective_key,
+        }
         url = f"{effective_url}/chat/completions"
         cur_model = str(current_candidate.get("model") or model).strip()
         policy = _policy_for_candidate(current_candidate)
@@ -873,6 +1001,17 @@ def llm_chat(
         payload_obj["stream"] = use_stream
         payload = json.dumps(payload_obj, ensure_ascii=False).encode("utf-8")
         mode_label = "流式" if use_stream else "非流式"
+        request_record = _new_request_record(
+            kind="chat",
+            candidate=current_candidate,
+            attempt=attempt,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            request_meta=resolved_request_meta,
+        )
+        request_record["url"] = url
+        request_record["stream"] = use_stream
+        _notify_request_observer(observer, request_record)
         print(f"    🔄 {mode_label}模式: {cur_model} | payload {len(payload)//1024}KB → {url}", flush=True)
         req = urllib.request.Request(url, data=payload, headers={
             "Content-Type": "application/json",
@@ -882,15 +1021,42 @@ def llm_chat(
         if is_waiting:
             print(f"    ⏳ 排队等待：{_candidate_label(current_candidate)}", flush=True)
         start = time.time()
-        with queue_guard:
-            _wait_cooldown(current_candidate)
-            if use_stream:
-                stall_cap = policy.get("stream_stall_cap") or 120
-                data = _stream_collect(req, timeout, stall_sec=stall_cap)
-            else:
-                with urllib.request.urlopen(req, timeout=timeout) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-        return data, (time.time() - start)
+        try:
+            with queue_guard:
+                _wait_cooldown(current_candidate)
+                if use_stream:
+                    stall_cap = policy.get("stream_stall_cap") or 120
+                    data = _stream_collect(req, timeout, stall_sec=stall_cap)
+                else:
+                    with urllib.request.urlopen(req, timeout=timeout) as resp:
+                        data = json.loads(resp.read().decode("utf-8"))
+            elapsed = time.time() - start
+            content = _extract_content(data)
+            usage = _enrich_usage(data.get("usage", {}), current_candidate)
+            _notify_request_observer(
+                observer,
+                _finish_request_record(
+                    request_record,
+                    status="completed",
+                    elapsed=elapsed,
+                    response_text=content,
+                    usage=usage,
+                ),
+            )
+            return data, elapsed, usage
+        except Exception as exc:
+            elapsed = time.time() - start
+            _notify_request_observer(
+                observer,
+                _finish_request_record(
+                    request_record,
+                    status="failed",
+                    elapsed=elapsed,
+                    error=str(exc),
+                    usage=_enrich_usage({}, current_candidate),
+                ),
+            )
+            raise
 
     def _should_retry(content: str) -> tuple[bool, str]:
         if not content:
@@ -923,7 +1089,7 @@ def llm_chat(
         retries=retries,
         initial_model=model,
         make_payload_fn=lambda current_model: _make_payload({"model": current_model}),
-        send_request_fn=lambda payload: _send(candidate_chain[0], payload),
+        send_request_fn=lambda payload, *, attempt=1: _send(candidate_chain[0], payload, attempt=attempt),
         should_retry_content_fn=_should_retry,
         short_retry_wait_factor=3,
         attempt_prefix="",
@@ -962,11 +1128,14 @@ def llm_chat_vision(
     base_url: str | None = None,
     api_key: str | None = None,
     candidates: list[dict] | None = None,
+    request_observer=None,
+    request_meta: dict | None = None,
 ) -> tuple[str, float, dict]:
     """调用 LLM vision chat（图片+文字），返回 (content, elapsed_sec, usage_dict)。
     自动将外部图片 URL 下载转为 base64 data URL，兼容 kimi 等不支持外部 URL 的模型。
     candidates 存在时，按候选链依次兜底；否则兼容旧单模型逻辑。
     """
+    observer, resolved_request_meta = _resolve_request_context(request_observer, request_meta)
     candidate_chain = [c for c in (candidates or []) if isinstance(c, dict)]
     if not candidate_chain:
         candidate_chain = [
@@ -1007,9 +1176,14 @@ def llm_chat_vision(
             max_tokens,
         )
 
-    def _send(current_candidate: dict, payload: bytes) -> tuple[dict, float]:
+    def _send(current_candidate: dict, payload: bytes, *, attempt: int = 1) -> tuple[dict, float, dict]:
         effective_url = str(current_candidate.get("base_url") or base_url or get_llm_base_url()).rstrip('/')
         effective_key = str(current_candidate.get("api_key") or api_key or get_llm_api_key())
+        current_candidate = {
+            **current_candidate,
+            "base_url": effective_url,
+            "api_key": effective_key,
+        }
         url = f"{effective_url}/chat/completions"
         cur_model = str(current_candidate.get("model") or model).strip()
         policy = _policy_for_candidate(current_candidate)
@@ -1019,6 +1193,18 @@ def llm_chat_vision(
         payload_obj["stream"] = use_stream
         payload = json.dumps(payload_obj, ensure_ascii=False).encode("utf-8")
         mode_label = "流式" if use_stream else "非流式"
+        request_record = _new_request_record(
+            kind="vision",
+            candidate=current_candidate,
+            attempt=attempt,
+            system_prompt=system_prompt,
+            user_prompt=user_text,
+            request_meta=resolved_request_meta,
+            image_url=image_url,
+        )
+        request_record["url"] = url
+        request_record["stream"] = use_stream
+        _notify_request_observer(observer, request_record)
         print(f"    🔄 {mode_label}模式(vision): {cur_model} | payload {len(payload)//1024}KB → {url}", flush=True)
         req = urllib.request.Request(url, data=payload, headers={
             "Content-Type": "application/json",
@@ -1028,15 +1214,42 @@ def llm_chat_vision(
         if is_waiting:
             print(f"    ⏳ 排队等待：{_candidate_label(current_candidate)}", flush=True)
         start = time.time()
-        with queue_guard:
-            _wait_cooldown(current_candidate)
-            if use_stream:
-                stall_cap = policy.get("stream_stall_cap") or 120
-                data = _stream_collect(req, timeout, stall_sec=stall_cap)
-            else:
-                with urllib.request.urlopen(req, timeout=timeout) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-        return data, (time.time() - start)
+        try:
+            with queue_guard:
+                _wait_cooldown(current_candidate)
+                if use_stream:
+                    stall_cap = policy.get("stream_stall_cap") or 120
+                    data = _stream_collect(req, timeout, stall_sec=stall_cap)
+                else:
+                    with urllib.request.urlopen(req, timeout=timeout) as resp:
+                        data = json.loads(resp.read().decode("utf-8"))
+            elapsed = time.time() - start
+            content = _extract_content(data)
+            usage = _enrich_usage(data.get("usage", {}), current_candidate)
+            _notify_request_observer(
+                observer,
+                _finish_request_record(
+                    request_record,
+                    status="completed",
+                    elapsed=elapsed,
+                    response_text=content,
+                    usage=usage,
+                ),
+            )
+            return data, elapsed, usage
+        except Exception as exc:
+            elapsed = time.time() - start
+            _notify_request_observer(
+                observer,
+                _finish_request_record(
+                    request_record,
+                    status="failed",
+                    elapsed=elapsed,
+                    error=str(exc),
+                    usage=_enrich_usage({}, current_candidate),
+                ),
+            )
+            raise
 
     def _should_retry(content: str) -> tuple[bool, str]:
         if len(content) < 200:
@@ -1059,7 +1272,7 @@ def llm_chat_vision(
         retries=retries,
         initial_model=model,
         make_payload_fn=lambda current_model: _make_payload({"model": current_model}),
-        send_request_fn=lambda payload: _send(candidate_chain[0], payload),
+        send_request_fn=lambda payload, *, attempt=1: _send(candidate_chain[0], payload, attempt=attempt),
         should_retry_content_fn=_should_retry,
         short_retry_wait_factor=3,
         attempt_prefix="vision ",

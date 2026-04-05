@@ -315,6 +315,54 @@ export interface TaskArtifactSummary {
   stage_results?: TaskArtifactStageEntry[];
 }
 
+export interface TaskRequestSummary {
+  total?: number;
+  running?: number;
+  completed?: number;
+  failed?: number;
+}
+
+export interface TaskRequestRecord {
+  request_id: string;
+  task_id?: string;
+  vid?: string;
+  stage?: string;
+  kind?: 'chat' | 'vision' | string;
+  status?: 'running' | 'completed' | 'failed' | string;
+  started_at?: string;
+  updated_at?: string;
+  finished_at?: string;
+  elapsed_sec?: number;
+  attempt?: number;
+  model?: string;
+  endpoint?: string;
+  base_url?: string;
+  candidate_index?: number;
+  url?: string;
+  stream?: boolean;
+  system_prompt?: string;
+  user_prompt?: string;
+  response_text?: string;
+  error?: string;
+  usage?: Record<string, unknown>;
+  image_url?: string;
+  task_type?: string;
+  content_kind?: string;
+  source_type?: string;
+  cover_mode?: string;
+  [key: string]: unknown;
+}
+
+export interface TaskRequestsPayload {
+  task_id: string;
+  vid?: string;
+  title?: string;
+  type?: string;
+  updated_at?: string;
+  summary?: TaskRequestSummary;
+  requests: TaskRequestRecord[];
+}
+
 export interface TaskRecord {
   task_id: string;
   vid: string;
@@ -342,6 +390,9 @@ export interface TaskRecord {
   source_url?: string;
   updated_at?: string;
   artifact_summary?: TaskArtifactSummary;
+  request_summary?: TaskRequestSummary;
+  last_request_at?: string;
+  has_request_details?: boolean;
   [key: string]: unknown;
 }
 
@@ -367,6 +418,9 @@ export interface TaskDeltaEvent {
   failed_stage?: string;
   artifact_incomplete?: boolean;
   artifact_summary?: TaskArtifactSummary;
+  request_summary?: TaskRequestSummary;
+  last_request_at?: string;
+  has_request_details?: boolean;
   ts: number;
 }
 

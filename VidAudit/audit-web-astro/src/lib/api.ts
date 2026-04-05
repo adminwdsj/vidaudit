@@ -5,6 +5,7 @@ import type {
   ReportMetaData,
   ReportSummaryData,
   TaskRecord,
+  TaskRequestsPayload,
   TaskSseMessage,
   StageResultKey,
 } from './report-types';
@@ -168,6 +169,13 @@ export function getTaskLogs(taskId: string, limit = 100) {
   );
 }
 
+export function getTaskRequests(taskId: string) {
+  return requestJson<TaskRequestsPayload>(
+    `${API_BASE_PATH}/tasks/${encodeURIComponent(taskId)}/requests?_=${Date.now()}`,
+    { cache: 'no-store' },
+  );
+}
+
 export function submitAnalyze(payload: {
   url: string;
   vid?: string;
@@ -222,6 +230,18 @@ export function retryTaskSync(taskId: string) {
 
 export function retryTaskPipeline(taskId: string) {
   return requestJson<{ ok: true; task: TaskRecord }>(`${API_BASE_PATH}/tasks/${encodeURIComponent(taskId)}/retry-pipeline`, {
+    method: 'POST',
+  });
+}
+
+export function bulkRerunCurrentList() {
+  return requestJson<{
+    ok: true;
+    created: number;
+    skipped: number;
+    total: number;
+    tasks: TaskRecord[];
+  }>(`${API_BASE_PATH}/tasks/bulk-rerun-current-list`, {
     method: 'POST',
   });
 }

@@ -342,3 +342,9 @@
 **验证**：`pytest VidAudit/tests` 为 `81 passed`；`regression_check.py` 为 `4/4 PASS`；`npm run build` 通过；`prompt_fingerprint.py --update` 已同步新增 prompt
 
 **commit**：`46c330c`
+
+## 2026-04-06 01:17 CST
+- 目的：补齐 `/ops` 运行监控页与请求级追踪链路，让后台任务能直接看到 request 明细、日志联动和“批量重跑当前列表”入口，并把这两块补成自动化验证，避免只靠肉眼联调。
+- 文件：`VidAudit/lib/llm_client.py`、`VidAudit/pipeline.py`、`VidAudit/serve_settings.py`、`VidAudit/audit-web-astro/src/lib/api.ts`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/audit-web-astro/src/islands/OpsMonitor.svelte`、`VidAudit/audit-web-astro/src/components/Nav.astro`、`VidAudit/audit-web-astro/src/pages/ops.astro`、`VidAudit/tests/test_task_status_guardrails.py`、`VidAudit/tests/test_frontend_smoke.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`python3 -m py_compile "/Users/mac/Code/001-Web/vidaudit/VidAudit/serve_settings.py" "/Users/mac/Code/001-Web/vidaudit/VidAudit/lib/llm_client.py" "/Users/mac/Code/001-Web/vidaudit/VidAudit/pipeline.py"` 通过；`cd VidAudit/audit-web-astro && npm run build` 通过；`./.venv/bin/python -m pytest "VidAudit/tests/test_task_status_guardrails.py" -q` 为 `7 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_frontend_smoke.py" -q` 为 `2 passed`；相关文件 `ReadLints` 无报错。
+- 提交：待本次提交后补充

@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import OpsMonitor from '../islands/OpsMonitor.svelte';
+---
+
+<Base title="运行监控｜AI 剧本审计" description="实时查看后台任务、请求明细与批量重跑入口。" noindex={true}>
+  <div class="page-container py-6">
+    <div class="mb-5">
+      <h1 class="text-2xl font-semibold tracking-tight" style="color: var(--text-primary);">运行监控</h1>
+      <p class="text-sm mt-1" style="color: var(--text-muted);">盯最近任务流、请求级明细和批量重跑入口，方便直接看后台现在跑到了哪。</p>
+    </div>
+    <OpsMonitor client:load />
+  </div>
+</Base>

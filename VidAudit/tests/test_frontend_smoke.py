@@ -142,5 +142,219 @@ def test_frontend_smoke(preview_server):
         browser.close()
 
 
+
+def test_ops_monitor_smoke(preview_server):
+    base_url = preview_server
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        page.add_init_script(
+            """
+            (() => {
+              const taskList = [
+                {
+                  task_id: 'task-ops-1',
+                  vid: 'demo_vid',
+                  type: 'video',
+                  title: '演示任务',
+                  status: 'running',
+                  progress: 66,
+                  stage: 'step-01-06-scoring',
+                  error: '',
+                  line: '正在评分阶段补齐输出',
+                  last_line: '正在评分阶段补齐输出',
+                  can_retry_pipeline: true,
+                  can_retry_sync: false,
+                  source_type: 'youtube',
+                  created_at: '2026-04-05T10:00:00Z',
+                  updated_at: '2026-04-05T10:00:05Z',
+                  request_summary: { total: 2, running: 1, completed: 1, failed: 0 },
+                  last_request_at: '2026-04-05T10:00:05Z',
+                  has_request_details: true,
+                },
+              ];
+              const requestPayload = {
+                task_id: 'task-ops-1',
+                vid: 'demo_vid',
+                title: '演示任务',
+                type: 'video',
+                updated_at: '2026-04-05T10:00:05Z',
+                summary: { total: 2, running: 1, completed: 1, failed: 0 },
+                requests: [
+                  {
+                    request_id: 'req-2',
+                    task_id: 'task-ops-1',
+                    vid: 'demo_vid',
+                    stage: 'step-01-06-scoring',
+                    kind: 'chat',
+                    status: 'running',
+                    started_at: '2026-04-05T10:00:04Z',
+                    updated_at: '2026-04-05T10:00:05Z',
+                    elapsed_sec: 1.2,
+                    attempt: 2,
+                    model: 'Claude-S-46',
+                    endpoint: 'scoring',
+                    system_prompt: 'System prompt body',
+                    user_prompt: 'User prompt body',
+                    response_text: 'Running response body',
+                    usage: { prompt_tokens: 123, completion_tokens: 45 },
+                    source_type: 'youtube',
+                  },
+                  {
+                    request_id: 'req-1',
+                    task_id: 'task-ops-1',
+                    vid: 'demo_vid',
+                    stage: 'step-01-05-diagnosis',
+                    kind: 'chat',
+                    status: 'completed',
+                    started_at: '2026-04-05T10:00:00Z',
+                    updated_at: '2026-04-05T10:00:03Z',
+                    finished_at: '2026-04-05T10:00:03Z',
+                    elapsed_sec: 3.0,
+                    attempt: 1,
+                    model: 'Claude-S-46',
+                    endpoint: 'diagnosis',
+                    system_prompt: 'Earlier system prompt',
+                    user_prompt: 'Earlier user prompt',
+                    response_text: 'Earlier response body',
+                    source_type: 'youtube',
+                  },
+                ],
+              };
+              const logsPayload = {
+                task_id: 'task-ops-1',
+                logs: ['[10:00:04] scoring started', '[10:00:05] scoring still running'],
+                truncated: false,
+              };
+              const bulkPayload = {
+                ok: true,
+                created: 1,
+                skipped: 0,
+                total: 1,
+                tasks: [
+                  ...taskList,
+                  {
+                    task_id: 'task-ops-2',
+                    vid: 'txt_case_1',
+                    type: 'text',
+                    title: '新增文本任务',
+                    status: 'queued',
+                    progress: 0,
+                    stage: 'queued',
+                    error: '',
+                    line: '由 /ops 批量重跑创建，等待进入队列',
+                    last_line: '由 /ops 批量重跑创建，等待进入队列',
+                    can_retry_pipeline: false,
+                    can_retry_sync: false,
+                    source_type: 'paste',
+                    created_at: '2026-04-05T10:01:00Z',
+                    updated_at: '2026-04-05T10:01:00Z',
+                    request_summary: { total: 0, running: 0, completed: 0, failed: 0 },
+                    last_request_at: '',
+                    has_request_details: false,
+                  },
+                ],
+              };
+              const retryPayload = {
+                ok: true,
+                task: {
+                  ...taskList[0],
+                  status: 'queued',
+                  progress: 0,
+                  stage: 'queued',
+                  line: '已重新排队',
+                  last_line: '已重新排队',
+                  updated_at: '2026-04-05T10:00:10Z',
+                },
+              };
+
+              localStorage.setItem('audit_api_token_v1', 'demo-token');
+              const originalFetch = window.fetch.bind(window);
+              window.fetch = async (input, init = {}) => {
+                const url = typeof input === 'string' ? input : input.url;
+                if (url.includes('/api/tasks?')) {
+                  return new Response(JSON.stringify({ tasks: taskList }), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                  });
+                }
+                if (url.includes('/api/tasks/task-ops-1/requests')) {
+                  return new Response(JSON.stringify(requestPayload), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                  });
+                }
+                if (url.includes('/api/tasks/task-ops-1/logs')) {
+                  return new Response(JSON.stringify(logsPayload), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                  });
+                }
+                if (url.includes('/api/tasks/bulk-rerun-current-list')) {
+                  return new Response(JSON.stringify(bulkPayload), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                  });
+                }
+                if (url.includes('/api/tasks/task-ops-1/retry-pipeline')) {
+                  return new Response(JSON.stringify(retryPayload), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                  });
+                }
+                return originalFetch(input, init);
+              };
+
+              class FakeEventSource {
+                static CONNECTING = 0;
+                static OPEN = 1;
+                static CLOSED = 2;
+                constructor(url) {
+                  this.url = url;
+                  this.readyState = FakeEventSource.CONNECTING;
+                  this.onopen = null;
+                  this.onmessage = null;
+                  this.onerror = null;
+                  setTimeout(() => {
+                    this.readyState = FakeEventSource.OPEN;
+                    if (this.onopen) this.onopen(new Event('open'));
+                    if (this.onmessage) {
+                      this.onmessage(new MessageEvent('message', {
+                        data: JSON.stringify({ type: 'snapshot', tasks: taskList, ts: Date.now() }),
+                      }));
+                    }
+                  }, 30);
+                }
+                close() {
+                  this.readyState = FakeEventSource.CLOSED;
+                }
+                addEventListener() {}
+                removeEventListener() {}
+              }
+              window.EventSource = FakeEventSource;
+            })();
+            """
+        )
+
+        page.goto(f"{base_url}/ops")
+        page.wait_for_load_state("domcontentloaded")
+
+        expect(page.get_by_text("后台任务监控")).to_be_visible(timeout=10000)
+        expect(page.get_by_role("heading", name="演示任务")).to_be_visible(timeout=10000)
+        expect(page.locator("body")).to_contain_text("System prompt body")
+        expect(page.locator("body")).to_contain_text("User prompt body")
+        expect(page.locator("body")).to_contain_text("Running response body")
+        expect(page.locator("body")).to_contain_text("scoring started")
+
+        page.get_by_role("button", name="批量重跑当前列表").click()
+        expect(page.locator("body")).to_contain_text("批量重跑已经提交：新建 1 个，跳过 0 个，总计 1 个。")
+        expect(page.get_by_text("新增文本任务")).to_be_visible(timeout=10000)
+
+        page.get_by_role("button", name="重跑完整管线").click()
+        expect(page.locator("body")).to_contain_text("已触发完整管线重跑，左侧状态会跟着刷新。")
+
+        browser.close()
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__]))

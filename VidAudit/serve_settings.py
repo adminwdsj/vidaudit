@@ -50,6 +50,7 @@ SETTINGS_FILE = _resolve_path_env("MODEL_SETTINGS_FILE", BASE_DIR / "model-setti
 CACHE_DIR = _resolve_path_env("VIDAUDIT_CACHE_DIR", DEFAULT_CACHE_DIR)
 PROMPTS_DIR = BASE_DIR / "prompts"
 TASKS_FILE = CACHE_DIR / "tasks.json"
+TASK_REQUESTS_DIR = CACHE_DIR / "task_requests"
 BENCH50_ARCHIVE_SOURCES = [
     {
         "path": (BASE_DIR.parent / "docs" / ".sub_cache_v1_archive" / "cover_bench50_results.json").resolve(),
@@ -105,6 +106,7 @@ _task_worker_seq = 0
 _task_worker_lock = threading.Lock()
 _task_subscribers = set()  # set[queue.Queue]
 _task_subscribers_lock = threading.Lock()
+_task_requests_store_lock = threading.Lock()
 _ytdlp_watchdog_lock = threading.Lock()
 _ytdlp_watchdog_thread = None
 
@@ -318,6 +320,150 @@ def _is_task_artifact_incomplete(task_type: str, artifact_summary: dict | None) 
     return False
 
 
+def _normalize_request_summary(summary: dict | None = None) -> dict:
+    src = summary if isinstance(summary, dict) else {}
+    normalized = {}
+    for key in ("total", "running", "completed", "failed"):
+        try:
+            normalized[key] = max(0, int(src.get(key) or 0))
+        except Exception:
+            normalized[key] = 0
+    return normalized
+
+
+def _summarize_task_requests(requests) -> dict:
+    summary = _normalize_request_summary()
+    for item in requests or []:
+        if not isinstance(item, dict):
+            continue
+        summary["total"] += 1
+        status = str(item.get("status") or "").strip().lower()
+        if status in {"running", "completed", "failed"}:
+            summary[status] += 1
+    return summary
+
+
+def _task_requests_path(task_id: str) -> Path:
+    return TASK_REQUESTS_DIR / f"{task_id}.json"
+
+
+def _empty_task_requests_payload(task_id: str, task: dict | None = None) -> dict:
+    task = task if isinstance(task, dict) else {}
+    return {
+        "task_id": str(task_id or ""),
+        "vid": str(task.get("vid") or ""),
+        "title": str(task.get("title") or ""),
+        "type": str(task.get("type") or ""),
+        "updated_at": "",
+        "summary": _normalize_request_summary(),
+        "requests": [],
+    }
+
+
+def _load_task_requests_locked(task_id: str, task: dict | None = None) -> dict:
+    base = _empty_task_requests_payload(task_id, task)
+    path = _task_requests_path(task_id)
+    if not path.exists():
+        return base
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return base
+    if not isinstance(raw, dict):
+        return base
+    requests = [dict(item) for item in (raw.get("requests") or []) if isinstance(item, dict)]
+    base["vid"] = str(raw.get("vid") or base.get("vid") or "")
+    base["title"] = str(raw.get("title") or base.get("title") or "")
+    base["type"] = str(raw.get("type") or base.get("type") or "")
+    base["updated_at"] = str(raw.get("updated_at") or "")
+    base["requests"] = requests
+    base["summary"] = _summarize_task_requests(requests)
+    return base
+
+
+def _save_task_requests_locked(task_id: str, payload: dict) -> dict:
+    requests = [dict(item) for item in (payload.get("requests") or []) if isinstance(item, dict)]
+    normalized = {
+        "task_id": str(task_id or payload.get("task_id") or ""),
+        "vid": str(payload.get("vid") or ""),
+        "title": str(payload.get("title") or ""),
+        "type": str(payload.get("type") or ""),
+        "updated_at": str(payload.get("updated_at") or ""),
+        "summary": _summarize_task_requests(requests),
+        "requests": requests,
+    }
+    atomic_write_json(_task_requests_path(task_id), normalized)
+    return normalized
+
+
+def _apply_request_summary_to_task_locked(task: dict, summary: dict | None = None, *, updated_at: str = "") -> None:
+    task["request_summary"] = _normalize_request_summary(summary)
+    task["last_request_at"] = str(updated_at or "")
+
+
+def _update_task_request_summary(task_id: str, summary: dict | None = None, *, updated_at: str = "") -> dict | None:
+    with _task_lock:
+        _ensure_task_store_loaded_locked()
+        task = _task_map.get(task_id)
+        if not task:
+            return None
+        _apply_request_summary_to_task_locked(task, summary, updated_at=updated_at)
+        task.update(_build_task_public_fields(task))
+        task["updated_at"] = _now_iso()
+        _persist_tasks_locked()
+        snap = _json_clone(task)
+    _broadcast_task_event(snap)
+    return snap
+
+
+def _reset_task_requests(task_id: str, task: dict | None = None) -> dict:
+    with _task_requests_store_lock:
+        payload = _save_task_requests_locked(task_id, _empty_task_requests_payload(task_id, task))
+    _update_task_request_summary(task_id, payload.get("summary"), updated_at="")
+    return payload
+
+
+def _record_task_request(task_id: str, request_payload: dict, *, task: dict | None = None) -> dict | None:
+    if not isinstance(request_payload, dict):
+        return None
+    request_id = str(request_payload.get("request_id") or "").strip()
+    if not request_id:
+        return None
+    with _task_requests_store_lock:
+        payload = _load_task_requests_locked(task_id, task)
+        requests = list(payload.get("requests") or [])
+        record = _json_clone(request_payload)
+        idx = next(
+            (i for i, item in enumerate(requests) if str(item.get("request_id") or "").strip() == request_id),
+            -1,
+        )
+        if idx >= 0:
+            merged = dict(requests[idx])
+            merged.update(record)
+            requests[idx] = merged
+        else:
+            requests.append(record)
+        payload["requests"] = requests
+        payload["updated_at"] = str(
+            record.get("updated_at")
+            or record.get("finished_at")
+            or record.get("started_at")
+            or _now_iso()
+        )
+        if isinstance(task, dict):
+            payload["vid"] = str(task.get("vid") or payload.get("vid") or "")
+            payload["title"] = str(task.get("title") or payload.get("title") or "")
+            payload["type"] = str(task.get("type") or payload.get("type") or "")
+        payload = _save_task_requests_locked(task_id, payload)
+    _update_task_request_summary(task_id, payload.get("summary"), updated_at=str(payload.get("updated_at") or ""))
+    return payload
+
+
+def _get_task_requests(task_id: str, task: dict | None = None) -> dict:
+    with _task_requests_store_lock:
+        return _load_task_requests_locked(task_id, task)
+
+
 def _task_can_retry_pipeline(task: dict) -> bool:
     """是否允许对同一任务重新跑完整管线（不新增任务 ID）。"""
     status = str(task.get("status") or "")
@@ -346,6 +492,7 @@ def _build_task_public_fields(task: dict) -> dict:
     task_type = str(task.get("type") or "video")
     artifact_summary = task.get("artifact_summary") or _build_task_artifact_summary(task)
     artifact_incomplete = _is_task_artifact_incomplete(task_type, artifact_summary)
+    request_summary = _normalize_request_summary(task.get("request_summary"))
     # 仅「同步/构建产物」类失败才适合只重试同步；缓存里缺摘要/封面时必须重跑管线。
     can_retry_sync = bool(status == "failed" and error.strip() and _is_frontend_sync_issue(error))
     can_retry_pipeline = _task_can_retry_pipeline(task)
@@ -356,6 +503,9 @@ def _build_task_public_fields(task: dict) -> dict:
         "failed_stage": str(task.get("failed_stage") or ""),
         "artifact_summary": artifact_summary,
         "artifact_incomplete": artifact_incomplete,
+        "request_summary": request_summary,
+        "last_request_at": str(task.get("last_request_at") or ""),
+        "has_request_details": bool(request_summary.get("total", 0)),
         "can_retry_sync": can_retry_sync,
         "can_retry_pipeline": can_retry_pipeline,
     }
@@ -424,6 +574,109 @@ def _load_bench50_archive_items() -> list[dict]:
     return items
 
 
+def _load_current_report_list_items() -> list[dict]:
+    manifest_path = REPORTS_DIR / "manifest.json"
+    if not manifest_path.exists():
+        return []
+    try:
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+
+    rows = payload.get("videos") if isinstance(payload, dict) else payload
+    if not isinstance(rows, list):
+        return []
+
+    items: list[dict] = []
+    seen_vids: set[str] = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        vid = str(row.get("vid") or "").strip()
+        if not vid or vid in seen_vids:
+            continue
+        report_path = REPORTS_DIR / f"{vid}.report.md"
+        if not report_path.exists():
+            continue
+
+        content_kind = str(row.get("content_kind") or "").strip().lower()
+        task_type = "text" if content_kind == "text" or vid.startswith("txt_") else "video"
+        title = str(row.get("title_zh") or row.get("title") or vid).strip() or vid
+        source_type = str(row.get("source_type") or ("paste" if task_type == "text" else "manifest_rerun")).strip()
+        task_kind = str(row.get("task_kind") or "business").strip() or "business"
+        visibility = str(row.get("visibility") or "default").strip() or "default"
+        created_by = str(row.get("created_by") or "ops_bulk_rerun").strip() or "ops_bulk_rerun"
+        items.append(
+            {
+                "vid": vid,
+                "title": title,
+                "task_type": task_type,
+                "source_type": source_type,
+                "task_kind": task_kind,
+                "visibility": visibility,
+                "created_by": created_by,
+            }
+        )
+        seen_vids.add(vid)
+    return items
+
+
+def _bulk_rerun_current_list() -> dict:
+    items = _load_current_report_list_items()
+    if not items:
+        return {"created": 0, "skipped": 0, "total": 0, "tasks": []}
+
+    with _task_lock:
+        _ensure_task_store_loaded_locked()
+        active_vids = {
+            str(task.get("vid") or "").strip()
+            for task in _tasks
+            if str(task.get("status") or "").strip() in {"queued", "running"}
+        }
+
+    created_tasks: list[dict] = []
+    skipped = 0
+    for item in items:
+        vid = str(item.get("vid") or "").strip()
+        if not vid:
+            skipped += 1
+            continue
+        if vid in active_vids:
+            skipped += 1
+            continue
+
+        task = _create_task(
+            vid=vid,
+            task_type=str(item.get("task_type") or "video"),
+            title=str(item.get("title") or vid),
+            source_type=str(item.get("source_type") or ""),
+            task_kind=str(item.get("task_kind") or "business"),
+            visibility=str(item.get("visibility") or "default"),
+            created_by=str(item.get("created_by") or "ops_bulk_rerun"),
+        )
+        task = _update_task(task["task_id"], line="由 /ops 批量重跑创建，等待进入队列") or task
+        _enqueue_task(task["task_id"])
+        created_tasks.append(task)
+        active_vids.add(vid)
+
+    if created_tasks:
+        _append_pipeline_log(
+            f"🔁 bulk_rerun_current_list: created={len(created_tasks)} skipped={skipped} total={len(items)}"
+        )
+        _broadcast_task_event({
+            "type": "snapshot",
+            "tasks": _list_tasks(100),
+            "ts": int(time.time() * 1000),
+        })
+
+    return {
+        "created": len(created_tasks),
+        "skipped": skipped,
+        "total": len(items),
+        "tasks": created_tasks,
+    }
+
+
 def _backfill_bench50_tasks() -> dict:
     created = 0
     skipped = 0
@@ -470,6 +723,8 @@ def _backfill_bench50_tasks() -> dict:
                 "updated_at": now,
                 "finished_at": now,
                 "source_url": "",
+                "request_summary": _normalize_request_summary(),
+                "last_request_at": "",
             }
             task.update(_build_task_public_fields(task))
             _tasks.insert(0, task)
@@ -535,6 +790,8 @@ def _load_tasks_from_disk_locked() -> None:
             task.setdefault("visibility", "default")
             task.setdefault("created_by", "")
             task.setdefault("source_url", "")
+            task.setdefault("request_summary", _normalize_request_summary(task.get("request_summary")))
+            task.setdefault("last_request_at", str(task.get("last_request_at") or ""))
             task.update(_build_task_public_fields(task))
             _tasks.append(task)
             _task_map[task_id] = task
@@ -593,6 +850,8 @@ def _create_task(
         "updated_at": now,
         "finished_at": "",
         "source_url": "",
+        "request_summary": _normalize_request_summary(),
+        "last_request_at": "",
     }
     with _task_lock:
         _ensure_task_store_loaded_locked()
@@ -690,6 +949,8 @@ def _prepare_task_for_pipeline_retry(task_id: str) -> dict | None:
         task["failed_stage"] = ""
         task["line"] = line
         task["finished_at"] = ""
+        task["request_summary"] = _normalize_request_summary()
+        task["last_request_at"] = ""
         logs = list(task.get("logs") or [])
         logs.append(line)
         task["logs"] = _clip_task_logs(logs)
@@ -837,9 +1098,11 @@ def _run_task_pipeline(task_id: str) -> None:
     vid = str(task.get("vid") or "").strip()
     source_type = str(task.get("source_type") or "")
     source_url = str(task.get("source_url") or "").strip()
+    task_type = str(task.get("type") or "video")
     # 展示名 v10.5 ↔ API/CLI 参数值 v10_5，两者等价；任务内统一归一成 v10_5。
     cover_mode = normalize_cover_mode(task.get("cover_mode") or DEFAULT_COVER_MODE)
 
+    _reset_task_requests(task_id, task)
     _update_task(task_id, status="running", stage="starting", progress=3, error="", error_code="", line="任务已开始，准备读取输入")
 
     original_print = print
@@ -874,6 +1137,16 @@ def _run_task_pipeline(task_id: str) -> None:
         line_text = line or stage_name or "处理中"
         _update_task(task_id, stage=stage_name or "running", progress=progress_val, line=str(line_text))
 
+    def request_observer(request_payload: dict | None = None):
+        payload = dict(request_payload or {})
+        if not payload:
+            return
+        payload.setdefault("task_id", task_id)
+        payload.setdefault("vid", vid)
+        payload.setdefault("task_type", task_type)
+        payload.setdefault("cover_mode", cover_mode)
+        _record_task_request(task_id, payload, task=task)
+
     import builtins
 
     old_print = builtins.print
@@ -888,7 +1161,18 @@ def _run_task_pipeline(task_id: str) -> None:
 
         cover_mode_label = "v10.5（CLI/API 值: v10_5）" if cover_mode == "v10_5" else cover_mode
         _update_task(task_id, stage="pipeline_running", progress=11, line=f"Pipeline 运行中（封面模式: {cover_mode_label}）")
-        run_pipeline(vid, on_progress=progress_cb, cover_mode=cover_mode)
+        run_pipeline(
+            vid,
+            on_progress=progress_cb,
+            cover_mode=cover_mode,
+            request_observer=request_observer,
+            request_meta={
+                "task_id": task_id,
+                "task_type": task_type,
+                "source_type": source_type,
+                "cover_mode": cover_mode,
+            },
+        )
         _update_task(task_id, status="running", progress=99, stage="sync_assets", error="", line="正在同步前端资源")
         _append_pipeline_log("🔄 sync_assets: 正在刷新前端资源")
         _sync_frontend_assets_for_vid(vid)
@@ -1237,6 +1521,17 @@ class Handler(SimpleHTTPRequestHandler):
             if truncated:
                 logs = logs[-limit:]
             return self._json_ok({"task_id": task_id, "logs": logs, "truncated": truncated})
+
+        # GET /api/tasks/{task_id}/requests
+        if path.startswith("/api/tasks/") and path.endswith("/requests"):
+            task_id = path[len("/api/tasks/") : -len("/requests")].strip().strip("/")
+            if not task_id:
+                return self._json_err(400, "missing task_id")
+            task = _get_task(task_id)
+            if not task:
+                return self._json_err(404, "task not found")
+            payload = _get_task_requests(task_id, task)
+            return self._json_ok(payload)
 
         # GET /api/tasks/{task_id}
         if path.startswith("/api/tasks/"):
@@ -1773,6 +2068,11 @@ class Handler(SimpleHTTPRequestHandler):
             _enqueue_task(task_id)
             return self._json_ok({"ok": True, "task": snap})
 
+        # POST /api/tasks/bulk-rerun-current-list
+        if path == "/api/tasks/bulk-rerun-current-list":
+            payload = _bulk_rerun_current_list()
+            return self._json_ok({"ok": True, **payload})
+
         # POST /model-settings.json
         if path == "/model-settings.json":
             body = self._read_body()
@@ -1830,9 +2130,11 @@ if __name__ == "__main__":
     print("GET  /api/tasks               -> list recent tasks")
     print("GET  /api/tasks/{id}          -> task detail")
     print("GET  /api/tasks/{id}/logs     -> task recent logs")
+    print("GET  /api/tasks/{id}/requests -> task request details")
     print("GET  /api/tasks/events        -> task SSE events")
     print("POST /api/tasks/{id}/retry-sync -> retry sync only")
     print("POST /api/tasks/{id}/retry-pipeline -> re-run full pipeline (same task id)")
+    print("POST /api/tasks/bulk-rerun-current-list -> enqueue rerun for current manifest list")
     print("POST /api/pipeline-run        -> run pipeline")
     print("GET  /api/pipeline-logs       -> SSE logs")
     print("POST /api/pipeline-stop       -> stop pipeline")
