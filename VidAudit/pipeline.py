@@ -1156,12 +1156,13 @@ def run_stage_01_content_pipeline(
         visual_pre=visual_pre_out,
     )
 
+    scoring_min_result_len = 0 if is_text_vid else 1500
     scoring_out, ops_elapsed, ops_usage = llm_chat(
         ops_model, ops_prompt, ops_user,
         max_tokens=8000, temperature=0.35, timeout=300,
         base_url=ops_primary.get("base_url"), api_key=ops_primary.get("api_key"),
         candidates=ops_candidates,
-        min_result_len=1500,
+        min_result_len=scoring_min_result_len,
         result_validator=_validate_scoring_output,
         request_observer=request_observer,
         request_meta=_request_meta("step_01_06_scoring", vid),
