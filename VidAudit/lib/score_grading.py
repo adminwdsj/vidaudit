@@ -5,6 +5,9 @@ from __future__ import annotations
 import json
 import re
 
+from lib.common_utils import safe_float as _safe_float
+from lib.scoring_dims import ANCHOR_DIMS
+
 _SCORES_RE = re.compile(r'<!--scores:(.*?)-->')
 _META_RE = re.compile(r'<!--meta:(.*?)-->')
 _QUICK_LOC_RE = re.compile(r'(##\s*快速定位\s*\n)(.*?)(?=\n##\s|\Z)', re.S)
@@ -14,11 +17,6 @@ _GRADE_MAP = [
     (7.2, "A"),
     (5.5, "B"),
     (3.5, "C"),
-]
-_DEVIATION_ITEMS = [
-    ("G1", "G1", "前奏吸附力(G1)"),
-    ("B1", "B1", "内容回报力(B1)"),
-    ("R1", "R1", "节奏控制力(R1)"),
 ]
 
 
@@ -30,13 +28,6 @@ def grade_from_final_score(final_score: float | None) -> str:
         if score >= threshold:
             return token
     return "D"
-
-
-def _safe_float(value) -> float | None:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return None
 
 
 def _load_scores(report: str) -> dict | None:
@@ -51,7 +42,7 @@ def _load_scores(report: str) -> dict | None:
 
 
 def _format_deviation_section(alerts: list[dict]) -> str:
-    label_map = {dimension: label for dimension, _, label in _DEVIATION_ITEMS}
+    label_map = {d.key: d.label for d in ANCHOR_DIMS}
     lines = [
         "## ⚠ 评分偏离告警",
         "",
@@ -183,7 +174,8 @@ def check_score_deviation(report: str, anchors: dict) -> tuple[list[dict], str]:
         return [], report
 
     alerts: list[dict] = []
-    for anchor_key, score_key, _ in _DEVIATION_ITEMS:
+    for d in ANCHOR_DIMS:
+        anchor_key, score_key = d.key, d.key
         anchor_obj = anchors.get(anchor_key)
         if not isinstance(anchor_obj, dict):
             continue

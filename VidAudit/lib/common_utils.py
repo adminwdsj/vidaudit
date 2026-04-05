@@ -129,6 +129,17 @@ def resolve_first_path_env(
     return default
 
 
+def safe_float(value) -> float | None:
+    """安全转浮点，NaN / 非数字均返回 None。"""
+    try:
+        v = float(value)
+        if v != v:  # NaN
+            return None
+        return v
+    except (TypeError, ValueError):
+        return None
+
+
 def extract_comment_json(text: str, tag: str) -> tuple[dict, str | None]:
     matched = re.search(rf'<!--{re.escape(tag)}:(.*?)-->', text or "", re.DOTALL)
     if not matched:

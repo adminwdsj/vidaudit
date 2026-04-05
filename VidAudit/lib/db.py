@@ -147,14 +147,7 @@ def _ensure_video_columns(conn: sqlite3.Connection) -> None:
             conn.execute(f"ALTER TABLE videos ADD COLUMN {column} {column_type}")
 
 
-def _safe_float(val) -> float | None:
-    try:
-        v = float(val)
-        if v != v:
-            return None
-        return v
-    except Exception:
-        return None
+from lib.common_utils import safe_float as _safe_float
 
 
 def _safe_int(val) -> int | None:

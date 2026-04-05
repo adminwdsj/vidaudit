@@ -32,7 +32,8 @@ from lib.heatmap import build_heatmap_summary
 from lib.anchor_scores import compute_anchor_scores, format_anchor_scores
 from lib.cover_analysis import step_cover
 from lib.score_grading import auto_fix_score_grade, check_score_deviation, compute_score_v7, grade_from_final_score
-from lib.common_utils import atomic_write_json, extract_comment_json
+from lib.common_utils import atomic_write_json, extract_comment_json, safe_float as _safe_float
+from lib.scoring_dims import DIMS, DIM_KEYS, match_dim as _match_dim, hook_window_sec
 from lib.few_shot_highlights import build_few_shot_block
 from lib.benchmark_store import match_benchmarks, format_benchmark_block
 from lib.heatmap_calibration import calibrate_video, extract_highlights
@@ -461,41 +462,12 @@ def _write_stage_result_files(vid: str, stage_outputs: dict[str, str]) -> None:
     print(f"  🧩 stage_results 已写入: {written} 个", flush=True)
 
 
-def _safe_float(value) -> float | None:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return None
-
-
 def _extract_first_score(text: str) -> float | None:
     m = re.search(r'(?<![A-Za-z])(10(?:\.0+)?|[1-9](?:\.\d+)?)\b', str(text or ""))
     if not m:
         return None
     value = float(m.group(1))
     return value if 1 <= value <= 10 else None
-
-
-_OPS_V7_DIM_LABELS = [
-    ("G1", ["前奏吸附力", "吸附力", "G1", "开头钩子", "钩子"]),
-    ("G2", ["认知门槛", "G2", "秒懂"]),
-    ("B1", ["内容回报力", "B1", "回报力", "回报密度"]),
-    ("L1", ["台词引导力", "L1", "台词推进", "对白推进", "对白引导", "台词带动", "台词领路"]),
-    ("R1", ["节奏控制力", "R1", "节奏"]),
-    ("M1", ["沉浸拉力", "M1", "沉浸"]),
-    ("M2", ["社交弹药", "M2", "弹药", "社交"]),
-]
-
-
-def _match_ops_v7_dim(dim_text: str) -> str | None:
-    normalized = str(dim_text or "").strip()
-    marker = re.search(r'\((G[12]|B1|L1|R1|M[12])\)', normalized, re.I)
-    if marker:
-        return marker.group(1).upper()
-    for dim_key, keywords in _OPS_V7_DIM_LABELS:
-        if any(kw in normalized for kw in keywords):
-            return dim_key
-    return None
 
 
 def _parse_ops_v7_scores(text: str) -> dict[str, float]:
@@ -506,7 +478,7 @@ def _parse_ops_v7_scores(text: str) -> dict[str, float]:
         cells = [c.strip() for c in line.split("|")]
         if len(cells) < 4:
             continue
-        dim_key = _match_ops_v7_dim(cells[1] if len(cells) > 1 else "")
+        dim_key = _match_dim(cells[1] if len(cells) > 1 else "")
         if not dim_key:
             continue
         for cell in cells[2:]:
@@ -952,12 +924,7 @@ def _build_scoring_user_msg(
     dur = meta.get("duration", 0)
     anchor_text = format_anchor_scores(anchors)
 
-    if dur < 300:
-        hook_win = 15
-    elif dur <= 900:
-        hook_win = 30
-    else:
-        hook_win = 45
+    hook_win = hook_window_sec(dur)
 
     parts = [
         f"## 视频信息\n- 标题: {title}\n- 时长: {format_duration(dur)}\n- 播放量: {views}\n- 钩子窗口: 前{hook_win}秒\n",
@@ -1303,30 +1270,7 @@ def run_stage_03_01_distill(
 
 
 def _default_audit_prompt() -> str:
-    return (
-        "你是报告主编。审校这份报告能不能直接发给用户。不重写报告，不重新打分，不审分数标签。\n"
-        "只审 5 件事：\n"
-        "1. **一针见血**：总评是否立刻让人知道值不值得学、最强点和最大短板？点评列有没有空话？\n"
-        "2. **建议具体**：每条核心建议是否都有 改哪里/怎么改/为什么/预期效果？\n"
-        "3. **数量克制**：核心建议≤3、问题诊断≤3、可复用认知≤3？\n"
-        "4. **结构清晰**：先结论后解释？故事速览≤8句？时间线没变流水账？\n"
-        "5. **没有越界**：没假装看到画面？没把'跳结局'说成'回看'？亮点有讲原因不只是复述？没用旧术语 d1-d6/A+/A-/B+/B-/C+/C-（当前有效评级只有 SSS/S/A/B/C/D）？\n\n"
-        "输出格式：\n"
-        "### 审计结论\n"
-        "- **PASS / WARN / FAIL** — 一句话说明原因\n"
-        "### 三行摘要\n"
-        "- 1. 问题是什么\n"
-        "- 2. 为什么这么判\n"
-        "- 3. 怎么改\n"
-        "### 问题清单\n"
-        "- 每个问题一行，建议包含 field / severity / detail 对应信息\n\n"
-        "结构化输出（强制）：\n"
-        "- 在回答最后一行追加且只追加一个标签：<!--audit-verdict:{...}-->\n"
-        "- 标签 JSON 必须包含 verdict 和 issues\n"
-        "- verdict 只能是 PASS / WARN / FAIL\n"
-        "- issues 必须是数组；无问题时必须输出 []\n"
-        "- 除这一个标签外，正文不得出现其他 JSON\n"
-    )
+    return load_prompt("step-03-03-audit")
 
 
 def run_stage_03_07_highlight_calibration(
@@ -1413,15 +1357,7 @@ def run_stage_03_07_highlight_calibration(
     s3_candidates = stages["highlight_cal"]
     s3_primary = s3_candidates[0]
     s3_model = str(s3_primary.get("model") or "")
-    system_prompt = load_prompt("step-03-07-highlight-calibration") or load_prompt("step-03-07-highlight-calibration", s3_model) or (
-        "你是重播热点校准员。根据 heatmap 数据，为报告的《亮点深拆》章节写一段补充说明。\n"
-        "规则：\n"
-        "1. 只输出补充段落本身，不要输出完整报告，不要重复已有内容\n"
-        "2. 对误报片段：说明为什么 heatmap 不支持（简洁，1-2 句）\n"
-        "3. 对漏报片段：补充说明该峰值段可能对应什么内容亮点（基于报告上下文推断，不编造）\n"
-        "4. 用中文，说人话，像主编给同事写的批注\n"
-        "5. 不要输出 meta、scores、JSON 或任何标签\n"
-    )
+    system_prompt = load_prompt("step-03-07-highlight-calibration", s3_model)
     user_msg = (
         f"## 当前亮点深拆章节\n\n{highlight_section}\n\n"
         f"---\n\n## 校准反馈\n\n{correction_text}"

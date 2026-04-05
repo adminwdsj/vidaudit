@@ -3,11 +3,17 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 
-from prompt_fingerprint import check_prompt_fingerprints
-
 BASE = Path(__file__).resolve().parent.parent
+if str(BASE) not in sys.path:
+    sys.path.insert(0, str(BASE))
+
+from prompt_fingerprint import check_prompt_fingerprints
+from lib.scoring_dims import DIM_KEYS
+from lib.common_utils import safe_float
+
 _cache_override = os.environ.get("VIDAUDIT_CACHE_DIR", "").strip()
 
 
@@ -63,7 +69,7 @@ SAMPLES = [
     },
 ]
 
-V7_SCORE_KEYS = ["G1", "G2", "B1", "L1", "R1", "M1", "M2"]
+V7_SCORE_KEYS = list(DIM_KEYS)
 
 
 def _read_json(path: Path) -> dict:
@@ -82,15 +88,7 @@ def _nested_get(data: dict, *keys: str):
 
 
 def _is_number(value) -> bool:
-    if isinstance(value, bool) or value is None:
-        return False
-    if isinstance(value, (int, float)):
-        return True
-    try:
-        float(value)
-        return True
-    except Exception:
-        return False
+    return safe_float(value) is not None
 
 
 

@@ -309,3 +309,36 @@
 **验证**：`pytest VidAudit/tests` 为 `81 passed`；`npm run build` 通过；无 lint 报错
 
 **commit**：`4588505`
+
+## 2026-04-05 21:20 CST — 代码质量整改：评分维度统一注册表 + 重复代码消除 + prompt 外迁
+
+**目的**：按代码审计发现的5类质量问题执行整改，提升可维护性，不改业务逻辑。
+
+**改动明细**：
+
+1. **新建 `lib/scoring_dims.py`——评分维度统一注册表**
+   - 维度 key、中文 label、别名映射、hook_window_sec 函数一次性定义
+   - 替换了 `score_grading.py`、`pipeline.py`、`anchor_scores.py`、`regression_check.py` 共 5 处散落硬编码
+
+2. **`safe_float` 统一到 `common_utils.py`**
+   - 用 db.py 的 NaN-safe 版本作为标准实现
+   - 删除了 `pipeline.py`、`score_grading.py`、`db.py` 各自的 `_safe_float` 定义
+   - `regression_check.py` 的 `_is_number` 简化为 `safe_float(value) is not None`
+
+3. **`anchor_scores.py` 拆分 + 魔法数字常量化**
+   - 141 行巨函数 `compute_anchor_scores` 拆为 `_compute_g1`、`_compute_b1`、`_compute_r1`、`_max_cold_streak` 四个纯函数
+   - 20+ 个裸数字提取为命名常量（`G1_STRONG`、`COLD_THRESHOLD`、`HIGH_VIEW_50M` 等）
+   - 文本 fallback 和无数据 fallback 拆为独立函数
+
+4. **`hook_window_sec` 去重**
+   - `pipeline.py` 和 `anchor_scores.py` 各自的 if/elif/else 三段替换为 `scoring_dims.hook_window_sec()`
+
+5. **硬编码 prompt 外迁**
+   - `_default_audit_prompt()` 的 25 行硬编码 → `prompts/step-03-03-audit/common.md`
+   - 亮点校准兜底 prompt 删除（`step-03-07-highlight-calibration/common.md` 已存在，无需 fallback）
+
+**文件**：`VidAudit/lib/scoring_dims.py`（新建）、`VidAudit/lib/common_utils.py`、`VidAudit/lib/score_grading.py`、`VidAudit/lib/anchor_scores.py`、`VidAudit/lib/db.py`、`VidAudit/pipeline.py`、`VidAudit/scripts/regression_check.py`、`VidAudit/prompts/step-03-03-audit/common.md`（新建）、`VidAudit/data/prompt_fingerprints.json`
+
+**验证**：`pytest VidAudit/tests` 为 `81 passed`；`regression_check.py` 为 `4/4 PASS`；`npm run build` 通过；`prompt_fingerprint.py --update` 已同步新增 prompt
+
+**commit**：`46c330c`
