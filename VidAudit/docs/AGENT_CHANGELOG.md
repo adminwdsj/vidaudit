@@ -366,3 +366,9 @@
 - 文件：`VidAudit/pipeline.py`、`VidAudit/tests/test_scoring_min_length_guardrails.py`（新建）、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`pytest VidAudit/tests/test_scoring_min_length_guardrails.py` 为 `1 passed`；`ReadLints` 无报错。
 - 提交：`1efabd2`
+
+## 2026-04-06 03:34 CST
+- 目的：按最新口径重排管线模型配置：翻译与评分改用 `kimi-k2.5-turbo`，前提解剖 / 视觉预检 / 内容诊断改用 `qwen3.6-plus`，并把除封面外所有 `Gemini-3-Flash` 从当前配置和预设里移除，避免它继续出现在正文分析链路里。
+- 文件：`VidAudit/model-settings.json`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`python3` 读取 `model-settings.json` 成功；`current` 阶段中除 `cover` 外不再出现 `Gemini-3-Flash`；`ReadLints` 无报错。
+- 提交：`待补`
