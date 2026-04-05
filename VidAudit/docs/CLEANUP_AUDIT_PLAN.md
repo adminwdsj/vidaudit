@@ -54,11 +54,11 @@
 - `serve_settings.py` / `pipeline.py` / `llm_client.py` 的结构性重构继续延后，不在维护态主动拆主梁
 
 验证结果：
-- `"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest VidAudit/tests --tb=no -q` → `37 passed`
+- `"VidAudit/.venv/bin/python" -m pytest VidAudit/tests --tb=no -q` → `37 passed`
 - `python3 VidAudit/scripts/prompt_fingerprint.py` → `OK prompt 指纹未变化（13 files）`
 - `python3 VidAudit/scripts/regression_check.py` → `4/4 PASS`
 - `npm run build`（`VidAudit/audit-web-astro/`）通过
-- `"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -c "import pipeline, serve_settings"` 通过
+- `"VidAudit/.venv/bin/python" -c "import pipeline, serve_settings"` 通过
 
 ## 当前边界判断
 
@@ -163,7 +163,7 @@ optionalShrink --> historyDecision[单独评估是否清理 archivedLegacy 与 t
 
 - 主线新产物已切到 `audit / highlight_cal / distill` 这套命名口径
 - 历史报告仍可通过前端兼容层继续读取
-- `"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest VidAudit/tests --tb=no -q` 通过
+- `"VidAudit/.venv/bin/python" -m pytest VidAudit/tests --tb=no -q` 通过
 - `python3 VidAudit/scripts/prompt_fingerprint.py` 通过
 - `python3 VidAudit/scripts/regression_check.py` 通过
 - `npm run build`（`VidAudit/audit-web-astro/`）通过

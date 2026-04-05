@@ -66,9 +66,13 @@ function normalizeItem(input: Record<string, unknown>): ReportListItem {
   };
 }
 
+function hasReportMarkdown(vid: string): boolean {
+  return Boolean(vid) && fs.existsSync(path.join(reportsDir, `${vid}.report.md`));
+}
+
 function readManifestFile(): ReportsManifest {
-  const raw = readJsonFile<{ generated_at?: string; videos?: unknown } | ReportListItem[]>(manifestPath, { videos: [] });
-  const videos = Array.isArray((raw as ReportsManifest).videos)
+  const raw = readJsonFile<{ generated_at?: string; videos?: unknown } | unknown[]>(manifestPath, { videos: [] });
+  const videos: unknown[] = Array.isArray((raw as ReportsManifest).videos)
     ? (raw as ReportsManifest).videos
     : Array.isArray(raw)
       ? raw
@@ -79,16 +83,8 @@ function readManifestFile(): ReportsManifest {
     videos: videos
       .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
       .map((item) => normalizeItem(item))
-      .filter((item) => item.vid),
+      .filter((item) => hasReportMarkdown(item.vid)),
   };
-}
-
-export function getWorkspaceRoot(): string {
-  return workspaceRoot;
-}
-
-export function getDefaultReportsDir(): string {
-  return defaultReportsDir;
 }
 
 export function getReportsDir(): string {

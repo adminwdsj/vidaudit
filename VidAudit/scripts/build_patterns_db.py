@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
 """从 .report.md 提取好桥段，输出 patterns.json 知识库。"""
 from __future__ import annotations
-import json, os, re, sys
+
+import json
+import re
+import sys
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
 if str(BASE) not in sys.path:
     sys.path.insert(0, str(BASE))
 
-from lib.common_utils import load_env_value
-_cache_override = os.environ.get("VIDAUDIT_CACHE_DIR", "").strip() or load_env_value("VIDAUDIT_CACHE_DIR", default="")
-_reports_override = (
-    os.environ.get("REPORTS_DIR", "").strip()
-    or os.environ.get("AUDIT_REPORTS_DIR", "").strip()
-    or load_env_value("REPORTS_DIR", default="")
-    or load_env_value("AUDIT_REPORTS_DIR", default="")
-)
-CACHE = Path(_cache_override) if _cache_override else (BASE / "docs" / ".sub_cache")
-OUT = (Path(_reports_override) if _reports_override else (BASE / "audit-web-astro" / "public" / "reports")) / "patterns.json"
+from lib.common_utils import resolve_first_path_env, resolve_path_env
+
+CACHE = resolve_path_env("VIDAUDIT_CACHE_DIR", BASE / "docs" / ".sub_cache")
+OUT = resolve_first_path_env(
+    ("REPORTS_DIR", "AUDIT_REPORTS_DIR"),
+    BASE / "audit-web-astro" / "public" / "reports",
+) / "patterns.json"
 
 EMOTION_GROUPS = {
     "紧张": ["紧张", "慌", "压迫", "危机", "恐惧升级", "警觉", "焦虑"],
@@ -54,11 +54,11 @@ def normalize_emotion(emotion: str) -> tuple[str, list[str]]:
     hits: list[str] = []
     compact = normalize_text(raw)
     for group, keywords in EMOTION_GROUPS.items():
-      for keyword in keywords:
-        if keyword in compact:
-          if group not in hits:
-            hits.append(group)
-          break
+        for keyword in keywords:
+            if keyword in compact:
+                if group not in hits:
+                    hits.append(group)
+                break
 
     if not hits:
         return "未分类", []

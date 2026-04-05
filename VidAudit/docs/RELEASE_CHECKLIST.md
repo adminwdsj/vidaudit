@@ -13,7 +13,7 @@
 - [x] 默认运行结果里的 `cover_mode` 是 `v10_5`
 - [x] `python3 "VidAudit/pipeline.py" -7AhPzV6yi8 --cover-mode v10` 能显式回退
 - [x] `report.md` / `report_summary.json` 正常生成
-- [x] `predictions` / `final_score_v7` / `grade_v7` 存在（视频样本）
+- [x] `predictions` / `weighted` / `grade` 存在（视频样本）
 - [x] `benchmark` 匹配 / 注入逻辑能正常生成参考块
 
 ## 测试检查
@@ -27,7 +27,7 @@
 
 - [x] `python3 "VidAudit/scripts/build_frontend_assets.py"` 执行成功
 - [x] 详情页能看到 `评分与预测`
-- [x] 详情页能看到 `V7 参考评级`
+- [x] 详情页能看到七维评分拆解与总评
 - [x] StageResults 能看到 `前提解剖 / 诊断阶段 / 评分阶段`
 - [x] 详情页正文报告渲染正常（`总评总览 / 快速定位 / 延伸参考` 等）
 

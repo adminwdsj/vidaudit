@@ -18,11 +18,12 @@ from pathlib import Path
 from ingest import ingest_one
 from lib.common_utils import (
     BASE_DIR,
-    CACHE_DIR,
+    CACHE_DIR as DEFAULT_CACHE_DIR,
     atomic_write_json,
     extract_comment_json,
     extract_vid,
     load_env_value,
+    resolve_path_env,
 )
 from pipeline import DEFAULT_COVER_MODE, DEFAULT_VIDEOS, normalize_cover_mode, run_pipeline, reload_model_config
 
@@ -31,15 +32,7 @@ ASTRO_DIST_DIR = BASE_DIR / "audit-web-astro" / "dist"
 
 
 def _resolve_path_env(env_name: str, default: Path) -> Path:
-    raw = os.environ.get(env_name, "").strip()
-    if not raw:
-        raw = load_env_value(env_name, default="")
-    if not raw:
-        return default
-    candidate = Path(raw).expanduser()
-    if not candidate.is_absolute():
-        candidate = (BASE_DIR / candidate).resolve()
-    return candidate
+    return resolve_path_env(env_name, default)
 
 
 def _resolve_web_dir() -> Path:
@@ -54,7 +47,7 @@ PORT = int(os.environ.get("PORT", 4100))
 WEB_DIR = _resolve_web_dir()
 REPORTS_DIR = _resolve_path_env("REPORTS_DIR", REPORTS_WEB_DIR)
 SETTINGS_FILE = _resolve_path_env("MODEL_SETTINGS_FILE", BASE_DIR / "model-settings.json")
-CACHE_DIR = _resolve_path_env("VIDAUDIT_CACHE_DIR", CACHE_DIR)
+CACHE_DIR = _resolve_path_env("VIDAUDIT_CACHE_DIR", DEFAULT_CACHE_DIR)
 PROMPTS_DIR = BASE_DIR / "prompts"
 TASKS_FILE = CACHE_DIR / "tasks.json"
 BENCH50_ARCHIVE_SOURCES = [

@@ -191,11 +191,12 @@ function getScoreTone(value: number | null): { tone: ReportScoreDimensionCard['t
 }
 
 function buildScoreDimensionCards(data: ReportDetailData): ReportScoreDimensionCard[] {
-  const scoreBreakdown = data.summary.scores ?? {};
+  const scoreBreakdown: Partial<Record<ReportScoreDimensionCard['key'], number>> = data.summary.scores ?? {};
   const overviewRows = parseOverviewScoreRows(data.reportMarkdown);
 
   return SCORE_DIMENSION_META.map((item) => {
-    const value = typeof scoreBreakdown[item.key] === 'number' ? scoreBreakdown[item.key] : null;
+    const rawValue = scoreBreakdown[item.key];
+    const value: number | null = typeof rawValue === 'number' ? rawValue : null;
     const overviewRow = overviewRows.get(item.sourceLabel);
     const evidence = overviewRow?.evidence || '';
     const comment = overviewRow?.comment || '';

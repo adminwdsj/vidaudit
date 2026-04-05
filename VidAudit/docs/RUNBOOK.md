@@ -263,8 +263,6 @@ PORT=4101 python3 "VidAudit/serve_settings.py"
 
 这部分是当前 **核心生产环境** 的真实口径，不是本地开发口径。
 
-另外，当前仓库已启用一条项目级规则：**以后所有 agent 只要改了文件，就必须同时更新 `VidAudit/docs/AGENT_CHANGELOG.md`，并把改动提交、推送到 GitHub。**
-
 ### 1. 生产目录结构
 
 ```text

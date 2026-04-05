@@ -169,13 +169,13 @@
 ## 2026-04-01 06:01 PST
 - 目的：修复详情页总评维度表重复重叠、把新任务提交强制锁到最新主线提示词/管线，并把 bench50 历史结果稳定回填到任务列表，避免旧 prompt、占位 prompt 和历史 benchmark 数据继续干扰线上口径。
 - 文件：`VidAudit/audit-web-astro/src/lib/markdown.ts`、`VidAudit/lib/translate_subtitles.py`、`VidAudit/scripts/prompt_fingerprint.py`、`VidAudit/serve_settings.py`、`VidAudit/tests/test_prompt_pipeline_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
-- 验证：`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest VidAudit/tests/test_prompt_pipeline_guardrails.py -q` 为 `6 passed`；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" VidAudit/scripts/regression_check.py` 为 `4/4 PASS`；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" VidAudit/scripts/prompt_fingerprint.py --update && ".../.venv/bin/python" VidAudit/scripts/prompt_fingerprint.py` 通过；`cd VidAudit/audit-web-astro && npm run build` 通过；相关文件 `ReadLints` 无报错。
+- 验证：`"VidAudit/.venv/bin/python" -m pytest VidAudit/tests/test_prompt_pipeline_guardrails.py -q` 为 `6 passed`；`"VidAudit/.venv/bin/python" VidAudit/scripts/regression_check.py` 为 `4/4 PASS`；`"VidAudit/.venv/bin/python" VidAudit/scripts/prompt_fingerprint.py --update && ".../.venv/bin/python" VidAudit/scripts/prompt_fingerprint.py` 通过；`cd VidAudit/audit-web-astro && npm run build` 通过；相关文件 `ReadLints` 无报错。
 - 提交：`f561064`
 
 ## 2026-04-01 07:44 PST
 - 目的：修复文本模式仍沿用旧六维评分导致 `L1` 不落盘的问题，并把 5 份历史缺 `L1` 报告重新跑通回填到前端报告目录，避免线上继续看到缺项旧产物。
 - 文件：`VidAudit/pipeline.py`、`VidAudit/prompts/step-01-06-scoring/common_text.md`、`VidAudit/prompts/step-03-01-distill/distiller.md`、`VidAudit/scripts/regression_check.py`、`VidAudit/tests/test_prompt_pipeline_guardrails.py`、`VidAudit/deploy/deploy.sh`、`VidAudit/audit-web-astro/src/islands/ChapterNav.svelte`、`VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte`、`VidAudit/audit-web-astro/src/islands/ReportRowSvelte.svelte`、`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/audit-web-astro/public/reports/` 下 `2C6omXxIcyE`、`KQNhcBShnFA`、`txt_5b0026a1525f_192504`、`txt_790cb1269b38_194422`、`txt_7f929c873d58_190808`、`txt_9fe011950538_013112` 相关产物与 `manifest.json` / `patterns.json`、`VidAudit/docs/AGENT_CHANGELOG.md`
-- 验证：`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "VidAudit/tests/test_prompt_pipeline_guardrails.py" "VidAudit/tests/test_deploy_script.py" "VidAudit/tests/test_score_v7.py" "VidAudit/tests/test_scoring_context_parse.py" -q` 为 `30 passed`；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" "VidAudit/scripts/regression_check.py"` 为 `4/4 PASS`；`cd "VidAudit/audit-web-astro" && npm run build` 通过；批量补跑 `2C6omXxIcyE`、`KQNhcBShnFA`、`txt_7f929c873d58_190808`、`txt_5b0026a1525f_192504`、`txt_9fe011950538_013112` 为 `成功 5 / 失败 0`，源报告已补齐 `scores.L1 / final_score_v7 / grade_v7`，并已按当前主线口径同步前端报告产物。
+- 验证：`"VidAudit/.venv/bin/python" -m pytest "VidAudit/tests/test_prompt_pipeline_guardrails.py" "VidAudit/tests/test_deploy_script.py" "VidAudit/tests/test_score_v7.py" "VidAudit/tests/test_scoring_context_parse.py" -q` 为 `30 passed`；`"VidAudit/.venv/bin/python" "VidAudit/scripts/regression_check.py"` 为 `4/4 PASS`；`cd "VidAudit/audit-web-astro" && npm run build` 通过；批量补跑 `2C6omXxIcyE`、`KQNhcBShnFA`、`txt_7f929c873d58_190808`、`txt_5b0026a1525f_192504`、`txt_9fe011950538_013112` 为 `成功 5 / 失败 0`，源报告已补齐 `scores.L1 / final_score_v7 / grade_v7`，并已按当前主线口径同步前端报告产物。
 - 提交：`5e03047`
 
 ## 2026-04-01 09:48 PST
@@ -199,19 +199,19 @@
 ## 2026-04-02 00:42 PST
 - 目的：把审计流水线默认并发从 2 提到 5，避免后续 bench 和批跑任务在没显式传参时仍被旧默认值卡慢。
 - 文件：`VidAudit/pipeline.py`、`VidAudit/tests/test_prompt_pipeline_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
-- 验证：`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "VidAudit/tests/test_prompt_pipeline_guardrails.py" -q` 为 `13 passed`；`ReadLints` 对 `VidAudit/pipeline.py` 与 `VidAudit/tests/test_prompt_pipeline_guardrails.py` 无报错；当前 bench50 运行命令已确认是显式 `-j 2`，本轮因已进入最后 1 个视频未做中途打断，后续新批跑将默认按 5 并发。
+- 验证：`"VidAudit/.venv/bin/python" -m pytest "VidAudit/tests/test_prompt_pipeline_guardrails.py" -q` 为 `13 passed`；`ReadLints` 对 `VidAudit/pipeline.py` 与 `VidAudit/tests/test_prompt_pipeline_guardrails.py` 无报错；当前 bench50 运行命令已确认是显式 `-j 2`，本轮因已进入最后 1 个视频未做中途打断，后续新批跑将默认按 5 并发。
 - 提交：`77544a2`
 
 ## 2026-04-02 02:15 PST
 - 目的：修复视频封面分析失败会被静默吞成空串、导致报告看似成功但缺封面评分的问题，同时统一 `v10_5` 封面指标读取口径，避免 `cover_model / pipeline_used_models.cover` 继续读错 key；并补跑 `Pe9O9dJ0deM` 验证修复生效。
 - 文件：`VidAudit/lib/cover_analysis.py`、`VidAudit/pipeline.py`、`VidAudit/tests/test_cover_failure_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
-- 验证：`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "VidAudit/tests/test_cover_failure_guardrails.py" "VidAudit/tests/test_cover_prompt_modes.py" "VidAudit/tests/test_cover_benchmark_store.py" "VidAudit/tests/test_build_frontend_assets_paths.py" "VidAudit/tests/test_prompt_pipeline_guardrails.py" -q` 为 `34 passed`；`ReadLints` 对 `VidAudit/lib/cover_analysis.py`、`VidAudit/pipeline.py`、`VidAudit/tests/test_cover_failure_guardrails.py` 无报错；重新补跑 `Pe9O9dJ0deM` 后，本地生成的 `step-01-03-cover.md`、`report_summary.json` 与前端同步产物里 `cover_grade` 均恢复为 `S`；当前 `cover_grade` 为空的仅剩 4 个 `txt_*` 文本样本，属于正常无封面场景。
+- 验证：`"VidAudit/.venv/bin/python" -m pytest "VidAudit/tests/test_cover_failure_guardrails.py" "VidAudit/tests/test_cover_prompt_modes.py" "VidAudit/tests/test_cover_benchmark_store.py" "VidAudit/tests/test_build_frontend_assets_paths.py" "VidAudit/tests/test_prompt_pipeline_guardrails.py" -q` 为 `34 passed`；`ReadLints` 对 `VidAudit/lib/cover_analysis.py`、`VidAudit/pipeline.py`、`VidAudit/tests/test_cover_failure_guardrails.py` 无报错；重新补跑 `Pe9O9dJ0deM` 后，本地生成的 `step-01-03-cover.md`、`report_summary.json` 与前端同步产物里 `cover_grade` 均恢复为 `S`；当前 `cover_grade` 为空的仅剩 4 个 `txt_*` 文本样本，属于正常无封面场景。
 - 提交：`dbef000`
 
 ## 2026-04-02 03:15 PST
 - 目的：收紧任务完成判定，避免“正文有了但摘要/元数据/封面阶段结果没齐”时前台仍显示成功；同时保留失败阶段并把中文超时报错识别为可重试，减少 bench 类瞬时失败被误判成不可重试的情况。
 - 文件：`VidAudit/serve_settings.py`、`VidAudit/pipeline.py`、`VidAudit/audit-web-astro/src/islands/TaskDrawer.svelte`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/audit-web-astro/src/lib/task-guidance.ts`、`VidAudit/tests/test_task_status_guardrails.py`、`VidAudit/tests/test_task_guidance_entrypoints.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
-- 验证：`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "tests/test_task_status_guardrails.py" "tests/test_task_guidance_entrypoints.py" "tests/test_cover_failure_guardrails.py" "tests/test_cover_prompt_modes.py" "tests/test_cover_benchmark_store.py" "tests/test_build_frontend_assets_paths.py" "tests/test_prompt_pipeline_guardrails.py" "tests/test_serve_settings_paths.py" -q` 为 `40 passed`；`ReadLints` 对本次相关 Python / TS / Svelte 文件无报错；`cd "VidAudit/audit-web-astro" && npm run build` 通过；`TaskDrawer.svelte` 已做 Svelte 专项校验，未发现新增明显问题。
+- 验证：`"VidAudit/.venv/bin/python" -m pytest "tests/test_task_status_guardrails.py" "tests/test_task_guidance_entrypoints.py" "tests/test_cover_failure_guardrails.py" "tests/test_cover_prompt_modes.py" "tests/test_cover_benchmark_store.py" "tests/test_build_frontend_assets_paths.py" "tests/test_prompt_pipeline_guardrails.py" "tests/test_serve_settings_paths.py" -q` 为 `40 passed`；`ReadLints` 对本次相关 Python / TS / Svelte 文件无报错；`cd "VidAudit/audit-web-astro" && npm run build` 通过；`TaskDrawer.svelte` 已做 Svelte 专项校验，未发现新增明显问题。
 - 提交：`11abd0c`
 
 ## 2026-04-02 13:20 PST
@@ -253,7 +253,7 @@
 ## 2026-04-04 04:08 CST
 - 目的：统一七维评分主链路到 `compute_score_v7` 这一套加法口径，清掉 prompt / pipeline / anchor / 数据库存储里的旧乘法和旧六维残留，并批量回灌历史报告产物，避免历史任务继续沿着错口径往下漂；同时顺手收口详情页里七维拆解证据展示与视频标题自适应，并把“桌面端优先、禁止圆角”这两条长期前端偏好补记到 `AGENTS.md`。
 - 文件：`AGENTS.md`、`VidAudit/lib/score_grading.py`、`VidAudit/pipeline.py`、`VidAudit/lib/db.py`、`VidAudit/lib/anchor_scores.py`、`VidAudit/scripts/reinject_v7_scores.py`、`VidAudit/prompts/step-01-02-data/common.md`、`VidAudit/prompts/step-01-06-scoring/common.md`、`VidAudit/prompts/step-01-06-scoring/common_text.md`、`VidAudit/tests/test_prompt_pipeline_guardrails.py`、`VidAudit/tests/test_scoring_context_parse.py`、`VidAudit/audit-web-astro/src/islands/ChapterNav.svelte`、`VidAudit/audit-web-astro/src/islands/VideoPlayer.svelte`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/public/reports/manifest.json`、`VidAudit/audit-web-astro/public/reports/patterns.json`、`VidAudit/audit-web-astro/public/reports/` 下本轮回灌改写的 `report.md` / `report_summary.json` / `step-03-01-distill.md` / `step-03-05-grade-fix.md` 产物、`VidAudit/docs/AGENT_CHANGELOG.md`
-- 验证：`python3 VidAudit/scripts/regression_check.py` 为 `4/4 PASS`；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "tests/test_scoring_context_parse.py" "tests/test_prompt_pipeline_guardrails.py" -q` 为 `37 passed`；`cd "VidAudit/audit-web-astro" && npm run build` 通过；抽样核对 `9WCMxmnMInQ` 与 `txt_790cb1269b38_194422` 的 `report.md` / `report_summary.json` / SQLite `videos` 行后，七维分数、`final_score=weighted` 与 `grade` 已一致。
+- 验证：`python3 VidAudit/scripts/regression_check.py` 为 `4/4 PASS`；`"VidAudit/.venv/bin/python" -m pytest "tests/test_scoring_context_parse.py" "tests/test_prompt_pipeline_guardrails.py" -q` 为 `37 passed`；`cd "VidAudit/audit-web-astro" && npm run build` 通过；抽样核对 `9WCMxmnMInQ` 与 `txt_790cb1269b38_194422` 的 `report.md` / `report_summary.json` / SQLite `videos` 行后，七维分数、`final_score=weighted` 与 `grade` 已一致。
 - 提交：`a92e1d1`
 
 ## 2026-04-05 15:30 CST
@@ -286,3 +286,26 @@
 - 回归 4/4 PASS
 
 **commit**: 6d8eedc
+
+## 2026-04-05 20:40 CST — 全盘审计整改：路径修正 + 文档去漂移 + 死代码清理 + 迁移脚本归档
+
+**目的**：按全盘审计报告执行维护型整改，收口历史残留，不动主线结构。
+
+**改动明细**：
+- **文档口径修正**：
+  - `RUNBOOK.md`：删除第266行旧 agent 规则描述（已有正式 `.cursor/rules/` 规则替代）
+  - `RELEASE_CHECKLIST.md`：`final_score_v7` / `grade_v7` / `V7 参考评级` 改为当前统一口径 `weighted` / `grade` / 七维评分
+  - `CLEANUP_AUDIT_PLAN.md`：3处旧绝对路径替换为相对路径
+  - `AGENT_CHANGELOG.md`：9处旧绝对路径替换为相对路径
+- **死代码清理**：确认并提交 3 个无引用前端组件的删除（`ChapterRail.astro`、`ReportCard.astro`、`DetailFloatCard.svelte`）
+- **.gitignore 加固**：修正 `audit-web-astro/dist/` 和 `node_modules/` 路径匹配规则
+- **迁移脚本归档**：`reinject_v7_scores.py` 移至 `scripts/migrations/`
+- **已确认无需处理**：
+  - `.claude/settings.local.json` 旧路径已在上轮改名时修正
+  - `manifest.ts` 已有 `hasReportMarkdown` 过滤保护
+
+**文件**：`.gitignore`、`VidAudit/docs/RUNBOOK.md`、`VidAudit/docs/RELEASE_CHECKLIST.md`、`VidAudit/docs/CLEANUP_AUDIT_PLAN.md`、`VidAudit/docs/AGENT_CHANGELOG.md`、`VidAudit/audit-web-astro/src/components/ChapterRail.astro`（删除）、`VidAudit/audit-web-astro/src/components/ReportCard.astro`（删除）、`VidAudit/audit-web-astro/src/islands/DetailFloatCard.svelte`（删除）、`VidAudit/scripts/reinject_v7_scores.py`（移至 `migrations/`）
+
+**验证**：`pytest VidAudit/tests` 为 `81 passed`；`npm run build` 通过；无 lint 报错
+
+**commit**：`4588505`

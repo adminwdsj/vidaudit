@@ -100,6 +100,35 @@ def load_env_value(name: str, *, default: str = "", env_path: Path | None = None
     return default
 
 
+def _resolve_path_candidate(raw: str, *, default: Path, base_dir: Path = BASE_DIR) -> Path:
+    if not raw:
+        return default
+
+    candidate = Path(raw).expanduser()
+    if not candidate.is_absolute():
+        candidate = (base_dir / candidate).resolve()
+    return candidate
+
+
+def resolve_path_env(name: str, default: Path, *, env_path: Path | None = None, base_dir: Path = BASE_DIR) -> Path:
+    raw = load_env_value(name, default="", env_path=env_path)
+    return _resolve_path_candidate(raw, default=default, base_dir=base_dir)
+
+
+def resolve_first_path_env(
+    names: tuple[str, ...] | list[str],
+    default: Path,
+    *,
+    env_path: Path | None = None,
+    base_dir: Path = BASE_DIR,
+) -> Path:
+    for name in names:
+        raw = load_env_value(name, default="", env_path=env_path)
+        if raw:
+            return _resolve_path_candidate(raw, default=default, base_dir=base_dir)
+    return default
+
+
 def extract_comment_json(text: str, tag: str) -> tuple[dict, str | None]:
     matched = re.search(rf'<!--{re.escape(tag)}:(.*?)-->', text or "", re.DOTALL)
     if not matched:

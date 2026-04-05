@@ -8,6 +8,7 @@ __pycache__/
 *.py[cod]
 *.pyo
 *.pyd
+.pytest_cache/
 .venv/
 .venv*/
 venv/
@@ -33,11 +34,25 @@ data/
 report-detail-*.png
 report-detail-*.txt
 report-detail-*.md
+/detail-*.png
+/detail-*.yml
+/vidaudit-*.png
+VidAudit/audit-web-astro/public/reports/*.meta.json
+VidAudit/audit-web-astro/public/reports/*.pipeline_metrics.json
+VidAudit/audit-web-astro/public/reports/*.report.md
+VidAudit/audit-web-astro/public/reports/*.report_summary.json
+VidAudit/audit-web-astro/public/reports/*.translation_metrics.json
+VidAudit/audit-web-astro/public/reports/*.alert.json
+VidAudit/audit-web-astro/public/reports/*.zh.txt
+VidAudit/audit-web-astro/public/reports/*.en.txt
+VidAudit/audit-web-astro/public/reports/*.scene.txt
+VidAudit/audit-web-astro/public/reports/*.step-*.md
 
 # Frontend build / deps
-audit-web-astro/dist/
-audit-web-astro/node_modules/
-audit-web/node_modules/
+**/audit-web-astro/dist/
+**/audit-web-astro/node_modules/
+**/audit-web/node_modules/
+node_modules/
 
 # Logs
 *.log

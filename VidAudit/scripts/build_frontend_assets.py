@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
-import subprocess
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -15,16 +13,13 @@ BASE = Path(__file__).resolve().parent.parent
 if str(BASE) not in sys.path:
     sys.path.insert(0, str(BASE))
 
-from lib.common_utils import load_env_value
-_reports_override = (
-    os.environ.get("REPORTS_DIR", "").strip()
-    or os.environ.get("AUDIT_REPORTS_DIR", "").strip()
-    or load_env_value("REPORTS_DIR", default="")
-    or load_env_value("AUDIT_REPORTS_DIR", default="")
+from lib.common_utils import resolve_first_path_env, resolve_path_env
+
+REPORTS_DST = resolve_first_path_env(
+    ("REPORTS_DIR", "AUDIT_REPORTS_DIR"),
+    BASE / "audit-web-astro" / "public" / "reports",
 )
-REPORTS_DST = Path(_reports_override) if _reports_override else (BASE / "audit-web-astro" / "public" / "reports")
-_cache_override = os.environ.get("VIDAUDIT_CACHE_DIR", "").strip() or load_env_value("VIDAUDIT_CACHE_DIR", default="")
-CACHE_SRC = Path(_cache_override) if _cache_override else (BASE / "docs" / ".sub_cache")
+CACHE_SRC = resolve_path_env("VIDAUDIT_CACHE_DIR", BASE / "docs" / ".sub_cache")
 
 STAGE_RESULT_FILES = {
     "step_00_09_premise": ".step-00-09-premise.md",
@@ -111,10 +106,6 @@ def copy_summary_asset(src_file: Path, dst_file: Path) -> None:
 
     cleaned = strip_legacy_v7_fields_from_summary(payload)
     dst_file.write_text(json.dumps(cleaned, ensure_ascii=False, indent=2), encoding="utf-8")
-
-
-def run(cmd: list[str]) -> None:
-    subprocess.run(cmd, check=True)
 
 
 def main() -> None:

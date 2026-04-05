@@ -206,7 +206,7 @@ function enhanceStructuredBlocks(html: string, ctx?: RenderContext): string {
   let result = html;
 
   // 先做封面评分卡（精确匹配表头关键词，不会误伤）
-  result = transformCoverScorecard(result, ctx);
+  result = transformCoverScorecard(result);
 
   // 详情页顶部已提供独立评分卡时，正文不再重复插入旧版总评维度条
   if (ctx?.hideOverviewScoreTable) {
