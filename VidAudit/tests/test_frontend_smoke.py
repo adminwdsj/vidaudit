@@ -339,7 +339,7 @@ def test_ops_monitor_smoke(preview_server):
         page.goto(f"{base_url}/ops")
         page.wait_for_load_state("domcontentloaded")
 
-        expect(page.get_by_text("后台任务监控")).to_be_visible(timeout=10000)
+        expect(page.get_by_text("后台任务运行监控")).to_be_visible(timeout=10000)
         expect(page.get_by_role("heading", name="演示任务")).to_be_visible(timeout=10000)
         expect(page.locator("body")).to_contain_text("System prompt body")
         expect(page.locator("body")).to_contain_text("User prompt body")

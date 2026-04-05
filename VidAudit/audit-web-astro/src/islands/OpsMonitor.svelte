@@ -836,9 +836,9 @@
   <header class="ops-toolbar panel">
     <div class="toolbar-row">
       <div class="toolbar-copy">
-        <p class="eyebrow">VidAudit / ops</p>
-        <h1>后台任务监控</h1>
-        <p>左边盯最近任务，右边直接看详情、logs 和 requests。</p>
+        <p class="eyebrow">VidAudit / 运行监控</p>
+        <h1>后台任务运行监控</h1>
+        <p>左边看最近任务，右边直接看详情、日志和请求明细。</p>
       </div>
 
       <div class="toolbar-actions">

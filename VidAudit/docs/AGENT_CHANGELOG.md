@@ -348,3 +348,9 @@
 - 文件：`VidAudit/lib/llm_client.py`、`VidAudit/pipeline.py`、`VidAudit/serve_settings.py`、`VidAudit/audit-web-astro/src/lib/api.ts`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/audit-web-astro/src/islands/OpsMonitor.svelte`、`VidAudit/audit-web-astro/src/components/Nav.astro`、`VidAudit/audit-web-astro/src/pages/ops.astro`、`VidAudit/tests/test_task_status_guardrails.py`、`VidAudit/tests/test_frontend_smoke.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`python3 -m py_compile "/Users/mac/Code/001-Web/vidaudit/VidAudit/serve_settings.py" "/Users/mac/Code/001-Web/vidaudit/VidAudit/lib/llm_client.py" "/Users/mac/Code/001-Web/vidaudit/VidAudit/pipeline.py"` 通过；`cd VidAudit/audit-web-astro && npm run build` 通过；`./.venv/bin/python -m pytest "VidAudit/tests/test_task_status_guardrails.py" -q` 为 `7 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_frontend_smoke.py" -q` 为 `2 passed`；相关文件 `ReadLints` 无报错。
 - 提交：`c4854e5`
+
+## 2026-04-06 02:10 CST
+- 目的：把 `/ops` 改名为 `/monitor`，让页面路由和文案对非技术用户更直白。旧 `/ops` 保留为自动跳转，不会断掉历史链接。
+- 文件：`VidAudit/audit-web-astro/src/components/Nav.astro`、`VidAudit/audit-web-astro/src/pages/ops.astro`、`VidAudit/audit-web-astro/src/pages/monitor.astro`（新建）、`VidAudit/audit-web-astro/src/islands/OpsMonitor.svelte`、`VidAudit/tests/test_frontend_smoke.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`npm run build` 通过（14 页含 `/monitor` 和 `/ops` 跳转页）；`./.venv/bin/python -m pytest "VidAudit/tests/test_frontend_smoke.py" -q` 为 `2 passed`；相关文件 `ReadLints` 无报错。
+- 提交：待本次提交后补充
