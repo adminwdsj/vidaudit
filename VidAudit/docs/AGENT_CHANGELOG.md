@@ -353,4 +353,4 @@
 - 目的：把 `/ops` 改名为 `/monitor`，让页面路由和文案对非技术用户更直白。旧 `/ops` 保留为自动跳转，不会断掉历史链接。
 - 文件：`VidAudit/audit-web-astro/src/components/Nav.astro`、`VidAudit/audit-web-astro/src/pages/ops.astro`、`VidAudit/audit-web-astro/src/pages/monitor.astro`（新建）、`VidAudit/audit-web-astro/src/islands/OpsMonitor.svelte`、`VidAudit/tests/test_frontend_smoke.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`npm run build` 通过（14 页含 `/monitor` 和 `/ops` 跳转页）；`./.venv/bin/python -m pytest "VidAudit/tests/test_frontend_smoke.py" -q` 为 `2 passed`；相关文件 `ReadLints` 无报错。
-- 提交：待本次提交后补充
+- 提交：`c7d1482`
