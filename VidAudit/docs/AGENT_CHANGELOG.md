@@ -365,4 +365,4 @@
 - 目的：修复文本任务评分阶段被固定 1500 字最小长度误判"返回过短"的问题。文本任务信息量天然少于视频，不该共用同一个硬字数阈值；改为文本任务只靠结构校验（`_validate_scoring_output`），不再硬卡字数。
 - 文件：`VidAudit/pipeline.py`、`VidAudit/tests/test_scoring_min_length_guardrails.py`（新建）、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`pytest VidAudit/tests/test_scoring_min_length_guardrails.py` 为 `1 passed`；`ReadLints` 无报错。
-- 提交：`待补`
+- 提交：`1efabd2`
