@@ -103,47 +103,47 @@
   });
   let statCards = $derived.by(() => [
     { key: 'total', label: '最近任务数量', value: String(counts.total) },
-    { key: 'running', label: 'running', value: String(counts.running) },
-    { key: 'queued', label: 'queued', value: String(counts.queued) },
-    { key: 'failed', label: 'failed', value: String(counts.failed) },
-    { key: 'completed', label: 'completed', value: String(counts.completed) },
+    { key: 'running', label: '进行中', value: String(counts.running) },
+    { key: 'queued', label: '排队中', value: String(counts.queued) },
+    { key: 'failed', label: '失败', value: String(counts.failed) },
+    { key: 'completed', label: '已完成', value: String(counts.completed) },
   ]);
   let taskMetaRows = $derived.by(() => {
     if (!selectedTask) return [];
 
     return [
-      { label: 'task_id', value: selectedTask.task_id, mono: true },
-      { label: 'vid', value: selectedTask.vid, mono: true },
-      { label: 'type', value: selectedTask.type },
-      { label: 'source_type', value: selectedTask.source_type },
-      { label: 'created_at', value: formatDateTime(selectedTask.created_at) },
-      { label: 'updated_at', value: formatDateTime(selectedTask.updated_at) },
-      { label: 'last_request_at', value: formatDateTime(selectedTask.last_request_at) },
+      { label: '任务 ID', value: selectedTask.task_id, mono: true },
+      { label: '视频 ID', value: selectedTask.vid, mono: true },
+      { label: '任务类型', value: selectedTask.type },
+      { label: '来源类型', value: selectedTask.source_type },
+      { label: '创建时间', value: formatDateTime(selectedTask.created_at) },
+      { label: '更新时间', value: formatDateTime(selectedTask.updated_at) },
+      { label: '最近请求时间', value: formatDateTime(selectedTask.last_request_at) },
     ];
   });
   let requestMetaRows = $derived.by(() => {
     if (!selectedRequest) return [];
 
     return [
-      { label: 'request_id', value: selectedRequest.request_id, mono: true },
-      { label: 'stage', value: selectedRequest.stage },
-      { label: 'status', value: selectedRequest.status },
-      { label: 'kind', value: selectedRequest.kind },
-      { label: 'model', value: selectedRequest.model },
-      { label: 'elapsed', value: formatElapsed(selectedRequest.elapsed_sec) },
-      { label: 'attempt', value: formatPlainValue(selectedRequest.attempt) },
-      { label: 'started_at', value: formatDateTime(selectedRequest.started_at) },
-      { label: 'updated_at', value: formatDateTime(selectedRequest.updated_at) },
-      { label: 'finished_at', value: formatDateTime(selectedRequest.finished_at) },
-      { label: 'endpoint', value: selectedRequest.endpoint },
-      { label: 'base_url', value: selectedRequest.base_url, mono: true },
-      { label: 'candidate_index', value: formatPlainValue(selectedRequest.candidate_index) },
-      { label: 'url', value: selectedRequest.url, mono: true },
-      { label: 'image_url', value: selectedRequest.image_url, mono: true },
-      { label: 'task_type', value: selectedRequest.task_type },
-      { label: 'content_kind', value: selectedRequest.content_kind },
-      { label: 'source_type', value: selectedRequest.source_type },
-      { label: 'cover_mode', value: selectedRequest.cover_mode },
+      { label: '请求 ID', value: selectedRequest.request_id, mono: true },
+      { label: '所属阶段', value: selectedRequest.stage },
+      { label: '状态', value: selectedRequest.status },
+      { label: '调用类型', value: selectedRequest.kind },
+      { label: '模型', value: selectedRequest.model },
+      { label: '耗时', value: formatElapsed(selectedRequest.elapsed_sec) },
+      { label: '第几次尝试', value: formatPlainValue(selectedRequest.attempt) },
+      { label: '开始时间', value: formatDateTime(selectedRequest.started_at) },
+      { label: '更新时间', value: formatDateTime(selectedRequest.updated_at) },
+      { label: '结束时间', value: formatDateTime(selectedRequest.finished_at) },
+      { label: '接口分组', value: selectedRequest.endpoint },
+      { label: '接口基地址', value: selectedRequest.base_url, mono: true },
+      { label: '候选序号', value: formatPlainValue(selectedRequest.candidate_index) },
+      { label: '请求地址', value: selectedRequest.url, mono: true },
+      { label: '图片地址', value: selectedRequest.image_url, mono: true },
+      { label: '任务类型', value: selectedRequest.task_type },
+      { label: '内容类型', value: selectedRequest.content_kind },
+      { label: '来源类型', value: selectedRequest.source_type },
+      { label: '封面模式', value: selectedRequest.cover_mode },
     ];
   });
   let topNotice = $derived.by(() => {
@@ -168,12 +168,12 @@
     if (!hasApiToken) {
       return {
         tone: 'attention' as NoticeTone,
-        message: '当前未检测到访问令牌。如果服务启用了访问保护，请先去系统设置里填写 token。',
+        message: '当前未检测到访问令牌。如果服务启用了访问保护，请先去系统设置里填写访问令牌。',
       };
     }
     return {
       tone: 'neutral' as NoticeTone,
-      message: '这个面板会自动拉最近任务，并在任务变化后联动刷新 request 明细；日志会在切换任务或手动刷新时更新。',
+      message: '这个面板会自动拉最近任务，并在任务变化后联动刷新请求明细；日志会在切换任务或手动刷新时更新。',
     };
   });
 
@@ -403,12 +403,12 @@
       }
 
       if (showSuccessNotice) {
-        setNotice('success', '请求记录已刷新。');
+        setNotice('success', '请求明细已刷新。');
       }
     } catch (error) {
       console.error('[OpsMonitor] refresh requests failed', error);
       if (serial !== requestsRequestSerial) return;
-      requestsError = getFriendlyError(error, '请求记录加载失败，请稍后再试。', '任务 request 列表');
+      requestsError = getFriendlyError(error, '请求明细加载失败，请稍后再试。', '任务请求列表');
       requestsPayload = { task_id: taskId, requests: [] };
       selectedRequestId = '';
       hasLoadedRequests = true;
@@ -726,7 +726,7 @@
   }
 
   function getRequestSummaryText(summary: TaskRecord['request_summary']) {
-    if (!summary) return '暂无 request 摘要。';
+    if (!summary) return '暂无请求摘要。';
 
     const parts = [
       ['总数', summary.total],
@@ -737,7 +737,7 @@
       .filter(([, value]) => typeof value === 'number' && Number.isFinite(value))
       .map(([label, value]) => `${label} ${value}`);
 
-    return parts.length > 0 ? parts.join(' / ') : '暂无 request 摘要。';
+    return parts.length > 0 ? parts.join(' / ') : '暂无请求摘要。';
   }
 
   function formatDateTime(value: string | null | undefined) {
@@ -867,7 +867,7 @@
     </div>
 
     <div class={cx('notice', `tone-${topNotice.tone}`)}>
-      <strong>notice</strong>
+      <strong>提示</strong>
       <span>{topNotice.message}</span>
     </div>
   </header>
@@ -931,7 +931,7 @@
 
           <div class="inline-actions">
             <button class="button secondary" type="button" onclick={handleRefreshRequests} disabled={!selectedTask || requestsLoading}>
-              {requestsLoading ? '刷新 requests…' : '刷新 requests'}
+              {requestsLoading ? '刷新请求明细…' : '刷新请求明细'}
             </button>
 
             {#if selectedTask?.can_retry_pipeline}
@@ -948,7 +948,7 @@
         </div>
 
         {#if !selectedTask}
-          <div class="empty-state">左边选一个任务，这里就会显示基本信息和 request summary。</div>
+          <div class="empty-state">左边选一个任务，这里就会显示基本信息和请求摘要。</div>
         {:else}
           <div class="meta-grid task-meta-grid">
             {#each taskMetaRows as item (item.label)}
@@ -961,7 +961,7 @@
 
           <div class="summary-card">
             <div>
-              <p class="section-kicker">request summary</p>
+              <p class="section-kicker">请求摘要</p>
               <p class="summary-card__value">{getRequestSummaryText(selectedTaskRequestSummary)}</p>
             </div>
             <p class="summary-card__detail">{selectedTaskLatestText}</p>
@@ -1009,18 +1009,18 @@
         <section class="panel request-list-panel">
           <div class="section-head">
             <div>
-              <p class="section-kicker">request 列表</p>
+              <p class="section-kicker">请求列表</p>
               <h2>按开始时间倒序</h2>
             </div>
             <p class="section-meta">{lastRequestsLoadedAt ? `最近刷新 ${formatCompactDateTime(lastRequestsLoadedAt)}` : '等待刷新'}</p>
           </div>
 
           {#if !selectedTask}
-            <div class="empty-state">先选任务，下面才有 request 列表。</div>
+            <div class="empty-state">先选任务，下面才有请求列表。</div>
           {:else if requestsLoading && !hasLoadedRequests}
-            <div class="empty-state">正在拉 request 明细…</div>
+            <div class="empty-state">正在拉请求明细…</div>
           {:else if requestListEmpty}
-            <div class="empty-state">{requestsError || '这条任务还没有 request 记录。'}</div>
+            <div class="empty-state">{requestsError || '这条任务还没有请求记录。'}</div>
           {:else}
             <div class="request-list">
               {#each requests as request (request.request_id)}
@@ -1042,7 +1042,7 @@
 
                   <div class="request-item__meta mono">
                     <span>{formatElapsed(request.elapsed_sec)}</span>
-                    <span>attempt {formatPlainValue(request.attempt)}</span>
+                    <span>第 {formatPlainValue(request.attempt)} 次</span>
                   </div>
 
                   <p class="request-item__time mono">{formatCompactDateTime(request.started_at)}</p>
@@ -1055,17 +1055,17 @@
         <section class="panel request-detail-panel">
           <div class="section-head">
             <div>
-              <p class="section-kicker">request 详情</p>
-              <h2>{selectedRequest?.request_id || '未选中 request'}</h2>
+              <p class="section-kicker">请求详情</p>
+              <h2>{selectedRequest?.request_id || '未选中请求'}</h2>
             </div>
           </div>
 
           {#if !selectedTask}
-            <div class="empty-state">先选任务，再点下面某条 request 看完整内容。</div>
+            <div class="empty-state">先选任务，再点下面某条请求看完整内容。</div>
           {:else if requests.length === 0}
-            <div class="empty-state">当前任务还没有 request 明细。</div>
+            <div class="empty-state">当前任务还没有请求明细。</div>
           {:else if !selectedRequest}
-            <div class="empty-state">点左侧某条 request，这里会展开完整 prompt、response 和 error。</div>
+            <div class="empty-state">点左侧某条请求，这里会展开完整的提示词、模型回复和报错信息。</div>
           {:else}
             <div class="meta-grid request-meta-grid">
               {#each requestMetaRows as item (item.label)}
@@ -1078,27 +1078,27 @@
 
             <div class="detail-stack">
               <section class="text-panel">
-                <div class="text-panel__head">system_prompt</div>
+                <div class="text-panel__head">系统提示词</div>
                 <pre class="text-panel__body">{selectedRequest.system_prompt || '暂无内容。'}</pre>
               </section>
 
               <section class="text-panel">
-                <div class="text-panel__head">user_prompt</div>
+                <div class="text-panel__head">用户提示词</div>
                 <pre class="text-panel__body">{selectedRequest.user_prompt || '暂无内容。'}</pre>
               </section>
 
               <section class="text-panel">
-                <div class="text-panel__head">response_text</div>
+                <div class="text-panel__head">模型回复</div>
                 <pre class="text-panel__body">{selectedRequest.response_text || '暂无内容。'}</pre>
               </section>
 
               <section class="text-panel">
-                <div class="text-panel__head">error</div>
+                <div class="text-panel__head">报错信息</div>
                 <pre class="text-panel__body">{selectedRequest.error || '暂无内容。'}</pre>
               </section>
 
               <section class="text-panel">
-                <div class="text-panel__head">usage</div>
+                <div class="text-panel__head">用量统计</div>
                 <pre class="text-panel__body">{formatJson(selectedRequest.usage)}</pre>
               </section>
             </div>

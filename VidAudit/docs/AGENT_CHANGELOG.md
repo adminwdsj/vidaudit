@@ -354,3 +354,9 @@
 - 文件：`VidAudit/audit-web-astro/src/components/Nav.astro`、`VidAudit/audit-web-astro/src/pages/ops.astro`、`VidAudit/audit-web-astro/src/pages/monitor.astro`（新建）、`VidAudit/audit-web-astro/src/islands/OpsMonitor.svelte`、`VidAudit/tests/test_frontend_smoke.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`npm run build` 通过（14 页含 `/monitor` 和 `/ops` 跳转页）；`./.venv/bin/python -m pytest "VidAudit/tests/test_frontend_smoke.py" -q` 为 `2 passed`；相关文件 `ReadLints` 无报错。
 - 提交：`c7d1482`
+
+## 2026-04-06 02:23 CST
+- 目的：把运行监控页里残留的英文标签（running / queued / failed / completed / request / logs / prompt / response / error / usage / attempt 等）统一翻成中文人话，让整页看起来像产品而不是工程后台。
+- 文件：`VidAudit/audit-web-astro/src/islands/OpsMonitor.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`npm run build` 通过；`./.venv/bin/python -m pytest "VidAudit/tests/test_frontend_smoke.py" -q` 为 `2 passed`；`ReadLints` 无报错。
+- 提交：待本次提交后补充
