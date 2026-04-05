@@ -18,7 +18,7 @@
   ],
   "current": {
     "translate": {
-      "model": "Gemini-3-Flash-F",
+      "model": "Gemini-3-Flash",
       "endpoint": "mcfan",
       "fallbacks": [
         {
@@ -36,13 +36,13 @@
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "Gemini-3-Flash-F",
+          "model": "Gemini-3-Flash",
           "endpoint": "mcfan"
         }
       ]
     },
     "premise": {
-      "model": "Gemini-3-Flash-F",
+      "model": "Gemini-3-Flash",
       "endpoint": "mcfan",
       "fallbacks": [
         {
@@ -94,7 +94,7 @@
       ]
     },
     "visual_pre": {
-      "model": "Gemini-3-Flash-F",
+      "model": "Gemini-3-Flash",
       "endpoint": "mcfan",
       "fallbacks": [
         {
@@ -104,7 +104,7 @@
       ]
     },
     "diagnosis": {
-      "model": "Gemini-3-Flash-F",
+      "model": "Gemini-3-Flash",
       "endpoint": "mcfan",
       "fallbacks": [
         {
@@ -114,7 +114,7 @@
       ]
     },
     "scoring": {
-      "model": "Gemini-3-Flash-F",
+      "model": "Gemini-3-Flash",
       "endpoint": "mcfan",
       "fallbacks": [
         {
@@ -128,7 +128,7 @@
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "Gemini-3-Flash-F",
+          "model": "Gemini-3-Flash",
           "endpoint": "mcfan"
         }
       ]
@@ -152,7 +152,7 @@
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "Gemini-3-Flash-F",
+          "model": "Gemini-3-Flash",
           "endpoint": "mcfan"
         }
       ]
@@ -162,10 +162,10 @@
     {
       "name": "A",
       "label": "V2 主链路定稿",
-      "desc": "translate Gemini-3-Flash-F；scene_tag Claude-S-46；premise Gemini-3-Flash-F；story nv-qwen-122b；data gpt-5.4；cover Gemini-3-Flash；visual_pre / diagnosis / scoring 用 Gemini-3-Flash-F；distill 用 Claude-S-46；audit 用 gpt-5.4；highlight_cal 用 Claude-S-46。",
+      "desc": "translate Gemini-3-Flash；scene_tag Claude-S-46；premise Gemini-3-Flash；story nv-qwen-122b；data gpt-5.4；cover Gemini-3-Flash；visual_pre / diagnosis / scoring 用 Gemini-3-Flash；distill 用 Claude-S-46；audit 用 gpt-5.4；highlight_cal 用 Claude-S-46。",
       "stages": {
         "translate": {
-          "model": "Gemini-3-Flash-F",
+          "model": "Gemini-3-Flash",
           "endpoint": "mcfan",
           "fallbacks": [
             {
@@ -183,13 +183,13 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "Gemini-3-Flash-F",
+              "model": "Gemini-3-Flash",
               "endpoint": "mcfan"
             }
           ]
         },
         "premise": {
-          "model": "Gemini-3-Flash-F",
+          "model": "Gemini-3-Flash",
           "endpoint": "mcfan",
           "fallbacks": [
             {
@@ -241,7 +241,7 @@
           ]
         },
         "visual_pre": {
-          "model": "Gemini-3-Flash-F",
+          "model": "Gemini-3-Flash",
           "endpoint": "mcfan",
           "fallbacks": [
             {
@@ -251,7 +251,7 @@
           ]
         },
         "diagnosis": {
-          "model": "Gemini-3-Flash-F",
+          "model": "Gemini-3-Flash",
           "endpoint": "mcfan",
           "fallbacks": [
             {
@@ -261,7 +261,7 @@
           ]
         },
         "scoring": {
-          "model": "Gemini-3-Flash-F",
+          "model": "Gemini-3-Flash",
           "endpoint": "mcfan",
           "fallbacks": [
             {
@@ -275,7 +275,7 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "Gemini-3-Flash-F",
+              "model": "Gemini-3-Flash",
               "endpoint": "mcfan"
             }
           ]
@@ -299,7 +299,7 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "Gemini-3-Flash-F",
+              "model": "Gemini-3-Flash",
               "endpoint": "mcfan"
             }
           ]
@@ -326,7 +326,7 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "Gemini-3-Flash-F",
+              "model": "Gemini-3-Flash",
               "endpoint": "mcfan"
             }
           ]
@@ -336,7 +336,7 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "Gemini-3-Flash-F",
+              "model": "Gemini-3-Flash",
               "endpoint": "mcfan"
             },
             {
@@ -388,7 +388,7 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "Gemini-3-Flash-F",
+              "model": "Gemini-3-Flash",
               "endpoint": "mcfan"
             },
             {
@@ -430,7 +430,7 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "Gemini-3-Flash-F",
+              "model": "Gemini-3-Flash",
               "endpoint": "mcfan"
             }
           ]
@@ -454,7 +454,7 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "Gemini-3-Flash-F",
+              "model": "Gemini-3-Flash",
               "endpoint": "mcfan"
             }
           ]

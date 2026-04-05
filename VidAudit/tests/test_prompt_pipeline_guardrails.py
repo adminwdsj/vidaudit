@@ -75,7 +75,6 @@ def test_detail_markdown_hides_legacy_overview_table_when_top_score_cards_exist(
 
 
 def test_translate_prompt_current_gemini_model_uses_gemini_template_family():
-    assert _model_prompt_dir("Gemini-3-Flash-F").name == "gemini-3.0-pro"
     assert _model_prompt_dir("Gemini-3-Flash").name == "gemini-3.0-pro"
 
 

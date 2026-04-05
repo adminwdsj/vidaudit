@@ -268,3 +268,21 @@
 - 文件：`VidAudit/prompts/step-01-06-scoring/common.md`（视频模式 prompt v4）、`VidAudit/prompts/step-01-06-scoring/common_text.md`（文本模式 prompt v8）、`VidAudit/audit-web-astro/src/lib/report.ts`（前端 hint 文案同步）、`VidAudit/pipeline.py`（L1 别名新增"台词领路"）、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`python -m pytest VidAudit/tests/test_score_v7.py VidAudit/tests/test_scoring_context_parse.py VidAudit/tests/test_prompt_pipeline_guardrails.py -v` 为 `30 passed`；`python VidAudit/scripts/regression_check.py` 为 `4/4 PASS`
 - 提交：`8747b08`
+
+## 2026-04-05 20:26 — 清理 Gemini-3-Flash-F 模型 + 项目文件夹改名
+
+**目的**：Gemini-3-Flash-F 端点已永久下线，全部替换为 Gemini-3-Flash；项目文件夹从中文名 `ai剧本审计` 改为 `vidaudit` 以避免 Cursor Shell 编码错误。
+
+**修改文件**：
+- `VidAudit/model-settings.json`：24 处 `Gemini-3-Flash-F` → `Gemini-3-Flash`
+- `VidAudit/lib/llm_client.py`：删除 `_is_cursor2api_gemini_free()` 函数及 `get_llm_call_policy` 中的 free_gemini 分支
+- `VidAudit/tests/test_prompt_pipeline_guardrails.py`：删除 `-F` 模型断言
+- `VidAudit/data/prompt_fingerprints.json`：更新 base 路径
+- `.claude/settings.local.json`：更新 bash 白名单路径
+- `.venv/pyvenv.cfg` + `VidAudit/.venv/pyvenv.cfg`：更新 venv 创建路径记录
+
+**验证**：
+- 31/31 pytest 通过
+- 回归 4/4 PASS
+
+**commit**: (提交后补)

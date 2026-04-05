@@ -285,12 +285,8 @@ def _is_cursor2api_claude_free(model: str) -> bool:
     return name in {"Claude-S46-F", "Claude-S45-F"}
 
 
-def _is_cursor2api_gemini_free(model: str) -> bool:
-    return _normalize_model_for_request(model) == "Gemini-3-Flash-F"
-
-
 def _free_model_min_tokens(model: str) -> int:
-    if _is_cursor2api_claude_free(model) or _is_cursor2api_gemini_free(model):
+    if _is_cursor2api_claude_free(model):
         return 8192
     return 0
 
@@ -305,7 +301,6 @@ def get_llm_call_policy(model: str, endpoint: str = "", base_url: str = "") -> d
     """返回模型调用策略，供 llm_client 与训练脚本统一使用。
     上游 2026-03-27 三模型规范：
       - Claude-S46-F / Claude-S45-F：必须非流式、timeout>=300、建议并发<=4
-      - Gemini-3-Flash-F：可流可非流，但统一保持非流式，timeout>=300、建议并发<=4
       - 其他来源保持原有策略
     """
     model_name = _normalize_model_for_request(model)
@@ -314,18 +309,6 @@ def get_llm_call_policy(model: str, endpoint: str = "", base_url: str = "") -> d
     if _is_cursor2api_claude_free(model_name):
         return {
             "kind": "cursor2api_free_claude",
-            "route": route,
-            "serial_queue": False,
-            "cooldown_sec": _REQUEST_COOLDOWN_SEC if via_cliproxy else 0.0,
-            "min_timeout": 300,
-            "stream_stall_cap": 120,
-            "prefer_non_stream": True,
-            "force_stream": False,
-            "max_parallel_hint": 4,
-        }
-    if _is_cursor2api_gemini_free(model_name):
-        return {
-            "kind": "cursor2api_free_gemini",
             "route": route,
             "serial_queue": False,
             "cooldown_sec": _REQUEST_COOLDOWN_SEC if via_cliproxy else 0.0,
