@@ -255,3 +255,16 @@
 - 文件：`AGENTS.md`、`VidAudit/lib/score_grading.py`、`VidAudit/pipeline.py`、`VidAudit/lib/db.py`、`VidAudit/lib/anchor_scores.py`、`VidAudit/scripts/reinject_v7_scores.py`、`VidAudit/prompts/step-01-02-data/common.md`、`VidAudit/prompts/step-01-06-scoring/common.md`、`VidAudit/prompts/step-01-06-scoring/common_text.md`、`VidAudit/tests/test_prompt_pipeline_guardrails.py`、`VidAudit/tests/test_scoring_context_parse.py`、`VidAudit/audit-web-astro/src/islands/ChapterNav.svelte`、`VidAudit/audit-web-astro/src/islands/VideoPlayer.svelte`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/public/reports/manifest.json`、`VidAudit/audit-web-astro/public/reports/patterns.json`、`VidAudit/audit-web-astro/public/reports/` 下本轮回灌改写的 `report.md` / `report_summary.json` / `step-03-01-distill.md` / `step-03-05-grade-fix.md` 产物、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`python3 VidAudit/scripts/regression_check.py` 为 `4/4 PASS`；`"/Users/mac/Code/001-Web/ai剧本审计/VidAudit/.venv/bin/python" -m pytest "tests/test_scoring_context_parse.py" "tests/test_prompt_pipeline_guardrails.py" -q` 为 `37 passed`；`cd "VidAudit/audit-web-astro" && npm run build` 通过；抽样核对 `9WCMxmnMInQ` 与 `txt_790cb1269b38_194422` 的 `report.md` / `report_summary.json` / SQLite `videos` 行后，七维分数、`final_score=weighted` 与 `grade` 已一致。
 - 提交：`a92e1d1`
+
+## 2026-04-05 15:30 CST
+- 目的：重构七维评分 prompt 的维度校准规则——核心改动是让评分站在目标受众视角而非成人效率观。主要解决 Maizen 等少儿内容的 L1/R1 被系统性压低的问题。
+- 改动范围：
+  - **通用受众校准原则**（新增）：在评分规则最开头加入"所有维度共享"的受众校准段落，明确少儿内容的重复/节奏/台词密度标准和成人不同
+  - **G1（前奏吸附力）**：加入少儿内容开场"角色关系建立"环节不扣分的说明
+  - **B1（内容回报力）**：冷区锚点分短视频/长视频两套标准，长视频放宽；少儿受众的"过程型回报"被认可
+  - **L1（台词引导力）**：核心定义从"承担推进任务"改为"关键节点有没有把观众领过去"；三种段落类型（建立段/动作段/转折段）各有不同的台词职责标准；五档校准锚点；L1/R1 边界明确切割
+  - **R1（节奏控制力）**：区分"功能性安静段"和"无效冷区"；评分按"回收效率"而非机械冷区时长
+  - **M1（沉浸拉力）**：明确 M1 评全片层面核心驱动力，局部安静段归 R1
+- 文件：`VidAudit/prompts/step-01-06-scoring/common.md`（视频模式 prompt v4）、`VidAudit/prompts/step-01-06-scoring/common_text.md`（文本模式 prompt v8）、`VidAudit/audit-web-astro/src/lib/report.ts`（前端 hint 文案同步）、`VidAudit/pipeline.py`（L1 别名新增"台词领路"）、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`python -m pytest VidAudit/tests/test_score_v7.py VidAudit/tests/test_scoring_context_parse.py VidAudit/tests/test_prompt_pipeline_guardrails.py -v` 为 `30 passed`；`python VidAudit/scripts/regression_check.py` 为 `4/4 PASS`
+- 提交：`8747b08`

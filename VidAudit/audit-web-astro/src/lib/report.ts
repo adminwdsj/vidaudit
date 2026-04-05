@@ -50,9 +50,9 @@ const SCORE_DIMENSION_META = [
   { key: 'G1', sourceLabel: '钩子', label: '前奏吸附力', hint: '看开头钩子是不是够快、够准。' },
   { key: 'G2', sourceLabel: '秒懂', label: '认知门槛', hint: '看观众能不能快速看懂。' },
   { key: 'B1', sourceLabel: '内容回报', label: '内容回报力', hint: '看内容承诺有没有持续兑现。' },
-  { key: 'L1', sourceLabel: '台词引导', label: '台词引导力', hint: '看剧情推进和信息交付，是否被台词稳定带着走。旧报告未重跑时这里会先显示为空。' },
-  { key: 'R1', sourceLabel: '节奏', label: '节奏控制力', hint: '看中段是否塌陷、冷区是否过长。' },
-  { key: 'M1', sourceLabel: '沉浸', label: '沉浸拉力', hint: '看观众会不会停不下来。' },
+  { key: 'L1', sourceLabel: '台词引导', label: '台词引导力', hint: '台词在关键节点有没有把观众领过去。旧报告未重跑时这里会先显示为空。' },
+  { key: 'R1', sourceLabel: '节奏', label: '节奏控制力', hint: '看回报分布是否合理、安静段有没有有效回收。' },
+  { key: 'M1', sourceLabel: '沉浸', label: '沉浸拉力', hint: '全片有没有核心驱动力让观众停不下来。' },
   { key: 'M2', sourceLabel: '传播', label: '社交弹药', hint: '看有没有想转发、想复述的点。' },
 ] as const;
 
