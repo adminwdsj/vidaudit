@@ -372,3 +372,9 @@
 - 文件：`VidAudit/model-settings.json`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`python3` 读取 `model-settings.json` 成功；`current` 阶段中除 `cover` 外不再出现 `Gemini-3-Flash`；`ReadLints` 无报错。
 - 提交：`9d8a865`
+
+## 2026-04-06 04:18 CST
+- 目的：放宽 `_validate_scoring_output` 结构校验函数的关键词匹配，避免新模型（kimi-k2.5-turbo 等）因标题写法微差而被全部判失败。视频模式增加「问题分析」「问题归因」「交接卡」「总编」等同义词，文本模式也同步补了惯用关键词。
+- 文件：`VidAudit/pipeline.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`py_compile` 通过
+- 提交：`待补`

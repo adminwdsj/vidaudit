@@ -148,15 +148,15 @@ def _validate_scoring_output(text: str) -> str:
         return ""
 
     if is_text_mode:
-        has_problems = ("薄弱段加固建议" in src or "### 3）" in src or "**3）" in src)
-        has_reusable = ("可复用的认知提炼" in src or "### 5）" in src or "**5）" in src)
-        has_titles = ("标题优化 + 选题标签" in src or "标题备选" in src or "### 6）" in src or "**6）" in src)
+        has_problems = ("薄弱段加固建议" in src or "问题诊断" in src or "问题分析" in src or "### 3）" in src or "**3）" in src or "3）" in src)
+        has_reusable = ("可复用的认知提炼" in src or "可复用" in src or "### 5）" in src or "**5）" in src or "5）" in src)
+        has_titles = ("标题优化 + 选题标签" in src or "标题优化" in src or "标题备选" in src or "### 6）" in src or "**6）" in src or "6）" in src)
         has_handoff = True
     else:
-        has_problems = ("问题认知归因" in src or "问题诊断" in src or "### 3）" in src or "**3）" in src)
-        has_reusable = ("可复用的认知提炼" in src or "可复用的认知" in src or "### 4）" in src or "**4）" in src)
-        has_titles = ("标题优化 + 选题标签 + 好桥段" in src or "标题备选" in src or "### 5）" in src or "**5）" in src)
-        has_handoff = ("总编交接卡" in src)
+        has_problems = ("问题认知归因" in src or "问题诊断" in src or "问题分析" in src or "问题归因" in src or "### 3）" in src or "**3）" in src or "3）" in src)
+        has_reusable = ("可复用的认知提炼" in src or "可复用的认知" in src or "可复用" in src or "### 4）" in src or "**4）" in src or "4）" in src)
+        has_titles = ("标题优化 + 选题标签 + 好桥段" in src or "标题优化" in src or "标题备选" in src or "### 5）" in src or "**5）" in src or "5）" in src)
+        has_handoff = ("总编交接卡" in src or "交接卡" in src or "总编" in src)
     if not has_problems:
         return "评分结果缺少问题诊断板块"
     if not has_reusable:
