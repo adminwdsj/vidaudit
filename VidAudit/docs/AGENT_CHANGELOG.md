@@ -390,3 +390,9 @@
 - 文件：`VidAudit/model-settings.json`、`VidAudit/scripts/bench_scoring_models.py`（新增）
 - 验证：58 份报告结构完整性检查 58/58 全通过；各阶段产物均非空且平均字数合理
 - 提交：`b55a4d8`
+
+## 2026-04-06 13:25 CST
+- 目的：清理 5 个文本任务（从 manifest/tasks.json/SQLite 全部移除）；新增 110 个视频到 manifest（50 Minecraft + 50 Roblox + 10 MSA.official），总数从 53 → 163。
+- 文件：`VidAudit/audit-web-astro/public/reports/manifest.json`、`VidAudit/docs/.sub_cache/tasks.json`、`VidAudit/data/audit.db`
+- 验证：manifest 读取 163 条，分类正确（existing 53 / minecraft 50 / roblox 50 / msa 10）
+- 提交：`09f3108`
