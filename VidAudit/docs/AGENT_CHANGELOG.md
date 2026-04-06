@@ -384,3 +384,9 @@
 - 文件：`VidAudit/audit-web-astro/src/islands/OpsMonitor.svelte`、`VidAudit/audit-web-astro/src/pages/monitor.astro`
 - 验证：npm run build 成功，build_frontend_assets 产物同步完成
 - 提交：`4a4355d`
+
+## 2026-04-06 12:50 CST
+- 目的：评分环节模型改为 glm-5-TX。基于 53 次调用的 benchmark 对比（hunyuan-2.0-instruct-TX 66.7% / glm-5-TX 100% / kimi-k2.5-TX 76.9%），glm-5-TX 格式通过率最高、零失败。
+- 文件：`VidAudit/model-settings.json`、`VidAudit/scripts/bench_scoring_models.py`（新增）
+- 验证：58 份报告结构完整性检查 58/58 全通过；各阶段产物均非空且平均字数合理
+- 提交：`b55a4d8`

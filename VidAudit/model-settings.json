@@ -101,11 +101,11 @@
       ]
     },
     "scoring": {
-      "model": "kimi-k2.5-turbo",
+      "model": "glm-5-TX",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "nv-kimi-k2-instruct",
+          "model": "kimi-k2.5-turbo",
           "endpoint": "mcfan"
         }
       ]
@@ -226,11 +226,11 @@
           ]
         },
         "scoring": {
-          "model": "kimi-k2.5-turbo",
+          "model": "glm-5-TX",
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "nv-kimi-k2-instruct",
+              "model": "kimi-k2.5-turbo",
               "endpoint": "mcfan"
             }
           ]
@@ -338,11 +338,11 @@
           ]
         },
         "scoring": {
-          "model": "kimi-k2.5-turbo",
+          "model": "glm-5-TX",
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "gpt-5.4",
+              "model": "kimi-k2.5-turbo",
               "endpoint": "mcfan"
             }
           ]
