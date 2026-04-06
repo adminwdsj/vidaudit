@@ -26,7 +26,7 @@
 - 目的：把详情页阅读顺序改回更符合直觉的“先判断、再点开视频字幕、再读正文”，同时补上顶部封面位、封面评级、正文 H2 导航和全文时间戳跳播，减少用户来回找播放器的成本。
 - 文件：`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/lib/markdown.ts`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/audit-web-astro/src/islands/VideoPlayer.svelte`、`VidAudit/audit-web-astro/src/islands/TimestampLinkBinder.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`cd VidAudit/audit-web-astro && npm run build` 通过；`ReadLints` 检查本轮相关 Astro / TS / Svelte 文件无新增报错；Svelte MCP `svelte-autofixer` 对 `VideoPlayer.svelte` 与 `TimestampLinkBinder.svelte` 已清到无 issue / 无 suggestion；浏览器实测 `detail-media-player` 已前移到正文前，正文时间戳点击后会回到播放器区域且播放器重新进入可视区。
-- 提交：待本次提交后补充
+- 提交：`fc42fb1`
 
 ## 2026-04-06 19:08 CST
 - 目的：删除已经迁走逻辑的空壳兼容脚本，以及被代码显式排除的两份废弃封面 prompt，减少维护面和误引用风险。
