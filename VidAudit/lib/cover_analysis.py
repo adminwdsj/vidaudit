@@ -2,6 +2,13 @@
 """封面分析模块：结构指标 + 视觉模型分析。"""
 from __future__ import annotations
 
+import logging
+
+YT_THUMB_URL_TEMPLATE = "https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+YT_THUMB_SD_URL_TEMPLATE = "https://i.ytimg.com/vi/{vid}/sddefault.jpg"
+
+log = logging.getLogger(__name__)
+
 try:
     from lib.cover_benchmark_store import build_cover_benchmark_block
     from lib.common_utils import BASE_DIR, normalize_cover_mode
@@ -33,7 +40,7 @@ def _thumb_metrics_pipeline(vid: str) -> dict[str, float] | None:
         import urllib.request
 
         context = ssl._create_unverified_context()
-        thumb_url = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+        thumb_url = YT_THUMB_URL_TEMPLATE.format(vid=vid)
         data = urllib.request.urlopen(thumb_url, timeout=20, context=context).read()
         image = Image.open(io.BytesIO(data)).convert("RGB").resize((168, 94))
 
@@ -74,7 +81,8 @@ def _thumb_metrics_pipeline(vid: str) -> dict[str, float] | None:
             "uq_l": float(_quantized_color_count(rgb_left)),
             "uq_r": float(_quantized_color_count(rgb_right)),
         }
-    except Exception:
+    except Exception as e:
+        log.warning("缩略图指标提取失败 vid=%s err=%s", vid, e)
         return None
 
 
@@ -311,7 +319,7 @@ def _run_cover_single_stage(
     cover_mode: str = "v10",
 ) -> str:
     title = str(meta.get("title") or load_title(vid) or vid).strip()
-    thumb_url = f"https://i.ytimg.com/vi/{vid}/sddefault.jpg"
+    thumb_url = YT_THUMB_SD_URL_TEMPLATE.format(vid=vid)
     cover_primary = cover_candidates[0]
     cover_model = str(cover_primary.get("model") or "")
     channel = meta.get("channel", meta.get("uploader", "未知"))
@@ -383,7 +391,7 @@ def _run_cover_v11(
     cover_mode: str = "v11a",
 ) -> str:
     title = str(meta.get("title") or load_title(vid) or vid).strip()
-    thumb_url = f"https://i.ytimg.com/vi/{vid}/sddefault.jpg"
+    thumb_url = YT_THUMB_SD_URL_TEMPLATE.format(vid=vid)
     cover_primary = cover_candidates[0]
     cover_model = str(cover_primary.get("model") or "")
     channel = meta.get("channel", meta.get("uploader", "未知"))

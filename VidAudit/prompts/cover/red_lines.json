@@ -5,8 +5,7 @@
       "edge_density_clutter": 0.30,
       "color_fragments_noisy": 180,
       "edge_density_clean": 0.20,
-      "color_fragments_clean": 100,
-      "ui_overload_ratio": 0.15
+      "color_fragments_clean": 100
     },
     "hard": [
       {"id": "raw_screenshot", "name": "原版死亡截图", "desc": "画面像直接F2截图，无光影/色彩后期，整体灰暗", "cap": "C"},
@@ -27,8 +26,7 @@
       "edge_density_clutter": 0.25,
       "color_fragments_noisy": 190,
       "edge_density_clean": 0.18,
-      "color_fragments_clean": 80,
-      "ui_overload_ratio": 0.30
+      "color_fragments_clean": 80
     },
     "hard": [
       {"id": "raw_screenshot", "name": "原版死亡截图", "desc": "画面像直接截图，无光影/色彩后期，整体灰暗", "cap": "C"},
@@ -49,8 +47,7 @@
       "edge_density_clutter": 0.28,
       "color_fragments_noisy": 170,
       "edge_density_clean": 0.18,
-      "color_fragments_clean": 85,
-      "ui_overload_ratio": 0.20
+      "color_fragments_clean": 85
     },
     "hard": [
       {"id": "raw_screenshot", "name": "原版死亡截图", "desc": "画面像直接截图，无光影/色彩后期，整体灰暗", "cap": "C"},

@@ -38,7 +38,7 @@
 - 目的：清理 4 个 bench 脚本里的硬编码 key、无用导入和口径不一致问题，统一 `elapsed_sec` 字段，并修复封面对比脚本的模型名还原 bug，确保仅重建 HTML 时也能稳定加载。
 - 文件：`VidAudit/scripts/bench_all_stages.py`、`VidAudit/scripts/bench_cover_compare.py`、`VidAudit/scripts/bench_scoring_compare.py`、`VidAudit/scripts/bench_scoring_models.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`python3 VidAudit/scripts/bench_cover_compare.py --regen-html` 通过；`python3 VidAudit/scripts/bench_all_stages.py --regen-html` 通过；`python3 -m py_compile VidAudit/scripts/bench_all_stages.py VidAudit/scripts/bench_cover_compare.py VidAudit/scripts/bench_scoring_compare.py VidAudit/scripts/bench_scoring_models.py` 通过；`ReadLints` 检查 4 个 bench 脚本无新增报错
-- 提交：待本次提交后补充
+- 提交：`cf25aa8`
 
 ## 2026-04-06 02:30 CST
 - 目的：封面分析 prompt 补充"权衡取舍"和"情境悬念"两条核心原则，纠正模型机械扣分问题（典型反例：AAGWvtVi-yA 因"缺少怪物实体"被扣分、ALZ7CtFHNwo 没识别出"两人站一个方块"的生存悬念）。同时确认 Gemini-3-Flash 继续做 cover 主链，fallback 从 Gemini-CS-46/gpt-5.4 改为 MiMo-V2-Omni。
@@ -484,3 +484,9 @@
 - 文件：`VidAudit/prompts/cover/analyst_minecraft.md`、`VidAudit/prompts/cover/analyst_generic_v10.md`
 - 验证：`regression_check.py` 4/4 PASS（指纹变化已捕获）
 - 提交：`f90689e`
+
+## 2026-04-06 19:32 CST
+- 目的：把 Roblox 封面 prompt 补齐到 v10c，清掉 `red_lines.json` 里未使用的 `ui_overload_ratio` 死字段，并把 `cover_analysis.py` 里的缩略图 URL 抽成常量、给静默异常补 warning 日志，减少口径漂移和后续排查盲区。
+- 文件：`VidAudit/prompts/cover/analyst_roblox.md`、`VidAudit/prompts/cover/red_lines.json`、`VidAudit/lib/cover_analysis.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`python3 VidAudit/scripts/regression_check.py` 4/4 PASS；`python3 -m py_compile VidAudit/lib/cover_analysis.py` 通过；`ReadLints` 检查 `VidAudit/lib/cover_analysis.py` 无新增报错；在 `VidAudit/` 主目录内搜索 `ui_overload_ratio` 已无引用
+- 提交：`待回填`
