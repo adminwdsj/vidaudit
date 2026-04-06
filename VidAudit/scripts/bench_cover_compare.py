@@ -27,20 +27,23 @@ from lib.llm_client import load_title  # noqa: E402
 CACHE = Path("VidAudit/docs/.sub_cache")
 OUT_DIR = Path("VidAudit/docs/bench_compare")
 
-MODELS = ["qwen3.6-plus", "MiMo-V2-Omni"]
+MODELS = ["MiMo-V2-Omni", "MiMo-V2-Pro"]
 ENDPOINT = "mcfan"
 BASE_URL = "https://api.mcfan.tv/v1"
 API_KEY = "sk-cursor"
 
-TARGET_VIDS = [
-    "-7AhPzV6yi8",
-    "-brAoK_RYxI",
-    "6BdGq9Q6fxU",
-    "AO3jzWFH954",
-    "eMekNbFFTdI",
-    "mjZ2jNZiRXc",
-    "sbDRfsEPlCo",
-]
+
+def _find_vids(max_count: int) -> list[str]:
+    vids = []
+    for meta_f in sorted(CACHE.glob("*.meta.json")):
+        vid = meta_f.stem.replace(".meta", "")
+        if vid.startswith("txt_"):
+            continue
+        if (CACHE / f"{vid}.step-01-03-cover.md").exists():
+            vids.append(vid)
+        if len(vids) >= max_count:
+            break
+    return vids
 
 
 def run_single(vid: str, model: str, meta: dict) -> dict:
@@ -90,8 +93,14 @@ def build_html(results: list[dict]):
     for r in results:
         by_vid.setdefault(r["vid"], {})[r["model"]] = r
 
-    payload = {"models": MODELS, "samples": []}
-    for vid in TARGET_VIDS:
+    display_models = list(MODELS)
+    for r in results:
+        if r["model"] not in display_models:
+            display_models.append(r["model"])
+
+    payload = {"models": display_models, "samples": []}
+    all_vids = sorted(by_vid.keys())
+    for vid in all_vids:
         model_results = by_vid.get(vid, {})
         if not model_results:
             continue
@@ -109,16 +118,22 @@ def build_html(results: list[dict]):
             "baseline_len": len(baseline),
             "results": {},
         }
-        for m in MODELS:
+        for m in display_models:
             mr = model_results.get(m)
-            entry["results"][m] = {
-                "output": mr["output"] if mr else "",
-                "output_len": mr["output_len"] if mr else 0,
-                "success": mr["success"] if mr else False,
-                "error": mr["error"] if mr else "未跑",
-                "elapsed_sec": mr["elapsed_sec"] if mr else 0,
-                "tokens": mr["tokens"] if mr else 0,
-            }
+            if mr:
+                entry["results"][m] = {
+                    "output": mr.get("output", ""),
+                    "output_len": mr.get("output_len", len(mr.get("output", "") or "")),
+                    "success": mr.get("success", False),
+                    "error": mr.get("error", ""),
+                    "elapsed_sec": mr.get("elapsed_sec", mr.get("elapsed", 0)),
+                    "tokens": mr.get("tokens", 0),
+                }
+            else:
+                entry["results"][m] = {
+                    "output": "", "output_len": 0, "success": False,
+                    "error": "未跑", "elapsed_sec": 0, "tokens": 0,
+                }
         payload["samples"].append(entry)
 
     payload_json = json.dumps(payload, ensure_ascii=False)
@@ -141,7 +156,7 @@ h1 {{ font-size:22px; margin-bottom:4px; }}
 .vid-info h2 a {{ color:#2a2a2a; text-decoration:none; }}
 .vid-info h2 a:hover {{ color:#1a73e8; }}
 .vid-meta {{ font-size:11px; color:#888; }}
-.compare-grid {{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:0; }}
+.compare-grid {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:0; }}
 .col {{ padding:14px; border-right:1px solid #e8e8e0; min-width:0; }}
 .col:last-child {{ border-right:none; }}
 .col-head {{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }}
@@ -161,8 +176,8 @@ h1 {{ font-size:22px; margin-bottom:4px; }}
 </style>
 </head>
 <body>
-<h1>封面分析模型对比：Gemini-3-Flash（基线） vs qwen3.6-plus vs MiMo-V2-Omni</h1>
-<p class="subtitle">7 个样本 · v10.5 模式 · 相同 prompt · temperature=0.2</p>
+<h1>封面分析模型对比：Gemini-3-Flash（基线） vs {" vs ".join(display_models)}</h1>
+<p class="subtitle">{len(payload["samples"])} 个样本 · v10.5 模式 · 相同 prompt · temperature=0.2</p>
 
 <table class="summary-table">
 <thead><tr><th>模型</th><th>通过率</th><th>平均耗时</th><th>平均 Token</th><th>平均字数</th></tr></thead>
@@ -241,44 +256,78 @@ function esc(s) {{ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").r
     print(f"打开方式: open {html_path}")
 
 
+def _merge_existing_cover_results() -> list[dict]:
+    """从磁盘已有 .md 文件 + _cover_results.json 合并所有结果"""
+    results_file = OUT_DIR / "_cover_results.json"
+    merged: dict[str, dict] = {}  # key = vid__model
+    if results_file.exists():
+        for r in json.loads(results_file.read_text(encoding="utf-8")):
+            k = f"{r['vid']}__{r['model']}"
+            merged[k] = r
+    for md_f in sorted(OUT_DIR.glob("*__cover__*.md")):
+        parts = md_f.stem.split("__cover__")
+        if len(parts) != 2:
+            continue
+        vid, model_safe = parts
+        model = model_safe.replace("_", "/", 1) if "/" in model_safe else model_safe
+        k = f"{vid}__{model}"
+        if k not in merged:
+            merged[k] = {"vid": vid, "model": model, "success": True,
+                         "output": md_f.read_text(encoding="utf-8"),
+                         "elapsed": 0, "error": None}
+        elif not merged[k].get("output"):
+            merged[k]["output"] = md_f.read_text(encoding="utf-8")
+    return list(merged.values())
+
+
 def main():
     parser = argparse.ArgumentParser(description="封面分析模型对比")
     parser.add_argument("--regen-html", action="store_true")
-    parser.add_argument("--concurrency", type=int, default=4)
+    parser.add_argument("--concurrency", type=int, default=6)
+    parser.add_argument("--samples", type=int, default=25)
     args = parser.parse_args()
 
     results_file = OUT_DIR / "_cover_results.json"
 
     if args.regen_html:
-        if results_file.exists():
-            results = json.loads(results_file.read_text(encoding="utf-8"))
-            for r in results:
-                md_f = OUT_DIR / f"{r['vid']}__cover__{r['model'].replace('/', '_')}.md"
-                if md_f.exists() and not r.get("output"):
-                    r["output"] = md_f.read_text(encoding="utf-8")
+        results = _merge_existing_cover_results()
+        if results:
             build_html(results)
         else:
             print("无已有结果，请先跑 bench")
         return
 
+    target_vids = _find_vids(args.samples)
     samples = []
-    for vid in TARGET_VIDS:
+    for vid in target_vids:
         meta_f = CACHE / f"{vid}.meta.json"
         if not meta_f.exists():
-            print(f"跳过 {vid}：无 meta")
             continue
         meta = json.loads(meta_f.read_text(encoding="utf-8"))
         samples.append((vid, meta))
 
+    existing = _merge_existing_cover_results()
+    done_keys = {f"{r['vid']}__{r['model']}" for r in existing if r.get("success")}
+
+    tasks = []
+    skipped = 0
+    for vid, meta in samples:
+        for model in MODELS:
+            k = f"{vid}__{model}"
+            if k in done_keys:
+                skipped += 1
+            else:
+                tasks.append((vid, model, meta))
+
     print(f"样本: {len(samples)} 个")
     print(f"模型: {', '.join(MODELS)}")
-    total = len(samples) * len(MODELS)
-    print(f"总调用: {total}")
+    print(f"已有结果(跳过): {skipped}")
+    print(f"待跑: {len(tasks)}")
     print()
 
-    tasks = [(vid, model, meta) for vid, meta in samples for model in MODELS]
-    results = []
+    new_results = []
     done = 0
+    total = len(tasks)
 
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
         futures = {pool.submit(run_single, vid, model, meta): (vid, model) for vid, model, meta in tasks}
@@ -287,36 +336,39 @@ def main():
             done += 1
             try:
                 r = future.result()
-                results.append(r)
-                status = "✅" if r["success"] else f"❌ {r['error'][:40]}"
-                print(f"  [{done:>2d}/{total}] {model:20s} | {vid:20s} | {r['output_len']:>5}字 {r['elapsed_sec']:>6.1f}s | {status}", flush=True)
+                new_results.append(r)
+                status = "\u2705" if r["success"] else f"\u274c {r['error'][:40]}"
+                print(f"  [{done:>2d}/{total}] {model:20s} | {vid:20s} | {r['output_len']:>5}\u5b57 {r['elapsed_sec']:>6.1f}s | {status}", flush=True)
             except Exception as e:
                 print(f"  [{done:>2d}/{total}] {model:20s} | {vid:20s} | EXCEPTION: {e}", flush=True)
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for r in results:
+    for r in new_results:
         safe_model = r["model"].replace("/", "_")
         (OUT_DIR / f"{r['vid']}__cover__{safe_model}.md").write_text(
             r["output"] or f"# ERROR\n{r['error']}", encoding="utf-8"
         )
 
+    all_results = existing + new_results
     results_file.write_text(
-        json.dumps([{k: v for k, v in r.items() if k != "output"} for r in results],
+        json.dumps([{k: v for k, v in r.items() if k != "output"} for r in all_results],
                    ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
 
-    build_html(results)
+    build_html(all_results)
 
     print("\n" + "=" * 80)
     print("汇总")
     print("=" * 80)
     for m in MODELS:
-        mr = [r for r in results if r["model"] == m]
+        mr = [r for r in new_results if r["model"] == m]
+        if not mr:
+            continue
         ok = sum(1 for r in mr if r["success"])
-        avg_sec = sum(r["elapsed_sec"] for r in mr) / max(len(mr), 1)
-        avg_len = sum(r["output_len"] for r in mr) / max(len(mr), 1)
-        print(f"  {m:20s} | 通过 {ok}/{len(mr)} | 平均 {avg_sec:.1f}s | 平均 {avg_len:.0f}字")
+        avg_sec = sum(r.get("elapsed_sec", r.get("elapsed", 0)) for r in mr) / max(len(mr), 1)
+        avg_len = sum(r.get("output_len", len(r.get("output", "") or "")) for r in mr) / max(len(mr), 1)
+        print(f"  {m:20s} | 本轮新跑 {ok}/{len(mr)} | 平均 {avg_sec:.1f}s | 平均 {avg_len:.0f}字")
     print()
 
 

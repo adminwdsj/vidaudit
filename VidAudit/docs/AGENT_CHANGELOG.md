@@ -416,3 +416,23 @@
 - 文件：`VidAudit/model-settings.json`、`VidAudit/pipeline.py`、`VidAudit/lib/cover_analysis.py`、`VidAudit/scripts/bench_all_stages.py`、`VidAudit/scripts/bench_cover_compare.py`
 - 验证：bench_cover_compare.py 14/14 通过；JSON 语法校验通过；未改 prompt，无需 regression_check
 - 提交：`5bb334e`
+
+## 2026-04-06 18:00 CST
+- 目的：扩大封面对比样本到 25 个，加上 MiMo-V2-Pro 第三个模型对比
+- 改动：
+  - bench_cover_compare.py：
+    - MODELS 改为动态列表，支持任意模型组合
+    - 新增 `_find_vids` 动态取前 N 个有封面基线的样本（默认 25）
+    - 新增 `_merge_existing_cover_results` 从已有 `.md` 文件和 `_cover_results.json` 合并已有结果，跳过重复调用
+    - `build_html` 支持动态模型列，display_models 会把数据里出现的所有模型都保留（例如保留第一轮 qwen 的 7 个结果）
+    - grid 从固定 3 列改为 auto-fit，适配多模型
+    - 并发默认从 4 提升到 6
+  - MODELS 最终配置：`MiMo-V2-Omni` + `MiMo-V2-Pro`（qwen 中途被用户叫停，保留已有 7 个样本的 qwen 数据做参考）
+- 跑完数据：
+  - MiMo-V2-Omni：28/28 通过，平均 43.6s / 2477 字
+  - MiMo-V2-Pro： 25/25 通过，平均 57.0s / 2399 字
+  - qwen3.6-plus： 7/7 通过，平均 161.2s / 2525 字（仅第一批）
+  - Gemini-3-Flash：25 个基线
+- 文件：`VidAudit/scripts/bench_cover_compare.py`、`VidAudit/docs/bench_compare/cover_compare.html`、`VidAudit/docs/bench_compare/_cover_results.json`、新增 46 个 `*__cover__*.md`
+- 验证：60/60 LLM 调用通过，HTML 正常生成；未改 prompt，无需 regression_check
+- 提交：待补
