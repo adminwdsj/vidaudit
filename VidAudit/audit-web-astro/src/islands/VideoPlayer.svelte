@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import {
     closeMiniPlayer,
     openMiniPlayer,
@@ -60,11 +60,14 @@
   );
   let playerStateLabel = $derived(playerStore.isPlaying ? '播放中' : '已暂停');
 
+  let playerShellEl: HTMLDivElement | undefined = $state();
   let containerEl: HTMLDivElement | undefined = $state();
   let player: any = null;
   let pollTimer: ReturnType<typeof setInterval> | null = null;
   let apiReady = $state(false);
-  let unsubscribePlayerState: (() => void) | null = null;
+  let hasStartedPlayback = $state(false);
+  let isPlayerInViewport = $state(true);
+  let suppressMiniPlayer = $state(false);
 
   function loadYTApi(): Promise<void> {
     if (typeof window === 'undefined') return Promise.resolve();
@@ -113,12 +116,15 @@
           const dur = player?.getDuration?.() || 0;
           setPlayerState({ vid: normalizedVid, duration: dur });
           startPolling();
+          handleViewportChange();
         },
         onStateChange: (event: any) => {
           const playing = event.data === window.YT.PlayerState.PLAYING;
           setPlayerState({ isPlaying: playing });
           if (playing) {
-            openMiniPlayer();
+            hasStartedPlayback = true;
+            suppressMiniPlayer = false;
+            handleViewportChange();
           }
         },
       },
@@ -161,13 +167,50 @@
     };
   }
 
-  onMount(() => {
-    unsubscribePlayerState = playerState.subscribe((state) => {
-      if (state.vid !== normalizedVid) return;
-      if (!state.isPlaying && !state.isMiniPlayerDismissed) {
-        restoreInlinePlayer();
+  function mountPlayerShell(node: HTMLDivElement) {
+    playerShellEl = node;
+    handleViewportChange();
+
+    return () => {
+      if (playerShellEl === node) {
+        playerShellEl = undefined;
       }
-    });
+    };
+  }
+
+  function handleViewportChange() {
+    if (typeof window === 'undefined' || !playerShellEl) return;
+
+    const rect = playerShellEl.getBoundingClientRect();
+    isPlayerInViewport = rect.bottom > 0 && rect.top < window.innerHeight;
+
+    if (isPlayerInViewport && suppressMiniPlayer) {
+      suppressMiniPlayer = false;
+    }
+
+    if (hasVideo) {
+      syncMiniPlayerState();
+    }
+  }
+
+  function syncMiniPlayerState() {
+    if (!normalizedVid) return;
+    if (playerStore.vid && playerStore.vid !== normalizedVid) return;
+
+    if (!hasStartedPlayback || isPlayerInViewport) {
+      restoreInlinePlayer();
+      return;
+    }
+
+    if (suppressMiniPlayer || playerStore.isMiniPlayerDismissed) {
+      return;
+    }
+
+    openMiniPlayer();
+  }
+
+  onMount(() => {
+    handleViewportChange();
 
     void loadYTApi().then(() => {
       if (hasVideo && containerEl && !player) {
@@ -177,8 +220,6 @@
   });
 
   onDestroy(() => {
-    unsubscribePlayerState?.();
-    unsubscribePlayerState = null;
     stopPolling();
     unregisterSeekCallback();
     if (player) {
@@ -198,7 +239,9 @@
   });
 
   function handleRestoreInline() {
+    suppressMiniPlayer = true;
     restoreInlinePlayer();
+    playerShellEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   function handleCloseMiniPlayer() {
@@ -209,20 +252,24 @@
   }
 </script>
 
+<svelte:window onscroll={handleViewportChange} onresize={handleViewportChange} />
+
 {#if hasVideo}
-  <div class={['player-shell', isMiniPlayerVisible && 'is-mini']}>
-    <div class="player-frame" {@attach mountPlayerFrame}></div>
-    <div class="player-overlay">
-      <div class="player-overlay__meta">
-        <span class="player-overlay__title">{displayTitle}</span>
-        <span class="player-overlay__status">{playerStateLabel}</span>
-      </div>
-      {#if isMiniPlayerVisible}
-        <div class="player-overlay__actions">
-          <button type="button" class="player-overlay__btn" onclick={handleRestoreInline}>回到正文</button>
-          <button type="button" class="player-overlay__btn player-overlay__btn--ghost" onclick={handleCloseMiniPlayer}>关闭悬浮</button>
+  <div class="player-shell" data-video-player-region {@attach mountPlayerShell}>
+    <div class={['player-stage', isMiniPlayerVisible && 'is-mini']}>
+      <div class="player-frame" {@attach mountPlayerFrame}></div>
+      <div class="player-overlay">
+        <div class="player-overlay__meta">
+          <span class="player-overlay__title">{displayTitle}</span>
+          <span class="player-overlay__status">{playerStateLabel}</span>
         </div>
-      {/if}
+        {#if isMiniPlayerVisible}
+          <div class="player-overlay__actions">
+            <button type="button" class="player-overlay__btn" onclick={handleRestoreInline}>回到正文</button>
+            <button type="button" class="player-overlay__btn player-overlay__btn--ghost" onclick={handleCloseMiniPlayer}>关闭悬浮</button>
+          </div>
+        {/if}
+      </div>
     </div>
   </div>
 {:else}
@@ -235,21 +282,28 @@
 <style>
   .player-shell {
     position: relative;
+    aspect-ratio: 16 / 9;
+  }
+
+  .player-stage {
+    position: relative;
     overflow: hidden;
+    width: 100%;
+    height: 100%;
     border: 1px solid color-mix(in srgb, var(--border-subtle) 88%, transparent);
     border-radius: 0;
     background: color-mix(in srgb, var(--surface-dim) 92%, var(--surface));
-    aspect-ratio: 16 / 9;
     transition: box-shadow 180ms ease, transform 180ms ease;
   }
 
-  .player-shell.is-mini {
+  .player-stage.is-mini {
     position: fixed;
     right: 24px;
     bottom: 24px;
     z-index: 40;
-    width: min(420px, 30vw);
-    min-width: 340px;
+    width: min(420px, calc(100vw - 32px));
+    min-width: min(340px, calc(100vw - 32px));
+    height: auto;
     aspect-ratio: 16 / 9;
     border-color: color-mix(in srgb, var(--border) 72%, rgba(255, 248, 241, 0.22));
     box-shadow: 0 14px 30px rgba(8, 8, 10, 0.34);

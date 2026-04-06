@@ -9,6 +9,7 @@ import VideoPlayer from '../../islands/VideoPlayer.svelte';
 import { extractTimelineMarkers, parseSubtitleCues } from '../../lib/detail-media';
 import { formatCompactCount, formatDate, formatLearningValue, formatRiskLevel, formatPredictionLabel } from '../../lib/format';
 import { renderMarkdown } from '../../lib/markdown';
+import TimestampLinkBinder from '../../islands/TimestampLinkBinder.svelte';
 import { compareHref } from '../../lib/paths';
 import { buildDetailQuickSummary, buildReportDetailOverview, loadReportDetail, loadReportStaticPaths } from '../../lib/report';
 
@@ -61,12 +62,15 @@ const primaryCompareActionLabel = primaryCompareCandidate ? '直接对比这两�
 const primaryCompareActionHint = primaryCompareCandidate
   ? '已帮你带上一条推荐样本，点进去就能直接横向比较。'
   : '先进入对比工作台，系统会先帮你预填当前样本。';
+const articleHeadings = data.headings.filter((heading) => heading.depth === 2);
 const reportHtml = renderMarkdown(data.reportMarkdown, {
   vid: data.entry.vid,
   contentKind: data.entry.content_kind,
   hideOverviewScoreTable: true,
+  enableTimestampLinks: true,
 });
 const subtitleCues = parseSubtitleCues(data.subtitleZh);
+const heroCoverImage = data.entry.content_kind === 'video' && data.entry.vid ? `https://i.ytimg.com/vi/${data.entry.vid}/hqdefault.jpg` : '';
 const predictions = (data.summary.predictions && typeof data.summary.predictions === 'object') ? data.summary.predictions : {};
 const heatmapMarkers = extractTimelineMarkers(data.reportMarkdown, overview.duration || 0);
 const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https://i.ytimg.com/vi/${data.entry.vid}/hqdefault.jpg` : undefined;
@@ -135,10 +139,24 @@ const scoringLogicNotes = [
                 <h1 class="detail-hero__title">{overview.title}</h1>
                 {overview.subtitle && <p class="detail-hero__subtitle">{overview.subtitle}</p>}
               </div>
-              <div class="detail-hero__grade-card">
-                <span class="detail-hero__grade-label">综合评级</span>
-                <div class="detail-hero__grade-value">{data.summary.score || '—'}</div>
-                <div class="detail-hero__grade-sub">{primaryScore} 分</div>
+              <div class="detail-hero__hero-side">
+                {heroCoverImage && (
+                  <a class="detail-hero__cover card-link" href={overview.videoUrl || '#'} target="_blank" rel="noreferrer">
+                    <img src={heroCoverImage} alt={`${overview.title} 封面`} loading="eager" referrerpolicy="no-referrer" />
+                  </a>
+                )}
+                <div class="detail-hero__grade-stack">
+                  <div class="detail-hero__grade-card">
+                    <span class="detail-hero__grade-label">综合评级</span>
+                    <div class="detail-hero__grade-value">{data.summary.score || '—'}</div>
+                    <div class="detail-hero__grade-sub">{primaryScore} 分</div>
+                  </div>
+                  <div class="detail-hero__grade-card detail-hero__grade-card--cover">
+                    <span class="detail-hero__grade-label">封面评级</span>
+                    <div class="detail-hero__grade-value detail-hero__grade-value--cover">{overview.coverGrade || '—'}</div>
+                    <div class="detail-hero__grade-sub">封面点击面的单独判断</div>
+                  </div>
+                </div>
               </div>
             </div>
             <div class="detail-hero__meta-grid">
@@ -267,6 +285,27 @@ const scoringLogicNotes = [
           )}
         </section>
 
+        <section class="detail-media-inline surface-panel" id="detail-media-player">
+          <div class="detail-media-inline__header">
+            <div>
+              <div class="ui-kicker">边看边读</div>
+              <h2 class="detail-media-inline__title">视频字幕</h2>
+            </div>
+            <p class="detail-media-inline__desc">先点开视频，再往下读报告更符合习惯；继续下滑时，播放器会自动缩到右下角悬浮。</p>
+          </div>
+          <div class="detail-bento detail-bento--supporting detail-bento--inline-first">
+            <div class="detail-bento__video">
+              <VideoPlayer client:visible vid={data.entry.vid} title={overview.title} subtitleCount={subtitleCues.length} />
+              <HeatmapBar client:visible markers={heatmapMarkers} duration={overview.duration} heatmapPoints={data.meta.heatmap || []} />
+              <KpiBar overview={overview} />
+            </div>
+
+            <div class="detail-bento__subtitle">
+              <SubtitlePanel client:idle cues={subtitleCues} />
+            </div>
+          </div>
+        </section>
+
         <section class="detail-article-shell surface-panel-strong" id="detail-article">
           <div class="detail-article-shell__inner">
             <div class="detail-article-shell__header">
@@ -333,26 +372,6 @@ const scoringLogicNotes = [
                   </div>
                 )}
               </section>
-            </div>
-          </details>
-
-          <details class="detail-deep-read__section surface-panel">
-            <summary>
-              <span>视频字幕 / KPI / 热力图</span>
-              <span>播放器、热力图、字幕联动一起看</span>
-            </summary>
-            <div class="detail-deep-read__body">
-              <div class="detail-bento detail-bento--supporting">
-                <div class="detail-bento__video">
-                  <VideoPlayer client:visible vid={data.entry.vid} title={overview.title} subtitleCount={subtitleCues.length} />
-                  <HeatmapBar client:visible markers={heatmapMarkers} duration={overview.duration} heatmapPoints={data.meta.heatmap || []} />
-                  <KpiBar overview={overview} />
-                </div>
-
-                <div class="detail-bento__subtitle">
-                  <SubtitlePanel client:idle cues={subtitleCues} />
-                </div>
-              </div>
             </div>
           </details>
 
@@ -438,15 +457,17 @@ const scoringLogicNotes = [
           <div class="detail-sidebar__summary surface-panel">
             <div class="ui-kicker">阅读导航</div>
             <div class="detail-sidebar__score">{data.summary.score || '—'}</div>
-            <p class="detail-sidebar__summary-text">先看结论与七维表，再决定要不要进入正文；预测、对比和原始材料放在后面的补充区按需展开。</p>
+            <p class="detail-sidebar__summary-text">先看结论和七维表，再点开视频字幕；正文按 H2 大模块顺着读，预测和原始材料放在后面的补充区按需展开。</p>
             <div class="detail-sidebar__chips">
               <a href="#detail-summary">结论</a>
               <a href="#detail-scores">七维表</a>
+              <a href="#detail-media-player">视频字幕</a>
               <a href="#detail-article">正文</a>
               <a href="#detail-media">补充区</a>
             </div>
           </div>
-          <ChapterNav client:visible headings={[]} sections={readerSections} />
+          <ChapterNav client:visible headings={articleHeadings} sections={readerSections} />
+          <TimestampLinkBinder client:idle />
         </div>
       </aside>
     </div>
@@ -489,7 +510,7 @@ const scoringLogicNotes = [
 
   .detail-hero__headline-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 540px);
     gap: 1rem;
     align-items: start;
   }
@@ -507,6 +528,35 @@ const scoringLogicNotes = [
     color: var(--text-secondary);
   }
 
+  .detail-hero__hero-side {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.25fr) minmax(190px, 0.95fr);
+    gap: 0.8rem;
+    align-items: stretch;
+  }
+
+  .detail-hero__cover {
+    display: block;
+    min-width: 0;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
+  }
+
+  .detail-hero__cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .detail-hero__grade-stack {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    gap: 0.8rem;
+  }
+
   .detail-hero__grade-card {
     display: grid;
     gap: 0.28rem;
@@ -514,6 +564,11 @@ const scoringLogicNotes = [
     border-radius: 0;
     border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border-subtle));
     background: color-mix(in srgb, var(--accent) 8%, var(--surface-card));
+  }
+
+  .detail-hero__grade-card--cover {
+    border-color: color-mix(in srgb, var(--border) 72%, var(--border-subtle));
+    background: color-mix(in srgb, var(--surface-card) 94%, transparent);
   }
 
   .detail-hero__grade-label,
@@ -531,6 +586,10 @@ const scoringLogicNotes = [
     font-weight: 800;
     letter-spacing: -0.05em;
     color: var(--text-primary);
+  }
+
+  .detail-hero__grade-value--cover {
+    font-size: clamp(1.45rem, 2vw, 1.9rem);
   }
 
   .detail-hero__grade-sub {
@@ -1287,6 +1346,37 @@ const scoringLogicNotes = [
     color: var(--text-secondary);
   }
 
+  .detail-media-inline {
+    margin: 1.2rem 0 1rem;
+    padding: 1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 0;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface-card) 96%, transparent), color-mix(in srgb, var(--surface) 98%, transparent));
+    box-shadow: var(--panel-shadow);
+  }
+
+  .detail-media-inline__header {
+    display: grid;
+    gap: 0.55rem;
+    margin-bottom: 0.95rem;
+  }
+
+  .detail-media-inline__title {
+    margin: 0.3rem 0 0;
+    font-size: 1.18rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--text-primary);
+  }
+
+  .detail-media-inline__desc {
+    margin: 0;
+    max-width: 64ch;
+    font-size: 0.9rem;
+    line-height: 1.72;
+    color: var(--text-secondary);
+  }
+
   .detail-article-shell {
     margin: 1.2rem 0 1rem;
     border: 1px solid var(--border-subtle);
@@ -1343,10 +1433,84 @@ const scoringLogicNotes = [
     margin: 1rem auto 0;
   }
 
+  .detail-prose :global(h2:first-child) {
+    margin-top: 0;
+  }
+
+  .detail-prose :global(h2[id]),
+  .detail-prose :global(h3[id]) {
+    scroll-margin-top: calc(var(--topbar-height) + 1rem);
+  }
+
+  .detail-prose :global(h2) {
+    margin-top: 1.55rem;
+  }
+
+  .detail-prose :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .detail-prose :global(.report-prose table th),
+  .detail-prose :global(.report-prose table td),
+  .detail-prose :global(table th),
+  .detail-prose :global(table td) {
+    padding: 0.52rem 0.6rem;
+    vertical-align: top;
+  }
+
+  .detail-prose :global(h2[id="架构总览"] + .article-table-wrap),
+  .detail-prose :global(h2[id="架构总览"] + .story-table-wrap),
+  .detail-prose :global(h2[id="架构总览"] + .heatmap-table-wrap),
+  .detail-prose :global(h2[id="架构总览"] + table) {
+    margin-top: 0.7rem;
+  }
+
+  .detail-prose :global(h2[id="架构总览"] ~ table),
+  .detail-prose :global(table.architecture-table) {
+    table-layout: fixed;
+  }
+
+  .detail-prose :global(.architecture-grid) {
+    display: grid;
+    gap: 0.55rem;
+    margin-top: 0.8rem;
+  }
+
+  .detail-prose :global(.architecture-grid__row) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .detail-prose :global(.architecture-grid__cell) {
+    display: grid;
+    gap: 0.18rem;
+    padding: 0.7rem 0.75rem;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
+  }
+
+  .detail-prose :global(.architecture-grid__label) {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .detail-prose :global(.architecture-grid__value) {
+    font-size: 0.84rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
   .detail-bento {
     display: grid;
     gap: 1rem;
-    margin-top: 1.6rem;
+    margin-top: 1.2rem;
   }
 
   .detail-bento__video,

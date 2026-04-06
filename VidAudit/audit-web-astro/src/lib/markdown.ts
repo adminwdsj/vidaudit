@@ -1,5 +1,6 @@
 import { load } from 'cheerio';
 import { marked } from 'marked';
+import { parseTimestampToSeconds } from './detail-media';
 import type { MarkdownHeading } from './report-types';
 
 marked.setOptions({
@@ -183,11 +184,22 @@ function normalizeArchitectureMarkdown(md: string): string {
       if (lines.length < 2) return match;
       const arch = lines[0].replace(/^-\s*架构:\s*/, '').trim();
       const parts = lines[1].replace(/^-\s*/, '').split('|').map((part) => part.trim()).filter(Boolean);
-      const rows = parts.map((part) => {
-        const [key, ...rest] = part.split(':');
-        return `| ${key.trim()} | ${rest.join(':').trim()} |`;
-      }).join('\n');
-      return `## 架构总览\n\n| 项目 | 内容 |\n| --- | --- |\n| 架构 | ${arch} |\n${rows}\n`;
+      const rows = [
+        ['架构', arch],
+        ...parts.map((part) => {
+          const [key, ...rest] = part.split(':');
+          return [key.trim(), rest.join(':').trim()];
+        }),
+      ];
+      const htmlRows = rows.map(([key, value], index) => {
+        const cells = [`<div class="architecture-grid__cell"><span class="architecture-grid__label">${escapeHtml(key || '项目')}</span><span class="architecture-grid__value">${escapeHtml(value || '—')}</span></div>`];
+        const next = rows[index + 1];
+        if (next) {
+          cells.push(`<div class="architecture-grid__cell"><span class="architecture-grid__label">${escapeHtml(next[0] || '项目')}</span><span class="architecture-grid__value">${escapeHtml(next[1] || '—')}</span></div>`);
+        }
+        return index % 2 === 0 ? `<div class="architecture-grid__row">${cells.join('')}</div>` : '';
+      }).filter(Boolean).join('');
+      return `## 架构总览\n\n<div class="architecture-grid">${htmlRows}</div>\n`;
     }
   );
 }
@@ -675,10 +687,20 @@ function parseTableRows(tableHtml: string): string[][] {
   return rows;
 }
 
+function linkifyTimestamps(html: string): string {
+  const TIMESTAMP_TOKEN = /(^|[^\w>"'=])((?:\d{1,2}:)?\d{1,2}:\d{2})(?![^<]*>|\d)/g;
+  return html.replace(TIMESTAMP_TOKEN, (_match, prefix: string, timestamp: string) => {
+    const seconds = parseTimestampToSeconds(timestamp);
+    if (!Number.isFinite(seconds)) return `${prefix}${timestamp}`;
+    return `${prefix}<button type="button" class="timestamp-link" data-seek-seconds="${seconds}" aria-label="跳转到 ${timestamp}">${timestamp}</button>`;
+  });
+}
+
 export interface RenderContext {
   vid?: string;
   contentKind?: string;
   hideOverviewScoreTable?: boolean;
+  enableTimestampLinks?: boolean;
 }
 
 export function renderMarkdown(md: string, ctx?: RenderContext): string {
@@ -695,6 +717,10 @@ export function renderMarkdown(md: string, ctx?: RenderContext): string {
       '<div class="cover-hero-grid">',
       `<div class="cover-hero-grid"><img class="cover-thumb" src="${thumbUrl}" alt="封面" loading="lazy" onerror="this.src='https://i.ytimg.com/vi/${ctx.vid}/hqdefault.jpg'"/>`
     );
+  }
+
+  if (ctx?.enableTimestampLinks) {
+    html = linkifyTimestamps(html);
   }
 
   return html;
