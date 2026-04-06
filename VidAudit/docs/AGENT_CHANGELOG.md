@@ -496,3 +496,9 @@
 - 文件：`VidAudit/audit-web-astro/src/pages/index.astro`、`VidAudit/audit-web-astro/src/islands/ReportList.svelte`、`VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte`、`VidAudit/audit-web-astro/src/islands/ReportRowSvelte.svelte`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 检查相关 Astro / Svelte / TS 文件无报错；`plugin-svelte-svelte` 的 `svelte-autofixer` 检查 `ReportList.svelte`、`ReportCardSvelte.svelte`、`ReportRowSvelte.svelte` 均无问题；`cd VidAudit/audit-web-astro && npm run build` 连续两次通过；浏览器快照已确认首页与详情页默认层级收缩生效，详情页导航仅保留稳定可达的顶层区块。
 - 提交：`4ba82d6`
+
+## 2026-04-06 22:57 CST
+- 目的：按用户反馈把详情页七维拆解改回表格口径，恢复理由与证据的信息密度，并把正文精读从整块折叠改回默认展开的主阅读轨，只保留补充材料折叠。
+- 文件：`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查 `VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/lib/report.ts` 无报错；`cd VidAudit/audit-web-astro && npm run build` 通过；浏览器快照确认详情页已显示七维表格，正文精读已回到默认展开主阅读轨，补充材料保留按需折叠。
+- 提交：`待回填`

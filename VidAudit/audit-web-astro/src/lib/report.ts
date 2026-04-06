@@ -39,8 +39,9 @@ const STAGE_RESULT_LABELS: Record<StageResultKey, string> = {
 
 const REPORT_READER_SECTIONS: ReportReaderSection[] = [
   { id: 'detail-summary', label: '先看结论', note: '先看这份报告值不值得深读' },
-  { id: 'detail-scores', label: '七维拆解', note: '综合评级、总分和七维判断' },
-  { id: 'detail-media', label: '深读区', note: '预测、对比、视频、正文与原始产物都在这里按需展开' },
+  { id: 'detail-scores', label: '七维拆解', note: '综合评级、总分和七维证据表' },
+  { id: 'detail-article', label: '正文精读', note: '正文回到主阅读轨，直接往下读' },
+  { id: 'detail-media', label: '补充材料', note: '预测、对比、视频数据和原始产物按需展开' },
 ];
 
 const SCORE_DIMENSION_META = [

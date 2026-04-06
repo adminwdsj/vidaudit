@@ -215,7 +215,7 @@ const scoringLogicNotes = [
             <div>
               <div class="ui-kicker">判断层</div>
               <h2 class="detail-score-forecast__title">综合评级与七维拆解</h2>
-              <p class="detail-score-forecast__desc">首屏只保留够做判断的信息，其他预测、正文和原始资料放到下面手动展开。</p>
+              <p class="detail-score-forecast__desc">首屏先完成判断；如果决定继续深读，正文直接往下读，预测、对比和原始资料再按需展开。</p>
             </div>
           </div>
 
@@ -235,25 +235,49 @@ const scoringLogicNotes = [
           {scoreDimensionCards.length > 0 && (
             <div class="detail-score-breakdown detail-score-breakdown--primary">
               <div class="detail-score-breakdown__title">七维拆解</div>
-              <div class="detail-score-breakdown__grid">
-                {scoreDimensionCards.map((item) => (
-                  <div class:list={['detail-score-breakdown__card', `is-${item.tone}`]}>
-                    <div class="detail-score-breakdown__top">
-                      <span class="detail-score-breakdown__key">{item.key}</span>
-                      <span class="detail-score-breakdown__tone">{item.toneLabel}</span>
-                    </div>
-                    <div class="detail-score-breakdown__score-row">
-                      <div class="detail-score-breakdown__label">{item.label}</div>
-                      <span class="detail-score-breakdown__value">{typeof item.value === 'number' ? item.value.toFixed(1) : '—'}</span>
-                    </div>
-                    <div class="detail-score-breakdown__bar"><span style={`width:${item.progress}%`}></span></div>
-                    <p class="detail-score-breakdown__reason">{item.reason}</p>
-                    {item.evidence && <p class="detail-score-breakdown__comment">证据：{item.evidence}</p>}
-                  </div>
-                ))}
+              <div class="detail-score-breakdown__table-wrap">
+                <table class="detail-score-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">维度</th>
+                      <th scope="col">名称</th>
+                      <th scope="col">分数</th>
+                      <th scope="col">判断</th>
+                      <th scope="col">理由</th>
+                      <th scope="col">证据</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {scoreDimensionCards.map((item) => (
+                      <tr class:list={['detail-score-table__row', `is-${item.tone}`]}>
+                        <th scope="row" class="detail-score-table__key">{item.key}</th>
+                        <td class="detail-score-table__label">{item.label}</td>
+                        <td class="detail-score-table__score">{typeof item.value === 'number' ? item.value.toFixed(1) : '—'}</td>
+                        <td>
+                          <span class:list={['detail-score-table__tone', `is-${item.tone}`]}>{item.toneLabel}</span>
+                        </td>
+                        <td class="detail-score-table__reason">{item.reason}</td>
+                        <td class="detail-score-table__evidence">{item.evidence || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
+        </section>
+
+        <section class="detail-article-shell surface-panel-strong" id="detail-article">
+          <div class="detail-article-shell__inner">
+            <div class="detail-article-shell__header">
+              <div>
+                <div class="detail-article-shell__eyebrow">正文精读</div>
+                <h2 class="detail-article-shell__title">正文主阅读轨</h2>
+              </div>
+              <p class="detail-article-shell__desc">这里直接放完整正文，适合顺着往下读；预测、视频数据、阶段原文和原始产物放到后面的补充区按需展开。</p>
+            </div>
+            <article class="report-prose detail-prose" set:html={reportHtml} />
+          </div>
         </section>
 
         <section class="detail-deep-read" id="detail-media">
@@ -329,21 +353,6 @@ const scoringLogicNotes = [
                   <SubtitlePanel client:idle cues={subtitleCues} />
                 </div>
               </div>
-            </div>
-          </details>
-
-          <details class="detail-deep-read__section surface-panel" id="detail-article">
-            <summary>
-              <span>正文精读</span>
-              <span>进入主阅读轨看完整分析</span>
-            </summary>
-            <div class="detail-deep-read__body">
-              <section class="detail-article-shell surface-panel-strong">
-                <div class="detail-article-shell__inner">
-                  <div class="detail-article-shell__eyebrow">正文精读</div>
-                  <article class="report-prose detail-prose" set:html={reportHtml} />
-                </div>
-              </section>
             </div>
           </details>
 
@@ -429,11 +438,12 @@ const scoringLogicNotes = [
           <div class="detail-sidebar__summary surface-panel">
             <div class="ui-kicker">阅读导航</div>
             <div class="detail-sidebar__score">{data.summary.score || '—'}</div>
-            <p class="detail-sidebar__summary-text">先看结论与七维拆解；需要更多证据时，再手动展开下面的深读区。</p>
+            <p class="detail-sidebar__summary-text">先看结论与七维表，再决定要不要进入正文；预测、对比和原始材料放在后面的补充区按需展开。</p>
             <div class="detail-sidebar__chips">
               <a href="#detail-summary">结论</a>
-              <a href="#detail-scores">七维</a>
-              <a href="#detail-media">深读区</a>
+              <a href="#detail-scores">七维表</a>
+              <a href="#detail-article">正文</a>
+              <a href="#detail-media">补充区</a>
             </div>
           </div>
           <ChapterNav client:visible headings={[]} sections={readerSections} />
@@ -1134,133 +1144,119 @@ const scoringLogicNotes = [
     margin-bottom: 0.55rem;
   }
 
-  .detail-score-breakdown__grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.7rem;
-  }
-
-  .detail-score-breakdown__card {
-    padding: 0.75rem 0.8rem;
-    border-radius: 0;
+  .detail-score-breakdown__table-wrap {
+    overflow-x: auto;
     border: 1px solid var(--border-subtle);
-    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
-    min-width: 0;
+    background: color-mix(in srgb, var(--surface-card) 94%, transparent);
   }
 
-  .detail-score-breakdown__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem;
+  .detail-score-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 880px;
   }
 
-  .detail-score-breakdown__key {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+  .detail-score-table th,
+  .detail-score-table td {
+    padding: 0.8rem 0.75rem;
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: top;
+    text-align: left;
   }
 
-  .detail-score-breakdown__tone {
-    display: inline-flex;
-    align-items: center;
-    min-height: 1.35rem;
-    padding: 0 0.42rem;
-    border-radius: 0;
-    border: 1px solid var(--border-subtle);
-    font-size: 0.66rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-
-  .detail-score-breakdown__score-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.65rem;
-    margin-top: 0.5rem;
-  }
-
-  .detail-score-breakdown__value {
-    font-family: var(--font-mono);
-    font-size: 1rem;
+  .detail-score-table thead th {
+    font-size: 0.72rem;
     font-weight: 700;
-    color: var(--text-primary);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: color-mix(in srgb, var(--surface) 80%, var(--surface-card));
+    white-space: nowrap;
   }
 
-  .detail-score-breakdown__label {
+  .detail-score-table tbody tr:last-child th,
+  .detail-score-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .detail-score-table__row.is-strong {
+    background: color-mix(in srgb, var(--success) 5%, var(--surface-card));
+  }
+
+  .detail-score-table__row.is-steady {
+    background: color-mix(in srgb, var(--accent) 4%, var(--surface-card));
+  }
+
+  .detail-score-table__row.is-weak {
+    background: color-mix(in srgb, var(--warning) 6%, var(--surface-card));
+  }
+
+  .detail-score-table__key {
+    width: 4.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .detail-score-table__label {
+    min-width: 8rem;
     font-size: 0.92rem;
     font-weight: 600;
     color: var(--text-primary);
   }
 
-  .detail-score-breakdown__bar {
-    width: 100%;
-    height: 4px;
-    margin-top: 0.6rem;
-    border-radius: 0;
-    background: color-mix(in srgb, var(--border-subtle) 82%, transparent);
-    overflow: hidden;
+  .detail-score-table__score {
+    width: 5.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
   }
 
-  .detail-score-breakdown__bar span {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--accent);
-  }
-
-  .detail-score-breakdown__reason {
-    margin: 0.6rem 0 0;
-    font-size: 0.8rem;
-    line-height: 1.62;
-    color: var(--text-secondary);
-    white-space: pre-wrap;
-    word-break: break-word;
-    overflow-wrap: anywhere;
-  }
-
-  .detail-score-breakdown__comment {
-    margin: 0.55rem 0 0;
-    font-size: 0.78rem;
-    line-height: 1.65;
+  .detail-score-table__tone {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--border-subtle);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: var(--text-muted);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    white-space: nowrap;
   }
 
-  .detail-score-breakdown__card.is-strong {
-    border-color: color-mix(in srgb, var(--success) 24%, var(--border-subtle));
-    background: color-mix(in srgb, var(--success) 7%, var(--surface-card));
-  }
-
-  .detail-score-breakdown__card.is-strong .detail-score-breakdown__bar span,
-  .detail-score-breakdown__card.is-strong .detail-score-breakdown__tone {
+  .detail-score-table__tone.is-strong {
     color: var(--success);
     border-color: color-mix(in srgb, var(--success) 24%, var(--border-subtle));
     background: color-mix(in srgb, var(--success) 7%, transparent);
   }
 
-  .detail-score-breakdown__card.is-steady {
+  .detail-score-table__tone.is-steady {
+    color: var(--accent);
     border-color: color-mix(in srgb, var(--accent) 24%, var(--border-subtle));
-    background: color-mix(in srgb, var(--accent) 6%, var(--surface-card));
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
   }
 
-  .detail-score-breakdown__card.is-weak {
-    border-color: color-mix(in srgb, var(--warning) 24%, var(--border-subtle));
-    background: color-mix(in srgb, var(--warning) 7%, var(--surface-card));
-  }
-
-  .detail-score-breakdown__card.is-weak .detail-score-breakdown__bar span,
-  .detail-score-breakdown__card.is-weak .detail-score-breakdown__tone {
+  .detail-score-table__tone.is-weak {
     color: var(--warning);
     border-color: color-mix(in srgb, var(--warning) 24%, var(--border-subtle));
     background: color-mix(in srgb, var(--warning) 8%, transparent);
   }
 
-  .detail-score-breakdown__card.is-unknown .detail-score-breakdown__bar span {
-    background: var(--text-dim);
+  .detail-score-table__reason,
+  .detail-score-table__evidence {
+    font-size: 0.84rem;
+    line-height: 1.72;
+    color: var(--text-secondary);
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .detail-predictions {
@@ -1292,7 +1288,7 @@ const scoringLogicNotes = [
   }
 
   .detail-article-shell {
-    margin-top: 1.2rem;
+    margin: 1.2rem 0 1rem;
     border: 1px solid var(--border-subtle);
     border-radius: 0;
     background: linear-gradient(180deg, color-mix(in srgb, var(--surface-card) 98%, transparent), color-mix(in srgb, var(--surface) 99%, transparent));
@@ -1302,6 +1298,13 @@ const scoringLogicNotes = [
 
   .detail-article-shell__inner {
     padding: 1rem 1.1rem 1.6rem;
+  }
+
+  .detail-article-shell__header {
+    display: grid;
+    gap: 0.75rem;
+    padding-bottom: 0.95rem;
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   .detail-article-shell__eyebrow {
@@ -1319,9 +1322,25 @@ const scoringLogicNotes = [
     color: var(--text-muted);
   }
 
+  .detail-article-shell__title {
+    margin: 0.45rem 0 0;
+    font-size: 1.24rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--text-primary);
+  }
+
+  .detail-article-shell__desc {
+    margin: 0;
+    max-width: 62ch;
+    font-size: 0.9rem;
+    line-height: 1.72;
+    color: var(--text-secondary);
+  }
+
   .detail-prose {
     max-width: min(92ch, 100%);
-    margin: 0.85rem auto 0;
+    margin: 1rem auto 0;
   }
 
   .detail-bento {
