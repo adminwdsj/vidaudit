@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { buildReportCollectionMetrics, filterReportList, sortReportList } from '../lib/report-list';
+  import { filterReportList, sortReportList } from '../lib/report-list';
   import type { ReportKindFilter, ReportListItem, ReportSortKey, ReportViewMode } from '../lib/report-types';
   import ReportCard from './ReportCardSvelte.svelte';
   import ReportRow from './ReportRowSvelte.svelte';
@@ -15,7 +15,7 @@
 
   const VIEW_OPTIONS: Array<{ value: ReportViewMode; label: string; hint: string }> = [
     { value: 'rows', label: '列表', hint: '先看结论' },
-    { value: 'cards', label: '卡片', hint: '挑题材与封面' },
+    { value: 'cards', label: '卡片', hint: '先看缩略图' },
   ];
 
   const KIND_OPTIONS: Array<{ value: ReportKindFilter; label: string }> = [
@@ -43,22 +43,31 @@
   let rowVisibleCount = $state(ROWS_INITIAL_COUNT);
   let cardVisibleCount = $state(CARDS_INITIAL_COUNT);
 
-  let collectionMetrics = $derived.by(() => buildReportCollectionMetrics(items));
   let filteredItems = $derived.by(() => filterReportList(items, keyword, kindFilter));
-  let filteredMetrics = $derived.by(() => buildReportCollectionMetrics(filteredItems));
   let sortedItems = $derived.by(() => sortReportList(filteredItems, sortKey));
   let visibleCount = $derived.by(() => (viewMode === 'rows' ? rowVisibleCount : cardVisibleCount));
   let visibleItems = $derived.by(() => sortedItems.slice(0, visibleCount));
   let remainingCount = $derived.by(() => Math.max(sortedItems.length - visibleCount, 0));
   let activeQuery = $derived.by(() => keyword.trim());
   let hasActiveFilters = $derived.by(() => activeQuery.length > 0 || kindFilter !== 'all' || sortKey !== 'recent');
-  let helperText = $derived.by(() => {
+  let leadText = $derived.by(() =>
+    viewMode === 'rows'
+      ? '先看一句话结论和决策标签，再决定要不要点进报告。'
+      : '先看缩略图、评分和决策标签，再决定要不要点进报告。'
+  );
+  let statusText = $derived.by(() => {
     if (sortedItems.length === 0) {
-      if (hasActiveFilters) return '当前条件下没有匹配结果，可以换个关键词或重置筛选。';
-      return '当前清单还没有任何可展示的报告。';
+      if (hasActiveFilters) return '当前条件下没有结果，换个关键词或清空筛选试试。';
+      return '当前清单还没有可展示的报告。';
     }
 
-    const fragments = [`共 ${collectionMetrics.total} 条`, `当前 ${sortedItems.length} 条`];
+    const fragments: string[] = [];
+
+    if (hasActiveFilters) {
+      fragments.push(`当前命中 ${sortedItems.length} 条`);
+    } else {
+      fragments.push(`当前共 ${sortedItems.length} 条可看`);
+    }
 
     if (activeQuery.length > 0) {
       fragments.push(`搜索“${activeQuery}”`);
@@ -72,35 +81,6 @@
 
     return fragments.join(' · ');
   });
-  let leadText = $derived.by(() =>
-    viewMode === 'rows'
-      ? '先看推荐标签和一句话结论，再决定进哪份报告细读。'
-      : '先对比封面、题材和推荐标签，再挑要点开的报告。'
-  );
-
-  let summaryBadges = $derived.by(() => [
-    {
-      key: 'total',
-      label: '总样本',
-      value: String(collectionMetrics.total),
-    },
-    {
-      key: 'filtered',
-      label: '当前命中',
-      value: String(filteredMetrics.total),
-    },
-    {
-      key: 'high-score',
-      label: '高分',
-      value: String(filteredMetrics.highScoreCount),
-    },
-    {
-      key: 'flagged',
-      label: '预警',
-      value: String(filteredMetrics.flaggedCount),
-    },
-  ]);
-
   function resetVisibleCounts() {
     rowVisibleCount = ROWS_INITIAL_COUNT;
     cardVisibleCount = CARDS_INITIAL_COUNT;
@@ -149,17 +129,9 @@
       <div class="ui-kicker">Reading entry</div>
       <h2 class="report-workbench__title">报告列表</h2>
       <p class="report-workbench__intro">{leadText}</p>
-      <p class="report-workbench__helper">{helperText}</p>
+      <p class="report-workbench__helper">{statusText}</p>
     </div>
 
-    <div class="report-workbench__summary" aria-label="报告统计概览">
-      {#each summaryBadges as badge (badge.key)}
-        <div class="summary-chip">
-          <span class="summary-chip__label">{badge.label}</span>
-          <strong class="summary-chip__value">{badge.value}</strong>
-        </div>
-      {/each}
-    </div>
   </header>
 
   <section class="report-toolbar surface-panel" aria-label="报告筛选工具栏">
@@ -288,7 +260,7 @@
 
   .report-workbench__header {
     display: grid;
-    gap: 1rem;
+    gap: 0.9rem;
     padding-bottom: 1rem;
   }
 
@@ -302,48 +274,18 @@
 
   .report-workbench__intro {
     margin: 0.5rem 0 0;
-    max-width: 46ch;
+    max-width: 38ch;
     font-size: 0.98rem;
     line-height: 1.65;
     color: var(--text-primary);
   }
 
   .report-workbench__helper {
-    margin: 0.35rem 0 0;
-    max-width: 72ch;
-    font-size: 0.9rem;
-    line-height: 1.7;
+    margin: 0.3rem 0 0;
+    max-width: 56ch;
+    font-size: 0.84rem;
+    line-height: 1.55;
     color: var(--text-secondary);
-  }
-
-  .report-workbench__summary {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem;
-  }
-
-  .summary-chip {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    min-height: 2.4rem;
-    padding: 0.55rem 0.8rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--surface-card) 90%, transparent);
-  }
-
-  .summary-chip__label {
-    font-size: 0.72rem;
-    color: var(--text-muted);
-    white-space: nowrap;
-  }
-
-  .summary-chip__value {
-    font-size: 0.98rem;
-    font-weight: 700;
-    color: var(--text-primary);
-    letter-spacing: -0.03em;
   }
 
   .report-toolbar {

@@ -16,7 +16,7 @@
   let summary = $derived(getReportPlainSummary(item));
   let channel = $derived(item.channel || '未知频道');
   let coverGrade = $derived(getReportCoverGrade(item));
-  let decisionTags = $derived.by(() => buildReportDecisionTags(item));
+  let decisionTags = $derived.by(() => buildReportDecisionTags(item).slice(0, 2));
   let viewCountText = $derived(formatCompactCount(item.view_count));
   let durationText = $derived(formatDurationShort(item.duration));
   let isVideo = $derived(item.content_kind !== 'text');
@@ -25,66 +25,76 @@
   );
 </script>
 
-<a href={href} class="row">
-  <div class="row__thumb">
-    {#if thumbnailUrl}
-      <img src={thumbnailUrl} alt={title} class="row__img" loading="lazy" referrerpolicy="no-referrer" />
-    {:else}
-      <div class="row__placeholder" aria-hidden="true"></div>
-    {/if}
-    <span class="row__dur">{durationText}</span>
-  </div>
+<article class="row-card">
+  <a href={href} class="row">
+    <div class="row__thumb">
+      {#if thumbnailUrl}
+        <img src={thumbnailUrl} alt={title} class="row__img" loading="lazy" referrerpolicy="no-referrer" />
+      {:else}
+        <div class="row__placeholder" aria-hidden="true"></div>
+      {/if}
+      <span class="row__dur">{durationText}</span>
+    </div>
 
-  <div class="row__grade">
-    <GradeBadge value={item.score} size="sm" />
-  </div>
+    <div class="row__grade">
+      <GradeBadge value={item.score} size="sm" />
+    </div>
 
-  <div class="row__main">
-    {#if decisionTags.length > 0}
-      <div class="row__tags" aria-label="报告推荐标签">
-        {#each decisionTags as tag (tag.label)}
-          <span class="row__tag" data-tone={tag.tone}>{tag.label}</span>
-        {/each}
+    <div class="row__main">
+      {#if decisionTags.length > 0}
+        <div class="row__tags" aria-label="报告推荐标签">
+          {#each decisionTags as tag (tag.label)}
+            <span class="row__tag" data-tone={tag.tone}>{tag.label}</span>
+          {/each}
+        </div>
+      {/if}
+
+      <h3 class="row__title">{title}</h3>
+      <p class="row__summary">{summary}</p>
+    </div>
+  </a>
+
+  <details class="row__details">
+    <summary class="row__details-summary">展开次要信息</summary>
+
+    <div class="row__stats" aria-label="报告次要指标">
+      <div class="row__stat">
+        <span class="row__stat-label">频道</span>
+        <span class="row__stat-value row__stat-value--truncate">{channel}</span>
       </div>
-    {/if}
-
-    <h3 class="row__title">{title}</h3>
-    <p class="row__summary">{summary}</p>
-  </div>
-
-  <div class="row__stats" aria-label="报告次要指标">
-    <div class="row__stat">
-      <span class="row__stat-label">频道</span>
-      <span class="row__stat-value row__stat-value--truncate">{channel}</span>
+      <div class="row__stat">
+        <span class="row__stat-label">播放量</span>
+        <span class="row__stat-value">{viewCountText}</span>
+      </div>
+      <div class="row__stat">
+        <span class="row__stat-label">封面评级</span>
+        <span class="row__stat-value">{coverGrade}</span>
+      </div>
     </div>
-    <div class="row__stat">
-      <span class="row__stat-label">播放量</span>
-      <span class="row__stat-value">{viewCountText}</span>
-    </div>
-    <div class="row__stat">
-      <span class="row__stat-label">封面评级</span>
-      <span class="row__stat-value">{coverGrade}</span>
-    </div>
-  </div>
-</a>
+  </details>
+</article>
 
 <style>
+  .row-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--surface-card) 84%, transparent);
+    transition: background-color 200ms, border-color 200ms;
+    overflow: hidden;
+  }
+
+  .row-card:hover {
+    background: color-mix(in srgb, var(--surface-card-hover) 88%, transparent);
+    border-color: color-mix(in srgb, var(--text-secondary) 24%, var(--border));
+  }
+
   .row {
     display: flex;
     align-items: flex-start;
     gap: 0.95rem;
     padding: 0.85rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--surface-card) 84%, transparent);
-    transition: background-color 200ms, border-color 200ms;
     text-decoration: none;
     color: inherit;
-  }
-
-  .row:hover {
-    background: color-mix(in srgb, var(--surface-card-hover) 88%, transparent);
-    border-color: color-mix(in srgb, var(--text-secondary) 24%, var(--border));
   }
 
   .row__thumb {
@@ -191,7 +201,7 @@
     transition: color 200ms;
   }
 
-  .row:hover .row__title {
+  .row-card:hover .row__title {
     color: var(--accent);
   }
 
@@ -206,19 +216,52 @@
     overflow: hidden;
   }
 
-  .row__stats {
-    display: none;
-    align-self: center;
+  .row__details {
+    border-top: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-card) 88%, transparent);
+  }
+
+  .row__details-summary {
+    display: flex;
     align-items: center;
-    gap: 1.2rem;
-    flex-shrink: 0;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+
+  .row__details-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .row__details-summary::after {
+    content: '+';
+    font-size: 0.9rem;
+    line-height: 1;
+    color: var(--text-dim);
+  }
+
+  .row__details[open] .row__details-summary::after {
+    content: '−';
+  }
+
+  .row__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    padding: 0 0.85rem 0.85rem;
   }
 
   .row__stat {
     display: flex;
-    min-width: 4.6rem;
+    min-width: 0;
     flex-direction: column;
-    align-items: flex-end;
     gap: 0.12rem;
   }
 
@@ -236,15 +279,18 @@
   }
 
   .row__stat-value--truncate {
-    max-width: 8rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  @media (min-width: 768px) {
+  @media (max-width: 767px) {
+    .row {
+      gap: 0.8rem;
+    }
+
     .row__stats {
-      display: flex;
+      grid-template-columns: 1fr;
     }
   }
 </style>

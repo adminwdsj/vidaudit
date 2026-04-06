@@ -490,3 +490,9 @@
 - 文件：`VidAudit/prompts/cover/analyst_roblox.md`、`VidAudit/prompts/cover/red_lines.json`、`VidAudit/lib/cover_analysis.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`python3 VidAudit/scripts/regression_check.py` 4/4 PASS；`python3 -m py_compile VidAudit/lib/cover_analysis.py` 通过；`ReadLints` 检查 `VidAudit/lib/cover_analysis.py` 无新增报错；在 `VidAudit/` 主目录内搜索 `ui_overload_ratio` 已无引用
 - 提交：`c6f40ce`
+
+## 2026-04-06 21:40 CST
+- 目的：按“轻收缩版双层阅读”收缩前端默认信息层，首页、报告列表和详情页都改成先给判断入口，次要信息改为手动展开，减少首屏信息噪音。
+- 文件：`VidAudit/audit-web-astro/src/pages/index.astro`、`VidAudit/audit-web-astro/src/islands/ReportList.svelte`、`VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte`、`VidAudit/audit-web-astro/src/islands/ReportRowSvelte.svelte`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查相关 Astro / Svelte / TS 文件无报错；`plugin-svelte-svelte` 的 `svelte-autofixer` 检查 `ReportList.svelte`、`ReportCardSvelte.svelte`、`ReportRowSvelte.svelte` 均无问题；`cd VidAudit/audit-web-astro && npm run build` 连续两次通过；浏览器快照已确认首页与详情页默认层级收缩生效，详情页导航仅保留稳定可达的顶层区块。
+- 提交：`待补`

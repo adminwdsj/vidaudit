@@ -16,7 +16,7 @@
   let summary = $derived(getReportPlainSummary(item));
   let channel = $derived(item.channel || '未知频道');
   let coverGrade = $derived(getReportCoverGrade(item));
-  let decisionTags = $derived.by(() => buildReportDecisionTags(item));
+  let decisionTags = $derived.by(() => buildReportDecisionTags(item).slice(0, 2));
   let durationText = $derived(formatDurationShort(item.duration));
   let viewCountText = $derived(formatCompactCount(item.view_count));
   let dailyViewsText = $derived(formatCompactCount(item.daily_views));
@@ -26,32 +26,38 @@
   );
 </script>
 
-<a href={href} class="card">
-  <div class="card__thumb">
-    {#if thumbnailUrl}
-      <img src={thumbnailUrl} alt={title} class="card__img" loading="lazy" referrerpolicy="no-referrer" />
-    {:else}
-      <div class="card__placeholder" aria-hidden="true"></div>
-    {/if}
-    <span class="card__duration">{durationText}</span>
-    <div class="card__badge-wrap">
-      <GradeBadge value={item.score} size="md" />
-    </div>
-  </div>
-
-  <div class="card__body">
-    {#if decisionTags.length > 0}
-      <div class="card__tags" aria-label="报告推荐标签">
-        {#each decisionTags as tag (tag.label)}
-          <span class="card__tag" data-tone={tag.tone}>{tag.label}</span>
-        {/each}
+<article class="card">
+  <a href={href} class="card__link">
+    <div class="card__thumb">
+      {#if thumbnailUrl}
+        <img src={thumbnailUrl} alt={title} class="card__img" loading="lazy" referrerpolicy="no-referrer" />
+      {:else}
+        <div class="card__placeholder" aria-hidden="true"></div>
+      {/if}
+      <span class="card__duration">{durationText}</span>
+      <div class="card__badge-wrap">
+        <GradeBadge value={item.score} size="md" />
       </div>
-    {/if}
-
-    <div class="card__copy">
-      <h3 class="card__title">{title}</h3>
-      <p class="card__summary">{summary}</p>
     </div>
+
+    <div class="card__body">
+      {#if decisionTags.length > 0}
+        <div class="card__tags" aria-label="报告推荐标签">
+          {#each decisionTags as tag (tag.label)}
+            <span class="card__tag" data-tone={tag.tone}>{tag.label}</span>
+          {/each}
+        </div>
+      {/if}
+
+      <div class="card__copy">
+        <h3 class="card__title">{title}</h3>
+        <p class="card__summary">{summary}</p>
+      </div>
+    </div>
+  </a>
+
+  <details class="card__details">
+    <summary class="card__details-summary">展开次要信息</summary>
 
     <div class="card__metrics" aria-label="报告次要指标">
       <div class="card__metric">
@@ -71,8 +77,8 @@
         <span class="card__metric-value card__metric-value--truncate">{channel}</span>
       </div>
     </div>
-  </div>
-</a>
+  </details>
+</article>
 
 <style>
   .card {
@@ -84,13 +90,19 @@
     background: color-mix(in srgb, var(--surface-card) 92%, transparent);
     overflow: hidden;
     transition: border-color 200ms, background-color 200ms;
-    text-decoration: none;
-    color: inherit;
   }
 
   .card:hover {
     border-color: color-mix(in srgb, var(--text-secondary) 30%, var(--border));
     background: color-mix(in srgb, var(--surface-card-hover) 88%, var(--surface-card));
+  }
+
+  .card__link {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
   }
 
   .card__thumb {
@@ -151,7 +163,7 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 0.85rem;
+    gap: 0.75rem;
     padding: 1rem;
   }
 
@@ -230,13 +242,46 @@
     overflow: hidden;
   }
 
+  .card__details {
+    border-top: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-card) 88%, transparent);
+  }
+
+  .card__details-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.8rem 1rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+
+  .card__details-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .card__details-summary::after {
+    content: '+';
+    font-size: 0.95rem;
+    line-height: 1;
+    color: var(--text-dim);
+  }
+
+  .card__details[open] .card__details-summary::after {
+    content: '−';
+  }
+
   .card__metrics {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0.75rem 1rem;
-    margin-top: auto;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--border-subtle);
+    padding: 0 1rem 1rem;
   }
 
   .card__metric {

@@ -73,6 +73,15 @@ const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https:/
 const primaryScore = data.summary.scores?.final_score ?? data.summary.weighted ?? '—';
 const scoreDimensionCards = data.scoreDimensionCards;
 const readerSections = data.readerSections;
+const lowestDimensionCards = [...scoreDimensionCards]
+  .filter((item) => typeof item.value === 'number')
+  .sort((a, b) => (a.value ?? 99) - (b.value ?? 99));
+const coreIssuePoints = [
+  ...(typeof predictions.bottom_reason === 'string' && predictions.bottom_reason.trim()
+    ? [`最可能拖后腿：${predictions.bottom_reason.trim()}`]
+    : []),
+  ...lowestDimensionCards.map((item) => `${item.key} / ${item.label}：${item.reason}`),
+].slice(0, 3);
 const channelName = youtubeChannelMeta?.authorName || overview.channelName;
 const channelUrl = youtubeChannelMeta?.authorUrl || overview.channelUrl;
 const channelAvatarUrl = youtubeChannelMeta?.avatarUrl || overview.channelAvatarUrl;
@@ -157,7 +166,7 @@ const scoringLogicNotes = [
                 <span>{quickSummary.primaryDecision}</span>
               </div>
             </div>
-            <p class="detail-hero__summary">{quickSummary.summaryText}</p>
+            <p class="detail-hero__summary">{quickSummary.recommendation}</p>
           </div>
         </header>
 
@@ -174,131 +183,57 @@ const scoringLogicNotes = [
           <div class="detail-quicklook__header">
             <div>
               <div class="ui-kicker">先看这里</div>
-              <h2 class="detail-quicklook__title">先拿结论，再决定要不要深读</h2>
+              <h2 class="detail-quicklook__title">先判断值不值得深读</h2>
             </div>
             <div class="detail-quicklook__decision">{quickSummary.primaryDecision}</div>
           </div>
 
           <p class="detail-quicklook__summary">{quickSummary.summaryText}</p>
 
-          <div class="detail-quicklook__tags">
-            {quickSummary.tags.map((tag) => (
-              <span class:list={['decision-pill', `decision-pill--${tag.tone}`]}>{tag.label}</span>
-            ))}
-          </div>
+          {quickSummary.tags.length > 0 && (
+            <div class="detail-quicklook__tags">
+              {quickSummary.tags.slice(0, 2).map((tag) => (
+                <span class:list={['decision-pill', `decision-pill--${tag.tone}`]}>{tag.label}</span>
+              ))}
+            </div>
+          )}
 
-          <div class="detail-quicklook__grid">
-            <div class="detail-quicklook__card">
-              <div class="detail-quicklook__label">这份报告适合怎么读</div>
-              <p>{quickSummary.recommendation}</p>
-            </div>
-            <div class="detail-quicklook__card">
-              <div class="detail-quicklook__label">建议阅读路径</div>
-              <p>{quickSummary.readingPath}</p>
-            </div>
-            <div class="detail-quicklook__card">
-              <div class="detail-quicklook__label">更适合谁参考</div>
-              <p>{quickSummary.audience}</p>
-            </div>
-            <div class="detail-quicklook__card">
-              <div class="detail-quicklook__label">这次最该盯住什么</div>
-              <p>{quickSummary.issueFocus}</p>
-            </div>
-          </div>
-
-          <section class="detail-compare-entry">
-            <div class="detail-compare-entry__header">
-              <div>
-                <div class="ui-kicker">继续往下看</div>
-                <h3 class="detail-compare-entry__title">把这条拿去做横向对比</h3>
-                <p class="detail-compare-entry__desc">单看一份报告容易停在“有结论”，横向比两条后，更容易看出差距到底是节奏、回报还是结构导致的。{primaryCompareActionHint}</p>
-              </div>
-              <a class="detail-compare-entry__primary" href={primaryCompareHref}>{primaryCompareActionLabel}</a>
-            </div>
-
-            {quickSummary.compareCandidates.length > 0 && (
-              <div class="detail-compare-entry__grid">
-                {quickSummary.compareCandidates.map((candidate) => (
-                  <a class="detail-compare-suggestion" href={compareHref([data.entry.vid, candidate.item.vid])}>
-                    <div class="detail-compare-suggestion__top">
-                      <span class="detail-compare-suggestion__kind">{candidate.item.content_kind === 'text' ? '文本' : '视频'}</span>
-                      <span class="detail-compare-suggestion__action">拉去对比</span>
-                    </div>
-                    <h4 class="detail-compare-suggestion__title">{candidate.item.title_zh || candidate.item.title || candidate.item.vid}</h4>
-                    <p class="detail-compare-suggestion__desc">{candidate.reason}</p>
-                  </a>
+          {coreIssuePoints.length > 0 && (
+            <div class="detail-core-issues">
+              <div class="detail-core-issues__title">核心问题点</div>
+              <ul class="detail-core-issues__list">
+                {coreIssuePoints.map((point) => (
+                  <li>{point}</li>
                 ))}
-              </div>
-            )}
-          </section>
-
-          <details class="detail-assets">
-            <summary>原始产物与辅助材料</summary>
-            <div class="detail-assets__list">
-              <a class="detail-assets__link" href={data.assetUrls.reportMarkdown} type="text/markdown; charset=utf-8">Markdown 正文</a>
-              <a class="detail-assets__link" href={data.assetUrls.summaryJson} type="application/json; charset=utf-8">摘要 JSON</a>
-              <a class="detail-assets__link" href={data.assetUrls.metaJson} type="application/json; charset=utf-8">元数据 JSON</a>
-              <a class="detail-assets__link" href={data.assetUrls.zhSubtitle} type="text/plain; charset=utf-8">中文字幕</a>
-              <a class="detail-assets__link" href={data.assetUrls.enSubtitle} type="text/plain; charset=utf-8">英文字幕</a>
+              </ul>
             </div>
-          </details>
+          )}
         </section>
 
         <section class="detail-score-forecast surface-panel" id="detail-scores">
           <div class="detail-score-forecast__header">
             <div>
-              <div class="ui-kicker">内容评分卡</div>
-              <h2 class="detail-score-forecast__title">评分与预测</h2>
-              <p class="detail-score-forecast__desc">先看综合判断，再根据七维拆解决定你要重点学哪里、避哪里。</p>
+              <div class="ui-kicker">判断层</div>
+              <h2 class="detail-score-forecast__title">综合评级与七维拆解</h2>
+              <p class="detail-score-forecast__desc">首屏只保留够做判断的信息，其他预测、正文和原始资料放到下面手动展开。</p>
             </div>
           </div>
 
-          <div class="detail-score-forecast__grid">
+          <div class="detail-score-forecast__grid detail-score-forecast__grid--compact">
             <div class="detail-score-card detail-score-card--primary">
               <span class="detail-score-card__label">综合评级</span>
               <div class="detail-score-card__value">{data.summary.score || '—'}</div>
-              <div class="detail-score-card__sub">这条内容当前最适合你拿来学还是拿来避坑</div>
+              <div class="detail-score-card__sub">这条内容当前更适合拿来学，还是拿来避坑</div>
             </div>
             <div class="detail-score-card">
               <span class="detail-score-card__label">综合得分</span>
               <div class="detail-score-card__value">{typeof primaryScore === 'number' ? primaryScore.toFixed(2) : primaryScore}</div>
               <div class="detail-score-card__sub">七维加权后的最终分数</div>
             </div>
-            <div class="detail-score-card">
-              <span class="detail-score-card__label">频道表现</span>
-              <div class="detail-score-card__value detail-score-card__value--compact">{predictions.channel_rank || '—'}</div>
-              <div class="detail-score-card__sub">相对本频道历史样本的预估位次</div>
-            </div>
-            <div class="detail-score-card">
-              <span class="detail-score-card__label">完播表现</span>
-              <div class="detail-score-card__value detail-score-card__value--compact">{predictions.completion || '—'}</div>
-              <div class="detail-score-card__sub">后半段还能不能把人留住</div>
-            </div>
-            <div class="detail-score-card">
-              <span class="detail-score-card__label">重播概率</span>
-              <div class="detail-score-card__value detail-score-card__value--compact">{predictions.replay || '—'}</div>
-              <div class="detail-score-card__sub">有没有值得回看或复述的爆点</div>
-            </div>
-          </div>
-
-          <div class="detail-score-logic">
-            <div class="detail-score-logic__title">评分逻辑</div>
-            <ul class="detail-score-logic__list">
-              {scoringLogicNotes.map((note) => <li>{note}</li>)}
-            </ul>
-          </div>
-
-          <div class="detail-predictions">
-            <div class="detail-predictions__title">表现预测</div>
-            <ul class="detail-predictions__list">
-              <li>{formatPredictionLabel('预测·频道表现排名', predictions.channel_rank)}</li>
-              <li>{formatPredictionLabel('预测·完播表现', predictions.completion)}</li>
-              <li>{formatPredictionLabel('预测·重播概率', predictions.replay)}</li>
-            </ul>
           </div>
 
           {scoreDimensionCards.length > 0 && (
-            <div class="detail-score-breakdown">
+            <div class="detail-score-breakdown detail-score-breakdown--primary">
               <div class="detail-score-breakdown__title">七维拆解</div>
               <div class="detail-score-breakdown__grid">
                 {scoreDimensionCards.map((item) => (
@@ -319,56 +254,172 @@ const scoringLogicNotes = [
               </div>
             </div>
           )}
-
-          <div class="detail-predictions detail-predictions--callout">
-            <div class="detail-predictions__title">跑差预警</div>
-            <p class="detail-predictions__reason">{predictions.bottom_reason ? `如果最后跑差了，最可能原因：${predictions.bottom_reason}` : '这条暂时还看不出明确的跑差主因。'}</p>
-          </div>
         </section>
 
-        <div class="detail-bento detail-bento--supporting" id="detail-media">
-          <div class="detail-bento__video">
-            <VideoPlayer client:visible vid={data.entry.vid} title={overview.title} subtitleCount={subtitleCues.length} />
-            <HeatmapBar client:visible markers={heatmapMarkers} duration={overview.duration} heatmapPoints={data.meta.heatmap || []} />
-            <KpiBar overview={overview} />
-          </div>
-
-          <div class="detail-bento__subtitle">
-            <SubtitlePanel client:idle cues={subtitleCues} />
-          </div>
-        </div>
-
-        <section class="detail-article-shell surface-panel-strong" id="detail-article">
-          <div class="detail-article-shell__inner">
-            <div class="detail-article-shell__eyebrow">正文精读</div>
-            <article class="report-prose detail-prose" set:html={reportHtml} />
-          </div>
-        </section>
-
-        {pipelineHighlights.length > 0 && (
-          <section class="detail-pipeline-strip surface-panel" id="detail-pipeline">
-            <div class="detail-pipeline-strip__title">本条报告使用的关键管线节点</div>
-            <div class="detail-pipeline-strip__list">
-              {pipelineHighlights.map((item) => (
-                <div class="detail-pipeline-pill">
-                  <span class="detail-pipeline-pill__label">{item.label}</span>
-                  <span class="detail-pipeline-pill__value">{item.model}</span>
-                </div>
-              ))}
+        <section class="detail-deep-read" id="detail-media">
+          <details class="detail-deep-read__section surface-panel">
+            <summary>
+              <span>表现预测</span>
+              <span>频道表现 / 完播 / 重播 / 跑差预警</span>
+            </summary>
+            <div class="detail-deep-read__body">
+              <div class="detail-predictions detail-predictions--inline">
+                <div class="detail-predictions__title">表现预测</div>
+                <ul class="detail-predictions__list">
+                  <li>{formatPredictionLabel('预测·频道表现排名', predictions.channel_rank)}</li>
+                  <li>{formatPredictionLabel('预测·完播表现', predictions.completion)}</li>
+                  <li>{formatPredictionLabel('预测·重播概率', predictions.replay)}</li>
+                </ul>
+              </div>
+              <div class="detail-predictions detail-predictions--callout detail-predictions--inline">
+                <div class="detail-predictions__title">跑差预警</div>
+                <p class="detail-predictions__reason">{predictions.bottom_reason ? `如果最后跑差了，最可能原因：${predictions.bottom_reason}` : '这条暂时还看不出明确的跑差主因。'}</p>
+              </div>
             </div>
-          </section>
-        )}
+          </details>
 
-        {overview.hasHotspotSupplement && (
-          <div class="detail-hotspot">
-            <h2 class="detail-hotspot__title">重播热点校准补充</h2>
-            <p style="color: var(--text-secondary); line-height: 1.8;">根据 YouTube 官方重播热力图数据，系统自动修正了部分认知判断。详见正文中标注的热点校准段落。</p>
-          </div>
-        )}
+          <details class="detail-deep-read__section surface-panel">
+            <summary>
+              <span>横向对比建议</span>
+              <span>推荐你下一步拿去对比的样本</span>
+            </summary>
+            <div class="detail-deep-read__body">
+              <section class="detail-compare-entry">
+                <div class="detail-compare-entry__header">
+                  <div>
+                    <div class="ui-kicker">继续往下看</div>
+                    <h3 class="detail-compare-entry__title">把这条拿去做横向对比</h3>
+                    <p class="detail-compare-entry__desc">单看一份报告容易停在“有结论”，横向比两条后，更容易看出差距到底是节奏、回报还是结构导致的。{primaryCompareActionHint}</p>
+                  </div>
+                  <a class="detail-compare-entry__primary" href={primaryCompareHref}>{primaryCompareActionLabel}</a>
+                </div>
 
-        <div class="detail-stage-results" id="detail-stage-results">
-          <StageResults client:visible entries={data.stageResultEntries} />
-        </div>
+                {quickSummary.compareCandidates.length > 0 && (
+                  <div class="detail-compare-entry__grid">
+                    {quickSummary.compareCandidates.map((candidate) => (
+                      <a class="detail-compare-suggestion" href={compareHref([data.entry.vid, candidate.item.vid])}>
+                        <div class="detail-compare-suggestion__top">
+                          <span class="detail-compare-suggestion__kind">{candidate.item.content_kind === 'text' ? '文本' : '视频'}</span>
+                          <span class="detail-compare-suggestion__action">拉去对比</span>
+                        </div>
+                        <h4 class="detail-compare-suggestion__title">{candidate.item.title_zh || candidate.item.title || candidate.item.vid}</h4>
+                        <p class="detail-compare-suggestion__desc">{candidate.reason}</p>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          </details>
+
+          <details class="detail-deep-read__section surface-panel">
+            <summary>
+              <span>视频字幕 / KPI / 热力图</span>
+              <span>播放器、热力图、字幕联动一起看</span>
+            </summary>
+            <div class="detail-deep-read__body">
+              <div class="detail-bento detail-bento--supporting">
+                <div class="detail-bento__video">
+                  <VideoPlayer client:visible vid={data.entry.vid} title={overview.title} subtitleCount={subtitleCues.length} />
+                  <HeatmapBar client:visible markers={heatmapMarkers} duration={overview.duration} heatmapPoints={data.meta.heatmap || []} />
+                  <KpiBar overview={overview} />
+                </div>
+
+                <div class="detail-bento__subtitle">
+                  <SubtitlePanel client:idle cues={subtitleCues} />
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <details class="detail-deep-read__section surface-panel" id="detail-article">
+            <summary>
+              <span>正文精读</span>
+              <span>进入主阅读轨看完整分析</span>
+            </summary>
+            <div class="detail-deep-read__body">
+              <section class="detail-article-shell surface-panel-strong">
+                <div class="detail-article-shell__inner">
+                  <div class="detail-article-shell__eyebrow">正文精读</div>
+                  <article class="report-prose detail-prose" set:html={reportHtml} />
+                </div>
+              </section>
+            </div>
+          </details>
+
+          {pipelineHighlights.length > 0 && (
+            <details class="detail-deep-read__section surface-panel" id="detail-pipeline">
+              <summary>
+                <span>管线节点</span>
+                <span>查看这份报告背后的关键模型</span>
+              </summary>
+              <div class="detail-deep-read__body">
+                <section class="detail-pipeline-strip surface-panel">
+                  <div class="detail-pipeline-strip__title">本条报告使用的关键管线节点</div>
+                  <div class="detail-pipeline-strip__list">
+                    {pipelineHighlights.map((item) => (
+                      <div class="detail-pipeline-pill">
+                        <span class="detail-pipeline-pill__label">{item.label}</span>
+                        <span class="detail-pipeline-pill__value">{item.model}</span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            </details>
+          )}
+
+          {overview.hasHotspotSupplement && (
+            <details class="detail-deep-read__section surface-panel">
+              <summary>
+                <span>热点校准补充</span>
+                <span>官方重播热力图带来的补充判断</span>
+              </summary>
+              <div class="detail-deep-read__body">
+                <div class="detail-hotspot">
+                  <h2 class="detail-hotspot__title">重播热点校准补充</h2>
+                  <p style="color: var(--text-secondary); line-height: 1.8;">根据 YouTube 官方重播热力图数据，系统自动修正了部分认知判断。详见正文中标注的热点校准段落。</p>
+                </div>
+              </div>
+            </details>
+          )}
+
+          <details class="detail-deep-read__section surface-panel" id="detail-stage-results">
+            <summary>
+              <span>阶段结果</span>
+              <span>逐步展开看各阶段原文</span>
+            </summary>
+            <div class="detail-deep-read__body">
+              <div class="detail-stage-results">
+                <StageResults client:visible entries={data.stageResultEntries} />
+              </div>
+            </div>
+          </details>
+
+          <details class="detail-deep-read__section surface-panel">
+            <summary>
+              <span>原始产物</span>
+              <span>Markdown / JSON / 字幕等辅助材料</span>
+            </summary>
+            <div class="detail-deep-read__body">
+              <div class="detail-score-logic detail-score-logic--inline">
+                <div class="detail-score-logic__title">评分逻辑</div>
+                <ul class="detail-score-logic__list">
+                  {scoringLogicNotes.map((note) => <li>{note}</li>)}
+                </ul>
+              </div>
+              <div class="detail-assets detail-assets--inline">
+                <div class="detail-assets__list">
+                  <a class="detail-assets__link" href={data.assetUrls.reportMarkdown} type="text/markdown; charset=utf-8">Markdown 正文</a>
+                  <a class="detail-assets__link" href={data.assetUrls.summaryJson} type="application/json; charset=utf-8">摘要 JSON</a>
+                  <a class="detail-assets__link" href={data.assetUrls.metaJson} type="application/json; charset=utf-8">元数据 JSON</a>
+                  <a class="detail-assets__link" href={data.assetUrls.zhSubtitle} type="text/plain; charset=utf-8">中文字幕</a>
+                  <a class="detail-assets__link" href={data.assetUrls.enSubtitle} type="text/plain; charset=utf-8">英文字幕</a>
+                </div>
+              </div>
+            </div>
+          </details>
+        </section>
 
         <div style="height: 6rem;"></div>
       </div>
@@ -378,15 +429,14 @@ const scoringLogicNotes = [
           <div class="detail-sidebar__summary surface-panel">
             <div class="ui-kicker">阅读导航</div>
             <div class="detail-sidebar__score">{data.summary.score || '—'}</div>
-            <p class="detail-sidebar__summary-text">{quickSummary.recommendation}</p>
+            <p class="detail-sidebar__summary-text">先看结论与七维拆解；需要更多证据时，再手动展开下面的深读区。</p>
             <div class="detail-sidebar__chips">
               <a href="#detail-summary">结论</a>
-              <a href="#detail-scores">评分</a>
-              <a href="#detail-article">正文</a>
-              <a href="#detail-media">视频</a>
+              <a href="#detail-scores">七维</a>
+              <a href="#detail-media">深读区</a>
             </div>
           </div>
-          <ChapterNav client:visible headings={data.headings} sections={readerSections} />
+          <ChapterNav client:visible headings={[]} sections={readerSections} />
         </div>
       </aside>
     </div>
@@ -698,6 +748,30 @@ const scoringLogicNotes = [
     margin-top: 1rem;
   }
 
+  .detail-core-issues {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .detail-core-issues__title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+  }
+
+  .detail-core-issues__list {
+    margin: 0.65rem 0 0;
+    padding-left: 1.1rem;
+    display: grid;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+
   .decision-pill {
     display: inline-flex;
     align-items: center;
@@ -862,17 +936,56 @@ const scoringLogicNotes = [
     color: var(--text-secondary);
   }
 
+  .detail-deep-read {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.2rem;
+  }
+
+  .detail-deep-read__section {
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
+  }
+
+  .detail-deep-read__section > summary {
+    display: grid;
+    gap: 0.2rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .detail-deep-read__section > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .detail-deep-read__section > summary span:first-child {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .detail-deep-read__section > summary span:last-child {
+    font-size: 0.82rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+  }
+
+  .detail-deep-read__body {
+    margin-top: 0.95rem;
+    padding-top: 0.95rem;
+    border-top: 1px solid var(--border-subtle);
+  }
+
   .detail-assets {
     margin-top: 1rem;
     border-top: 1px solid var(--border-subtle);
     padding-top: 0.95rem;
   }
 
-  .detail-assets summary {
-    cursor: pointer;
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--text-secondary);
+  .detail-assets--inline {
+    margin-top: 1rem;
   }
 
   .detail-assets__list {
@@ -926,6 +1039,10 @@ const scoringLogicNotes = [
     margin-top: 0.8rem;
   }
 
+  .detail-score-forecast__grid--compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .detail-score-card {
     border: 1px solid var(--border-subtle);
     border-radius: 0;
@@ -972,6 +1089,10 @@ const scoringLogicNotes = [
     padding-top: 1rem;
   }
 
+  .detail-score-logic--inline {
+    margin-top: 0;
+  }
+
   .detail-score-logic__title,
   .detail-predictions__title,
   .detail-pipeline-strip__title {
@@ -998,6 +1119,10 @@ const scoringLogicNotes = [
     margin-top: 1rem;
     border-top: 1px solid var(--border-subtle);
     padding-top: 1rem;
+  }
+
+  .detail-score-breakdown--primary {
+    margin-top: 1.1rem;
   }
 
   .detail-score-breakdown__title {
@@ -1142,6 +1267,10 @@ const scoringLogicNotes = [
     margin-top: 1.1rem;
     border-top: 1px solid var(--border-subtle);
     padding-top: 1rem;
+  }
+
+  .detail-predictions--inline {
+    margin-top: 0;
   }
 
   .detail-predictions__list {

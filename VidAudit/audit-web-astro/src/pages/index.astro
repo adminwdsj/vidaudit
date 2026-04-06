@@ -5,7 +5,6 @@ import ReportList from '../islands/ReportList.svelte';
 import { loadReportList } from '../lib/manifest';
 import {
   buildCuratedReportGroups,
-  buildReportCollectionMetrics,
   buildReportDecisionTags,
   getReportPlainSummary,
   getReportPrimaryDecision,
@@ -17,8 +16,9 @@ import { compareHref, reportHref } from '../lib/paths';
 export const prerender = true;
 
 const items = loadReportList();
-const metrics = buildReportCollectionMetrics(items);
 const curatedGroups = buildCuratedReportGroups(items);
+const featuredCuratedGroups = curatedGroups.slice(0, 2);
+const overflowCuratedGroups = curatedGroups.slice(2);
 const staticRows = sortReportList(items, 'score').slice(0, 8);
 const primaryFeatured = curatedGroups[0]?.items?.[0];
 const compareFeatured = sortReportList(items.filter((item) => item.vid !== primaryFeatured?.vid), 'score')[0];
@@ -67,27 +67,9 @@ const gettingStartedSamples = [
         <div class="home-hero__actions">
           <a class="home-hero__primary" href="#curated-reports">先看推荐样本</a>
           <button type="button" class="home-hero__secondary" data-task-drawer-trigger="video">提交我的内容</button>
-          <button type="button" class="home-hero__ghost" data-task-drawer-trigger="text">直接审文本</button>
         </div>
 
-        <div class="home-hero__facts" aria-label="产品概览">
-          <div class="hero-fact">
-            <span class="hero-fact__label">当前样本</span>
-            <strong class="hero-fact__value">{metrics.total}</strong>
-          </div>
-          <div class="hero-fact">
-            <span class="hero-fact__label">视频报告</span>
-            <strong class="hero-fact__value">{metrics.videoCount}</strong>
-          </div>
-          <div class="hero-fact">
-            <span class="hero-fact__label">高分样本</span>
-            <strong class="hero-fact__value">{metrics.highScoreCount}</strong>
-          </div>
-          <div class="hero-fact">
-            <span class="hero-fact__label">需留意样本</span>
-            <strong class="hero-fact__value">{metrics.flaggedCount}</strong>
-          </div>
-        </div>
+        <button type="button" class="home-hero__ghost home-hero__text-trigger" data-task-drawer-trigger="text">只想先审文本，也可以直接从这里开始</button>
       </div>
 
       <div class="home-hero__spotlight surface-panel-strong">
@@ -114,7 +96,7 @@ const gettingStartedSamples = [
       </div>
     </section>
 
-    {curatedGroups.length > 0 && (
+    {featuredCuratedGroups.length > 0 && (
       <section class="home-curated page-container" id="curated-reports">
         <div class="home-section-heading">
           <div>
@@ -125,7 +107,7 @@ const gettingStartedSamples = [
         </div>
 
         <div class="curated-grid">
-          {curatedGroups.map((group) => (
+          {featuredCuratedGroups.map((group) => (
             <section class="curated-panel surface-panel">
               <header class="curated-panel__header">
                 <h3 class="curated-panel__title">{group.title}</h3>
@@ -151,18 +133,38 @@ const gettingStartedSamples = [
             </section>
           ))}
         </div>
+
+        {overflowCuratedGroups.length > 0 && (
+          <details class="home-more-curated surface-panel">
+            <summary>更多推荐样本</summary>
+            <div class="home-more-curated__grid">
+              {overflowCuratedGroups.map((group) => (
+                <section class="curated-panel curated-panel--compact surface-panel">
+                  <header class="curated-panel__header">
+                    <h3 class="curated-panel__title">{group.title}</h3>
+                    <p class="curated-panel__desc">{group.description}</p>
+                  </header>
+                  <div class="curated-panel__list">
+                    {group.items.map((item) => (
+                      <a class="curated-item" href={reportHref(item.vid)}>
+                        <div class="curated-item__top">
+                          <span class="curated-item__kind">{item.content_kind === 'text' ? '文本' : '视频'}</span>
+                        </div>
+                        <h4 class="curated-item__title">{item.title_zh || item.title || item.vid}</h4>
+                        <p class="curated-item__summary">{getReportPlainSummary(item)}</p>
+                      </a>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </details>
+        )}
       </section>
     )}
 
-    <section class="home-reading-path page-container" id="task-submit-guide">
-      <div class="home-section-heading">
-        <div>
-          <div class="ui-kicker">New user path</div>
-          <h2 class="home-section-heading__title">第一次使用，按这 3 步走就够了</h2>
-          <p class="home-section-heading__desc">先建立阅读感觉，再做一次对比，最后再把自己的内容送进同一套口径里看结果。</p>
-        </div>
-      </div>
-
+    <details class="home-reading-path page-container" id="task-submit-guide">
+      <summary>第一次使用，不确定怎么读？展开看 3 步建议</summary>
       <div class="reading-path-grid">
         {gettingStartedSamples.map((step) => (
           <section class="reading-step surface-panel">
@@ -180,7 +182,7 @@ const gettingStartedSamples = [
           </section>
         ))}
       </div>
-    </section>
+    </details>
 
     <section class="home-workbench page-container" id="report-workbench">
       <div class="home-section-heading home-section-heading--compact">
@@ -281,42 +283,23 @@ const gettingStartedSamples = [
     color: var(--text-secondary);
   }
 
+  .home-hero__text-trigger {
+    margin-top: 0.8rem;
+    padding: 0;
+    min-height: auto;
+    justify-content: flex-start;
+    border: 0;
+    background: transparent;
+    font-size: 0.88rem;
+    font-weight: 500;
+  }
+
   .home-hero__primary:hover,
   .home-hero__secondary:hover,
   .home-hero__ghost:hover,
   .spotlight-card__link:hover,
   .curated-item:hover {
     transform: translateY(-1px);
-  }
-
-  .home-hero__facts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
-    margin-top: 1.5rem;
-  }
-
-  .hero-fact {
-    padding: 0.85rem 0.9rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--surface-card) 72%, transparent);
-  }
-
-  .hero-fact__label {
-    display: block;
-    font-size: 0.72rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-
-  .hero-fact__value {
-    display: block;
-    margin-top: 0.35rem;
-    font-size: 1.35rem;
-    letter-spacing: -0.04em;
-    color: var(--text-primary);
   }
 
   .home-hero__spotlight {
@@ -415,9 +398,47 @@ const gettingStartedSamples = [
   }
 
   .curated-grid,
-  .reading-path-grid {
+  .reading-path-grid,
+  .home-more-curated__grid {
     display: grid;
     gap: 1rem;
+  }
+
+  .home-more-curated {
+    margin-top: 1rem;
+    padding: 0.9rem 1rem 1rem;
+    border-radius: 20px;
+  }
+
+  .home-more-curated > summary,
+  .home-reading-path > summary {
+    cursor: pointer;
+    list-style: none;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .home-more-curated > summary::-webkit-details-marker,
+  .home-reading-path > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .home-more-curated__grid {
+    margin-top: 1rem;
+  }
+
+  .home-reading-path {
+    margin-top: 1.8rem;
+    padding: 0.95rem 0;
+  }
+
+  .home-reading-path[open] {
+    padding-bottom: 0;
+  }
+
+  .home-reading-path .reading-path-grid {
+    margin-top: 1rem;
   }
 
   .reading-step {
@@ -495,6 +516,10 @@ const gettingStartedSamples = [
   .curated-panel {
     padding: 1rem;
     border-radius: 20px;
+  }
+
+  .curated-panel--compact {
+    padding: 0.9rem;
   }
 
   .curated-panel__header {
@@ -636,9 +661,12 @@ const gettingStartedSamples = [
 
     .home-hero__primary,
     .home-hero__secondary,
-    .home-hero__ghost,
     .spotlight-card__link {
       width: 100%;
+    }
+
+    .home-hero__ghost {
+      width: auto;
     }
   }
 </style>
