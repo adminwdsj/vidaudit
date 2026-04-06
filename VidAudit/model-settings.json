@@ -72,11 +72,7 @@
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "Gemini-CS-46",
-          "endpoint": "mcfan"
-        },
-        {
-          "model": "gpt-5.4",
+          "model": "MiMo-V2-Omni",
           "endpoint": "mcfan"
         }
       ]
@@ -146,7 +142,7 @@
     {
       "name": "A",
       "label": "V3 MiMo/Qwen 双主链",
-      "desc": "translate 用 kimi-k2.5-turbo；cover 用 Gemini-3-Flash；premise / data / visual_pre / diagnosis 用 qwen3.6-plus（MiMo 兜底）；story / scoring / distill / scene_tag / highlight_cal 用 MiMo-V2-Omni（qwen3.6-plus 兜底）；audit 用 gpt-5.4。MiMo 与 qwen3.6 互为 fallback，温度统一调低。",
+      "desc": "translate 用 kimi-k2.5-turbo；cover 用 Gemini-3-Flash（MiMo-V2-Omni 兜底）；premise / data / visual_pre / diagnosis 用 qwen3.6-plus（MiMo 兜底）；story / scoring / distill / scene_tag / highlight_cal 用 MiMo-V2-Omni（qwen3.6-plus 兜底）；audit 用 gpt-5.4。MiMo 与 qwen3.6 互为 fallback，温度统一调低。",
       "stages": {
         "translate": {
           "model": "kimi-k2.5-turbo",
@@ -203,11 +199,7 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "Gemini-CS-46",
-              "endpoint": "mcfan"
-            },
-            {
-              "model": "gpt-5.4",
+              "model": "MiMo-V2-Omni",
               "endpoint": "mcfan"
             }
           ]
