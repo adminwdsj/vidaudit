@@ -501,4 +501,4 @@
 - 目的：按用户反馈把详情页七维拆解改回表格口径，恢复理由与证据的信息密度，并把正文精读从整块折叠改回默认展开的主阅读轨，只保留补充材料折叠。
 - 文件：`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 检查 `VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/lib/report.ts` 无报错；`cd VidAudit/audit-web-astro && npm run build` 通过；浏览器快照确认详情页已显示七维表格，正文精读已回到默认展开主阅读轨，补充材料保留按需折叠。
-- 提交：`待回填`
+- 提交：`0288b5e`
