@@ -435,4 +435,4 @@
   - Gemini-3-Flash：25 个基线
 - 文件：`VidAudit/scripts/bench_cover_compare.py`、`VidAudit/docs/bench_compare/cover_compare.html`、`VidAudit/docs/bench_compare/_cover_results.json`、新增 46 个 `*__cover__*.md`
 - 验证：60/60 LLM 调用通过，HTML 正常生成；未改 prompt，无需 regression_check
-- 提交：待补
+- 提交：`29d04e8`
