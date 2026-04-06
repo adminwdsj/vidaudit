@@ -10,9 +10,9 @@ from pathlib import Path
 from threading import Lock
 
 try:
-    from lib.common_utils import BASE_DIR, CACHE_DIR, safe_read_text, render_template
+    from lib.common_utils import BASE_DIR, CACHE_DIR, normalize_cover_mode, safe_read_text, render_template
 except ModuleNotFoundError:
-    from common_utils import BASE_DIR, CACHE_DIR, safe_read_text, render_template
+    from common_utils import BASE_DIR, CACHE_DIR, normalize_cover_mode, safe_read_text, render_template
 
 ENV_PATH = BASE_DIR / ".env"
 PROMPT_BASE = BASE_DIR / "prompts"
@@ -1403,17 +1403,6 @@ def detect_cover_prompt_profile(title: str, meta: dict | None = None) -> str:
     return "generic"
 
 
-def _normalize_cover_mode(cover_mode: str | None = None) -> str:
-    mode = str(cover_mode or "v10").strip().lower().replace(".", "_")
-    if mode in {"v10_5", "v105", "b"}:
-        return "v10_5"
-    if mode in {"v11", "v11a", "c"}:
-        return "v11a"
-    if mode in {"v11b", "v11_text"}:
-        return "v11b"
-    return "v10"
-
-
 def _resolve_cover_profile_candidates(profile: str | None = None) -> list[str]:
     profile_norm = (profile or "generic").strip().lower()
     if profile_norm not in _COVER_PROMPT_FILES:
@@ -1447,7 +1436,9 @@ def load_cover_prompt_by_profile(
 ) -> tuple[str, str]:
     """按 profile、版本、阶段读取封面提示词，返回 (prompt_text, prompt_name)。"""
     cover_dir = PROMPT_BASE / "cover"
-    cover_mode_norm = _normalize_cover_mode(cover_mode)
+    cover_mode_norm = normalize_cover_mode(cover_mode, default_mode="v10", strict=False)
+    if cover_mode_norm == "compare":
+        cover_mode_norm = "v10"
     profile_candidates = _resolve_cover_profile_candidates(profile)
 
     if cover_mode_norm in {"v11a", "v11b"}:

@@ -25,7 +25,13 @@
 ## 2026-04-06 19:08 CST
 - 目的：删除已经迁走逻辑的空壳兼容脚本，以及被代码显式排除的两份废弃封面 prompt，减少维护面和误引用风险。
 - 文件：`VidAudit/scripts/rerun_cover_coder.py`、`VidAudit/prompts/cover/analyst_generic_v9.md`、`VidAudit/prompts/cover/training_analysis.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
-- 验证：待执行 `python3 VidAudit/scripts/regression_check.py`
+- 验证：`python3 VidAudit/scripts/regression_check.py` 4/4 PASS
+- 提交：`ad0aa3a`
+
+## 2026-04-06 19:18 CST
+- 目的：把封面模式归一、原子写 JSON、视频 ID 提取、`safe_float`、`match_dim` 这几处重复实现收编到公共模块，顺手删掉 `pipeline.py` 里的伪私有别名，减少同一逻辑多份漂移。
+- 文件：`VidAudit/lib/common_utils.py`、`VidAudit/lib/llm_client.py`、`VidAudit/lib/cover_analysis.py`、`VidAudit/pipeline.py`、`VidAudit/ingest.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`python3 VidAudit/scripts/regression_check.py` 4/4 PASS；`python3 -m pytest VidAudit/tests/ -q` 失败（当前环境缺少 `pytest` 模块，仓库已配置 `VidAudit/pytest.ini` 与 `VidAudit/requirements.txt` 但未安装依赖）；`ReadLints` 检查上述 5 个源码文件无新增报错
 - 提交：待本次提交后补充
 
 ## 2026-04-06 02:30 CST

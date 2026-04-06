@@ -27,6 +27,35 @@ def render_template(text: str, vars_map: Mapping[str, str]) -> str:
     return text
 
 
+def normalize_cover_mode(
+    cover_mode: str | None = None,
+    *,
+    default_mode: str = "v10_5",
+    strict: bool = True,
+) -> str:
+    def _coerce(raw: str) -> str | None:
+        mode = str(raw or "").strip().lower().replace(".", "_")
+        if mode in {"v10", "a"}:
+            return "v10"
+        if mode in {"v10_5", "v105", "b"}:
+            return "v10_5"
+        if mode == "compare":
+            return "compare"
+        if mode in {"v11", "v11a", "c"}:
+            return "v11a"
+        if mode in {"v11b", "v11_text"}:
+            return "v11b"
+        return None
+
+    default_norm = _coerce(default_mode) or "v10_5"
+    normalized = _coerce(str(cover_mode or default_norm))
+    if normalized:
+        return normalized
+    if strict:
+        raise ValueError(f"不支持的 cover_mode: {cover_mode}。展示名 v10.5 的 CLI/代码参数值请传 v10_5")
+    return default_norm
+
+
 def atomic_write_json(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = NamedTemporaryFile(
@@ -46,7 +75,7 @@ def atomic_write_json(path: Path, data) -> None:
         raise
 
 
-def extract_vid(url_or_vid: str, fallback_vid: str = "") -> str:
+def extract_vid(url_or_vid: str, fallback_vid: str = "", *, strict: bool = False) -> str:
     vid = (fallback_vid or "").strip()
     s = (url_or_vid or "").strip()
 
@@ -55,9 +84,11 @@ def extract_vid(url_or_vid: str, fallback_vid: str = "") -> str:
     if re.match(r"^[a-zA-Z0-9_-]{11}$", s):
         return s
 
-    m = re.search(r"(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/embed/)([a-zA-Z0-9_-]{11})", s)
+    m = re.search(r"(?:v=|youtu\.be/|/shorts/|/embed/|/v/|/live/)([a-zA-Z0-9_-]{11})", s)
     if m:
         return m.group(1)
+    if strict:
+        raise ValueError(f"无法从 '{s}' 提取视频 ID")
     return ""
 
 

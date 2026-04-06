@@ -13,45 +13,17 @@ from __future__ import annotations
 
 import argparse, glob as _glob, json, os, re, subprocess, sys, time
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+
+try:
+    from lib.common_utils import atomic_write_json, extract_vid
+except ModuleNotFoundError:
+    from common_utils import atomic_write_json, extract_vid
 
 BASE_DIR = Path(__file__).resolve().parent
 CACHE_DIR = BASE_DIR / "docs" / ".sub_cache"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 sys.stdout.reconfigure(line_buffering=True)
-
-
-# ── 工具 ──────────────────────────────────────────
-
-def _atomic_write_json(path: Path, data: dict) -> None:
-    """原子写入 JSON，避免并发写坏文件。"""
-    tmp = NamedTemporaryFile(
-        mode="w", suffix=".tmp", dir=path.parent,
-        delete=False, encoding="utf-8",
-    )
-    try:
-        json.dump(data, tmp, ensure_ascii=False, indent=2)
-        tmp.close()
-        Path(tmp.name).replace(path)
-    except BaseException:
-        tmp.close()
-        Path(tmp.name).unlink(missing_ok=True)
-        raise
-
-
-# ── 提取 vid ──────────────────────────────────────
-
-def extract_vid(url_or_vid: str) -> str:
-    """从 URL 或纯 vid 提取 video ID。"""
-    s = url_or_vid.strip()
-    if re.match(r'^[-\w]{11}$', s):
-        return s
-    # 覆盖: v=, youtu.be/, /shorts/, /embed/, /v/, /live/
-    m = re.search(r'(?:v=|youtu\.be/|/shorts/|/embed/|/v/|/live/)([-\w]{11})', s)
-    if m:
-        return m.group(1)
-    raise ValueError(f"无法从 '{s}' 提取视频 ID")
 
 
 # ── 元数据 ────────────────────────────────────────
@@ -93,7 +65,7 @@ def write_meta(vid: str, yt_data: dict) -> Path:
             meta = existing
         except (json.JSONDecodeError, OSError):
             pass
-    _atomic_write_json(path, meta)
+    atomic_write_json(path, meta)
     return path
 
 
@@ -255,7 +227,7 @@ def _stt_fallback(vid: str) -> Path | None:
     sub_path.write_text(text, encoding="utf-8")
 
     asr_meta_path = CACHE_DIR / f"{vid}.asr.json"
-    _atomic_write_json(asr_meta_path, {
+    atomic_write_json(asr_meta_path, {
         "vid": vid, "source": "groq-whisper",
         "segments_count": len(segments),
         "text_length": len(text),
@@ -279,14 +251,14 @@ def fetch_heatmap(vid: str, yt_data: dict) -> list | None:
 def write_heatmap(vid: str, heatmap: list) -> Path:
     """保存热力图数据到 .heatmap.json 并合并到 meta.json。"""
     path = CACHE_DIR / f"{vid}.heatmap.json"
-    _atomic_write_json(path, {"vid": vid, "points": heatmap})
+    atomic_write_json(path, {"vid": vid, "points": heatmap})
     # 同步写入 meta.json
     meta_path = CACHE_DIR / f"{vid}.meta.json"
     if meta_path.exists():
         try:
             meta = json.loads(meta_path.read_text("utf-8"))
             meta["heatmap"] = heatmap
-            _atomic_write_json(meta_path, meta)
+            atomic_write_json(meta_path, meta)
         except (json.JSONDecodeError, OSError):
             pass
     return path
@@ -296,7 +268,7 @@ def write_heatmap(vid: str, heatmap: list) -> Path:
 
 def ingest_one(url_or_vid: str) -> dict:
     """处理单个视频，返回结果 dict。"""
-    vid = extract_vid(url_or_vid)
+    vid = extract_vid(url_or_vid, strict=True)
     start = time.time()
 
     # 缓存命中：meta + 字幕都在

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 try:
     from lib.cover_benchmark_store import build_cover_benchmark_block
-    from lib.common_utils import BASE_DIR
+    from lib.common_utils import BASE_DIR, normalize_cover_mode
     from lib.llm_client import (
         llm_chat,
         llm_chat_vision,
@@ -14,7 +14,7 @@ try:
     )
 except ModuleNotFoundError:
     from cover_benchmark_store import build_cover_benchmark_block
-    from common_utils import BASE_DIR
+    from common_utils import BASE_DIR, normalize_cover_mode
     from llm_client import (
         llm_chat,
         llm_chat_vision,
@@ -22,19 +22,6 @@ except ModuleNotFoundError:
         resolve_cover_prompt_for_video,
         format_duration,
     )
-
-
-def _normalize_cover_mode(cover_mode: str | None = None) -> str:
-    mode = str(cover_mode or "v10").strip().lower().replace(".", "_")
-    if mode == "compare":
-        return "compare"
-    if mode in {"v10_5", "v105", "b"}:
-        return "v10_5"
-    if mode in {"v11", "v11a", "c"}:
-        return "v11a"
-    if mode in {"v11b", "v11_text"}:
-        return "v11b"
-    return "v10"
 
 
 def _thumb_metrics_pipeline(vid: str) -> dict[str, float] | None:
@@ -538,7 +525,7 @@ def step_cover(
     """对视频封面进行运营化分析，返回 Markdown 文本。"""
     if not cover_candidates:
         raise RuntimeError("缺少封面模型候选链")
-    mode = _normalize_cover_mode(cover_mode)
+    mode = normalize_cover_mode(cover_mode, default_mode="v10", strict=False)
     if mode == "compare":
         compare_results = {
             "v10": _run_cover_single_stage(

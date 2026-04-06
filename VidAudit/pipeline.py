@@ -43,8 +43,8 @@ from lib.heatmap import build_heatmap_summary
 from lib.anchor_scores import compute_anchor_scores, format_anchor_scores
 from lib.cover_analysis import step_cover
 from lib.score_grading import auto_fix_score_grade, check_score_deviation, compute_score_v7, grade_from_final_score
-from lib.common_utils import atomic_write_json, extract_comment_json, safe_float as _safe_float
-from lib.scoring_dims import DIMS, DIM_KEYS, match_dim as _match_dim, hook_window_sec
+from lib.common_utils import atomic_write_json, extract_comment_json, normalize_cover_mode, safe_float
+from lib.scoring_dims import DIMS, DIM_KEYS, hook_window_sec, match_dim
 from lib.few_shot_highlights import build_few_shot_block
 from lib.benchmark_store import match_benchmarks, format_benchmark_block
 from lib.heatmap_calibration import calibrate_video, extract_highlights
@@ -67,21 +67,6 @@ _ALLOWED_COVER_MODES = {"v10", "v10_5", "compare", "v11a", "v11b"}
 
 
 # 展示名 v10.5 ↔ CLI/代码参数值 v10_5，两者等价。
-def normalize_cover_mode(cover_mode: str | None = None) -> str:
-    mode = str(cover_mode or DEFAULT_COVER_MODE).strip().lower().replace(".", "_")
-    if mode in {"v10", "a"}:
-        return "v10"
-    if mode in {"v10_5", "v105", "b", "v10.5"}:
-        return "v10_5"
-    if mode == "compare":
-        return "compare"
-    if mode in {"v11", "v11a", "c"}:
-        return "v11a"
-    if mode in {"v11b", "v11_text"}:
-        return "v11b"
-    raise ValueError(f"不支持的 cover_mode: {cover_mode}。展示名 v10.5 的 CLI/代码参数值请传 v10_5")
-
-
 # 默认视频列表
 DEFAULT_VIDEOS = [
     "-7AhPzV6yi8",   # WARDENS vs. The Most Secure House
@@ -501,7 +486,7 @@ def _parse_ops_v7_scores(text: str) -> dict[str, float]:
         cells = [c.strip() for c in line.split("|")]
         if len(cells) < 4:
             continue
-        dim_key = _match_dim(cells[1] if len(cells) > 1 else "")
+        dim_key = match_dim(cells[1] if len(cells) > 1 else "")
         if not dim_key:
             continue
         for cell in cells[2:]:
@@ -522,16 +507,16 @@ def _extract_scoring_v7_context(text: str) -> dict[str, object]:
     scores = _parse_ops_v7_scores(text)
     text_str = str(text or "")
 
-    g1 = _safe_float(scores.get("G1"))
-    g2 = _safe_float(scores.get("G2"))
+    g1 = safe_float(scores.get("G1"))
+    g2 = safe_float(scores.get("G2"))
 
     v7 = compute_score_v7(scores) if scores else {"final_score": None, "grade": ""}
-    final_score = _safe_float(v7.get("final_score"))
+    final_score = safe_float(v7.get("final_score"))
     grade = str(v7.get("grade") or "")
-    base_score = _safe_float(v7.get("base"))
-    rhythm_adj = _safe_float(v7.get("rhythm_adj"))
-    burst_bonus = _safe_float(v7.get("burst"))
-    ceiling = _safe_float(v7.get("ceiling"))
+    base_score = safe_float(v7.get("base"))
+    rhythm_adj = safe_float(v7.get("rhythm_adj"))
+    burst_bonus = safe_float(v7.get("burst"))
+    ceiling = safe_float(v7.get("ceiling"))
 
     if final_score is None:
         for pattern in [
@@ -2064,9 +2049,8 @@ def main():
                 continue
             vids.append(vid)
             continue
-        try:
-            vid = extract_vid(inp)
-        except ValueError:
+        vid = extract_vid(inp)
+        if not vid:
             print(f"  ⚠ 跳过无效输入: {inp}", flush=True)
             continue
         # 检查是否需要入库（没有字幕文件）
