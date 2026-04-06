@@ -451,4 +451,4 @@
   - 总原则补充两条：「眼前一亮就是好封面」+「不要刻舟求剑式扣分」
 - 文件：`VidAudit/prompts/cover/analyst_minecraft.md`、`VidAudit/prompts/cover/analyst_generic_v10.md`
 - 验证：`regression_check.py` 4/4 PASS（指纹变化已捕获）
-- 提交：待补
+- 提交：`f90689e`
