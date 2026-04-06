@@ -19,6 +19,12 @@
 ## 2026-04-06 19:01 CST
 - 目的：归档上次会话遗留的历史跑批产物、报告索引和评分方案文档，先把工作树噪音收口，避免后续源码清理被旧产物干扰。
 - 文件：`AGENTS.md`、`VidAudit/audit-web-astro/public/reports/`（含 `manifest.json`、`patterns.json`）、`VidAudit/docs/SCORING_UNIFICATION_PLAN.md`、`VidAudit/docs/bench_scoring_results.json`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`python3 VidAudit/scripts/regression_check.py` 4/4 PASS
+- 提交：`849843b`
+
+## 2026-04-06 19:08 CST
+- 目的：删除已经迁走逻辑的空壳兼容脚本，以及被代码显式排除的两份废弃封面 prompt，减少维护面和误引用风险。
+- 文件：`VidAudit/scripts/rerun_cover_coder.py`、`VidAudit/prompts/cover/analyst_generic_v9.md`、`VidAudit/prompts/cover/training_analysis.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：待执行 `python3 VidAudit/scripts/regression_check.py`
 - 提交：待本次提交后补充
 
