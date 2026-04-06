@@ -396,3 +396,9 @@
 - 文件：`VidAudit/audit-web-astro/public/reports/manifest.json`、`VidAudit/docs/.sub_cache/tasks.json`、`VidAudit/data/audit.db`
 - 验证：manifest 读取 163 条，分类正确（existing 53 / minecraft 50 / roblox 50 / msa 10）
 - 提交：`09f3108`
+
+## 2026-04-06 14:30 CST
+- 目的：评分环节切换到 MiMo-V2-Omni。5 样本对比 benchmark 显示：MiMo 和 glm-5-TX 都 5/5 通过格式校验，但 MiMo 平均 55s 对 glm 的 206s（快 4 倍），输出 5645 字对 4149 字（多 36%），内容说理更展开。glm-5-TX 降为 fallback。
+- 文件：`VidAudit/model-settings.json`（current + presets A/B 的 scoring 三处同步）、`VidAudit/scripts/bench_scoring_compare.py`（新增 bench 脚本+HTML 对比页，产物输出到 `docs/bench_compare/`，已加 .gitignore）、`.gitignore`
+- 验证：bench_scoring_compare.py 5 样本 × 2 模型 = 10 调用全部通过；JSON 语法校验通过，三处 scoring 字段一致；未改 prompt，无需 regression_check
+- 提交：`f0aeddd`

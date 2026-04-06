@@ -67,3 +67,6 @@ docs/.cover_training/
 docs/.replay_training/
 docs/.step35_training/
 docs/.step37_training/
+
+# Bench 对比产物（不入库，不污染主前端）
+VidAudit/docs/bench_compare/
