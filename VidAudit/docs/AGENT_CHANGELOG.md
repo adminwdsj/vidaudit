@@ -20,7 +20,7 @@
 - 目的：封面分析 prompt 补充"权衡取舍"和"情境悬念"两条核心原则，纠正模型机械扣分问题（典型反例：AAGWvtVi-yA 因"缺少怪物实体"被扣分、ALZ7CtFHNwo 没识别出"两人站一个方块"的生存悬念）。同时确认 Gemini-3-Flash 继续做 cover 主链，fallback 从 Gemini-CS-46/gpt-5.4 改为 MiMo-V2-Omni。
 - 文件：`VidAudit/prompts/cover/analyst_minecraft.md`（版本升到 v10c）、`VidAudit/prompts/cover/analyst_generic_v10.md`（版本升到 v10c）、`VidAudit/model-settings.json`（cover.fallbacks 改为 MiMo-V2-Omni，preset A 同步）
 - 验证：`regression_check.py` 4/4 PASS（-7AhPzV6yi8 A 7.71 / Dh5VQs0G37o A 7.6 / as_aJ40JyWQ B 6.4 / txt_790cb1269b38_194422 A 8.07）
-- 提交：`<TBD>`
+- 提交：`a0af3fa`
 
 ---
 
