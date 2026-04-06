@@ -7,6 +7,7 @@ Usage:
 """
 import argparse
 import json
+import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -15,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from lib.llm_client import llm_chat_vision, bind_request_context  # noqa: E402
+from lib.llm_client import llm_chat_vision  # noqa: E402
 from lib.cover_analysis import (  # noqa: E402
     resolve_cover_prompt_for_video,
     _format_structural_metrics_for_cover,
@@ -24,13 +25,13 @@ from lib.cover_analysis import (  # noqa: E402
 )
 from lib.llm_client import load_title  # noqa: E402
 
-CACHE = Path("VidAudit/docs/.sub_cache")
-OUT_DIR = Path("VidAudit/docs/bench_compare")
+CACHE = ROOT / "docs" / ".sub_cache"
+OUT_DIR = ROOT / "docs" / "bench_compare"
 
 MODELS = ["MiMo-V2-Omni", "MiMo-V2-Pro"]
 ENDPOINT = "mcfan"
 BASE_URL = "https://api.mcfan.tv/v1"
-API_KEY = "sk-cursor"
+API_KEY = os.environ.get("MCFAN_API_KEY", "sk-cursor")
 
 
 def _find_vids(max_count: int) -> list[str]:
@@ -126,7 +127,7 @@ def build_html(results: list[dict]):
                     "output_len": mr.get("output_len", len(mr.get("output", "") or "")),
                     "success": mr.get("success", False),
                     "error": mr.get("error", ""),
-                    "elapsed_sec": mr.get("elapsed_sec", mr.get("elapsed", 0)),
+                    "elapsed_sec": mr.get("elapsed_sec", 0),
                     "tokens": mr.get("tokens", 0),
                 }
             else:
@@ -269,12 +270,12 @@ def _merge_existing_cover_results() -> list[dict]:
         if len(parts) != 2:
             continue
         vid, model_safe = parts
-        model = model_safe.replace("_", "/", 1) if "/" in model_safe else model_safe
+        model = model_safe.replace("_", "/", 1) if model_safe.startswith(("MiMo_", "Gemini_")) else model_safe
         k = f"{vid}__{model}"
         if k not in merged:
             merged[k] = {"vid": vid, "model": model, "success": True,
                          "output": md_f.read_text(encoding="utf-8"),
-                         "elapsed": 0, "error": None}
+                         "elapsed_sec": 0, "error": None}
         elif not merged[k].get("output"):
             merged[k]["output"] = md_f.read_text(encoding="utf-8")
     return list(merged.values())
@@ -366,7 +367,7 @@ def main():
         if not mr:
             continue
         ok = sum(1 for r in mr if r["success"])
-        avg_sec = sum(r.get("elapsed_sec", r.get("elapsed", 0)) for r in mr) / max(len(mr), 1)
+        avg_sec = sum(r.get("elapsed_sec", 0) for r in mr) / max(len(mr), 1)
         avg_len = sum(r.get("output_len", len(r.get("output", "") or "")) for r in mr) / max(len(mr), 1)
         print(f"  {m:20s} | 本轮新跑 {ok}/{len(mr)} | 平均 {avg_sec:.1f}s | 平均 {avg_len:.0f}字")
     print()

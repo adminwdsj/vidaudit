@@ -32,6 +32,12 @@
 - 目的：把封面模式归一、原子写 JSON、视频 ID 提取、`safe_float`、`match_dim` 这几处重复实现收编到公共模块，顺手删掉 `pipeline.py` 里的伪私有别名，减少同一逻辑多份漂移。
 - 文件：`VidAudit/lib/common_utils.py`、`VidAudit/lib/llm_client.py`、`VidAudit/lib/cover_analysis.py`、`VidAudit/pipeline.py`、`VidAudit/ingest.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`python3 VidAudit/scripts/regression_check.py` 4/4 PASS；`python3 -m pytest VidAudit/tests/ -q` 失败（当前环境缺少 `pytest` 模块，仓库已配置 `VidAudit/pytest.ini` 与 `VidAudit/requirements.txt` 但未安装依赖）；`ReadLints` 检查上述 5 个源码文件无新增报错
+- 提交：`cd7452e`
+
+## 2026-04-06 19:23 CST
+- 目的：清理 4 个 bench 脚本里的硬编码 key、无用导入和口径不一致问题，统一 `elapsed_sec` 字段，并修复封面对比脚本的模型名还原 bug，确保仅重建 HTML 时也能稳定加载。
+- 文件：`VidAudit/scripts/bench_all_stages.py`、`VidAudit/scripts/bench_cover_compare.py`、`VidAudit/scripts/bench_scoring_compare.py`、`VidAudit/scripts/bench_scoring_models.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`python3 VidAudit/scripts/bench_cover_compare.py --regen-html` 通过；`python3 VidAudit/scripts/bench_all_stages.py --regen-html` 通过；`python3 -m py_compile VidAudit/scripts/bench_all_stages.py VidAudit/scripts/bench_cover_compare.py VidAudit/scripts/bench_scoring_compare.py VidAudit/scripts/bench_scoring_models.py` 通过；`ReadLints` 检查 4 个 bench 脚本无新增报错
 - 提交：待本次提交后补充
 
 ## 2026-04-06 02:30 CST

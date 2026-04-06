@@ -22,9 +22,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from lib.llm_client import llm_chat, load_prompt, load_title, format_count, format_duration
+from lib.llm_client import llm_chat, load_prompt, load_title
 from lib.anchor_scores import format_anchor_scores
-from lib.scoring_dims import hook_window_sec
 from pipeline import (
     _validate_scoring_output,
     _build_scoring_user_msg,
@@ -43,7 +42,7 @@ from lib.heatmap import build_heatmap_summary
 
 CACHE = ROOT / "docs" / ".sub_cache"
 MCFAN_BASE = "https://api.mcfan.tv/v1"
-MCFAN_KEY = "sk-cursor"
+MCFAN_KEY = os.environ.get("MCFAN_API_KEY", "sk-cursor")
 OUT_DIR = ROOT / "docs" / "bench_compare"
 
 STAGES = [
@@ -260,7 +259,7 @@ def run_single(sample: dict, stage: str, model: str) -> dict:
         try:
             content, elapsed, usage = llm_chat(
                 model, system_prompt, user_msg,
-                max_tokens=12000, temperature=0.35, timeout=600,
+                max_tokens=12000, temperature=0.2, timeout=600,
                 base_url=MCFAN_BASE, api_key=MCFAN_KEY,
                 min_result_len=0,
                 result_validator=None,
