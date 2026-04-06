@@ -28,40 +28,41 @@
       ]
     },
     "scene_tag": {
-      "model": "Claude-S-46",
+      "model": "MiMo-V2-Omni",
       "endpoint": "mcfan",
-      "fallbacks": []
+      "fallbacks": [
+        {
+          "model": "qwen3.6-plus",
+          "endpoint": "mcfan"
+        }
+      ]
     },
     "premise": {
       "model": "qwen3.6-plus",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "nv-kimi-k2-instruct",
+          "model": "MiMo-V2-Omni",
           "endpoint": "mcfan"
         }
       ]
     },
     "story": {
-      "model": "nv-qwen-122b",
+      "model": "MiMo-V2-Omni",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "nv-qwen-397b",
-          "endpoint": "mcfan"
-        },
-        {
-          "model": "nv-kimi-k2-instruct",
+          "model": "qwen3.6-plus",
           "endpoint": "mcfan"
         }
       ]
     },
     "data": {
-      "model": "gpt-5.4",
+      "model": "qwen3.6-plus",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "nv-gpt-oss-120b",
+          "model": "MiMo-V2-Omni",
           "endpoint": "mcfan"
         }
       ]
@@ -85,7 +86,7 @@
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "nv-kimi-k2-instruct",
+          "model": "MiMo-V2-Omni",
           "endpoint": "mcfan"
         }
       ]
@@ -95,7 +96,7 @@
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "nv-kimi-k2-instruct",
+          "model": "MiMo-V2-Omni",
           "endpoint": "mcfan"
         }
       ]
@@ -105,17 +106,17 @@
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "glm-5-TX",
+          "model": "qwen3.6-plus",
           "endpoint": "mcfan"
         }
       ]
     },
     "distill": {
-      "model": "kimi-k2.5-turbo",
+      "model": "MiMo-V2-Omni",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "nv-kimi-k2-instruct",
+          "model": "qwen3.6-plus",
           "endpoint": "mcfan"
         }
       ]
@@ -131,16 +132,21 @@
       ]
     },
     "highlight_cal": {
-      "model": "Claude-S-46",
+      "model": "MiMo-V2-Omni",
       "endpoint": "mcfan",
-      "fallbacks": []
+      "fallbacks": [
+        {
+          "model": "qwen3.6-plus",
+          "endpoint": "mcfan"
+        }
+      ]
     }
   },
   "presets": [
     {
       "name": "A",
-      "label": "V2 主链路定稿",
-      "desc": "translate 用 kimi-k2.5-turbo；scene_tag 用 Claude-S-46；premise / visual_pre / diagnosis 用 qwen3.6-plus；story 用 nv-qwen-122b；data 用 gpt-5.4；cover 用 Gemini-3-Flash；scoring 用 MiMo-V2-Omni（glm-5-TX 兜底）；distill 用 kimi-k2.5-turbo；highlight_cal 用 Claude-S-46；audit 用 gpt-5.4。除封面外不再使用 Gemini-3-Flash。",
+      "label": "V3 MiMo/Qwen 双主链",
+      "desc": "translate 用 kimi-k2.5-turbo；cover 用 Gemini-3-Flash；premise / data / visual_pre / diagnosis 用 qwen3.6-plus（MiMo 兜底）；story / scoring / distill / scene_tag / highlight_cal 用 MiMo-V2-Omni（qwen3.6-plus 兜底）；audit 用 gpt-5.4。MiMo 与 qwen3.6 互为 fallback，温度统一调低。",
       "stages": {
         "translate": {
           "model": "kimi-k2.5-turbo",
@@ -153,40 +159,41 @@
           ]
         },
         "scene_tag": {
-          "model": "Claude-S-46",
+          "model": "MiMo-V2-Omni",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "qwen3.6-plus",
+              "endpoint": "mcfan"
+            }
+          ]
         },
         "premise": {
           "model": "qwen3.6-plus",
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "nv-kimi-k2-instruct",
+              "model": "MiMo-V2-Omni",
               "endpoint": "mcfan"
             }
           ]
         },
         "story": {
-          "model": "nv-qwen-122b",
+          "model": "MiMo-V2-Omni",
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "nv-qwen-397b",
-              "endpoint": "mcfan"
-            },
-            {
-              "model": "nv-kimi-k2-instruct",
+              "model": "qwen3.6-plus",
               "endpoint": "mcfan"
             }
           ]
         },
         "data": {
-          "model": "gpt-5.4",
+          "model": "qwen3.6-plus",
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "nv-gpt-oss-120b",
+              "model": "MiMo-V2-Omni",
               "endpoint": "mcfan"
             }
           ]
@@ -210,7 +217,7 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "nv-kimi-k2-instruct",
+              "model": "MiMo-V2-Omni",
               "endpoint": "mcfan"
             }
           ]
@@ -220,7 +227,7 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "nv-kimi-k2-instruct",
+              "model": "MiMo-V2-Omni",
               "endpoint": "mcfan"
             }
           ]
@@ -230,17 +237,17 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "glm-5-TX",
+              "model": "qwen3.6-plus",
               "endpoint": "mcfan"
             }
           ]
         },
         "distill": {
-          "model": "kimi-k2.5-turbo",
+          "model": "MiMo-V2-Omni",
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "nv-kimi-k2-instruct",
+              "model": "qwen3.6-plus",
               "endpoint": "mcfan"
             }
           ]
@@ -256,9 +263,14 @@
           ]
         },
         "highlight_cal": {
-          "model": "Claude-S-46",
+          "model": "MiMo-V2-Omni",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "qwen3.6-plus",
+              "endpoint": "mcfan"
+            }
+          ]
         }
       }
     },

@@ -402,3 +402,17 @@
 - 文件：`VidAudit/model-settings.json`（current + presets A/B 的 scoring 三处同步）、`VidAudit/scripts/bench_scoring_compare.py`（新增 bench 脚本+HTML 对比页，产物输出到 `docs/bench_compare/`，已加 .gitignore）、`.gitignore`
 - 验证：bench_scoring_compare.py 5 样本 × 2 模型 = 10 调用全部通过；JSON 语法校验通过，三处 scoring 字段一致；未改 prompt，无需 regression_check
 - 提交：`f0aeddd`
+
+## 2026-04-06 17:00 CST
+- 目的：管线模型大重组——按用户指定切为 MiMo/Qwen 双主链，互为 fallback，温度统一降到 0.2
+  - premise / data / visual_pre / diagnosis → qwen3.6-plus（MiMo 兜底）
+  - story / scoring / distill / scene_tag / highlight_cal → MiMo-V2-Omni（qwen3.6 兜底）
+  - cover 保持 Gemini-3-Flash（封面 bench 已跑，等用户决策是否切换）
+  - pipeline.py 全部环节 temperature 从 0.3~0.6 统一降到 0.2
+  - cover_analysis.py temperature 从 0.4~0.6 统一降到 0.2
+  - 新增 bench_cover_compare.py：7 样本封面 vision 对比（qwen3.6 vs MiMo），14/14 通过，MiMo 平均 33s vs qwen 161s
+  - bench_all_stages.py 新增 --vids 参数，支持指定 vid 跑 bench
+  - build_html 过滤无 MiMo 数据的样本，避免页面显示
+- 文件：`VidAudit/model-settings.json`、`VidAudit/pipeline.py`、`VidAudit/lib/cover_analysis.py`、`VidAudit/scripts/bench_all_stages.py`、`VidAudit/scripts/bench_cover_compare.py`
+- 验证：bench_cover_compare.py 14/14 通过；JSON 语法校验通过；未改 prompt，无需 regression_check
+- 提交：`5bb334e`

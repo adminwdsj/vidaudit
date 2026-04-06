@@ -794,7 +794,7 @@ def step_00_09_premise(
 
     out, elapsed, usage = llm_chat(
         model, prompt, user_msg,
-        max_tokens=1500, temperature=0.4, timeout=120,
+        max_tokens=1500, temperature=0.2, timeout=120,
         base_url=primary.get("base_url"), api_key=primary.get("api_key"),
         candidates=candidates,
         request_observer=request_observer,
@@ -1011,7 +1011,7 @@ def run_stage_01_content_pipeline(
         def _data_call():
             return llm_chat(
                 data_model, data_prompt, data_user,
-                max_tokens=3000, temperature=0.3, timeout=180,
+                max_tokens=3000, temperature=0.2, timeout=180,
                 base_url=data_primary.get("base_url"), api_key=data_primary.get("api_key"),
                 candidates=data_candidates,
                 request_observer=request_observer,
@@ -1042,7 +1042,7 @@ def run_stage_01_content_pipeline(
                     story_prompt,
                     story_user,
                     max_tokens=4000,
-                    temperature=0.5,
+                    temperature=0.2,
                     timeout=180,
                     base_url=story_primary.get("base_url"),
                     api_key=story_primary.get("api_key"),
@@ -1089,7 +1089,7 @@ def run_stage_01_content_pipeline(
             vp_model = str(vp_primary.get("model") or "")
             vp_out, vp_elapsed, vp_usage = llm_chat(
                 vp_model, vp_prompt, vp_user,
-                max_tokens=800, temperature=0.3, timeout=60,
+                max_tokens=800, temperature=0.2, timeout=60,
                 base_url=vp_primary.get("base_url"), api_key=vp_primary.get("api_key"),
                 candidates=vp_candidates,
                 request_observer=request_observer,
@@ -1122,7 +1122,7 @@ def run_stage_01_content_pipeline(
         diagnosis_prompt,
         diagnosis_user,
         max_tokens=4000,
-        temperature=0.4,
+        temperature=0.2,
         timeout=240,
         base_url=diagnosis_primary.get("base_url"), api_key=diagnosis_primary.get("api_key"),
         candidates=diagnosis_candidates,
@@ -1159,7 +1159,7 @@ def run_stage_01_content_pipeline(
     scoring_min_result_len = 0 if is_text_vid else 1500
     scoring_out, ops_elapsed, ops_usage = llm_chat(
         ops_model, ops_prompt, ops_user,
-        max_tokens=8000, temperature=0.35, timeout=300,
+        max_tokens=8000, temperature=0.2, timeout=300,
         base_url=ops_primary.get("base_url"), api_key=ops_primary.get("api_key"),
         candidates=ops_candidates,
         min_result_len=scoring_min_result_len,
@@ -1310,7 +1310,7 @@ def run_stage_03_01_distill(
     prompt = load_prompt("step-03-01-distill")
     out, elapsed, usage = llm_chat(
         s3_model, prompt, user_msg,
-        temperature=0.3, timeout=300,
+        temperature=0.2, timeout=300,
         base_url=s3_primary.get("base_url"), api_key=s3_primary.get("api_key"),
         candidates=s3_candidates,
         min_result_len=1600,
@@ -1578,7 +1578,7 @@ def run_pipeline(
                 data_prompt,
                 data_user,
                 max_tokens=3000,
-                temperature=0.3,
+                temperature=0.2,
                 timeout=180,
                 base_url=data_primary.get("base_url"),
                 api_key=data_primary.get("api_key"),
@@ -1613,7 +1613,7 @@ def run_pipeline(
                 story_prompt,
                 story_user,
                 max_tokens=4000,
-                temperature=0.5,
+                temperature=0.2,
                 timeout=180,
                 base_url=story_primary.get("base_url"),
                 api_key=story_primary.get("api_key"),
