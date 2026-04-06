@@ -1127,6 +1127,8 @@
     display: grid;
     gap: 14px;
     color: var(--text-primary);
+    width: 100%;
+    max-width: 100%;
   }
 
   .panel {
@@ -1326,6 +1328,7 @@
     grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
     gap: 14px;
     min-height: 0;
+    align-items: start;
   }
 
   .task-panel,
@@ -1342,18 +1345,21 @@
     padding: 14px;
     display: grid;
     gap: 12px;
+    align-content: start;
   }
 
   .detail-column {
     display: grid;
     gap: 14px;
     min-width: 0;
+    align-content: start;
   }
 
   .request-region {
     display: grid;
     grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
     gap: 14px;
+    align-items: start;
   }
 
   .section-head {

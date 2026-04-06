@@ -4,7 +4,7 @@ import OpsMonitor from '../islands/OpsMonitor.svelte';
 ---
 
 <Base title="运行监控｜AI 剧本审计" description="实时查看后台任务、请求明细与批量重跑入口。" noindex={true}>
-  <div class="page-container py-6">
+  <div class="monitor-shell">
     <div class="mb-5">
       <h1 class="text-2xl font-semibold tracking-tight" style="color: var(--text-primary);">运行监控</h1>
       <p class="text-sm mt-1" style="color: var(--text-muted);">这里不是只给重跑用的，而是专门看后台任务现在跑到哪、卡在哪、每次请求都发生了什么。</p>
@@ -12,3 +12,19 @@ import OpsMonitor from '../islands/OpsMonitor.svelte';
     <OpsMonitor client:load />
   </div>
 </Base>
+
+<style>
+  .monitor-shell {
+    width: calc(100% - 48px);
+    max-width: 2200px;
+    margin: 0 auto;
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+
+  @media (max-width: 1080px) {
+    .monitor-shell {
+      width: calc(100% - 24px);
+    }
+  }
+</style>

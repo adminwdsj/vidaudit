@@ -377,4 +377,10 @@
 - 目的：放宽 `_validate_scoring_output` 结构校验函数的关键词匹配，避免新模型（kimi-k2.5-turbo 等）因标题写法微差而被全部判失败。视频模式增加「问题分析」「问题归因」「交接卡」「总编」等同义词，文本模式也同步补了惯用关键词。
 - 文件：`VidAudit/pipeline.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`py_compile` 通过
-- 提交：`待补`
+- 提交：`e5d75c3`
+
+## 2026-04-06 11:50 CST
+- 目的：修复监控页面布局留白过多问题——外壳容器从 page-container(1400px) 换成 monitor-shell(2200px)，所有子面板加 align-content:start / align-items:start，内容贴顶紧凑填满。
+- 文件：`VidAudit/audit-web-astro/src/islands/OpsMonitor.svelte`、`VidAudit/audit-web-astro/src/pages/monitor.astro`
+- 验证：npm run build 成功，build_frontend_assets 产物同步完成
+- 提交：`4a4355d`
