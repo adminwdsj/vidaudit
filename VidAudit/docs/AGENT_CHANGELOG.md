@@ -436,3 +436,19 @@
 - 文件：`VidAudit/scripts/bench_cover_compare.py`、`VidAudit/docs/bench_compare/cover_compare.html`、`VidAudit/docs/bench_compare/_cover_results.json`、新增 46 个 `*__cover__*.md`
 - 验证：60/60 LLM 调用通过，HTML 正常生成；未改 prompt，无需 regression_check
 - 提交：`29d04e8`
+
+## 2026-04-06 19:30 CST
+- 目的：修正封面 prompt 的两条核心判定口径——情绪冲击/红线判定不能"刻舟求剑只看表情"
+- 用户反馈：J75GuCvhLAE（百万村民方阵）、ALZ7CtFHNwo（空岛家庭）、AAGWvtVi-yA（巨型脚印）三个视频，三个模型都把"角色没夸张表情"判为"表情/情绪过平"红线，把"画面没正在发生的动作"判为"只有场景没有事件"红线。但实际上：
+  - 整齐有气势的方阵本身就是情绪
+  - 巨物压迫感、规模感+代入感都是情绪
+  - 场景如果足够叙事（事件链/剧情事件点/让观众想"接下来"），就不算只有场景
+  - 眼前一亮、有吸引力的画面就是好封面，不要硬找缺点扣分
+- 改动 `prompts/cover/analyst_minecraft.md`（v10b）和 `prompts/cover/analyst_generic_v10.md`：
+  - 「情绪冲击」维度：明确情绪来源不限于人脸表情——规模感、巨物压迫、危险氛围、代入感都算
+  - 「表情/情绪过平」红线：判定标准从"有角色但情绪非常弱"改为"画面整体无法调动观众任何情绪"，明确说"整齐方阵本身就是情绪"
+  - 「只有场景没有事件」红线：判定标准明确"场景如果足够叙事就不算"，整齐方阵/体型差/数量差/对比关系都暗示了事件
+  - 总原则补充两条：「眼前一亮就是好封面」+「不要刻舟求剑式扣分」
+- 文件：`VidAudit/prompts/cover/analyst_minecraft.md`、`VidAudit/prompts/cover/analyst_generic_v10.md`
+- 验证：`regression_check.py` 4/4 PASS（指纹变化已捕获）
+- 提交：待补
