@@ -1,81 +1,81 @@
 {
   "vid": "KQNhcBShnFA",
-  "generated_at": "2026-04-01T07:20:17.262612",
-  "total_sec": 574.587,
+  "generated_at": "2026-04-06T02:40:46.461106",
+  "total_sec": 161.923,
   "stages": {
     "step_00_01_translate": {
-      "sec": 0.0
-    },
-    "step_00_08_anchor_baseline": {
       "sec": 0.0
     },
     "step_00_09_premise": {
       "sec": 0.0
     },
+    "step_00_08_anchor_baseline": {
+      "sec": 0.001
+    },
+    "step_01_03_cover_v10_5": {
+      "sec": 27.353,
+      "tokens": 18276,
+      "used_model": "Gemini-3-Flash",
+      "used_endpoint": "mcfan",
+      "used_base_url": "https://api.mcfan.tv/v1",
+      "candidate_index": 0
+    },
     "step_01_01_story": {
-      "sec": 19.776,
-      "tokens": 8082,
+      "sec": 41.034,
+      "tokens": 8564,
       "used_model": "nv-qwen-122b",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
       "candidate_index": 0
     },
     "step_01_02_data": {
-      "sec": 12.375,
-      "tokens": 1929,
+      "sec": 13.827,
+      "tokens": 2033,
       "used_model": "gpt-5.4",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
       "candidate_index": 0
     },
-    "step_01_03_cover_v10_5": {
-      "sec": 19.856,
-      "tokens": 16710,
+    "step_01_04_visual_precheck": {
+      "sec": 11.257,
+      "tokens": 10528,
       "used_model": "Gemini-3-Flash",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
       "candidate_index": 0
     },
-    "step_01_04_visual_precheck": {
-      "sec": 14.143,
-      "tokens": 1855,
-      "used_model": "Gemini-3-Flash-F",
-      "used_endpoint": "mcfan",
-      "used_base_url": "https://api.mcfan.tv/v1",
-      "candidate_index": 0
-    },
     "step_01_05_diagnosis": {
-      "sec": 274.041,
-      "tokens": 2362,
-      "used_model": "Gemini-3-Flash-F",
+      "sec": 16.511,
+      "tokens": 15044,
+      "used_model": "Gemini-3-Flash",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
       "candidate_index": 0
     },
     "step_01_06_scoring": {
-      "sec": 133.115,
-      "tokens": 4329,
-      "used_model": "Gemini-3-Flash-F",
+      "sec": 31.502,
+      "tokens": 22707,
+      "used_model": "Gemini-3-Flash",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
       "candidate_index": 0
     },
     "step_01_total": {
-      "sec": 421.304
+      "sec": 67.351
     },
     "step_03_01_distill": {
-      "sec": 116.209,
-      "tokens": 23906,
-      "used_model": "Claude-S-46",
+      "sec": 28.889,
+      "tokens": 21487,
+      "used_model": "Gemini-3-Flash",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
-      "candidate_index": 0
+      "candidate_index": 1
     },
     "step_03_05_grade_fix": {
-      "sec": 0.001
+      "sec": 0.006
     },
     "write_report": {
-      "sec": 0.001
+      "sec": 0.0
     }
   }
 }

@@ -1,68 +1,68 @@
 {
   "vid": "txt_9fe011950538_013112",
-  "generated_at": "2026-04-01T07:38:27.208364",
-  "total_sec": 396.464,
+  "generated_at": "2026-04-06T11:19:27.038923",
+  "total_sec": 234.682,
   "stages": {
     "step_00_01_translate": {
-      "sec": 0.0
+      "sec": 0.009
     },
     "step_00_05_scene_tag": {
-      "sec": 0.0
+      "sec": 0.002
     },
     "step_00_08_anchor_baseline": {
       "sec": 0.0
     },
     "step_00_09_premise": {
-      "sec": 0.0
+      "sec": 0.005
     },
     "step_01_01_story": {
-      "sec": 28.331,
-      "tokens": 2949,
-      "used_model": "nv-qwen-397b",
+      "sec": 36.185,
+      "tokens": 2883,
+      "used_model": "nv-qwen-122b",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
-      "candidate_index": 1
+      "candidate_index": 0
     },
     "step_01_02_data": {
-      "sec": 13.736,
-      "tokens": 1869,
+      "sec": 19.045,
+      "tokens": 2002,
       "used_model": "gpt-5.4",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
       "candidate_index": 0
     },
     "step_01_05_diagnosis": {
-      "sec": 113.384,
-      "tokens": 2658,
-      "used_model": "Gemini-3-Flash-F",
+      "sec": 111.486,
+      "tokens": 7444,
+      "used_model": "qwen3.6-plus",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
       "candidate_index": 0
     },
     "step_01_06_scoring": {
-      "sec": 155.022,
-      "tokens": 3111,
-      "used_model": "Gemini-3-Flash-F",
+      "sec": 33.325,
+      "tokens": 9253,
+      "used_model": "kimi-k2.5-turbo",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
       "candidate_index": 0
     },
     "step_01_total": {
-      "sec": 268.409
+      "sec": 144.961
     },
     "step_03_01_distill": {
-      "sec": 80.471,
-      "tokens": 19188,
-      "used_model": "Claude-S-46",
+      "sec": 52.798,
+      "tokens": 10426,
+      "used_model": "kimi-k2.5-turbo",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
       "candidate_index": 0
     },
     "step_03_05_grade_fix": {
-      "sec": 0.0
+      "sec": 0.018
     },
     "write_report": {
-      "sec": 0.001
+      "sec": 0.0
     }
   }
 }

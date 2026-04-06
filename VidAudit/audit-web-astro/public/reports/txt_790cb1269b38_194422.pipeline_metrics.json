@@ -1,7 +1,7 @@
 {
   "vid": "txt_790cb1269b38_194422",
-  "generated_at": "2026-04-01T07:08:22.324677",
-  "total_sec": 302.06,
+  "generated_at": "2026-04-06T02:47:03.504836",
+  "total_sec": 167.26,
   "stages": {
     "step_00_01_translate": {
       "sec": 0.0
@@ -10,56 +10,56 @@
       "sec": 0.0
     },
     "step_00_08_anchor_baseline": {
-      "sec": 0.001
+      "sec": 0.0
     },
     "step_00_09_premise": {
       "sec": 0.0
     },
     "step_01_01_story": {
-      "sec": 38.193,
-      "tokens": 7120,
+      "sec": 39.631,
+      "tokens": 7275,
       "used_model": "nv-qwen-122b",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
       "candidate_index": 0
     },
     "step_01_02_data": {
-      "sec": 48.447,
-      "tokens": 5943,
+      "sec": 46.35,
+      "tokens": 5787,
       "used_model": "gpt-5.4",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
       "candidate_index": 0
     },
     "step_01_05_diagnosis": {
-      "sec": 104.432,
-      "tokens": 2375,
-      "used_model": "Gemini-3-Flash-F",
+      "sec": 19.555,
+      "tokens": 13563,
+      "used_model": "Gemini-3-Flash",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
       "candidate_index": 0
     },
     "step_01_06_scoring": {
-      "sec": 30.792,
-      "tokens": 3475,
-      "used_model": "Gemini-3-Flash-F",
+      "sec": 28.154,
+      "tokens": 19594,
+      "used_model": "Gemini-3-Flash",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
       "candidate_index": 0
     },
     "step_01_total": {
-      "sec": 135.228
+      "sec": 59.527
     },
     "step_03_01_distill": {
-      "sec": 118.375,
-      "tokens": 24352,
-      "used_model": "Claude-S-46",
+      "sec": 37.551,
+      "tokens": 21895,
+      "used_model": "Gemini-3-Flash",
       "used_endpoint": "mcfan",
       "used_base_url": "https://api.mcfan.tv/v1",
-      "candidate_index": 0
+      "candidate_index": 1
     },
     "step_03_05_grade_fix": {
-      "sec": 0.0
+      "sec": 0.01
     },
     "write_report": {
       "sec": 0.0
