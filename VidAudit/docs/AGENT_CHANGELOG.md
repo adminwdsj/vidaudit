@@ -489,4 +489,4 @@
 - 目的：把 Roblox 封面 prompt 补齐到 v10c，清掉 `red_lines.json` 里未使用的 `ui_overload_ratio` 死字段，并把 `cover_analysis.py` 里的缩略图 URL 抽成常量、给静默异常补 warning 日志，减少口径漂移和后续排查盲区。
 - 文件：`VidAudit/prompts/cover/analyst_roblox.md`、`VidAudit/prompts/cover/red_lines.json`、`VidAudit/lib/cover_analysis.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`python3 VidAudit/scripts/regression_check.py` 4/4 PASS；`python3 -m py_compile VidAudit/lib/cover_analysis.py` 通过；`ReadLints` 检查 `VidAudit/lib/cover_analysis.py` 无新增报错；在 `VidAudit/` 主目录内搜索 `ui_overload_ratio` 已无引用
-- 提交：`待回填`
+- 提交：`c6f40ce`
