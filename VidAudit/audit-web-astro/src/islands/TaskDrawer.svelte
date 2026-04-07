@@ -787,7 +787,7 @@
               <span class="section-badge">即时提交</span>
             </div>
 
-            <form class="form-stack" onsubmit={handleVideoSubmit}>
+            <form class="form-stack task-entry-form" onsubmit={handleVideoSubmit}>
               <label class="field">
                 <span class="field-label">视频链接</span>
                 <input
@@ -836,7 +836,7 @@
               <span class="section-badge">最少 {MIN_TEXT_LENGTH} 字</span>
             </div>
 
-            <form class="form-stack" onsubmit={handleTextSubmit}>
+            <form class="form-stack task-entry-form" onsubmit={handleTextSubmit}>
               <label class="field">
                 <span class="field-label">文本内容</span>
                 <textarea
@@ -1357,10 +1357,46 @@
     gap: 14px;
   }
 
+  .task-entry-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 12px;
+    border: 1px solid color-mix(in srgb, var(--line-strong) 64%, var(--accent) 28%);
+    border-radius: 4px;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--panel-3) 90%, var(--accent-soft)) 0%,
+      color-mix(in srgb, var(--panel) 92%, var(--panel-2)) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      inset 0 0 0 1px rgba(0, 0, 0, 0.16);
+  }
+
   .field {
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+
+  .task-entry-form > .field {
+    padding: 10px;
+    border: 1px solid color-mix(in srgb, var(--line-strong) 78%, var(--text-primary) 18%);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--panel) 48%, var(--panel-3));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    overflow: hidden;
+    transition:
+      border-color 0.18s ease,
+      background-color 0.18s ease,
+      box-shadow 0.18s ease;
+  }
+
+  .task-entry-form > .field:focus-within {
+    border-color: color-mix(in srgb, var(--accent) 66%, var(--text-primary));
+    background: color-mix(in srgb, var(--panel) 40%, var(--accent-soft));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
   }
 
   .field-label {
@@ -1370,26 +1406,52 @@
     color: var(--text-primary);
   }
 
+  .task-entry-form > .field .field-label {
+    display: block;
+    margin: -10px -10px 10px;
+    padding: 8px 10px;
+    border-bottom: 1px solid color-mix(in srgb, var(--line-strong) 76%, var(--text-primary) 14%);
+    background: color-mix(in srgb, var(--panel-3) 84%, var(--panel));
+    letter-spacing: 0.02em;
+  }
+
   .field-input {
     width: 100%;
-    border: 1px solid var(--line-strong);
+    border: 1px solid color-mix(in srgb, var(--line-strong) 82%, #7b6855 18%);
     border-radius: 4px;
-    background: color-mix(in srgb, var(--panel) 96%, transparent);
-    color: var(--text-primary);
+    background: #fbf7f1;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.88),
+      inset 0 0 0 1px rgba(48, 37, 26, 0.05);
+    color: #201a14;
     padding: 11px 12px;
     font-size: 13px;
     line-height: 1.45;
     resize: vertical;
     outline: none;
+    transition:
+      border-color 0.18s ease,
+      background-color 0.18s ease,
+      box-shadow 0.18s ease;
   }
 
   .field-input::placeholder {
-    color: var(--text-muted);
+    color: #786d62;
   }
 
-  .field-input:focus {
-    border-color: rgba(207, 154, 99, 0.38);
-    background: rgba(255, 255, 255, 0.04);
+  .field-input:hover {
+    border-color: color-mix(in srgb, var(--line-strong) 64%, #7b6855 36%);
+    background: #fffdfa;
+  }
+
+  .field-input:focus,
+  .field-input:focus-visible {
+    border-color: color-mix(in srgb, var(--accent) 78%, #7b6855 22%);
+    background: #fffdfa;
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--accent) 24%, transparent),
+      0 0 0 5px color-mix(in srgb, var(--accent) 10%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
   }
 
   .field-textarea {

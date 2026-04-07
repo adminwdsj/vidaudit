@@ -22,6 +22,36 @@
 - 验证：`python3 VidAudit/scripts/regression_check.py` 4/4 PASS
 - 提交：`849843b`
 
+## 2026-04-07 14:16 CST
+- 目的：把任务中心表单输入框从“几乎贴在背景里”调成一眼可辨，避免提交视频/文本任务时输入区域不明显；同时继续补做本地烟测，确认提单、报告页和原始文本链路仍然正常。
+- 文件：`VidAudit/audit-web-astro/src/islands/TaskDrawer.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查 `TaskDrawer.svelte` 无新增报错；`cd VidAudit/audit-web-astro && npm run build` 通过；浏览器实测任务抽屉内视频/文本输入框可见性提升；前端抽屉手动提单样本 `txt_d6e331b96173_132613` 已完成并可打开报告页；`curl -sS -D - http://127.0.0.1:4100/reports/txt_d6e331b96173_132613.report.md -o /dev/null` 与 `...zh.txt` 实测仍返回 `charset=utf-8`。
+- 提交：待本次提交后补充
+
+## 2026-04-07 10:57 CST
+- 目的：把报告站原始文本入口统一成稳定 UTF-8 口径，不再只修“阶段结果”；同时把前端 `preview` 改为走现成的 `serve_settings.py` 静态服务链，避免 Astro 默认预览对 `.md/.txt` 响应头不带 charset 导致再次乱码。
+- 文件：`VidAudit/serve_settings.py`、`VidAudit/audit-web-astro/package.json`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/islands/TimestampLinkBinder.svelte`、`VidAudit/tests/test_serve_settings_paths.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_serve_settings_paths.py" -q` 为 `3 passed`；`cd VidAudit/audit-web-astro && npm run build` 通过；`curl -I http://127.0.0.1:4100/reports/2C6omXxIcyE.report.md` 与 `...zh.txt` 实测返回 `Content-type: ...; charset=utf-8`；`ReadLints` 对本次相关文件无新增报错。
+- 提交：待本次提交后补充
+
+## 2026-04-07 16:10 CST
+- 目的：把详情页顶部大块空白改成真正有用的二级导航索引，补上“返回报告列表 + 页面层级 + 工作页切换”，同时去掉主内容被顶栏重复让位造成的浪费空间。
+- 文件：`VidAudit/audit-web-astro/src/components/Nav.astro`、`VidAudit/audit-web-astro/src/layouts/Base.astro`、`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查上述前端文件无新增报错；`cd VidAudit/audit-web-astro && npm run build` 通过；浏览器实测详情页已显示“返回报告列表 / 报告列表 / 当前页”索引条，点击“返回报告列表”可回到 `/#report-workbench`；`/compare` 页也已显示同一套顶部层级导航。
+- 提交：待本次提交后补充
+
+## 2026-04-07 16:18 CST
+- 目的：按用户反馈，把“故事速览 / 故事线×观众体验 / 延伸参考”三块的标题和模块内正文整体放大一档，提升长时间阅读时的人眼舒适度。
+- 文件：`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查 `VidAudit/audit-web-astro/src/styles/global.css` 无新增报错；`cd VidAudit/audit-web-astro && npm run build` 通过；浏览器截图复核这三块模块的标题、正文、列表和表格字级已同步放大。
+- 提交：待本次提交后补充
+
+## 2026-04-07 16:28 CST
+- 目的：继续按用户反馈优化“故事速览”阅读感，把正文再放大一点，并在渲染层自动拆成多段，避免长句全挤成一坨难读。
+- 文件：`VidAudit/audit-web-astro/src/lib/markdown.ts`、`VidAudit/audit-web-astro/src/styles/global.css`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查 `VidAudit/audit-web-astro/src/lib/markdown.ts`、`VidAudit/audit-web-astro/src/styles/global.css` 无新增报错；`cd VidAudit/audit-web-astro && npm run build` 通过；构建产物确认 `故事速览` 已从单段变成多段；浏览器截图复核分段与字级调整已生效。
+- 提交：待本次提交后补充
+
 ## 2026-04-06 23:39 CST
 - 目的：把详情页阅读顺序改回更符合直觉的“先判断、再点开视频字幕、再读正文”，同时补上顶部封面位、封面评级、正文 H2 导航和全文时间戳跳播，减少用户来回找播放器的成本。
 - 文件：`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/lib/markdown.ts`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/audit-web-astro/src/islands/VideoPlayer.svelte`、`VidAudit/audit-web-astro/src/islands/TimestampLinkBinder.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`

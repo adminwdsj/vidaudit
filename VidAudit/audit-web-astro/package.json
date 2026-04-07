@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview",
+    "preview": "PORT=4321 STATIC_WEB_DIR=audit-web-astro/dist python3 ../serve_settings.py",
     "astro": "astro"
   },
   "dependencies": {

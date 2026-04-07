@@ -27,3 +27,21 @@ def test_serve_settings_reads_reports_dir_from_env_file(monkeypatch, tmp_path):
     resolved = module._resolve_path_env("REPORTS_DIR", Path("/tmp/default-reports"))
 
     assert resolved == reports_dir
+
+
+def test_serve_settings_forces_utf8_charset_for_report_text_assets():
+    base_dir = Path(__file__).resolve().parent.parent
+    module = _load_module(base_dir / "serve_settings.py", "serve_settings_charset_test")
+    handler = module.Handler.__new__(module.Handler)
+
+    assert module.Handler.guess_type(handler, "/tmp/demo.report.md") == "text/markdown; charset=utf-8"
+    assert module.Handler.guess_type(handler, "/tmp/demo.zh.txt") == "text/plain; charset=utf-8"
+    assert module.Handler.guess_type(handler, "/tmp/demo.report_summary.json") == "application/json; charset=utf-8"
+
+
+
+def test_astro_preview_forces_utf8_charset_for_report_text_assets():
+    base_dir = Path(__file__).resolve().parent.parent
+    package_json = (base_dir / "audit-web-astro" / "package.json").read_text(encoding="utf-8")
+
+    assert '"preview": "PORT=4321 STATIC_WEB_DIR=audit-web-astro/dist python3 ../serve_settings.py"' in package_json

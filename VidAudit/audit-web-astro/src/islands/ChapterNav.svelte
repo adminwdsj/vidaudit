@@ -5,6 +5,9 @@
   interface Props {
     headings: MarkdownHeading[];
     sections?: ReportReaderSection[];
+    showSectionNotes?: boolean;
+    dividerHeadingId?: string;
+    dividerLabel?: string;
   }
 
   const MAX_DEPTH = 3;
@@ -20,6 +23,9 @@
 
   let headings = $derived(props.headings ?? []);
   let sections = $derived(props.sections ?? []);
+  let showSectionNotes = $derived(props.showSectionNotes ?? true);
+  let dividerHeadingId = $derived(props.dividerHeadingId?.trim() ?? '');
+  let dividerLabel = $derived(props.dividerLabel?.trim() || '封面报告');
   let activeId = $state('');
   let userClickLockUntil = $state(0);
 
@@ -100,9 +106,13 @@
   {#if sections.length > 0}
     <nav class="toc-sections" aria-label="页面主要区块导航">
       {#each sections as section (section.id)}
-        <a href={`#${section.id}`} class={['toc-sections__item', activeId === section.id && 'is-active']} onclick={() => handleLinkClick(section.id)}>
+        <a
+          href={`#${section.id}`}
+          class={['toc-sections__item', activeId === section.id && 'is-active']}
+          onclick={() => handleLinkClick(section.id)}
+        >
           <span class="toc-sections__label">{section.label}</span>
-          {#if section.note}
+          {#if showSectionNotes && section.note}
             <span class="toc-sections__note">{section.note}</span>
           {/if}
         </a>
@@ -114,12 +124,18 @@
     <nav class="toc__list" aria-label="报告章节导航" {@attach observeHeadings(visibleHeadings)}>
       <div class="toc__line" aria-hidden="true"></div>
       {#each visibleHeadings as heading (heading.id)}
+        {#if dividerHeadingId && heading.id === dividerHeadingId}
+          <div class="toc__divider">
+            <span class="toc__divider-label">{dividerLabel}</span>
+          </div>
+        {/if}
+
         <a
           href={`#${heading.id}`}
           class={[
             'toc__item',
             activeId === heading.id && 'is-active',
-            heading.depth >= 3 && 'is-sub'
+            heading.depth >= 3 && 'is-sub',
           ]}
           aria-current={activeId === heading.id ? 'location' : undefined}
           onclick={() => handleLinkClick(heading.id)}
@@ -138,59 +154,63 @@
   .toc {
     border: 1px solid var(--border-subtle);
     border-radius: 0;
-    background: color-mix(in srgb, var(--surface-card) 94%, transparent);
+    background: color-mix(in srgb, var(--surface-card) 95%, transparent);
     backdrop-filter: blur(6px);
-    padding: 1rem 0.95rem;
+    padding: 0.85rem 0.78rem;
     box-shadow: var(--panel-shadow);
   }
 
   .toc__heading {
-    margin: 0 0 0.75rem;
-    font-size: 0.76rem;
+    margin: 0 0 0.62rem;
+    font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text-primary);
     display: flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.3rem;
   }
 
   .toc-sections {
     display: grid;
-    gap: 0.35rem;
-    margin-bottom: 0.85rem;
-    padding-bottom: 0.85rem;
+    gap: 0.28rem;
+    margin-bottom: 0.72rem;
+    padding-bottom: 0.72rem;
     border-bottom: 1px solid var(--border-subtle);
   }
 
   .toc-sections__item {
-    display: grid;
-    gap: 0.12rem;
-    padding: 0.56rem 0.62rem;
+    display: block;
+    padding: 0.42rem 0.48rem;
     border-radius: 0;
     border: 1px solid var(--border-subtle);
-    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
     color: var(--text-secondary);
+    text-decoration: none;
     transition: border-color 150ms, background-color 150ms, color 150ms, box-shadow 150ms;
   }
 
   .toc-sections__item:hover,
   .toc-sections__item.is-active {
-    border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
-    background: color-mix(in srgb, var(--accent) 8%, var(--surface-card));
-    box-shadow: inset 1px 0 0 color-mix(in srgb, var(--accent) 54%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 20%, var(--border));
+    background: color-mix(in srgb, var(--accent) 6%, var(--surface-card));
+    box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 52%, transparent);
   }
 
   .toc-sections__label {
-    font-size: 0.78rem;
+    display: block;
+    font-size: 0.74rem;
+    line-height: 1.28;
     font-weight: 600;
     color: var(--text-primary);
   }
 
   .toc-sections__note {
-    font-size: 0.7rem;
-    line-height: 1.45;
+    display: block;
+    margin-top: 0.16rem;
+    font-size: 0.66rem;
+    line-height: 1.38;
     color: var(--text-muted);
   }
 
@@ -203,22 +223,53 @@
 
   .toc__line {
     position: absolute;
-    left: 4px;
-    top: 0.35rem;
-    bottom: 0.35rem;
+    left: 3px;
+    top: 0.3rem;
+    bottom: 0.3rem;
     width: 1px;
     background: var(--border);
   }
 
+  .toc__divider {
+    position: relative;
+    margin: 0.55rem 0 0.24rem;
+    padding-left: 0.78rem;
+  }
+
+  .toc__divider::before {
+    content: '';
+    position: absolute;
+    left: 0.3rem;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: color-mix(in srgb, var(--accent) 14%, var(--border));
+  }
+
+  .toc__divider-label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.1rem;
+    padding: 0.05rem 0.38rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--border));
+    background: color-mix(in srgb, var(--surface-card) 90%, var(--accent) 10%);
+    font-size: 0.63rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
   .toc__item {
     display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.34rem 0.45rem 0.34rem 0;
+    align-items: flex-start;
+    gap: 0.44rem;
+    padding: 0.28rem 0.3rem 0.28rem 0;
     border-left: 1px solid transparent;
     border-radius: 0;
-    font-size: 0.78rem;
-    line-height: 1.38;
+    font-size: 0.74rem;
+    line-height: 1.3;
     color: var(--text-muted);
     text-decoration: none;
     transition: color 150ms, background-color 150ms, border-color 150ms;
@@ -227,30 +278,31 @@
 
   .toc__item:hover {
     color: var(--text-secondary);
-    border-left-color: color-mix(in srgb, var(--text-secondary) 20%, transparent);
-    background: color-mix(in srgb, var(--surface-card-hover) 76%, transparent);
+    border-left-color: color-mix(in srgb, var(--text-secondary) 18%, transparent);
+    background: color-mix(in srgb, var(--surface-card-hover) 72%, transparent);
   }
 
   .toc__item.is-active {
     color: var(--text-primary);
     font-weight: 600;
     border-left-color: var(--accent);
-    background: color-mix(in srgb, var(--surface-card-hover) 88%, var(--surface-card));
+    background: color-mix(in srgb, var(--surface-card-hover) 84%, var(--surface-card));
   }
 
   .toc__item.is-sub {
-    padding-left: 0.9rem;
-    font-size: 0.74rem;
+    padding-left: 0.72rem;
+    font-size: 0.7rem;
   }
 
   .toc__dot {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
     border-radius: 0;
     background: var(--text-dim);
     flex-shrink: 0;
     position: relative;
     z-index: 1;
+    margin-top: 0.28rem;
     transition: background-color 150ms, transform 150ms;
   }
 
@@ -274,8 +326,7 @@
 
   .toc__empty {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     color: var(--text-dim);
   }
-
 </style>

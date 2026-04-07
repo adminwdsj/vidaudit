@@ -25,6 +25,42 @@ if (!data) {
   throw new Error(`Report not found: ${vid}`);
 }
 
+function parseCompactSocialCount(text: string): number | null {
+  const normalized = String(text || '').replace(/,/g, '').trim();
+  const matched = normalized.match(/([\d.]+)\s*(k|m|b|t|thousand|million|billion|trillion)?/i);
+  if (!matched) return null;
+
+  const value = Number(matched[1]);
+  if (!Number.isFinite(value)) return null;
+
+  const unit = (matched[2] || '').toLowerCase();
+  const multipliers: Record<string, number> = {
+    k: 1_000,
+    thousand: 1_000,
+    m: 1_000_000,
+    million: 1_000_000,
+    b: 1_000_000_000,
+    billion: 1_000_000_000,
+    t: 1_000_000_000_000,
+    trillion: 1_000_000_000_000,
+  };
+
+  return Math.round(value * (multipliers[unit] ?? 1));
+}
+
+function extractSubscriberCount(html: string): number | null {
+  const matched = html.match(/"subscriberCountText":\{[\s\S]*?"simpleText":"([^"]+)"/)
+    ?? html.match(/"subscriberCountText":\{[\s\S]*?"label":"([^"]+?)"/);
+  if (!matched?.[1]) return null;
+
+  const normalized = matched[1]
+    .replace(/\\u0026/g, '&')
+    .replace(/subscribers?/i, '')
+    .trim();
+
+  return parseCompactSocialCount(normalized);
+}
+
 async function loadYoutubeChannelMeta(videoId: string, fallbackName: string) {
   if (!videoId) return null;
   try {
@@ -39,15 +75,133 @@ async function loadYoutubeChannelMeta(videoId: string, fallbackName: string) {
       ? new URL(authorUrl).pathname.replace(/^\/+/, '')
       : authorName;
 
+    let subscriberCount: number | null = null;
+    if (authorUrl) {
+      try {
+        const channelResponse = await fetch(authorUrl, {
+          signal: AbortSignal.timeout(2500),
+        });
+        if (channelResponse.ok) {
+          subscriberCount = extractSubscriberCount(await channelResponse.text());
+        }
+      } catch {
+        subscriberCount = null;
+      }
+    }
+
     return {
       authorName,
       authorUrl,
       avatarUrl: avatarToken ? `https://unavatar.io/youtube/${encodeURIComponent(avatarToken)}` : '',
+      subscriberCount,
     };
   } catch {
     return null;
   }
 }
+
+function extractArchitectureOverview(markdown: string) {
+  const matched = markdown.match(/(^-\s*架构:\s*.+$(?:\r?\n-\s*story:\s*.+$)?)/m);
+  if (!matched?.[1]) {
+    return { bodyMarkdown: markdown, rows: [] as Array<{ label: string; value: string }> };
+  }
+
+  const block = matched[1];
+  const lines = block.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const rows: Array<{ label: string; value: string }> = [];
+
+  if (lines[0]) {
+    rows.push({
+      label: '架构',
+      value: lines[0].replace(/^-\s*架构:\s*/, '').trim(),
+    });
+  }
+
+  if (lines[1]) {
+    const storyParts = lines[1]
+      .replace(/^-\s*/, '')
+      .split('|')
+      .map((part) => part.trim())
+      .filter(Boolean);
+
+    for (const part of storyParts) {
+      const [label, ...rest] = part.split(':');
+      rows.push({
+        label: label.trim(),
+        value: rest.join(':').trim() || '—',
+      });
+    }
+  }
+
+  return {
+    bodyMarkdown: markdown.replace(block, '').replace(/^\s+/, '').replace(/\n{3,}/g, '\n\n'),
+    rows,
+  };
+}
+
+function pairArchitectureRows(rows: Array<{ label: string; value: string }>) {
+  const groups: Array<Array<{ label: string; value: string }>> = [];
+  for (let index = 0; index < rows.length; index += 2) {
+    groups.push(rows.slice(index, index + 2));
+  }
+  return groups;
+}
+
+type RarityTone = 'sss' | 's' | 'a' | 'b' | 'c' | 'd';
+
+function getGradeRarityTone(value: string | null | undefined): RarityTone {
+  const normalized = String(value || '—').trim().toUpperCase();
+  if (normalized.startsWith('SSS')) return 'sss';
+  if (normalized.startsWith('S')) return 's';
+  if (normalized.startsWith('A')) return 'a';
+  if (normalized.startsWith('B')) return 'b';
+  if (normalized.startsWith('C')) return 'c';
+  return 'd';
+}
+
+function getScoreRarityTone(value: number | null | undefined): RarityTone {
+  if (typeof value !== 'number' || Number.isNaN(value)) return 'd';
+  if (value >= 9) return 'sss';
+  if (value >= 8.2) return 's';
+  if (value >= 7.2) return 'a';
+  if (value >= 5.5) return 'b';
+  if (value >= 3.5) return 'c';
+  return 'd';
+}
+
+function getViewRarityTone(value: number | null | undefined, metric: 'views' | 'daily'): RarityTone {
+  if (typeof value !== 'number' || Number.isNaN(value) || value <= 0) return 'd';
+
+  if (metric === 'views') {
+    if (value >= 50_000_000) return 'sss';
+    if (value >= 10_000_000) return 's';
+    if (value >= 3_000_000) return 'a';
+    if (value >= 1_000_000) return 'b';
+    if (value >= 200_000) return 'c';
+    return 'd';
+  }
+
+  if (value >= 100_000) return 'sss';
+  if (value >= 30_000) return 's';
+  if (value >= 10_000) return 'a';
+  if (value >= 3_000) return 'b';
+  if (value >= 800) return 'c';
+  return 'd';
+}
+
+function formatMetricValue(value: number | null | undefined): string {
+  if (typeof value !== 'number' || Number.isNaN(value) || value <= 0) return '—';
+  return formatCompactCount(value);
+}
+
+function getCoverDividerHeadingId(headings: typeof data.headings): string {
+  const coverPartIndex = headings.findIndex((heading) => heading.depth === 1 && (heading.text.includes('Part 1') || heading.text.includes('评分卡')));
+  if (coverPartIndex === -1) return '';
+  return headings.slice(coverPartIndex + 1).find((heading) => heading.depth === 2)?.id ?? '';
+}
+
+const { bodyMarkdown: reportBodyMarkdown, rows: architectureRows } = extractArchitectureOverview(data.reportMarkdown);
+const architecturePairs = pairArchitectureRows(architectureRows);
 
 const overview = buildReportDetailOverview(data);
 const youtubeChannelMeta = data.entry.content_kind === 'video'
@@ -62,8 +216,8 @@ const primaryCompareActionLabel = primaryCompareCandidate ? '直接对比这两�
 const primaryCompareActionHint = primaryCompareCandidate
   ? '已帮你带上一条推荐样本，点进去就能直接横向比较。'
   : '先进入对比工作台，系统会先帮你预填当前样本。';
-const articleHeadings = data.headings.filter((heading) => heading.depth === 2);
-const reportHtml = renderMarkdown(data.reportMarkdown, {
+const articleHeadings = data.headings.filter((heading) => heading.depth === 2 && heading.text !== '架构总览');
+const reportHtml = renderMarkdown(reportBodyMarkdown, {
   vid: data.entry.vid,
   contentKind: data.entry.content_kind,
   hideOverviewScoreTable: true,
@@ -72,7 +226,7 @@ const reportHtml = renderMarkdown(data.reportMarkdown, {
 const subtitleCues = parseSubtitleCues(data.subtitleZh);
 const heroCoverImage = data.entry.content_kind === 'video' && data.entry.vid ? `https://i.ytimg.com/vi/${data.entry.vid}/hqdefault.jpg` : '';
 const predictions = (data.summary.predictions && typeof data.summary.predictions === 'object') ? data.summary.predictions : {};
-const heatmapMarkers = extractTimelineMarkers(data.reportMarkdown, overview.duration || 0);
+const heatmapMarkers = extractTimelineMarkers(reportBodyMarkdown, overview.duration || 0);
 const ogImage = data.entry.content_kind === 'video' && data.entry.vid ? `https://i.ytimg.com/vi/${data.entry.vid}/hqdefault.jpg` : undefined;
 const primaryScore = data.summary.scores?.final_score ?? data.summary.weighted ?? '—';
 const scoreDimensionCards = data.scoreDimensionCards;
@@ -90,6 +244,13 @@ const channelName = youtubeChannelMeta?.authorName || overview.channelName;
 const channelUrl = youtubeChannelMeta?.authorUrl || overview.channelUrl;
 const channelAvatarUrl = youtubeChannelMeta?.avatarUrl || overview.channelAvatarUrl;
 const channelAvatarFallbackUrl = overview.channelAvatarUrl;
+const channelSubscribers = youtubeChannelMeta?.subscriberCount ?? null;
+const dailyViews = Number(data.entry.daily_views ?? 0) || null;
+const overallGradeTone = getGradeRarityTone(data.summary.score || overview.score);
+const coverGradeTone = getGradeRarityTone(overview.coverGrade);
+const viewCountTone = getViewRarityTone(overview.viewCount, 'views');
+const dailyViewsTone = getViewRarityTone(dailyViews, 'daily');
+const coverDividerHeadingId = getCoverDividerHeadingId(data.headings);
 const pipelineSource = ((data.summary.pipeline_used_models && Object.keys(data.summary.pipeline_used_models).length > 0)
   ? data.summary.pipeline_used_models
   : data.summary.pipeline_models) as Record<string, unknown> | undefined;
@@ -138,6 +299,37 @@ const scoringLogicNotes = [
                 <div class="ui-kicker">报告详情阅读器</div>
                 <h1 class="detail-hero__title">{overview.title}</h1>
                 {overview.subtitle && <p class="detail-hero__subtitle">{overview.subtitle}</p>}
+                <div class="detail-hero__video-meta">
+                  <a class="detail-hero__channel card-link" href={channelUrl || '#'} target="_blank" rel="noreferrer">
+                    {channelAvatarUrl ? (
+                      <img class="detail-hero__avatar-image" src={channelAvatarUrl} alt={channelName} loading="lazy" referrerpolicy="no-referrer" onerror={`this.onerror=null;this.src='${channelAvatarFallbackUrl}';`} />
+                    ) : (
+                      <div class="detail-hero__avatar">{channelName.charAt(0).toUpperCase()}</div>
+                    )}
+                    <div class="detail-hero__channel-copy">
+                      <span class="detail-hero__channel-name">{channelName}</span>
+                      <span class="detail-hero__channel-hint">频道主页</span>
+                    </div>
+                  </a>
+                  <div class="detail-hero__meta-strip">
+                    <div class:list={['detail-hero__meta-inline', `detail-rarity-chip detail-rarity-chip--${viewCountTone}`]}>
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.2c3.9 0 6.6 3.3 7.5 4.8-.9 1.5-3.6 4.8-7.5 4.8S1.4 9.5.5 8c.9-1.5 3.6-4.8 7.5-4.8Zm0 1.4C5.3 4.6 3.1 6.7 2 8c1.1 1.3 3.3 3.4 6 3.4s4.9-2.1 6-3.4c-1.1-1.3-3.3-3.4-6-3.4Zm0 1.3A2.1 2.1 0 1 1 8 10a2.1 2.1 0 0 1 0-4.1Zm0 1.4a.7.7 0 1 0 0 1.4.7.7 0 0 0 0-1.4Z" fill="currentColor"/></svg>
+                      <span class:list={['detail-hero__metric-value', `detail-rarity-text detail-rarity-text--${viewCountTone}`]}>{formatMetricValue(overview.viewCount)}</span>
+                    </div>
+                    <div class:list={['detail-hero__meta-inline', `detail-rarity-chip detail-rarity-chip--${dailyViewsTone}`]}>
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2 9.9 5H14l-3.2 2.6 1.2 4.2L8 9.5 4 11.8l1.2-4.2L2 5h4.1L8 1.2Z" fill="currentColor"/></svg>
+                      <span class:list={['detail-hero__metric-value', `detail-rarity-text detail-rarity-text--${dailyViewsTone}`]}>{formatMetricValue(dailyViews)}</span>
+                    </div>
+                    <div class="detail-hero__meta-inline">
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.7a3.1 3.1 0 1 1 0 6.1 3.1 3.1 0 0 1 0-6Zm0 7.4c3 0 5.5 1.5 6.3 3.7.1.4-.2.8-.6.8H2.3c-.4 0-.7-.4-.6-.8C2.5 10.6 5 9.1 8 9.1Z" fill="currentColor"/></svg>
+                      <span class="detail-hero__metric-value">{formatMetricValue(channelSubscribers)}</span>
+                    </div>
+                    <a class="detail-hero__meta-inline card-link ui-mono" href={overview.videoUrl || '#'} target="_blank" rel="noreferrer">
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2h6.2c1.1 0 2 .9 2 2v5.6c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2V5.2c0-1.1.9-2 2-2Zm2.1 2.1v5.4l4.7-2.7-4.7-2.7Z" fill="currentColor"/></svg>
+                      <span class="detail-hero__metric-value">{data.entry.vid}</span>
+                    </a>
+                  </div>
+                </div>
               </div>
               <div class="detail-hero__hero-side">
                 {heroCoverImage && (
@@ -146,42 +338,17 @@ const scoringLogicNotes = [
                   </a>
                 )}
                 <div class="detail-hero__grade-stack">
-                  <div class="detail-hero__grade-card">
+                  <div class:list={['detail-hero__grade-card', `detail-rarity-card detail-rarity-card--${overallGradeTone}`]}>
                     <span class="detail-hero__grade-label">综合评级</span>
-                    <div class="detail-hero__grade-value">{data.summary.score || '—'}</div>
+                    <div class:list={['detail-hero__grade-value', `detail-rarity-text detail-rarity-text--${overallGradeTone}`]}>{data.summary.score || '—'}</div>
                     <div class="detail-hero__grade-sub">{primaryScore} 分</div>
                   </div>
-                  <div class="detail-hero__grade-card detail-hero__grade-card--cover">
+                  <div class:list={['detail-hero__grade-card', 'detail-hero__grade-card--cover', `detail-rarity-card detail-rarity-card--${coverGradeTone}`]}>
                     <span class="detail-hero__grade-label">封面评级</span>
-                    <div class="detail-hero__grade-value detail-hero__grade-value--cover">{overview.coverGrade || '—'}</div>
-                    <div class="detail-hero__grade-sub">封面点击面的单独判断</div>
+                    <div class:list={['detail-hero__grade-value', 'detail-hero__grade-value--cover', `detail-rarity-text detail-rarity-text--${coverGradeTone}`]}>{overview.coverGrade || '—'}</div>
+                    <div class="detail-hero__grade-sub">封面单看点击面</div>
                   </div>
                 </div>
-              </div>
-            </div>
-            <div class="detail-hero__meta-grid">
-              <a class="detail-hero__channel card-link" href={channelUrl || '#'} target="_blank" rel="noreferrer">
-                {channelAvatarUrl ? (
-                  <img class="detail-hero__avatar-image" src={channelAvatarUrl} alt={channelName} loading="lazy" referrerpolicy="no-referrer" onerror={`this.onerror=null;this.src='${channelAvatarFallbackUrl}';`} />
-                ) : (
-                  <div class="detail-hero__avatar">{channelName.charAt(0).toUpperCase()}</div>
-                )}
-                <div class="detail-hero__channel-copy">
-                  <span class="detail-hero__meta-label">频道</span>
-                  <span class="detail-hero__channel-name">{channelName}</span>
-                </div>
-              </a>
-              <div class="detail-hero__meta-chip">
-                <span class="detail-hero__meta-label">播放</span>
-                <span>{formatCompactCount(overview.viewCount)}</span>
-              </div>
-              <a class="detail-hero__meta-chip card-link ui-mono" href={overview.videoUrl || '#'} target="_blank" rel="noreferrer">
-                <span class="detail-hero__meta-label">视频 ID</span>
-                <span>{data.entry.vid}</span>
-              </a>
-              <div class="detail-hero__meta-chip">
-                <span class="detail-hero__meta-label">阅读建议</span>
-                <span>{quickSummary.primaryDecision}</span>
               </div>
             </div>
             <p class="detail-hero__summary">{quickSummary.recommendation}</p>
@@ -192,7 +359,6 @@ const scoringLogicNotes = [
           {readerSections.map((section) => (
             <a class="detail-jumpbar__item" href={`#${section.id}`}>
               <span class="detail-jumpbar__label">{section.label}</span>
-              {section.note && <span class="detail-jumpbar__note">{section.note}</span>}
             </a>
           ))}
         </nav>
@@ -238,14 +404,14 @@ const scoringLogicNotes = [
           </div>
 
           <div class="detail-score-forecast__grid detail-score-forecast__grid--compact">
-            <div class="detail-score-card detail-score-card--primary">
+            <div class:list={['detail-score-card', 'detail-score-card--primary', `detail-rarity-card detail-rarity-card--${overallGradeTone}`]}>
               <span class="detail-score-card__label">综合评级</span>
-              <div class="detail-score-card__value">{data.summary.score || '—'}</div>
+              <div class:list={['detail-score-card__value', `detail-rarity-text detail-rarity-text--${overallGradeTone}`]}>{data.summary.score || '—'}</div>
               <div class="detail-score-card__sub">这条内容当前更适合拿来学，还是拿来避坑</div>
             </div>
-            <div class="detail-score-card">
+            <div class:list={['detail-score-card', `detail-rarity-card detail-rarity-card--${getScoreRarityTone(typeof primaryScore === 'number' ? primaryScore : null)}`]}>
               <span class="detail-score-card__label">综合得分</span>
-              <div class="detail-score-card__value">{typeof primaryScore === 'number' ? primaryScore.toFixed(2) : primaryScore}</div>
+              <div class:list={['detail-score-card__value', `detail-rarity-text detail-rarity-text--${getScoreRarityTone(typeof primaryScore === 'number' ? primaryScore : null)}`]}>{typeof primaryScore === 'number' ? primaryScore.toFixed(2) : primaryScore}</div>
               <div class="detail-score-card__sub">七维加权后的最终分数</div>
             </div>
           </div>
@@ -266,18 +432,21 @@ const scoringLogicNotes = [
                     </tr>
                   </thead>
                   <tbody>
-                    {scoreDimensionCards.map((item) => (
-                      <tr class:list={['detail-score-table__row', `is-${item.tone}`]}>
-                        <th scope="row" class="detail-score-table__key">{item.key}</th>
-                        <td class="detail-score-table__label">{item.label}</td>
-                        <td class="detail-score-table__score">{typeof item.value === 'number' ? item.value.toFixed(1) : '—'}</td>
-                        <td>
-                          <span class:list={['detail-score-table__tone', `is-${item.tone}`]}>{item.toneLabel}</span>
-                        </td>
-                        <td class="detail-score-table__reason">{item.reason}</td>
-                        <td class="detail-score-table__evidence">{item.evidence || '—'}</td>
-                      </tr>
-                    ))}
+                    {scoreDimensionCards.map((item) => {
+                      const scoreTone = getScoreRarityTone(item.value);
+                      return (
+                        <tr class:list={['detail-score-table__row', `is-${item.tone}`]}>
+                          <th scope="row" class="detail-score-table__key">{item.key}</th>
+                          <td class="detail-score-table__label">{item.label}</td>
+                          <td class:list={['detail-score-table__score', `detail-rarity-text detail-rarity-text--${scoreTone}`]}>{typeof item.value === 'number' ? item.value.toFixed(1) : '—'}</td>
+                          <td>
+                            <span class:list={['detail-score-table__tone', `detail-rarity-chip detail-rarity-chip--${scoreTone}`]}>{item.toneLabel}</span>
+                          </td>
+                          <td class="detail-score-table__reason">{item.reason}</td>
+                          <td class="detail-score-table__evidence">{item.evidence || '—'}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -318,6 +487,31 @@ const scoringLogicNotes = [
             <article class="report-prose detail-prose" set:html={reportHtml} />
           </div>
         </section>
+
+        {architecturePairs.length > 0 && (
+          <section class="detail-deep-read detail-deep-read--architecture">
+            <details class="detail-deep-read__section surface-panel" id="detail-architecture-overview">
+              <summary>
+                <span>架构总览</span>
+                <span>这部分改到后面，按需展开看整体分析口径</span>
+              </summary>
+              <div class="detail-deep-read__body">
+                <div class="detail-architecture-grid">
+                  {architecturePairs.map((pair) => (
+                    <div class="detail-architecture-grid__row">
+                      {pair.map((item) => (
+                        <div class="detail-architecture-grid__cell">
+                          <span class="detail-architecture-grid__label">{item.label}</span>
+                          <span class="detail-architecture-grid__value">{item.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </details>
+          </section>
+        )}
 
         <section class="detail-deep-read" id="detail-media">
           <details class="detail-deep-read__section surface-panel">
@@ -438,11 +632,11 @@ const scoringLogicNotes = [
               </div>
               <div class="detail-assets detail-assets--inline">
                 <div class="detail-assets__list">
-                  <a class="detail-assets__link" href={data.assetUrls.reportMarkdown} type="text/markdown; charset=utf-8">Markdown 正文</a>
+                  <a class="detail-assets__link" href={data.assetUrls.reportMarkdown} type="text/markdown; charset=utf-8" data-raw-text-link target="_blank" rel="noreferrer">Markdown 正文</a>
                   <a class="detail-assets__link" href={data.assetUrls.summaryJson} type="application/json; charset=utf-8">摘要 JSON</a>
                   <a class="detail-assets__link" href={data.assetUrls.metaJson} type="application/json; charset=utf-8">元数据 JSON</a>
-                  <a class="detail-assets__link" href={data.assetUrls.zhSubtitle} type="text/plain; charset=utf-8">中文字幕</a>
-                  <a class="detail-assets__link" href={data.assetUrls.enSubtitle} type="text/plain; charset=utf-8">英文字幕</a>
+                  <a class="detail-assets__link" href={data.assetUrls.zhSubtitle} type="text/plain; charset=utf-8" data-raw-text-link target="_blank" rel="noreferrer">中文字幕</a>
+                  <a class="detail-assets__link" href={data.assetUrls.enSubtitle} type="text/plain; charset=utf-8" data-raw-text-link target="_blank" rel="noreferrer">英文字幕</a>
                 </div>
               </div>
             </div>
@@ -456,8 +650,7 @@ const scoringLogicNotes = [
         <div class="detail-sidebar__stack">
           <div class="detail-sidebar__summary surface-panel">
             <div class="ui-kicker">阅读导航</div>
-            <div class="detail-sidebar__score">{data.summary.score || '—'}</div>
-            <p class="detail-sidebar__summary-text">先看结论和七维表，再点开视频字幕；正文按 H2 大模块顺着读，预测和原始材料放在后面的补充区按需展开。</p>
+            <div class:list={['detail-sidebar__score', `detail-rarity-text detail-rarity-text--${overallGradeTone}`]}>{data.summary.score || '—'}</div>
             <div class="detail-sidebar__chips">
               <a href="#detail-summary">结论</a>
               <a href="#detail-scores">七维表</a>
@@ -466,7 +659,7 @@ const scoringLogicNotes = [
               <a href="#detail-media">补充区</a>
             </div>
           </div>
-          <ChapterNav client:visible headings={articleHeadings} sections={readerSections} />
+          <ChapterNav client:visible headings={articleHeadings} sections={readerSections} showSectionNotes={false} dividerHeadingId={coverDividerHeadingId} dividerLabel="封面报告" />
           <TimestampLinkBinder client:idle />
         </div>
       </aside>
@@ -476,7 +669,7 @@ const scoringLogicNotes = [
 
 <style>
   .detail-page {
-    min-height: calc(100dvh - var(--topbar-height));
+    min-height: calc(100dvh - var(--header-total-height));
     background:
       radial-gradient(circle at top, color-mix(in srgb, var(--accent) 4%, transparent), transparent 34%),
       linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, var(--surface-dim)) 0%, var(--surface-dim) 100%);
@@ -484,8 +677,8 @@ const scoringLogicNotes = [
 
   .detail-reader {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 280px;
-    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr) clamp(204px, 16vw, 236px);
+    gap: clamp(1.2rem, 2vw, 1.8rem);
     padding-top: 1.8rem;
     padding-bottom: 3rem;
     align-items: start;
@@ -510,7 +703,7 @@ const scoringLogicNotes = [
 
   .detail-hero__headline-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(360px, 540px);
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 460px);
     gap: 1rem;
     align-items: start;
   }
@@ -518,30 +711,43 @@ const scoringLogicNotes = [
   .detail-hero__headline-copy {
     min-width: 0;
     width: 100%;
+    display: grid;
+    gap: 0.65rem;
   }
 
   .detail-hero__subtitle {
-    margin: 0.55rem 0 0;
+    margin: 0;
     max-width: 62ch;
     font-size: 0.95rem;
     line-height: 1.7;
     color: var(--text-secondary);
   }
 
+  .detail-hero__video-meta {
+    display: grid;
+    gap: 0.62rem;
+    margin-top: 0.18rem;
+  }
+
   .detail-hero__hero-side {
     display: grid;
-    grid-template-columns: minmax(220px, 1.25fr) minmax(190px, 0.95fr);
-    gap: 0.8rem;
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) 132px;
+    gap: 0.72rem;
+    align-items: start;
+    min-width: 0;
   }
 
   .detail-hero__cover {
     display: block;
     min-width: 0;
+    width: 100%;
     aspect-ratio: 16 / 9;
     overflow: hidden;
     border: 1px solid var(--border-subtle);
     background: color-mix(in srgb, var(--surface-card) 92%, transparent);
+    align-self: start;
+    position: relative;
+    z-index: 0;
   }
 
   .detail-hero__cover img {
@@ -553,17 +759,27 @@ const scoringLogicNotes = [
 
   .detail-hero__grade-stack {
     display: grid;
-    grid-template-rows: 1fr 1fr;
-    gap: 0.8rem;
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+    width: 132px;
+    min-width: 132px;
+    position: relative;
+    z-index: 1;
   }
 
   .detail-hero__grade-card {
     display: grid;
-    gap: 0.28rem;
-    padding: 0.85rem 0.9rem;
+    justify-items: center;
+    align-content: center;
+    gap: 0.2rem;
+    width: 132px;
+    min-height: 132px;
+    padding: 0.62rem;
+    text-align: center;
     border-radius: 0;
     border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border-subtle));
     background: color-mix(in srgb, var(--accent) 8%, var(--surface-card));
+    box-sizing: border-box;
   }
 
   .detail-hero__grade-card--cover {
@@ -573,7 +789,7 @@ const scoringLogicNotes = [
 
   .detail-hero__grade-label,
   .detail-hero__meta-label {
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -581,38 +797,60 @@ const scoringLogicNotes = [
   }
 
   .detail-hero__grade-value {
-    font-size: clamp(2rem, 4vw, 2.6rem);
-    line-height: 1;
+    font-size: clamp(1.7rem, 2.4vw, 2.2rem);
+    line-height: 0.96;
     font-weight: 800;
     letter-spacing: -0.05em;
     color: var(--text-primary);
   }
 
   .detail-hero__grade-value--cover {
-    font-size: clamp(1.45rem, 2vw, 1.9rem);
+    font-size: clamp(1.35rem, 1.8vw, 1.7rem);
   }
 
   .detail-hero__grade-sub {
-    font-size: 0.88rem;
+    font-size: 0.72rem;
+    line-height: 1.35;
     color: var(--text-secondary);
   }
 
-  .detail-hero__meta-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr));
-    gap: 0.8rem;
+  .detail-hero__meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.55rem;
+    min-width: 0;
   }
 
-  .detail-hero__meta-chip,
+  .detail-hero__meta-inline,
   .detail-hero__channel {
-    display: grid;
-    gap: 0.22rem;
-    align-content: center;
-    min-height: 4.1rem;
-    padding: 0.76rem 0.82rem;
-    border-radius: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.46rem;
+    min-width: 0;
+  }
+
+  .detail-hero__meta-inline {
+    min-height: 1.9rem;
+    padding: 0.3rem 0.52rem;
     border: 1px solid var(--border-subtle);
     background: color-mix(in srgb, var(--surface-card) 88%, transparent);
+  }
+
+  .detail-hero__meta-inline svg {
+    width: 0.92rem;
+    height: 0.92rem;
+    flex-shrink: 0;
+    color: var(--text-muted);
+  }
+
+  .detail-hero__metric-value {
+    min-width: 0;
+    font-size: 0.88rem;
+    font-weight: 650;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+    line-height: 1.2;
   }
 
   .card-link {
@@ -626,21 +864,27 @@ const scoringLogicNotes = [
   }
 
   .detail-hero__channel {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.7rem;
-    align-items: center;
+    padding: 0;
+    border: none;
+    background: transparent;
   }
 
   .detail-hero__channel-copy {
     display: grid;
-    gap: 0.28rem;
+    gap: 0.12rem;
     min-width: 0;
+  }
+
+  .detail-hero__channel-hint {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    line-height: 1.25;
   }
 
   .detail-hero__avatar-image,
   .detail-hero__avatar {
-    width: 2.8rem;
-    height: 2.8rem;
+    width: 3.5rem;
+    height: 3.5rem;
     border-radius: 0;
     flex-shrink: 0;
   }
@@ -661,7 +905,7 @@ const scoringLogicNotes = [
   }
 
   .detail-hero__summary {
-    margin: 0;
+    margin: 0.72rem 0 0;
     max-width: 74ch;
     font-size: 1rem;
     line-height: 1.85;
@@ -670,9 +914,9 @@ const scoringLogicNotes = [
 
   .detail-jumpbar {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.45rem;
-    padding: 0.55rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.42rem;
+    padding: 0.5rem;
     margin-bottom: 1rem;
     border-radius: 0;
     border: 1px solid var(--border-subtle);
@@ -681,9 +925,9 @@ const scoringLogicNotes = [
 
   .detail-jumpbar__item {
     display: grid;
-    gap: 0.12rem;
-    min-height: 3.35rem;
-    padding: 0.58rem 0.66rem;
+    align-items: center;
+    min-height: 2.45rem;
+    padding: 0.45rem 0.56rem;
     border-radius: 0;
     border: 1px solid var(--border-subtle);
     background: color-mix(in srgb, var(--surface) 84%, transparent);
@@ -702,10 +946,114 @@ const scoringLogicNotes = [
     color: var(--text-primary);
   }
 
-  .detail-jumpbar__note {
-    font-size: 0.75rem;
-    line-height: 1.5;
-    color: var(--text-muted);
+  .detail-rarity-card {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .detail-rarity-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), transparent 46%);
+    opacity: 0.8;
+  }
+
+  .detail-rarity-card--sss,
+  .detail-rarity-chip--sss {
+    border-color: var(--grade-sss-border);
+    box-shadow: var(--grade-sss-glow);
+  }
+
+  .detail-rarity-card--s,
+  .detail-rarity-chip--s {
+    border-color: var(--grade-s-border);
+    box-shadow: var(--grade-s-glow);
+  }
+
+  .detail-rarity-card--a,
+  .detail-rarity-chip--a {
+    border-color: var(--grade-a-border);
+    box-shadow: var(--grade-a-glow);
+  }
+
+  .detail-rarity-card--b,
+  .detail-rarity-chip--b {
+    border-color: var(--grade-b-border);
+    box-shadow: var(--grade-b-glow);
+  }
+
+  .detail-rarity-card--c,
+  .detail-rarity-chip--c {
+    border-color: var(--grade-c-border);
+    box-shadow: var(--grade-c-glow);
+  }
+
+  .detail-rarity-card--d,
+  .detail-rarity-chip--d {
+    border-color: var(--grade-d-border);
+    box-shadow: var(--grade-d-glow);
+  }
+
+  .detail-rarity-card--sss,
+  .detail-rarity-chip--sss,
+  .detail-rarity-chip--sss.detail-score-table__tone {
+    background: color-mix(in srgb, #d29c58 14%, var(--surface-card));
+  }
+
+  .detail-rarity-card--s,
+  .detail-rarity-chip--s,
+  .detail-rarity-chip--s.detail-score-table__tone {
+    background: color-mix(in srgb, #c78654 12%, var(--surface-card));
+  }
+
+  .detail-rarity-card--a,
+  .detail-rarity-chip--a,
+  .detail-rarity-chip--a.detail-score-table__tone {
+    background: color-mix(in srgb, #6f78bf 11%, var(--surface-card));
+  }
+
+  .detail-rarity-card--b,
+  .detail-rarity-chip--b,
+  .detail-rarity-chip--b.detail-score-table__tone {
+    background: color-mix(in srgb, #476db3 10%, var(--surface-card));
+  }
+
+  .detail-rarity-card--c,
+  .detail-rarity-chip--c,
+  .detail-rarity-chip--c.detail-score-table__tone {
+    background: color-mix(in srgb, #4d7d54 10%, var(--surface-card));
+  }
+
+  .detail-rarity-card--d,
+  .detail-rarity-chip--d,
+  .detail-rarity-chip--d.detail-score-table__tone {
+    background: color-mix(in srgb, #686d77 9%, var(--surface-card));
+  }
+
+  .detail-rarity-text--sss {
+    color: #b86d2e;
+  }
+
+  .detail-rarity-text--s {
+    color: #a96c1f;
+  }
+
+  .detail-rarity-text--a {
+    color: #5e64b6;
+  }
+
+  .detail-rarity-text--b {
+    color: #3e6aa8;
+  }
+
+  .detail-rarity-text--c {
+    color: #48744e;
+  }
+
+  .detail-rarity-text--d {
+    color: #6b7079;
   }
 
   .detail-hero__tags {
@@ -1059,7 +1407,7 @@ const scoringLogicNotes = [
 
   .detail-assets__list {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.65rem;
     margin-top: 0.9rem;
   }
@@ -1429,8 +1777,35 @@ const scoringLogicNotes = [
   }
 
   .detail-prose {
-    max-width: min(92ch, 100%);
+    max-width: min(108ch, 100%);
     margin: 1rem auto 0;
+  }
+
+  .detail-prose :global(.cover-panel) {
+    position: relative;
+    margin-top: 1.15rem;
+    padding-top: 1rem;
+    border-top: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border-subtle));
+  }
+
+  .detail-prose :global(.cover-panel::before) {
+    content: '封面报告';
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.25rem;
+    margin-bottom: 0.72rem;
+    padding: 0 0.48rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border));
+    background: color-mix(in srgb, var(--surface-card) 94%, var(--accent) 6%);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .detail-prose :global(.cover-panel:first-of-type) {
+    margin-top: 1.2rem;
   }
 
   .detail-prose :global(h2:first-child) {
@@ -1439,11 +1814,63 @@ const scoringLogicNotes = [
 
   .detail-prose :global(h2[id]),
   .detail-prose :global(h3[id]) {
-    scroll-margin-top: calc(var(--topbar-height) + 1rem);
+    scroll-margin-top: calc(var(--header-total-height) + 1rem);
   }
 
   .detail-prose :global(h2) {
     margin-top: 1.55rem;
+  }
+
+  .detail-prose :global(.article-collapse) {
+    margin-top: 1.2rem;
+  }
+
+  .detail-prose :global(.article-collapse > h2:first-child) {
+    margin-bottom: 0.6rem;
+  }
+
+  .detail-prose :global(.article-collapse__toggle) {
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-card) 94%, transparent);
+  }
+
+  .detail-prose :global(.article-collapse__toggle > summary) {
+    display: grid;
+    gap: 0.18rem;
+    padding: 0.78rem 0.9rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .detail-prose :global(.article-collapse__toggle > summary::-webkit-details-marker) {
+    display: none;
+  }
+
+  .detail-prose :global(.article-collapse__summary-label) {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+  }
+
+  .detail-prose :global(.article-collapse__summary-note) {
+    font-size: 0.82rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+  }
+
+  .detail-prose :global(.article-collapse__body) {
+    padding: 0.9rem 0.9rem 0.2rem;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .detail-prose :global(.article-collapse__body > :first-child) {
+    margin-top: 0;
+  }
+
+  .detail-prose :global(.article-collapse__body > h3:first-child) {
+    margin-top: 0;
   }
 
   .detail-prose :global(table) {
@@ -1471,19 +1898,18 @@ const scoringLogicNotes = [
     table-layout: fixed;
   }
 
-  .detail-prose :global(.architecture-grid) {
+  .detail-architecture-grid {
     display: grid;
     gap: 0.55rem;
-    margin-top: 0.8rem;
   }
 
-  .detail-prose :global(.architecture-grid__row) {
+  .detail-architecture-grid__row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.55rem;
   }
 
-  .detail-prose :global(.architecture-grid__cell) {
+  .detail-architecture-grid__cell {
     display: grid;
     gap: 0.18rem;
     padding: 0.7rem 0.75rem;
@@ -1491,7 +1917,7 @@ const scoringLogicNotes = [
     background: color-mix(in srgb, var(--surface-card) 92%, transparent);
   }
 
-  .detail-prose :global(.architecture-grid__label) {
+  .detail-architecture-grid__label {
     font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.06em;
@@ -1499,7 +1925,7 @@ const scoringLogicNotes = [
     color: var(--text-muted);
   }
 
-  .detail-prose :global(.architecture-grid__value) {
+  .detail-architecture-grid__value {
     font-size: 0.84rem;
     line-height: 1.65;
     color: var(--text-secondary);
@@ -1584,9 +2010,9 @@ const scoringLogicNotes = [
   .detail-sidebar {
     min-width: 0;
     position: sticky;
-    top: calc(var(--topbar-height) + 1rem);
+    top: calc(var(--header-total-height) + 1rem);
     align-self: start;
-    max-height: calc(100dvh - var(--topbar-height) - 2rem);
+    max-height: calc(100dvh - var(--header-total-height) - 2rem);
     overflow-y: auto;
   }
 
@@ -1596,7 +2022,7 @@ const scoringLogicNotes = [
   }
 
   .detail-sidebar__summary {
-    padding: 0.85rem;
+    padding: 0.72rem;
     border-radius: 0;
     border: 1px solid var(--border-subtle);
     background: color-mix(in srgb, var(--surface-card) 92%, transparent);
@@ -1611,28 +2037,21 @@ const scoringLogicNotes = [
     color: var(--text-primary);
   }
 
-  .detail-sidebar__summary-text {
-    margin: 0.7rem 0 0;
-    font-size: 0.82rem;
-    line-height: 1.7;
-    color: var(--text-secondary);
-  }
-
   .detail-sidebar__chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
-    margin-top: 0.8rem;
+    gap: 0.4rem;
+    margin-top: 0.65rem;
   }
 
   .detail-sidebar__chips a {
     display: inline-flex;
     align-items: center;
-    min-height: 1.7rem;
-    padding: 0 0.5rem;
+    min-height: 1.58rem;
+    padding: 0 0.44rem;
     border-radius: 0;
     border: 1px solid var(--border-subtle);
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     color: var(--text-secondary);
     background: color-mix(in srgb, var(--surface) 88%, transparent);
   }
@@ -1661,7 +2080,7 @@ const scoringLogicNotes = [
     }
   }
 
-  @media (max-width: 1180px) {
+  @media (max-width: 1040px) {
     .detail-reader {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -1679,9 +2098,29 @@ const scoringLogicNotes = [
     }
 
     .detail-hero__headline-row,
-    .detail-hero__meta-grid,
     .detail-pipeline-strip__list,
     .detail-score-breakdown__grid,
+    .detail-architecture-grid__row {
+      grid-template-columns: 1fr;
+    }
+
+    .detail-assets__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .detail-hero__hero-side {
+      grid-template-columns: minmax(0, 1fr) 120px;
+    }
+
+    .detail-hero__grade-stack,
+    .detail-hero__grade-card {
+      width: 120px;
+      min-width: 120px;
+      min-height: 120px;
+    }
+  }
+
+  @media (max-width: 640px) {
     .detail-assets__list {
       grid-template-columns: 1fr;
     }

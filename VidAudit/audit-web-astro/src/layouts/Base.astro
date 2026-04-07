@@ -12,6 +12,8 @@ interface Props {
   noindex?: boolean;
 }
 
+const pathname = Astro.url.pathname;
+
 const {
   title = 'AI 剧本审计',
   description = '面向视频复盘、结构诊断与分享阅读的紧凑前端。',
@@ -19,6 +21,10 @@ const {
   canonical,
   noindex = false,
 } = Astro.props;
+
+const contextTitle = title.replace(/｜AI 剧本审计$/, '').trim();
+const showContextNav = pathname !== '/' && pathname !== '/ops';
+const backHref = '/#report-workbench';
 
 const themeInitScript = String.raw`(() => {
   try {
@@ -51,8 +57,8 @@ const themeInitScript = String.raw`(() => {
     <MetaHead title={title} description={description} image={image} canonical={canonical} noindex={noindex} />
   </head>
   <body>
-    <div class="page-shell">
-      <Nav />
+    <div class:list={['page-shell', showContextNav && 'has-context-nav']}>
+      <Nav showContextNav={showContextNav} contextTitle={contextTitle} backHref={backHref} />
       <main class="app-main-shell">
         <slot />
       </main>

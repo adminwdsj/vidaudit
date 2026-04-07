@@ -1,7 +1,18 @@
 ---
 import ThemeToggle from '../islands/ThemeToggle.svelte';
 
+interface Props {
+  showContextNav?: boolean;
+  contextTitle?: string;
+  backHref?: string;
+}
+
 const pathname = Astro.url.pathname;
+const {
+  showContextNav = false,
+  contextTitle = '',
+  backHref = '/#report-workbench',
+} = Astro.props;
 
 const navItems = [
   { href: '/', label: '报告列表' },
@@ -9,62 +20,102 @@ const navItems = [
   { href: '/monitor', label: '运行监控' },
   { href: '/settings', label: '系统设置' },
 ];
+
+const isReportDetail = pathname.startsWith('/r/');
+const contextLinks = isReportDetail
+  ? navItems.filter((item) => item.href !== '/')
+  : navItems.filter((item) => item.href !== '/' && item.href !== pathname);
 ---
 
-<header class="topbar">
-  <div class="topbar__left">
-    <a href="/" class="topbar__brand">
-      <div class="topbar__logo">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<header class:list={['topbar-shell', showContextNav && 'has-context-nav']}>
+  <div class="topbar">
+    <div class="topbar__left">
+      <a href="/" class="topbar__brand">
+        <div class="topbar__logo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+        </div>
+        <span class="topbar__brand-text">AI 剧本审计</span>
+      </a>
+
+      <nav class="topbar__nav">
+        {navItems.map((item) => {
+          const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
+          return (
+            <a href={item.href} class:list={['topbar__link', active && 'is-active']}>
+              {item.label}
+            </a>
+          );
+        })}
+      </nav>
+    </div>
+
+    <div class="topbar__right">
+      <ThemeToggle client:idle />
+      <button type="button" class="topbar__task-btn" data-task-drawer-trigger>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
         </svg>
+        任务面板
+      </button>
+    </div>
+  </div>
+
+  {showContextNav && (
+    <div class="topbar__context">
+      <div class="topbar__context-main">
+        <a href={backHref} class="topbar__back-link">
+          <span aria-hidden="true">←</span>
+          <span>返回报告列表</span>
+        </a>
+
+        <nav class="topbar__breadcrumb" aria-label="页面层级导航">
+          <a href={backHref} class="topbar__breadcrumb-link">报告列表</a>
+          <span class="topbar__breadcrumb-separator" aria-hidden="true">/</span>
+          <span class="topbar__breadcrumb-current" aria-current="page" title={contextTitle}>{contextTitle}</span>
+        </nav>
       </div>
-      <span class="topbar__brand-text">AI 剧本审计</span>
-    </a>
 
-    <nav class="topbar__nav">
-      {navItems.map((item) => {
-        const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
-        return (
-          <a href={item.href} class:list={['topbar__link', active && 'is-active']}>
-            {item.label}
-          </a>
-        );
-      })}
-    </nav>
-  </div>
-
-  <div class="topbar__right">
-    <ThemeToggle client:idle />
-    <button type="button" class="topbar__task-btn" data-task-drawer-trigger>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-      </svg>
-      任务面板
-    </button>
-  </div>
+      {contextLinks.length > 0 && (
+        <nav class="topbar__context-links" aria-label="工作页切换">
+          {contextLinks.map((item) => (
+            <a href={item.href} class="topbar__context-link">{item.label}</a>
+          ))}
+        </nav>
+      )}
+    </div>
+  )}
 </header>
 
 <style>
-  .topbar {
+  .topbar-shell {
     position: sticky;
     top: 0;
     z-index: 30;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 84%, transparent);
+    backdrop-filter: blur(12px);
+  }
+
+  .topbar {
     height: var(--topbar-height);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
     padding: 0 1.5rem;
-    border-bottom: 1px solid var(--border);
-    background: color-mix(in srgb, var(--surface) 80%, transparent);
-    backdrop-filter: blur(12px);
+  }
+
+  .topbar-shell.has-context-nav .topbar {
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   .topbar__left {
     display: flex;
     align-items: center;
     gap: 2rem;
+    min-width: 0;
   }
 
   .topbar__brand {
@@ -75,6 +126,7 @@ const navItems = [
     font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--text-primary);
+    flex-shrink: 0;
   }
 
   .topbar__logo {
@@ -124,6 +176,7 @@ const navItems = [
     display: flex;
     align-items: center;
     gap: 0.75rem;
+    flex-shrink: 0;
   }
 
   .topbar__task-btn {
@@ -151,6 +204,106 @@ const navItems = [
     border-color: var(--text-dim);
   }
 
+  .topbar__context {
+    min-height: var(--contextbar-height);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    padding: 0 1.5rem;
+  }
+
+  .topbar__context-main {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    overflow: hidden;
+  }
+
+  .topbar__back-link,
+  .topbar__context-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 1.8rem;
+    padding: 0 0.65rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--surface-card) 90%, transparent);
+    font-size: 0.72rem;
+    line-height: 1;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    transition: color 150ms, background-color 150ms, border-color 150ms;
+  }
+
+  .topbar__back-link:hover,
+  .topbar__context-link:hover {
+    color: var(--text-primary);
+    border-color: var(--text-dim);
+    background: var(--surface-card-hover);
+  }
+
+  .topbar__breadcrumb {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .topbar__breadcrumb-link,
+  .topbar__breadcrumb-current {
+    font-size: 0.78rem;
+    line-height: 1;
+  }
+
+  .topbar__breadcrumb-link {
+    color: var(--text-secondary);
+    transition: color 150ms ease;
+  }
+
+  .topbar__breadcrumb-link:hover {
+    color: var(--text-primary);
+  }
+
+  .topbar__breadcrumb-separator {
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  .topbar__breadcrumb-current {
+    color: var(--text-primary);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar__context-links {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 920px) {
+    .topbar {
+      padding: 0 1rem;
+    }
+
+    .topbar__context {
+      grid-template-columns: 1fr;
+      padding: 0.4rem 1rem 0.5rem;
+    }
+
+    .topbar__context-links {
+      display: none;
+    }
+  }
+
   @media (max-width: 520px) {
     .topbar {
       padding: 0 0.8rem;
@@ -158,7 +311,6 @@ const navItems = [
 
     .topbar__left {
       gap: 0.6rem;
-      min-width: 0;
     }
 
     .topbar__brand-text {
@@ -169,7 +321,6 @@ const navItems = [
 
     .topbar__right {
       gap: 0.45rem;
-      flex-shrink: 0;
     }
 
     .topbar__task-btn {
@@ -178,6 +329,18 @@ const navItems = [
 
     .topbar__task-btn svg {
       display: none;
+    }
+
+    .topbar__context {
+      padding-inline: 0.8rem;
+    }
+
+    .topbar__context-main {
+      gap: 0.5rem;
+    }
+
+    .topbar__back-link {
+      padding-inline: 0.55rem;
     }
   }
 

@@ -325,7 +325,7 @@ function transformHeatmapSupplement(html: string): string {
  */
 function transformAdviceCards(html: string): string {
   return html.replace(
-    /(<h3[^>]*>[\s\S]*?建议[\s\S]*?<\/h3>)([\s\S]*?)(?=<h[23]|<hr|<div class="cover-panel|$)/g,
+    /(<h3[^>]*>[^<]*建议[^<]*<\/h3>)([\s\S]*?)(?=<h[23]|<hr|<div class="cover-panel|$)/g,
     (_match, heading: string, body: string) => {
       const titleMatch = heading.match(/>([^<]+)</);
       const title = titleMatch ? titleMatch[1].trim() : '建议';
@@ -441,6 +441,27 @@ function transformStoryTimeline(html: string): string {
  * 安全的章节级区块处理：先拆分成 h2 段，再逐段标记。
  * 避免嵌套 regex 导致 div 互相包含。
  */
+function splitSynopsisParagraphs(html: string): string {
+  return html.replace(/<p>([\s\S]*?)<\/p>/, (_match, inner: string) => {
+    const textOnly = inner.replace(/<[^>]+>/g, '').trim();
+    if (!textOnly || textOnly.length < 90) return `<p>${inner}</p>`;
+
+    const sentences = inner.match(/[^。！？!?]+[。！？!?]?/g)?.map((part) => part.trim()).filter(Boolean) ?? [];
+    if (sentences.length < 3) return `<p>${inner}</p>`;
+
+    const targetChunks = Math.min(3, sentences.length);
+    const chunkSize = Math.ceil(sentences.length / targetChunks);
+    const chunks: string[] = [];
+
+    for (let i = 0; i < sentences.length; i += chunkSize) {
+      const chunk = sentences.slice(i, i + chunkSize).join('');
+      if (chunk.trim()) chunks.push(`<p>${chunk}</p>`);
+    }
+
+    return chunks.join('');
+  });
+}
+
 function transformSectionBlocks(html: string): string {
   // 收集所有 h1-h2 标题位置作为段落边界
   const headingPattern = /<h[12][^>]*>[^<]*<\/h[12]>/g;
@@ -455,11 +476,20 @@ function transformSectionBlocks(html: string): string {
   if (allHeadings.length === 0) return html;
 
   const sectionMap: Record<string, string> = {
+    '故事速览': 'info-box info-box--synopsis',
+    '故事线×观众体验': 'info-box info-box--timeline',
     '亮点深拆': 'insight-section insight-section--highlight',
     '问题诊断': 'insight-section insight-section--problem',
     '可复用的认知': 'cognition-section',
     '延伸参考': 'info-box info-box--reference',
-    '故事速览': 'info-box info-box--synopsis',
+  };
+
+  const collapseHintMap: Partial<Record<string, string>> = {
+    '故事速览': '先收剧情概括，需要时再展开',
+    '故事线×观众体验': '时间轴表格较长，按需展开',
+    '亮点深拆': '亮点证据较长，按需展开',
+    '可复用的认知': '培训复盘时再展开',
+    '延伸参考': '标题 / 标签 / 桥段库，按需展开',
   };
 
   const keywords = Object.keys(sectionMap);
@@ -494,11 +524,34 @@ function transformSectionBlocks(html: string): string {
       );
     }
 
+    if (sec.title === '故事速览') {
+      const headingMatch = content.match(/^(<h[12][^>]*>[\s\S]*?<\/h[12]>)([\s\S]*)$/);
+      if (headingMatch) {
+        const [, heading, body] = headingMatch;
+        content = `${heading}${splitSynopsisParagraphs(body)}`;
+      } else {
+        content = splitSynopsisParagraphs(content);
+      }
+    }
+
     // 去掉尾部的 <hr>
     content = content.replace(/<hr\s*\/?>\s*$/, '');
 
+    const collapseHint = collapseHintMap[sec.title];
+    if (collapseHint) {
+      const headingMatch = content.match(/^(<h[12][^>]*>[\s\S]*?<\/h[12]>)([\s\S]*)$/);
+      if (headingMatch) {
+        const [, heading, body] = headingMatch;
+        content = `<section class="${sec.cls} article-collapse">${heading}<details class="article-collapse__toggle"><summary><span class="article-collapse__summary-label">按需展开</span><span class="article-collapse__summary-note">${escapeHtml(collapseHint)}</span></summary><div class="article-collapse__body">${body.replace(/^\s+/, '')}</div></details></section>`;
+      } else {
+        content = `<section class="${sec.cls} article-collapse"><details class="article-collapse__toggle"><summary><span class="article-collapse__summary-label">按需展开</span><span class="article-collapse__summary-note">${escapeHtml(collapseHint)}</span></summary><div class="article-collapse__body">${content}</div></details></section>`;
+      }
+    } else {
+      content = `<div class="${sec.cls}">${content}</div>`;
+    }
+
     html = html.slice(0, sec.start)
-      + `<div class="${sec.cls}">${content}</div>`
+      + content
       + html.slice(sec.end);
   }
 

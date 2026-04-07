@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
+  import { SvelteMap } from 'svelte/reactivity';
   import type { StageResultEntry } from '../lib/report-types';
 
   interface Props {
@@ -8,6 +10,7 @@
   let { entries }: Props = $props();
 
   let expandedKey = $state<StageResultEntry['key'] | null>(null);
+  const sourceUrls = new SvelteMap<StageResultEntry['key'], string>();
 
   let availableEntries = $derived((entries ?? []).filter((entry) => entry.available));
   let expandedEntry = $derived.by(() => availableEntries.find((entry) => entry.key === expandedKey) ?? null);
@@ -20,6 +23,27 @@
   function toggleEntry(key: StageResultEntry['key']) {
     expandedKey = expandedKey === key ? null : key;
   }
+
+  function getSourceUrl(entry: StageResultEntry) {
+    const existingUrl = sourceUrls.get(entry.key);
+    if (existingUrl) {
+      return existingUrl;
+    }
+
+    const sourceUrl = URL.createObjectURL(new Blob([entry.markdown], { type: 'text/plain;charset=utf-8' }));
+    sourceUrls.set(entry.key, sourceUrl);
+    return sourceUrl;
+  }
+
+  function openEntrySource(event: MouseEvent, entry: StageResultEntry) {
+    event.preventDefault();
+    window.open(getSourceUrl(entry), '_blank', 'noopener,noreferrer');
+  }
+
+  onDestroy(() => {
+    sourceUrls.forEach((sourceUrl) => URL.revokeObjectURL(sourceUrl));
+    sourceUrls.clear();
+  });
 </script>
 
 <section class="surface-panel stage-results px-4 py-4 md:px-5 md:py-5" aria-label="阶段结果预览">
@@ -43,7 +67,7 @@
       </p>
     </div>
   {:else}
-    <div class="mt-4 space-y-2.5">
+    <div class="entry-grid mt-4">
       {#each availableEntries as entry (entry.key)}
         <article class="entry-card" data-expanded={expandedKey === entry.key ? 'true' : undefined}>
           <div class="entry-row">
@@ -67,7 +91,15 @@
               <span class="entry-action">{expandedKey === entry.key ? '收起预览' : '展开预览'}</span>
             </button>
 
-            <a class="entry-link" href={entry.url} target="_blank" rel="noreferrer">打开原文</a>
+            <a
+              class="entry-link"
+              href={entry.url}
+              target="_blank"
+              rel="noreferrer"
+              onclick={(event) => openEntrySource(event, entry)}
+            >
+              打开原文
+            </a>
           </div>
 
           {#if expandedKey === entry.key}
@@ -127,7 +159,17 @@
     padding: 1rem;
   }
 
+  .entry-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: start;
+  }
+
   .entry-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 14px;
     background: rgba(255, 255, 255, 0.022);
@@ -139,6 +181,7 @@
   }
 
   .entry-card[data-expanded='true'] {
+    grid-column: 1 / -1;
     border-color: rgba(202, 165, 109, 0.28);
     background: rgba(255, 255, 255, 0.04);
   }
@@ -299,7 +342,13 @@
     margin: 0.75rem 0 0;
   }
 
-  @media (max-width: 640px) {
+  @media (min-width: 768px) {
+    .entry-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 900px) {
     .entry-row {
       grid-template-columns: 1fr;
     }
