@@ -82,6 +82,12 @@
 - 验证：`regression_check.py` 4/4 PASS（-7AhPzV6yi8 A 7.71 / Dh5VQs0G37o A 7.6 / as_aJ40JyWQ B 6.4 / txt_790cb1269b38_194422 A 8.07）
 - 提交：`a0af3fa`
 
+## 2026-04-07 20:55 CST
+- 目的：修掉任务日志接口在并发 worker 下互相串味的问题，避免一个任务的 `print` 输出被写进另一个任务的 `/api/tasks/{id}/logs`；同时补回归测试，锁死这个并发污染场景。
+- 文件：`VidAudit/serve_settings.py`、`VidAudit/tests/test_task_status_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_task_status_guardrails.py" -q -k isolates_logs_between_concurrent_tasks` 先红后绿；`./.venv/bin/python -m pytest "VidAudit/tests/test_task_status_guardrails.py" "VidAudit/tests/test_serve_settings_paths.py" -q` 为 `11 passed`；`ReadLints` 对 `VidAudit/serve_settings.py` 与 `VidAudit/tests/test_task_status_guardrails.py` 无新增报错。
+- 提交：待本次提交后补充
+
 ---
 
 ## 2026-03-29 23:20 CST
@@ -543,4 +549,4 @@
 - 目的：修复生产环境通过任务队列提交 YouTube 视频时，`ingest.py` 没有读取 `VIDAUDIT_CACHE_DIR`，导致字幕和元数据写回 `docs/.sub_cache`，而主服务却从 `data/cache` 继续读，最终在 Step 00.01 误报“缺少默认语言字幕”。
 - 文件：`VidAudit/ingest.py`、`VidAudit/tests/test_build_frontend_assets_paths.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_build_frontend_assets_paths.py" -q` 为 `8 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_script_entrypoints.py" "VidAudit/tests/test_serve_settings_paths.py" -q` 为 `5 passed`；相关文件 `ReadLints` 无报错。
-- 提交：待本次提交后补充
+- 提交：`9921cad`

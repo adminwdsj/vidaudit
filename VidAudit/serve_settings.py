@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """轻量静态文件服务器，支持设置保存、提示词管理、Pipeline 控制与任务状态接口。"""
+import builtins
 import hashlib
 import json
 import os
@@ -90,6 +91,10 @@ TASK_WORKER_CONCURRENCY = 2
 _frontend_sync_lock = threading.Lock()
 _log_buffer = []
 _log_lock = threading.Lock()
+_task_log_context = threading.local()
+_task_print_install_lock = threading.Lock()
+_task_print_proxy_installed = False
+_ORIGINAL_PRINT = builtins.print
 
 # 任务状态（提交即见 + 实时进度）
 _TASK_STATUSES = {"queued", "running", "completed", "failed"}
@@ -213,6 +218,39 @@ def _ensure_ytdlp_watchdog() -> None:
 def _append_pipeline_log(line: str):
     with _log_lock:
         _log_buffer.append(line)
+
+
+def _set_current_task_log_id(task_id: str | None) -> None:
+    _task_log_context.task_id = str(task_id or "").strip()
+
+
+def _get_current_task_log_id() -> str:
+    return str(getattr(_task_log_context, "task_id", "") or "").strip()
+
+
+def _install_task_print_proxy() -> None:
+    global _task_print_proxy_installed
+    if _task_print_proxy_installed:
+        return
+    with _task_print_install_lock:
+        if _task_print_proxy_installed:
+            return
+
+        def _task_aware_print(*args, **kwargs):
+            sep = kwargs.get("sep", " ")
+            end = kwargs.get("end", "\n")
+            text = sep.join(str(arg) for arg in args)
+            if end and end != "\n":
+                text += end
+            _ORIGINAL_PRINT(*args, **kwargs)
+            task_id = _get_current_task_log_id()
+            if not task_id or not text.strip():
+                return
+            _append_pipeline_log(text)
+            _append_task_log(task_id, text)
+
+        builtins.print = _task_aware_print
+        _task_print_proxy_installed = True
 
 
 def _clip_task_logs(logs) -> list[str]:
@@ -1104,18 +1142,7 @@ def _run_task_pipeline(task_id: str) -> None:
 
     _reset_task_requests(task_id, task)
     _update_task(task_id, status="running", stage="starting", progress=3, error="", error_code="", line="任务已开始，准备读取输入")
-
-    original_print = print
-
-    def task_print(*args, **kwargs):
-        sep = kwargs.get("sep", " ")
-        end = kwargs.get("end", "\n")
-        text = sep.join(str(arg) for arg in args)
-        if end and end != "\n":
-            text += end
-        original_print(*args, **kwargs)
-        _append_pipeline_log(text)
-        _append_task_log(task_id, text)
+    _install_task_print_proxy()
 
     def progress_cb(payload: dict | None = None, *, stage: str = "", percent=None, detail: str = ""):
         payload = payload or {}
@@ -1147,10 +1174,7 @@ def _run_task_pipeline(task_id: str) -> None:
         payload.setdefault("cover_mode", cover_mode)
         _record_task_request(task_id, payload, task=task)
 
-    import builtins
-
-    old_print = builtins.print
-    builtins.print = task_print
+    _set_current_task_log_id(task_id)
     try:
         if source_type == "url" and source_url:
             _update_task(task_id, stage="ingest", progress=8, line="正在入库视频信息")
@@ -1193,7 +1217,7 @@ def _run_task_pipeline(task_id: str) -> None:
         )
         _append_pipeline_log(f"❌ task_failed: {task_id} {e}")
     finally:
-        builtins.print = old_print
+        _set_current_task_log_id(None)
 
 
 def _spawn_task_worker() -> None:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -209,6 +210,64 @@ def test_record_task_request_updates_summary_and_public_fields(monkeypatch, tmp_
     assert stored_payload["summary"] == {"total": 1, "running": 0, "completed": 1, "failed": 0}
     assert len(stored_payload["requests"]) == 1
     assert stored_payload["requests"][0]["response_text"] == "done"
+
+
+
+def test_run_task_pipeline_isolates_logs_between_concurrent_tasks(monkeypatch, tmp_path):
+    monkeypatch.setenv("VIDAUDIT_CACHE_DIR", str(tmp_path / "cache"))
+    module = _load_module(ROOT / "serve_settings.py", "serve_settings_task_log_isolation_test")
+
+    cache_dir = tmp_path / "cache"
+    task_requests_dir = cache_dir / "task_requests"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    task_requests_dir.mkdir(parents=True, exist_ok=True)
+
+    monkeypatch.setattr(module, "CACHE_DIR", cache_dir)
+    monkeypatch.setattr(module, "TASKS_FILE", cache_dir / "tasks.json")
+    monkeypatch.setattr(module, "TASK_REQUESTS_DIR", task_requests_dir)
+    monkeypatch.setattr(module, "_broadcast_task_event", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(module, "_sync_frontend_assets_for_vid", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(module, "_verify_synced_report_bundle", lambda *_args, **_kwargs: None)
+
+    task_a_ready = threading.Event()
+    allow_task_a_print = threading.Event()
+
+    def fake_run_pipeline(vid: str, **_kwargs):
+        if vid == "vid_a":
+            task_a_ready.set()
+            assert allow_task_a_print.wait(timeout=2)
+            print("task-log::vid_a")
+            return
+
+        assert task_a_ready.wait(timeout=2)
+        print("task-log::vid_b")
+        allow_task_a_print.set()
+
+    monkeypatch.setattr(module, "run_pipeline", fake_run_pipeline)
+
+    task_a = module._create_task(vid="vid_a", task_type="video", title="Task A")
+    task_b = module._create_task(vid="vid_b", task_type="video", title="Task B")
+
+    thread_a = threading.Thread(target=module._run_task_pipeline, args=(task_a["task_id"],))
+    thread_b = threading.Thread(target=module._run_task_pipeline, args=(task_b["task_id"],))
+
+    thread_a.start()
+    assert task_a_ready.wait(timeout=2)
+    thread_b.start()
+
+    thread_a.join(timeout=5)
+    thread_b.join(timeout=5)
+
+    assert not thread_a.is_alive()
+    assert not thread_b.is_alive()
+
+    logs_a = module._get_task(task_a["task_id"])["logs"]
+    logs_b = module._get_task(task_b["task_id"])["logs"]
+
+    assert any("task-log::vid_a" in line for line in logs_a)
+    assert any("task-log::vid_b" in line for line in logs_b)
+    assert all("task-log::vid_b" not in line for line in logs_a)
+    assert all("task-log::vid_a" not in line for line in logs_b)
 
 
 
