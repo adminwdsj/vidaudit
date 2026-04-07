@@ -15,12 +15,12 @@ import argparse, glob as _glob, json, os, re, subprocess, sys, time
 from pathlib import Path
 
 try:
-    from lib.common_utils import atomic_write_json, extract_vid
+    from lib.common_utils import CACHE_DIR as SHARED_CACHE_DIR, atomic_write_json, extract_vid
 except ModuleNotFoundError:
-    from common_utils import atomic_write_json, extract_vid
+    from common_utils import CACHE_DIR as SHARED_CACHE_DIR, atomic_write_json, extract_vid
 
 BASE_DIR = Path(__file__).resolve().parent
-CACHE_DIR = BASE_DIR / "docs" / ".sub_cache"
+CACHE_DIR = SHARED_CACHE_DIR
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 sys.stdout.reconfigure(line_buffering=True)

@@ -538,3 +538,9 @@
 - 文件：`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 检查 `VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/audit-web-astro/src/lib/report.ts` 无报错；`cd VidAudit/audit-web-astro && npm run build` 通过；浏览器快照确认详情页已显示七维表格，正文精读已回到默认展开主阅读轨，补充材料保留按需折叠。
 - 提交：`0288b5e`
+
+## 2026-04-07 19:02 CST
+- 目的：修复生产环境通过任务队列提交 YouTube 视频时，`ingest.py` 没有读取 `VIDAUDIT_CACHE_DIR`，导致字幕和元数据写回 `docs/.sub_cache`，而主服务却从 `data/cache` 继续读，最终在 Step 00.01 误报“缺少默认语言字幕”。
+- 文件：`VidAudit/ingest.py`、`VidAudit/tests/test_build_frontend_assets_paths.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_build_frontend_assets_paths.py" -q` 为 `8 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_script_entrypoints.py" "VidAudit/tests/test_serve_settings_paths.py" -q` 为 `5 passed`；相关文件 `ReadLints` 无报错。
+- 提交：待本次提交后补充

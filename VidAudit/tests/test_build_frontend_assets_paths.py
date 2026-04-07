@@ -46,6 +46,20 @@ def test_build_frontend_assets_supports_external_reports_dir(monkeypatch, tmp_pa
     assert (reports_dir / "patterns.json").exists()
 
 
+def test_ingest_uses_external_cache_dir(monkeypatch, tmp_path):
+    base_dir = Path(__file__).resolve().parent.parent
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir(parents=True)
+
+    monkeypatch.setenv("VIDAUDIT_CACHE_DIR", str(cache_dir))
+    sys.modules.pop("lib.common_utils", None)
+    sys.modules.pop("common_utils", None)
+
+    module = _load_module(base_dir / "ingest.py", "ingest_cache_dir_test")
+
+    assert Path(module.CACHE_DIR) == cache_dir
+
+
 def test_build_frontend_assets_reads_reports_dir_from_env_file(monkeypatch, tmp_path):
     base_dir = Path(__file__).resolve().parent.parent
     cache_dir = tmp_path / "cache"
