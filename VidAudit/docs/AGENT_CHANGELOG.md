@@ -86,7 +86,7 @@
 - 目的：修掉任务日志接口在并发 worker 下互相串味的问题，避免一个任务的 `print` 输出被写进另一个任务的 `/api/tasks/{id}/logs`；同时补回归测试，锁死这个并发污染场景。
 - 文件：`VidAudit/serve_settings.py`、`VidAudit/tests/test_task_status_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_task_status_guardrails.py" -q -k isolates_logs_between_concurrent_tasks` 先红后绿；`./.venv/bin/python -m pytest "VidAudit/tests/test_task_status_guardrails.py" "VidAudit/tests/test_serve_settings_paths.py" -q` 为 `11 passed`；`ReadLints` 对 `VidAudit/serve_settings.py` 与 `VidAudit/tests/test_task_status_guardrails.py` 无新增报错。
-- 提交：待本次提交后补充
+- 提交：`d2b1c3e`
 
 ---
 
