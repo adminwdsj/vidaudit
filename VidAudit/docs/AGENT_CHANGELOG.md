@@ -20,7 +20,7 @@
 - 目的：按 Hermes M0 计划把单步执行器骨架立起来，让后面 runner 能统一按 role 跑 LLM step、按白名单跑 engine step；同时把 translate 这类老字幕准备步骤接回现有入口，并把 fallback 状态显式记出来，避免 Task 4 一接就从第一步摔倒或看不清实际用了哪条模型链。
 - 文件：`VidAudit/hermes/step_executor.py`、`VidAudit/tests/test_hermes_step_executor.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_hermes_step_executor.py" -q` 为 `6 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_hermes_contracts.py" "VidAudit/tests/test_hermes_skill_registry.py" "VidAudit/tests/test_hermes_step_executor.py" -q` 为 `17 passed`；`ReadLints` 检查 `VidAudit/hermes/step_executor.py`、`VidAudit/tests/test_hermes_step_executor.py` 无新增报错。
-- 提交：待本次提交后补充
+- 提交：`4a16928`
 
 ## 2026-04-12 01:30 CST
 - 目的：按 Hermes M0 计划把 maizen 频道的第一张 skill 配方和注册入口落地，让后面执行器能先按统一 schema 找到频道专用 prompt，同时把 engine step 白名单和 YAML 禁止字段提前卡死，避免后面到运行时才爆雷。
