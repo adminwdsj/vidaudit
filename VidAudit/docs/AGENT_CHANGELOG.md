@@ -16,6 +16,18 @@
 
 ---
 
+## 2026-04-09 15:30 CST
+- 目的：落地 Hermes × Legacy Frontend 的 M0 实施计划，明确 maizen 试点下 Hermes 如何复用老管线的 step/模型分配，防止后续执行偏离，供新会话 GPT 按文档顺序执行。
+- 文件：`VidAudit/docs/HERMES_M0_PLAN.md`（新增）、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：纯文档新增，无需测试；规则要求的 `regression_check.py` 本次未触发 prompt 变更，跳过。
+- 提交：待用户确认提交
+
+## 2026-04-09 09:00 CST
+- 目的：把本机 / 局域网访问从“手填 token”升级成正式登录入口，补齐管理员密码 + Session Cookie 鉴权、前端登录引导、Mac mini 配置说明和最小回归，减少日常使用门槛，同时保留旧 token 给脚本和兼容调试。
+- 文件：`VidAudit/serve_settings.py`、`VidAudit/tests/test_serve_settings_paths.py`、`VidAudit/audit-web-astro/src/lib/api.ts`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/audit-web-astro/src/components/Nav.astro`、`VidAudit/audit-web-astro/src/islands/LoginPanel.svelte`、`VidAudit/audit-web-astro/src/islands/TaskDrawer.svelte`、`VidAudit/audit-web-astro/src/islands/OpsMonitor.svelte`、`VidAudit/audit-web-astro/src/islands/SettingsPanel.svelte`、`VidAudit/audit-web-astro/src/pages/login.astro`、`VidAudit/.env.example`、`VidAudit/deploy/README.md`、`VidAudit/docs/RUNBOOK.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_serve_settings_paths.py" -q` 为 `5 passed`；`cd VidAudit/audit-web-astro && npm run build` 通过；`ReadLints` 检查本轮相关前端 / 测试 / 文档文件无新增报错。
+- 提交：待用户确认提交
+
 ## 2026-04-06 19:01 CST
 - 目的：归档上次会话遗留的历史跑批产物、报告索引和评分方案文档，先把工作树噪音收口，避免后续源码清理被旧产物干扰。
 - 文件：`AGENTS.md`、`VidAudit/audit-web-astro/public/reports/`（含 `manifest.json`、`patterns.json`）、`VidAudit/docs/SCORING_UNIFICATION_PLAN.md`、`VidAudit/docs/bench_scoring_results.json`、`VidAudit/docs/AGENT_CHANGELOG.md`
@@ -550,3 +562,9 @@
 - 文件：`VidAudit/ingest.py`、`VidAudit/tests/test_build_frontend_assets_paths.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_build_frontend_assets_paths.py" -q` 为 `8 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_script_entrypoints.py" "VidAudit/tests/test_serve_settings_paths.py" -q` 为 `5 passed`；相关文件 `ReadLints` 无报错。
 - 提交：`9921cad`
+
+## 2026-04-08 21:43 CST
+- 目的：补齐报告列表卡片视图的卡片样式，让首页工作台切到卡片模式后能直接看到完整的缩略图、判断信息和关键指标，不再像半成品。
+- 文件：`VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查 `VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte` 无报错；`cd VidAudit/audit-web-astro && npm run build` 通过。
+- 提交：`待提交`
