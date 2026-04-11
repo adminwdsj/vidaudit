@@ -1,0 +1,36 @@
+meta:
+  id: maizen
+  version: 0.1.0
+  channel_match:
+    channels: ["maizen"]
+  description: "Maizen Minecraft 解说频道 pilot skill"
+  status: draft
+
+pipeline:
+  - step: translate
+    role: translate
+  - step: scene_tag
+    role: scene_tag
+  - step: premise
+    role: premise
+  - step: heatmap_anchor
+    role: engine
+    engine: lib.anchor_scores.compute_anchor_scores
+  - step: diagnosis
+    role: diagnosis
+    prompt_ref: prompts/diagnosis.md
+  - step: scoring
+    role: scoring
+    prompt_ref: prompts/scoring.md
+  - step: distill
+    role: distill
+    prompt_ref: prompts/distill.md
+
+scoring:
+  dimensions: ["G1", "G2", "B1", "L1", "R1", "M1", "M2"]
+  owner: backend
+  formula: score_v7
+
+legacy_compat:
+  enabled: true
+  report_md_template: default_v7

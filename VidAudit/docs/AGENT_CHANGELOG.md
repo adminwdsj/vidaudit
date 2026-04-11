@@ -16,11 +16,17 @@
 
 ---
 
+## 2026-04-12 01:30 CST
+- 目的：按 Hermes M0 计划把 maizen 频道的第一张 skill 配方和注册入口落地，让后面执行器能先按统一 schema 找到频道专用 prompt，同时把 engine step 白名单和 YAML 禁止字段提前卡死，避免后面到运行时才爆雷。
+- 文件：`VidAudit/requirements.txt`、`VidAudit/hermes/skill_registry.py`、`VidAudit/skills/maizen/skill.yaml`、`VidAudit/skills/maizen/prompts/scoring.md`、`VidAudit/skills/maizen/prompts/diagnosis.md`、`VidAudit/skills/maizen/prompts/distill.md`、`VidAudit/skills/maizen/README.md`、`VidAudit/tests/test_hermes_skill_registry.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_hermes_skill_registry.py" -q` 为 `8 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_hermes_contracts.py" "VidAudit/tests/test_hermes_skill_registry.py" -q` 为 `11 passed`；`./.venv/bin/python "VidAudit/scripts/regression_check.py"` 为 `4/4 PASS`；`ReadLints` 检查 `VidAudit/hermes/skill_registry.py`、`VidAudit/tests/test_hermes_skill_registry.py`、`VidAudit/skills/maizen/README.md` 无新增报错。
+- 提交：待本次提交后补充
+
 ## 2026-04-12 00:45 CST
 - 目的：按 Hermes M0 计划先钉死内核契约层，让后续 skill 配方、执行器和老前端兼容输出都有统一数据盒子可接，避免边做边改字段把后面任务带偏。
 - 文件：`VidAudit/hermes/__init__.py`、`VidAudit/hermes/contracts.py`、`VidAudit/tests/test_hermes_contracts.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_hermes_contracts.py" -q` 为 `3 passed`；`ReadLints` 检查 `VidAudit/hermes/__init__.py`、`VidAudit/hermes/contracts.py`、`VidAudit/tests/test_hermes_contracts.py` 无新增报错；独立工位基线 `./.venv/bin/python -m pytest "VidAudit/tests/test_serve_settings_paths.py" -q` 为 `3 passed`。
-- 提交：待本次提交后补充
+- 提交：`5b054a6`
 
 ## 2026-04-09 15:30 CST
 - 目的：落地 Hermes × Legacy Frontend 的 M0 实施计划，明确 maizen 试点下 Hermes 如何复用老管线的 step/模型分配，防止后续执行偏离，供新会话 GPT 按文档顺序执行。
