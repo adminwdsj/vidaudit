@@ -206,6 +206,73 @@ def test_run_engine_step_imports_and_executes_whitelisted_function(monkeypatch: 
     assert result.duration_ms >= 0
 
 
+def test_run_llm_step_cover_uses_legacy_cover_entry(monkeypatch: pytest.MonkeyPatch) -> None:
+    skill = load_skill("maizen")
+    step = next(item for item in skill.pipeline if item.step == "cover")
+    captured: dict[str, object] = {}
+
+    monkeypatch.setattr(
+        "VidAudit.hermes.step_executor.get_stage_candidates",
+        lambda stage_key: [{"stage": stage_key, "model": "Gemini-3-Flash"}],
+    )
+
+    def fake_step_cover(
+        vid: str,
+        meta: dict,
+        *,
+        cover_candidates: list[dict],
+        metrics_sink: dict | None = None,
+        subtitle_first_30s: str | None = None,
+        cover_mode: str = "v10_5",
+        compare_sink: dict | None = None,
+    ) -> str:
+        captured["vid"] = vid
+        captured["meta"] = dict(meta)
+        captured["cover_candidates"] = list(cover_candidates)
+        captured["subtitle_first_30s"] = subtitle_first_30s
+        captured["cover_mode"] = cover_mode
+        if metrics_sink is not None:
+            metrics_sink["step_01_03_cover_v10_5"] = {
+                "sec": 0.42,
+                "used_model": "Gemini-3-Flash",
+                "candidate_index": 0,
+            }
+        return "cover markdown"
+
+    monkeypatch.setattr("VidAudit.hermes.step_executor.step_cover", fake_step_cover)
+    monkeypatch.setattr(
+        "VidAudit.hermes.step_executor.llm_chat",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("cover step 不应走通用 llm_chat")),
+    )
+    monkeypatch.setattr(
+        "VidAudit.hermes.step_executor.load_prompt",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("cover step 不应读取通用 prompt")),
+    )
+
+    result = run_llm_step(
+        step,
+        {
+            "vid": "demo_vid",
+            "meta": {"channel": "maizen"},
+            "sub_text": "opening subtitle block",
+            "cover_mode": "v10_5",
+        },
+        skill,
+    )
+
+    assert captured["vid"] == "demo_vid"
+    assert captured["subtitle_first_30s"] == "opening subtitle block"
+    assert captured["cover_mode"] == "v10_5"
+    assert captured["cover_candidates"] == [{"stage": "cover", "model": "Gemini-3-Flash"}]
+    assert result.key == "cover"
+    assert result.role == "cover"
+    assert result.status == "ok"
+    assert result.model_used == "Gemini-3-Flash"
+    assert result.duration_ms == 420
+    assert result.output == {"text": "cover markdown"}
+    assert result.raw_text == "cover markdown"
+
+
 def test_run_engine_step_rejects_non_whitelisted_target() -> None:
     step = SkillPipelineStep(
         step="heatmap_anchor",

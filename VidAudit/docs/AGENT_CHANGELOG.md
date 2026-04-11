@@ -16,6 +16,12 @@
 
 ---
 
+## 2026-04-12 03:05 CST
+- 目的：按 Hermes M0 的 Task 4 把 maizen 配方补成和老链路一致的显式 11 步，让 runner 只认配方顺序执行；同时把 cover 这类专门入口接回执行器，并补上 `[hermes]` 步骤日志、整链路上下文传递测试和最小实跑验证，避免后面接 shadow run 时看起来能跑、实际材料没喂齐。
+- 文件：`VidAudit/hermes/runner.py`、`VidAudit/hermes/step_executor.py`、`VidAudit/skills/maizen/skill.yaml`、`VidAudit/tests/test_hermes_runner.py`、`VidAudit/tests/test_hermes_step_executor.py`、`VidAudit/tests/test_hermes_skill_registry.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_hermes_runner.py" -q` 为 `6 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_hermes_contracts.py" "VidAudit/tests/test_hermes_skill_registry.py" "VidAudit/tests/test_hermes_step_executor.py" "VidAudit/tests/test_hermes_runner.py" -q` 为 `24 passed`；`ReadLints` 检查 `VidAudit/hermes/runner.py`、`VidAudit/hermes/step_executor.py`、`VidAudit/skills/maizen/skill.yaml`、`VidAudit/tests/test_hermes_runner.py`、`VidAudit/tests/test_hermes_step_executor.py`、`VidAudit/tests/test_hermes_skill_registry.py` 无新增报错；最小实跑通过临时缓存样本真跑 `translate + scene_tag` 并落出 `hermes_result.json`；尝试用 `VIDAUDIT_CACHE_DIR=... ./.venv/bin/python "VidAudit/ingest.py" "KlLMiN9nuyA"` 抓真实 maizen 样本时，被 YouTube `Sign in to confirm you’re not a bot` 拦截，未伪造成功结论。
+- 提交：`<pending>`
+
 ## 2026-04-12 02:12 CST
 - 目的：按 Hermes M0 计划把单步执行器骨架立起来，让后面 runner 能统一按 role 跑 LLM step、按白名单跑 engine step；同时把 translate 这类老字幕准备步骤接回现有入口，并把 fallback 状态显式记出来，避免 Task 4 一接就从第一步摔倒或看不清实际用了哪条模型链。
 - 文件：`VidAudit/hermes/step_executor.py`、`VidAudit/tests/test_hermes_step_executor.py`、`VidAudit/docs/AGENT_CHANGELOG.md`

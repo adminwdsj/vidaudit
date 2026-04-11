@@ -11,15 +11,19 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from lib.anchor_scores import format_anchor_scores
 from lib.benchmark_store import format_benchmark_block, match_benchmarks
+from lib.cover_analysis import step_cover
 from lib.heatmap import build_heatmap_summary
 from lib.llm_client import get_stage_candidates, llm_chat, load_prompt, load_title
 from lib.pipeline_guard import load_analysis_text, resolve_analysis_settings, resolve_lang_mode
 from pipeline import (
+    DEFAULT_COVER_MODE,
     _build_data_user_msg,
     _build_diagnosis_user_msg,
     _build_premise_user_msg,
     _build_scene_tagger_user_msg,
     _build_scoring_user_msg,
+    _build_story_user_msg,
+    _build_visual_pre_user_msg,
     _extract_benchmark_dims,
     _extract_scoring_v7_context,
     _validate_distill_output,
@@ -120,6 +124,50 @@ def run_translate_step(context: dict[str, Any]) -> tuple[str, str, Path, str, in
     )
     elapsed_ms = max(0, int(round((__import__("time").perf_counter() - started) * 1000)))
     return text, kind, path, primary_model or "translate", elapsed_ms
+
+
+def _resolve_cover_metric(metrics_sink: dict[str, Any], cover_mode: str) -> dict[str, Any]:
+    normalized_mode = str(cover_mode or DEFAULT_COVER_MODE or "v10_5").strip() or "v10_5"
+    candidates = [
+        f"step_01_03_cover_{normalized_mode}",
+        "step_01_03_cover",
+    ]
+    for key in candidates:
+        metric = metrics_sink.get(key)
+        if isinstance(metric, dict) and metric:
+            return metric
+    for key, metric in metrics_sink.items():
+        if str(key).startswith("step_01_03_cover") and isinstance(metric, dict) and metric:
+            return metric
+    return {}
+
+
+def run_cover_step(context: dict[str, Any]) -> tuple[str, str, int, str]:
+    vid = str(context.get("vid") or "")
+    if vid.startswith("txt_"):
+        return "", "cover:skipped", 0, "skipped"
+
+    meta = dict(context.get("meta") or {})
+    cover_mode = str(context.get("cover_mode") or DEFAULT_COVER_MODE or "v10_5")
+    cover_candidates = get_stage_candidates("cover")
+    if not cover_candidates:
+        raise ValueError("cover stage 未配置可用候选链")
+    primary_model = str(cover_candidates[0].get("model") or "").strip()
+    metrics_sink: dict[str, Any] = {}
+    cover_text = step_cover(
+        vid,
+        meta,
+        cover_candidates=cover_candidates,
+        metrics_sink=metrics_sink,
+        subtitle_first_30s=(str(context.get("sub_text") or context.get("text") or "") or None),
+        cover_mode=cover_mode,
+    )
+    metric = _resolve_cover_metric(metrics_sink, cover_mode)
+    model_used = str(metric.get("used_model") or primary_model or "cover")
+    candidate_index = int(metric.get("candidate_index") or 0)
+    duration_ms = max(0, int(round(float(metric.get("sec") or 0) * 1000)))
+    status = "fallback" if candidate_index > 0 or (primary_model and model_used != primary_model) else "ok"
+    return cover_text, model_used, duration_ms, status
 
 
 def _resolve_prompt_text(
@@ -274,8 +322,17 @@ def _build_user_prompt(step_key: str, context: dict[str, Any]) -> str:
         return _build_scene_tagger_user_msg(vid, sub_text, meta)
     if step_key == "premise":
         return _build_premise_user_msg(vid, sub_text, meta)
+    if step_key == "story":
+        return _build_story_user_msg(vid, sub_text, meta)
     if step_key == "data":
         return _build_data_user_msg(vid, meta, dict(context.get("anchors") or {}), sub_text=sub_text)
+    if step_key == "visual_pre":
+        return _build_visual_pre_user_msg(
+            vid,
+            meta,
+            str(context.get("story_out") or ""),
+            str(context.get("data_out") or ""),
+        )
     if step_key == "diagnosis":
         return _build_diagnosis_user_msg(
             vid,
@@ -322,6 +379,19 @@ def run_llm_step(
             duration_ms=duration_ms,
             output={"text": text, "kind": kind, "path": str(path)},
             raw_text=text,
+            error=None,
+        )
+
+    if stage_key == "cover":
+        cover_text, model_used, duration_ms, status = run_cover_step(context)
+        return CanonicalStep(
+            key=step.step,
+            role=stage_key,
+            status=status,
+            model_used=model_used,
+            duration_ms=duration_ms,
+            output={"text": cover_text},
+            raw_text=cover_text,
             error=None,
         )
 
@@ -392,4 +462,10 @@ def run_engine_step(step: SkillPipelineStep, context: dict[str, Any]) -> Canonic
     )
 
 
-__all__ = ["llm_chat_by_stage", "run_engine_step", "run_llm_step", "run_translate_step"]
+__all__ = [
+    "llm_chat_by_stage",
+    "run_cover_step",
+    "run_engine_step",
+    "run_llm_step",
+    "run_translate_step",
+]

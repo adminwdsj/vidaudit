@@ -16,6 +16,14 @@ pipeline:
   - step: heatmap_anchor
     role: engine
     engine: lib.anchor_scores.compute_anchor_scores
+  - step: story
+    role: story
+  - step: data
+    role: data
+  - step: cover
+    role: cover
+  - step: visual_pre
+    role: visual_pre
   - step: diagnosis
     role: diagnosis
     prompt_ref: prompts/diagnosis.md
