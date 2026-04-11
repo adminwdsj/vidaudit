@@ -16,6 +16,12 @@
 
 ---
 
+## 2026-04-12 00:45 CST
+- 目的：按 Hermes M0 计划先钉死内核契约层，让后续 skill 配方、执行器和老前端兼容输出都有统一数据盒子可接，避免边做边改字段把后面任务带偏。
+- 文件：`VidAudit/hermes/__init__.py`、`VidAudit/hermes/contracts.py`、`VidAudit/tests/test_hermes_contracts.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_hermes_contracts.py" -q` 为 `3 passed`；`ReadLints` 检查 `VidAudit/hermes/__init__.py`、`VidAudit/hermes/contracts.py`、`VidAudit/tests/test_hermes_contracts.py` 无新增报错；独立工位基线 `./.venv/bin/python -m pytest "VidAudit/tests/test_serve_settings_paths.py" -q` 为 `3 passed`。
+- 提交：待本次提交后补充
+
 ## 2026-04-09 15:30 CST
 - 目的：落地 Hermes × Legacy Frontend 的 M0 实施计划，明确 maizen 试点下 Hermes 如何复用老管线的 step/模型分配，防止后续执行偏离，供新会话 GPT 按文档顺序执行。
 - 文件：`VidAudit/docs/HERMES_M0_PLAN.md`（新增）、`VidAudit/docs/AGENT_CHANGELOG.md`
