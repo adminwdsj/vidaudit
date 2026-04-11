@@ -20,7 +20,7 @@
 - 目的：落地 Hermes × Legacy Frontend 的 M0 实施计划，明确 maizen 试点下 Hermes 如何复用老管线的 step/模型分配，防止后续执行偏离，供新会话 GPT 按文档顺序执行。
 - 文件：`VidAudit/docs/HERMES_M0_PLAN.md`（新增）、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：纯文档新增，无需测试；规则要求的 `regression_check.py` 本次未触发 prompt 变更，跳过。
-- 提交：待用户确认提交
+- 提交：`bcc4db1`
 
 ## 2026-04-09 09:00 CST
 - 目的：把本机 / 局域网访问从“手填 token”升级成正式登录入口，补齐管理员密码 + Session Cookie 鉴权、前端登录引导、Mac mini 配置说明和最小回归，减少日常使用门槛，同时保留旧 token 给脚本和兼容调试。
