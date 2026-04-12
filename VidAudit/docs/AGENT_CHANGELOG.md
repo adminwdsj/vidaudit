@@ -16,6 +16,12 @@
 
 ---
 
+## 2026-04-12 09:20 CST
+- 目的：按 Hermes M0 的 Task 5 把 `CanonicalResult` 正式接回老前端要吃的 `report.md` 和 `report_summary.json`，先保住详情页、评分表和主编顾问正文这条主链能继续读；同时把老前端实际依赖的字段清单写进适配器顶部，避免后面改着改着又少字段。
+- 文件：`VidAudit/hermes/legacy_adapter.py`、`VidAudit/tests/test_legacy_adapter.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：先按 TDD 新增 `VidAudit/tests/test_legacy_adapter.py`，首跑因缺少 `VidAudit/hermes/legacy_adapter.py` 报 `ModuleNotFoundError`，确认测试确实卡在功能未实现；补实现后 `./.venv/bin/python -m pytest "VidAudit/tests/test_legacy_adapter.py" -q` 为 `3 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_hermes_contracts.py" "VidAudit/tests/test_hermes_skill_registry.py" "VidAudit/tests/test_hermes_step_executor.py" "VidAudit/tests/test_hermes_runner.py" "VidAudit/tests/test_legacy_adapter.py" -q` 为 `27 passed`；`ReadLints` 检查 `VidAudit/hermes/legacy_adapter.py`、`VidAudit/tests/test_legacy_adapter.py` 无新增报错；额外在 `VidAudit/audit-web-astro` 安装本地依赖后，用 `REPORTS_DIR=/tmp/vidaudit-hermes-task5-reports npm run build` 对临时 Hermes 产物做前端实吃验证，成功生成 `/r/HrmTsk5Dm01/index.html`，且构建产物里能看到 `中文标题`、`B+`、`台词引导` 和主编顾问正文，说明老详情页链路能正常吃到适配结果。
+- 提交：`<pending>`
+
 ## 2026-04-12 03:05 CST
 - 目的：按 Hermes M0 的 Task 4 把 maizen 配方补成和老链路一致的显式 11 步，让 runner 只认配方顺序执行；同时把 cover 这类专门入口接回执行器，并补上 `[hermes]` 步骤日志、整链路上下文传递测试和最小实跑验证，避免后面接 shadow run 时看起来能跑、实际材料没喂齐。
 - 文件：`VidAudit/hermes/runner.py`、`VidAudit/hermes/step_executor.py`、`VidAudit/skills/maizen/skill.yaml`、`VidAudit/tests/test_hermes_runner.py`、`VidAudit/tests/test_hermes_step_executor.py`、`VidAudit/tests/test_hermes_skill_registry.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
