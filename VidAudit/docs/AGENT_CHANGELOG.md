@@ -16,6 +16,12 @@
 
 ---
 
+## 2026-04-12 11:35 CST
+- 目的：按 Hermes M0 的 Task 6 把视频任务入口正式接进 dispatcher，让系统能按 `HERMES_MODE=off|shadow|canary` 决定走老链路还是 Hermes；同时补上 shadow 影子评估日志与落盘目录，保证 maizen 试点先能静默跟跑，不影响现有前端和任务面板。
+- 文件：`VidAudit/hermes/dispatcher.py`、`VidAudit/hermes/shadow_eval.py`、`VidAudit/hermes/runner.py`、`VidAudit/serve_settings.py`、`VidAudit/tests/test_hermes_dispatcher.py`、`VidAudit/tests/test_serve_settings_hermes_dispatch.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：先按 TDD 新增 `VidAudit/tests/test_hermes_dispatcher.py` 与 `VidAudit/tests/test_serve_settings_hermes_dispatch.py`，首跑因缺少 `VidAudit/hermes/dispatcher.py` 报 `ModuleNotFoundError`，确认测试确实卡在 Task 6 未实现；补实现并接上 worker 后，`./.venv/bin/python -m pytest "VidAudit/tests/test_hermes_dispatcher.py" "VidAudit/tests/test_serve_settings_hermes_dispatch.py" -q` 为 `6 passed`；回归补跑 `./.venv/bin/python -m pytest "VidAudit/tests/test_task_status_guardrails.py" -q -k isolates_logs_between_concurrent_tasks` 为 `1 passed`；完整回归 `./.venv/bin/python -m pytest "VidAudit/tests/test_hermes_contracts.py" "VidAudit/tests/test_hermes_skill_registry.py" "VidAudit/tests/test_hermes_step_executor.py" "VidAudit/tests/test_hermes_runner.py" "VidAudit/tests/test_legacy_adapter.py" "VidAudit/tests/test_hermes_dispatcher.py" "VidAudit/tests/test_serve_settings_paths.py" "VidAudit/tests/test_serve_settings_hermes_dispatch.py" "VidAudit/tests/test_task_status_guardrails.py" -q` 为 `44 passed`；`ReadLints` 检查本轮改动文件无新增报错。
+- 提交：待提交后回填
+
 ## 2026-04-12 09:20 CST
 - 目的：按 Hermes M0 的 Task 5 把 `CanonicalResult` 正式接回老前端要吃的 `report.md` 和 `report_summary.json`，先保住详情页、评分表和主编顾问正文这条主链能继续读；同时把老前端实际依赖的字段清单写进适配器顶部，避免后面改着改着又少字段。
 - 文件：`VidAudit/hermes/legacy_adapter.py`、`VidAudit/tests/test_legacy_adapter.py`、`VidAudit/docs/AGENT_CHANGELOG.md`

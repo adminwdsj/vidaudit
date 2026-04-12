@@ -17,6 +17,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from ingest import ingest_one
+from hermes.dispatcher import run_analysis
 from lib.common_utils import (
     BASE_DIR,
     CACHE_DIR as DEFAULT_CACHE_DIR,
@@ -26,6 +27,7 @@ from lib.common_utils import (
     load_env_value,
     resolve_path_env,
 )
+from lib.llm_client import load_metadata
 from pipeline import DEFAULT_COVER_MODE, DEFAULT_VIDEOS, normalize_cover_mode, run_pipeline, reload_model_config
 
 REPORTS_WEB_DIR = BASE_DIR / "audit-web-astro" / "public" / "reports"
@@ -1185,18 +1187,32 @@ def _run_task_pipeline(task_id: str) -> None:
 
         cover_mode_label = "v10.5（CLI/API 值: v10_5）" if cover_mode == "v10_5" else cover_mode
         _update_task(task_id, stage="pipeline_running", progress=11, line=f"Pipeline 运行中（封面模式: {cover_mode_label}）")
-        run_pipeline(
-            vid,
-            on_progress=progress_cb,
-            cover_mode=cover_mode,
-            request_observer=request_observer,
-            request_meta={
-                "task_id": task_id,
-                "task_type": task_type,
-                "source_type": source_type,
-                "cover_mode": cover_mode,
-            },
-        )
+        request_meta = {
+            "task_id": task_id,
+            "task_type": task_type,
+            "source_type": source_type,
+            "cover_mode": cover_mode,
+        }
+        if task_type == "video":
+            metadata = load_metadata(vid) or {}
+            run_analysis(
+                vid,
+                str(metadata.get("channel") or metadata.get("uploader") or ""),
+                metadata,
+                legacy_runner=run_pipeline,
+                on_progress=progress_cb,
+                cover_mode=cover_mode,
+                request_observer=request_observer,
+                request_meta=request_meta,
+            )
+        else:
+            run_pipeline(
+                vid,
+                on_progress=progress_cb,
+                cover_mode=cover_mode,
+                request_observer=request_observer,
+                request_meta=request_meta,
+            )
         _update_task(task_id, status="running", progress=99, stage="sync_assets", error="", line="正在同步前端资源")
         _append_pipeline_log("🔄 sync_assets: 正在刷新前端资源")
         _sync_frontend_assets_for_vid(vid)

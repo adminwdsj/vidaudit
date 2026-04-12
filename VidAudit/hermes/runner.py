@@ -46,14 +46,20 @@ def _log_step(vid: str, skill_id: str, step: CanonicalStep) -> None:
 
 
 class HermesRunner:
-    def __init__(self, *, skill: SkillDefinition, vid: str, channel: str, work_dir: Path):
+    def __init__(self, *, skill: SkillDefinition, vid: str, channel: str, work_dir: Path, extra_context: dict[str, Any] | None = None):
         self.skill = skill
         self.vid = str(vid)
         self.channel = str(channel)
         self.work_dir = Path(work_dir)
+        self.extra_context = dict(extra_context or {})
 
     def run(self) -> CanonicalResult:
         meta = dict(load_metadata(self.vid) or {})
+        incoming_meta = dict(self.extra_context.get("meta") or {})
+        if incoming_meta:
+            merged_meta = dict(incoming_meta)
+            merged_meta.update(meta)
+            meta = merged_meta
         context: dict[str, Any] = {
             "vid": self.vid,
             "channel": self.channel,
@@ -61,6 +67,7 @@ class HermesRunner:
             "text": "",
             "sub_text": "",
             "anchors": {},
+            **{k: v for k, v in self.extra_context.items() if k != "meta"},
         }
         steps: list[CanonicalStep] = []
 
