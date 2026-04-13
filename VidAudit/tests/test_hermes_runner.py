@@ -40,7 +40,7 @@ def test_runner_executes_pipeline_in_order_and_writes_result(
             role="engine",
             engine="lib.anchor_scores.compute_anchor_scores",
         ),
-        SkillPipelineStep(step="diagnosis", role="diagnosis"),
+        SkillPipelineStep(step="data", role="data"),
     )
     runner = HermesRunner(skill=skill, vid="demo_vid", channel="maizen", work_dir=tmp_path)
     seen_contexts: dict[str, dict] = {}
@@ -59,8 +59,8 @@ def test_runner_executes_pipeline_in_order_and_writes_result(
                 status="ok",
                 model_used="translate-model",
                 duration_ms=12,
-                output={"text": "中文字幕", "kind": "zh", "path": "/tmp/demo.zh.txt"},
-                raw_text="中文字幕",
+                output={"text": "u4e2du6587u5b57u5e55", "kind": "zh", "path": "/tmp/demo.zh.txt"},
+                raw_text="u4e2du6587u5b57u5e55",
                 error=None,
             )
         return CanonicalStep(
@@ -92,9 +92,9 @@ def test_runner_executes_pipeline_in_order_and_writes_result(
 
     result = runner.run()
 
-    assert [step.key for step in result.steps] == ["translate", "heatmap_anchor", "diagnosis"]
-    assert seen_contexts["heatmap_anchor"]["sub_text"] == "中文字幕"
-    assert seen_contexts["diagnosis"]["anchors"] == {"mode": "video", "G1": {"anchor": 7.1}}
+    assert [step.key for step in result.steps] == ["translate", "heatmap_anchor", "data"]
+    assert seen_contexts["heatmap_anchor"]["sub_text"] == "u4e2du6587u5b57u5e55"
+    assert seen_contexts["data"]["anchors"] == {"mode": "video", "G1": {"anchor": 7.1}}
     assert (tmp_path / "hermes_result.json").exists()
 
 
@@ -185,6 +185,7 @@ def test_runner_executes_full_maizen_pipeline_order_and_context(
         "distill",
     ]
     assert seen_contexts["scene_tag"]["sub_text"] == "中文字幕"
+    assert seen_contexts["story"]["sub_text"] == "[S01] scene"
     assert seen_contexts["story"]["premise_out"] == "premise body"
     assert seen_contexts["data"]["anchors"] == {"mode": "video", "G1": {"anchor": 7.2}}
     assert seen_contexts["visual_pre"]["story_out"] == "story body"
@@ -204,7 +205,10 @@ def test_runner_computes_total_score_and_grade_from_scoring_step(
         SkillPipelineStep(step="scoring", role="scoring"),
         SkillPipelineStep(step="distill", role="distill"),
     )
-    runner = HermesRunner(skill=skill, vid="demo_vid", channel="maizen", work_dir=tmp_path)
+    runner = HermesRunner(
+        skill=skill, vid="demo_vid", channel="maizen", work_dir=tmp_path,
+        extra_context={"story_out": "story body"},
+    )
     captured_scores: dict[str, float] = {}
 
     monkeypatch.setattr(
@@ -274,9 +278,10 @@ def test_runner_computes_total_score_and_grade_from_scoring_step(
 def test_runner_keeps_going_after_non_prerequisite_step_error(
     tmp_path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """data u62a5u9519u4f46u4e0du662f prerequisiteuff0cu540eu7eed cover u5e94u7167u5e38u8dd1u3002"""
     skill = _build_skill(
-        SkillPipelineStep(step="diagnosis", role="diagnosis"),
-        SkillPipelineStep(step="distill", role="distill"),
+        SkillPipelineStep(step="data", role="data"),
+        SkillPipelineStep(step="cover", role="cover"),
     )
     runner = HermesRunner(skill=skill, vid="demo_vid", channel="maizen", work_dir=tmp_path)
 
@@ -286,16 +291,16 @@ def test_runner_keeps_going_after_non_prerequisite_step_error(
     )
 
     def fake_run_llm_step(step: SkillPipelineStep, context: dict, _: SkillDefinition) -> CanonicalStep:
-        if step.step == "diagnosis":
-            raise RuntimeError("diagnosis boom")
+        if step.step == "data":
+            raise RuntimeError("data boom")
         return CanonicalStep(
-            key="distill",
-            role="distill",
+            key="cover",
+            role="cover",
             status="ok",
-            model_used="distill-model",
+            model_used="cover-model",
             duration_ms=20,
-            output={"text": "distill after error", "markdown": "distill after error"},
-            raw_text="distill after error",
+            output={"text": "cover after error"},
+            raw_text="cover after error",
             error=None,
         )
 
@@ -303,11 +308,10 @@ def test_runner_keeps_going_after_non_prerequisite_step_error(
 
     result = runner.run()
 
-    assert [step.key for step in result.steps] == ["diagnosis", "distill"]
+    assert [step.key for step in result.steps] == ["data", "cover"]
     assert result.steps[0].status == "error"
-    assert result.steps[0].error == "diagnosis boom"
+    assert result.steps[0].error == "data boom"
     assert result.steps[1].status == "ok"
-    assert result.distill_markdown == "distill after error"
 
 
 def test_runner_raises_prerequisite_error_for_translate_step(
@@ -337,12 +341,152 @@ def test_runner_raises_prerequisite_error_for_translate_step(
     assert exc_info.value.partial_steps[0].error == "translate boom"
 
 
+def test_runner_skips_scene_tag_prerequisite_for_normal_video(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    skill = _build_skill(
+        SkillPipelineStep(step="translate", role="translate"),
+        SkillPipelineStep(step="scene_tag", role="scene_tag"),
+        SkillPipelineStep(step="distill", role="distill"),
+    )
+    runner = HermesRunner(
+        skill=skill, vid="demo_vid", channel="maizen", work_dir=tmp_path,
+        extra_context={"scoring_out": "pre-filled"},
+    )
+
+    monkeypatch.setattr(
+        "VidAudit.hermes.runner.load_metadata",
+        lambda vid: {"channel": "maizen", "view_count": 123, "title": "Demo", "duration": 25},
+    )
+
+    def fake_run_llm_step(step: SkillPipelineStep, context: dict, _: SkillDefinition) -> CanonicalStep:
+        if step.step == "translate":
+            return CanonicalStep(
+                key="translate",
+                role="translate",
+                status="ok",
+                model_used="translate-model",
+                duration_ms=12,
+                output={"text": "中文字幕", "kind": "zh", "path": "/tmp/demo.zh.txt"},
+                raw_text="中文字幕",
+                error=None,
+            )
+        if step.step == "scene_tag":
+            return CanonicalStep(
+                key="scene_tag",
+                role="scene_tag",
+                status="skipped",
+                model_used="scene_tag:skipped",
+                duration_ms=0,
+                output={"text": "中文字幕"},
+                raw_text="中文字幕",
+                error=None,
+            )
+        return CanonicalStep(
+            key="distill",
+            role="distill",
+            status="ok",
+            model_used="distill-model",
+            duration_ms=20,
+            output={"text": "distill body", "markdown": "distill body"},
+            raw_text="distill body",
+            error=None,
+        )
+
+    monkeypatch.setattr("VidAudit.hermes.runner.run_llm_step", fake_run_llm_step)
+
+    result = runner.run()
+
+    assert [step.key for step in result.steps] == ["translate", "scene_tag", "distill"]
+    assert result.steps[1].status == "skipped"
+    assert result.steps[2].status == "ok"
+
+
+
+def test_runner_skips_downstream_steps_when_dependency_missing(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """premise 失败 → story/diagnosis/scoring/distill 全部 skip，不再调 LLM。"""
+    skill = _build_skill(
+        SkillPipelineStep(step="translate", role="translate"),
+        SkillPipelineStep(step="premise", role="premise"),
+        SkillPipelineStep(step="heatmap_anchor", role="engine", engine="lib.anchor_scores.compute_anchor_scores"),
+        SkillPipelineStep(step="story", role="story"),
+        SkillPipelineStep(step="data", role="data"),
+        SkillPipelineStep(step="cover", role="cover"),
+        SkillPipelineStep(step="visual_pre", role="visual_pre"),
+        SkillPipelineStep(step="diagnosis", role="diagnosis"),
+        SkillPipelineStep(step="scoring", role="scoring"),
+        SkillPipelineStep(step="distill", role="distill"),
+    )
+    runner = HermesRunner(skill=skill, vid="demo_vid", channel="maizen", work_dir=tmp_path)
+    llm_called_steps: list[str] = []
+
+    monkeypatch.setattr(
+        "VidAudit.hermes.runner.load_metadata",
+        lambda vid: {"channel": "maizen", "view_count": 123, "title": "Demo"},
+    )
+
+    def fake_run_llm_step(step: SkillPipelineStep, context: dict, _: SkillDefinition) -> CanonicalStep:
+        llm_called_steps.append(step.step)
+        if step.step == "translate":
+            return CanonicalStep(
+                key="translate", role="translate", status="ok",
+                model_used="t", duration_ms=10,
+                output={"text": "字幕", "kind": "zh", "path": "/tmp/demo.zh.txt"},
+                raw_text="字幕", error=None,
+            )
+        if step.step == "premise":
+            raise RuntimeError("premise API 502")
+        # data / cover / visual_pre 不依赖 premise，应该正常跑
+        return CanonicalStep(
+            key=step.step, role=step.role or "", status="ok",
+            model_used=f"{step.step}-m", duration_ms=5,
+            output={"text": f"{step.step} ok"},
+            raw_text=f"{step.step} ok", error=None,
+        )
+
+    def fake_run_engine_step(step: SkillPipelineStep, context: dict) -> CanonicalStep:
+        return CanonicalStep(
+            key=step.step, role="engine", status="ok",
+            model_used="engine:anchor", duration_ms=3,
+            output={"mode": "video", "G1": {"anchor": 7.0}},
+            raw_text=None, error=None,
+        )
+
+    monkeypatch.setattr("VidAudit.hermes.runner.run_llm_step", fake_run_llm_step)
+    monkeypatch.setattr("VidAudit.hermes.runner.run_engine_step", fake_run_engine_step)
+
+    result = runner.run()
+
+    step_map = {s.key: s for s in result.steps}
+    # premise 本身是 error
+    assert step_map["premise"].status == "error"
+    # story 依赖 premise_out → 应该被 skip
+    assert step_map["story"].status == "skipped", "story 应该因缺少 premise_out 被 skip"
+    # diagnosis 依赖 story_out → skip
+    assert step_map["diagnosis"].status == "skipped"
+    # scoring 依赖 story_out → skip
+    assert step_map["scoring"].status == "skipped"
+    # distill 依赖 scoring_out → skip
+    assert step_map["distill"].status == "skipped"
+    # data / cover / visual_pre 不依赖 premise，应该正常跑
+    assert step_map["data"].status == "ok"
+    assert step_map["cover"].status == "ok"
+    assert step_map["visual_pre"].status == "ok"
+    # story/diagnosis/scoring/distill 不应该调用 LLM
+    assert "story" not in llm_called_steps
+    assert "diagnosis" not in llm_called_steps
+    assert "scoring" not in llm_called_steps
+    assert "distill" not in llm_called_steps
+
+
 def test_runner_real_scene_tag_step_writes_result_json(
     tmp_path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     cache_dir = tmp_path / "cache"
     cache_dir.mkdir(parents=True)
-    vid = "demo_real_scene"
+    vid = "txt_demo_real_scene"
     subtitle_text = "[00:00] 兄弟出门冒险\n[00:12] 他们发现神秘房子\n"
     (cache_dir / f"{vid}.zh.txt").write_text(subtitle_text, encoding="utf-8")
     (cache_dir / f"{vid}.en.txt").write_text(subtitle_text, encoding="utf-8")

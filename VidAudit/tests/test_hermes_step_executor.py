@@ -273,6 +273,39 @@ def test_run_llm_step_cover_uses_legacy_cover_entry(monkeypatch: pytest.MonkeyPa
     assert result.raw_text == "cover markdown"
 
 
+def test_run_llm_step_scene_tag_skips_non_text_video(monkeypatch: pytest.MonkeyPatch) -> None:
+    skill = load_skill("maizen")
+    step = next(item for item in skill.pipeline if item.step == "scene_tag")
+
+    monkeypatch.setattr(
+        "VidAudit.hermes.step_executor.llm_chat",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("普通视频的 scene_tag 不应走 llm_chat")),
+    )
+    monkeypatch.setattr(
+        "VidAudit.hermes.step_executor.load_prompt",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("普通视频的 scene_tag 不应读取 prompt")),
+    )
+
+    result = run_llm_step(
+        step,
+        {
+            "vid": "demo_vid",
+            "meta": {"channel": "maizen", "duration": 25},
+            "sub_text": "[00:00] hello world",
+        },
+        skill,
+    )
+
+    assert result.key == "scene_tag"
+    assert result.role == "scene_tag"
+    assert result.status == "skipped"
+    assert result.model_used == "scene_tag:skipped"
+    assert result.duration_ms == 0
+    assert result.output == {"text": "[00:00] hello world"}
+    assert result.raw_text == "[00:00] hello world"
+
+
+
 def test_run_engine_step_rejects_non_whitelisted_target() -> None:
     step = SkillPipelineStep(
         step="heatmap_anchor",

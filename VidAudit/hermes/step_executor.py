@@ -382,6 +382,19 @@ def run_llm_step(
             error=None,
         )
 
+    if stage_key == "scene_tag" and not str(context.get("vid") or "").startswith("txt_"):
+        text = str(context.get("sub_text") or context.get("text") or "")
+        return CanonicalStep(
+            key=step.step,
+            role=stage_key,
+            status="skipped",
+            model_used="scene_tag:skipped",
+            duration_ms=0,
+            output={"text": text},
+            raw_text=text,
+            error=None,
+        )
+
     if stage_key == "cover":
         cover_text, model_used, duration_ms, status = run_cover_step(context)
         return CanonicalStep(

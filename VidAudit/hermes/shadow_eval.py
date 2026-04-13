@@ -82,6 +82,21 @@ def _append_shadow_log(cache_dir: Path, payload: dict[str, Any]) -> None:
 
 
 
+def _result_step_errors(result: CanonicalResult) -> list[tuple[str, str]]:
+    errors: list[tuple[str, str]] = []
+    for step in result.steps:
+        if str(step.status or "") != "error":
+            continue
+        errors.append((str(step.key or "unknown"), str(step.error or "未知错误")))
+    return errors
+
+
+
+def _format_step_errors(errors: list[tuple[str, str]]) -> str:
+    return "; ".join(f"{key}: {message}" for key, message in errors)
+
+
+
 def run_shadow_analysis(
     vid: str,
     channel: str,
@@ -114,6 +129,7 @@ def run_shadow_analysis(
         result = runner.run()
         legacy_scores = _legacy_dim_scores(legacy_summary)
         hermes_scores = _hermes_dim_scores(result)
+        step_errors = _result_step_errors(result)
         payload = {
             "vid": vid,
             "skill": str(skill.meta.get("id") or ""),
@@ -121,8 +137,10 @@ def run_shadow_analysis(
             "legacy_score": _legacy_score(legacy_summary),
             "mae_dim": _compute_dim_mae(legacy_scores, hermes_scores),
             "duration_ms": max(0, int(round((time.perf_counter() - started) * 1000))),
-            "status": "ok",
+            "status": "failed" if step_errors else "ok",
         }
+        if step_errors:
+            payload["error"] = _format_step_errors(step_errors)
         _append_shadow_log(resolved_cache_dir, payload)
         return payload
     except Exception as exc:

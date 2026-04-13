@@ -14,6 +14,14 @@ from .step_executor import run_engine_step, run_llm_step
 
 PREREQUISITE_STEPS = {"translate", "scene_tag"}
 DIMENSION_KEYS = ["G1", "G2", "B1", "L1", "R1", "M1", "M2"]
+# 每个步骤需要哪些 context key 非空才有意义——上游挂了就 skip，不白烧 LLM
+STEP_REQUIRED_CONTEXT: dict[str, list[str]] = {
+    "story": ["premise_out"],
+    "diagnosis": ["story_out"],
+    "scoring": ["story_out"],
+    "distill": ["scoring_out"],
+}
+
 STEP_OUTPUT_CONTEXT_MAP = {
     "translate": "sub_text",
     "scene_tag": "scene_out",
@@ -73,6 +81,21 @@ class HermesRunner:
 
         skill_id = str(self.skill.meta.get("id") or "")
         for step in self.skill.pipeline:
+            missing = self._check_required_context(step, context)
+            if missing:
+                skipped = CanonicalStep(
+                    key=step.step,
+                    role=str(step.role or ""),
+                    status="skipped",
+                    model_used="",
+                    duration_ms=0,
+                    output={},
+                    raw_text=None,
+                    error=f"\u4e0a\u6e38\u7f3a\u5931: {', '.join(missing)}",
+                )
+                steps.append(skipped)
+                _log_step(self.vid, skill_id, skipped)
+                continue
             result = self._run_single_step(step, context, steps)
             steps.append(result)
             self._update_context(context, result)
@@ -98,6 +121,15 @@ class HermesRunner:
         )
         self._write_result(result)
         return result
+
+    def _check_required_context(
+        self,
+        step: SkillPipelineStep,
+        context: dict[str, Any],
+    ) -> list[str]:
+        """返回缺失的 context key 列表；空列表表示依赖全部满足。"""
+        required = STEP_REQUIRED_CONTEXT.get(step.step, [])
+        return [k for k in required if not context.get(k)]
 
     def _run_single_step(
         self,
@@ -130,6 +162,11 @@ class HermesRunner:
             text = str(output.get("text") or "")
             context["text"] = text
             context["sub_text"] = text
+        elif step.key == "scene_tag":
+            text = str(output.get("text") or "")
+            context["scene_out"] = text
+            if text:
+                context["sub_text"] = text
         elif step.key == "heatmap_anchor":
             context["anchors"] = output
         else:
