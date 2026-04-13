@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -61,3 +62,23 @@ def test_build_patterns_db_script_entrypoint_imports_cleanly(tmp_path):
 
     assert result.returncode == 0, result.stderr or result.stdout
     assert (reports_dir / "patterns.json").exists()
+
+
+def test_vision_probe_script_supports_dry_run(tmp_path):
+    image_path = tmp_path / "probe.png"
+    image_path.write_bytes(b"\x89PNG\r\n\x1a\nprobe")
+
+    script = BASE_DIR / "scripts" / "vision_probe.py"
+    result = subprocess.run(
+        [sys.executable, str(script), "--image", str(image_path), "--model", "MiMo-V2-Omni", "--dry-run"],
+        cwd=BASE_DIR,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr or result.stdout
+    payload = json.loads(result.stdout)
+    assert payload["dry_run"] is True
+    assert payload["image"]["source"] == str(image_path)
+    assert payload["requests"][0]["model"] == "MiMo-V2-Omni"
+    assert payload["requests"][0]["image_kind"] == "data_url"
