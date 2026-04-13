@@ -604,3 +604,9 @@
 - 文件：`VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 检查 `VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte` 无报错；`cd VidAudit/audit-web-astro && npm run build` 通过。
 - 提交：`待提交`
+
+## 2026-04-12 Hermes M0 Task 7 修复
+- 目的：修复 Hermes runner 上游步骤失败后下游仍调 LLM 产出脑补结果的问题；修正评测脚本把含错误步骤的结果记为 ok 的判断逻辑；修复普通视频误跑 scene_tag 的问题
+- 文件：`VidAudit/hermes/runner.py`、`VidAudit/hermes/shadow_eval.py`、`VidAudit/hermes/step_executor.py`、`VidAudit/tests/test_hermes_runner.py`、`VidAudit/tests/test_hermes_step_executor.py`、`VidAudit/scripts/eval_hermes_vs_pipeline.py`、`VidAudit/tests/test_eval_hermes_vs_pipeline.py`
+- 验证：全部 17 个测试通过（8 runner + 9 eval）
+- 提交：`36a7588`
