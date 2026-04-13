@@ -829,12 +829,12 @@ def _build_vision_payload(
 
 def _extract_content(data: dict) -> str:
     msg = data.get("choices", [{}])[0].get("message", {})
-    content = msg.get("content", "")
-    reasoning = msg.get("reasoning_content", "")
-    if len(content.strip()) < 20:
-        if len(reasoning.strip()) > 20:
-            content = reasoning
-    return re.sub(r"(?s)<think>.*?</think>", "", content).strip()
+    content = str(msg.get("content", "") or "")
+    reasoning = str(msg.get("reasoning_content", "") or "")
+    cleaned_content = re.sub(r"(?s)<think>.*?</think>", "", content).strip()
+    if cleaned_content:
+        return cleaned_content
+    return re.sub(r"(?s)<think>.*?</think>", "", reasoning).strip()
 
 
 def _retry_loop(

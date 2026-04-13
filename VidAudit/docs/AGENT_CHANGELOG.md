@@ -16,6 +16,18 @@
 
 ---
 
+## 2026-04-14 03:38 CST
+- 目的：清掉 `qwen-3-6` 短回答场景里被客户端误顶上来的“思考过程”，避免正式正文被 `reasoning_content` 污染；保留兜底能力，但只在正文真的为空时才回退到思考区。
+- 文件：`VidAudit/lib/llm_client.py`、`VidAudit/tests/test_llm_client_vision_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：先按 TDD 给 `_extract_content` 补红灯测试，确认“短正文会被 reasoning_content 顶替”问题真实存在；修复后 `./.venv/bin/python -m pytest "VidAudit/tests/test_llm_client_vision_guardrails.py" -q` 为 `3 passed`；再用 `./.venv/bin/python - <<'PY' ... llm_chat('qwen-3-6') ... PY` 实测短答返回已从思考过程变为干净的 `收到`；额外直接走 Hermes 真实业务入口 `run_llm_step(... premise ...)`，确认 `premise` 步实际使用 `qwen-3-6` 时，产出的正式正文不再包含 thinking trace；`ReadLints` 检查本轮改动文件无新增报错。
+- 提交：待本次提交后补充
+
+## 2026-04-14 03:31 CST
+- 目的：把配置里仍在使用的旧模型名 `qwen3.6-plus` 全部改成刚实测可用的 `qwen-3-6`，避免配置写的是旧名字、实际接口却要吃新名字，导致后续 premise / visual_pre / diagnosis 等环节继续走错路由。
+- 文件：`VidAudit/model-settings.json`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：先用 `./.venv/bin/python - <<'PY' ... llm_chat('qwen-3-6') ... PY` 实测文本探活成功，再用 `./.venv/bin/python "VidAudit/scripts/vision_probe.py" --image "https://i.ytimg.com/vi/wTH7nrFpDsk/sddefault.jpg" --model "qwen-3-6"` 实测看图成功；本次改配置后还会补跑一次最小校验，确认 `model-settings.json` 已无 `qwen3.6-plus` 残留。
+- 提交：待本次提交后补充
+
 ## 2026-04-12 11:35 CST
 - 目的：按 Hermes M0 的 Task 6 把视频任务入口正式接进 dispatcher，让系统能按 `HERMES_MODE=off|shadow|canary` 决定走老链路还是 Hermes；同时补上 shadow 影子评估日志与落盘目录，保证 maizen 试点先能静默跟跑，不影响现有前端和任务面板。
 - 文件：`VidAudit/hermes/dispatcher.py`、`VidAudit/hermes/shadow_eval.py`、`VidAudit/hermes/runner.py`、`VidAudit/serve_settings.py`、`VidAudit/tests/test_hermes_dispatcher.py`、`VidAudit/tests/test_serve_settings_hermes_dispatch.py`、`VidAudit/docs/AGENT_CHANGELOG.md`

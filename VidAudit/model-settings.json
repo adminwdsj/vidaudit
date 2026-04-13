@@ -32,13 +32,13 @@
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "qwen3.6-plus",
+          "model": "qwen-3-6",
           "endpoint": "mcfan"
         }
       ]
     },
     "premise": {
-      "model": "qwen3.6-plus",
+      "model": "qwen-3-6",
       "endpoint": "mcfan",
       "fallbacks": [
         {
@@ -52,13 +52,13 @@
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "qwen3.6-plus",
+          "model": "qwen-3-6",
           "endpoint": "mcfan"
         }
       ]
     },
     "data": {
-      "model": "qwen3.6-plus",
+      "model": "qwen-3-6",
       "endpoint": "mcfan",
       "fallbacks": [
         {
@@ -73,7 +73,7 @@
       "fallbacks": []
     },
     "visual_pre": {
-      "model": "qwen3.6-plus",
+      "model": "qwen-3-6",
       "endpoint": "mcfan",
       "fallbacks": [
         {
@@ -83,7 +83,7 @@
       ]
     },
     "diagnosis": {
-      "model": "qwen3.6-plus",
+      "model": "qwen-3-6",
       "endpoint": "mcfan",
       "fallbacks": [
         {
@@ -97,7 +97,7 @@
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "qwen3.6-plus",
+          "model": "qwen-3-6",
           "endpoint": "mcfan"
         }
       ]
@@ -107,7 +107,7 @@
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "qwen3.6-plus",
+          "model": "qwen-3-6",
           "endpoint": "mcfan"
         }
       ]
@@ -127,7 +127,7 @@
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "qwen3.6-plus",
+          "model": "qwen-3-6",
           "endpoint": "mcfan"
         }
       ]
@@ -137,7 +137,7 @@
     {
       "name": "A",
       "label": "V3 MiMo/Qwen 双主链",
-      "desc": "translate 用 kimi-k2.5-TX；cover 用 MiMo-V2-Omni；premise / data / visual_pre / diagnosis 用 qwen3.6-plus（MiMo 兜底）；story / scoring / distill / scene_tag / highlight_cal 用 MiMo-V2-Omni（qwen3.6-plus 兜底）；audit 用 gpt-5.4。MiMo 与 qwen3.6 互为 fallback，温度统一调低。",
+      "desc": "translate 用 kimi-k2.5-TX；cover 用 MiMo-V2-Omni；premise / data / visual_pre / diagnosis 用 qwen-3-6（MiMo 兜底）；story / scoring / distill / scene_tag / highlight_cal 用 MiMo-V2-Omni（qwen-3-6 兜底）；audit 用 gpt-5.4。MiMo 与 qwen-3-6 互为 fallback，温度统一调低。",
       "stages": {
         "translate": {
           "model": "kimi-k2.5-TX",
@@ -154,13 +154,13 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "qwen3.6-plus",
+              "model": "qwen-3-6",
               "endpoint": "mcfan"
             }
           ]
         },
         "premise": {
-          "model": "qwen3.6-plus",
+          "model": "qwen-3-6",
           "endpoint": "mcfan",
           "fallbacks": [
             {
@@ -174,13 +174,13 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "qwen3.6-plus",
+              "model": "qwen-3-6",
               "endpoint": "mcfan"
             }
           ]
         },
         "data": {
-          "model": "qwen3.6-plus",
+          "model": "qwen-3-6",
           "endpoint": "mcfan",
           "fallbacks": [
             {
@@ -195,7 +195,7 @@
           "fallbacks": []
         },
         "visual_pre": {
-          "model": "qwen3.6-plus",
+          "model": "qwen-3-6",
           "endpoint": "mcfan",
           "fallbacks": [
             {
@@ -205,7 +205,7 @@
           ]
         },
         "diagnosis": {
-          "model": "qwen3.6-plus",
+          "model": "qwen-3-6",
           "endpoint": "mcfan",
           "fallbacks": [
             {
@@ -219,7 +219,7 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "qwen3.6-plus",
+              "model": "qwen-3-6",
               "endpoint": "mcfan"
             }
           ]
@@ -229,7 +229,7 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "qwen3.6-plus",
+              "model": "qwen-3-6",
               "endpoint": "mcfan"
             }
           ]
@@ -249,7 +249,7 @@
           "endpoint": "mcfan",
           "fallbacks": [
             {
-              "model": "qwen3.6-plus",
+              "model": "qwen-3-6",
               "endpoint": "mcfan"
             }
           ]
@@ -259,7 +259,7 @@
     {
       "name": "B",
       "label": "历史对照（Claude 主链）",
-      "desc": "translate 用 kimi-k2.5-TX；cover 用 MiMo-V2-Omni；scene_tag / distill 用 kimi-k2.5-TX；highlight_cal 用 Claude-S-46；premise / visual_pre / diagnosis 用 qwen3.6-plus；story 用 nv-gpt-oss-120b；data 与 audit 用 gpt-5.4；scoring 用 MiMo-V2-Omni（glm-5-TX 兜底）。",
+      "desc": "translate 用 kimi-k2.5-TX；cover 用 MiMo-V2-Omni；scene_tag / distill 用 kimi-k2.5-TX；highlight_cal 用 Claude-S-46；premise / visual_pre / diagnosis 用 qwen-3-6；story 用 nv-gpt-oss-120b；data 与 audit 用 gpt-5.4；scoring 用 MiMo-V2-Omni（glm-5-TX 兜底）。",
       "stages": {
         "translate": {
           "model": "kimi-k2.5-TX",
@@ -277,7 +277,7 @@
           "fallbacks": []
         },
         "premise": {
-          "model": "qwen3.6-plus",
+          "model": "qwen-3-6",
           "endpoint": "mcfan",
           "fallbacks": [
             {
@@ -307,7 +307,7 @@
           "fallbacks": []
         },
         "visual_pre": {
-          "model": "qwen3.6-plus",
+          "model": "qwen-3-6",
           "endpoint": "mcfan",
           "fallbacks": [
             {
@@ -317,7 +317,7 @@
           ]
         },
         "diagnosis": {
-          "model": "qwen3.6-plus",
+          "model": "qwen-3-6",
           "endpoint": "mcfan",
           "fallbacks": [
             {

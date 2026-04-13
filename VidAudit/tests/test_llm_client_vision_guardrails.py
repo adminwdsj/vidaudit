@@ -54,3 +54,34 @@ def test_llm_chat_vision_allows_disabling_min_result_len(monkeypatch: pytest.Mon
     assert usage["_used_model"] == "MiMo-V2-Omni"
     assert payload["short_retries"] is False
     assert payload["long_retries"] is False
+
+
+def test_extract_content_prefers_actual_content_over_reasoning_trace():
+    module = _load_module(ROOT / "lib" / "llm_client.py", "llm_client_reasoning_extract_test")
+
+    payload = {
+        "choices": [{
+            "message": {
+                "content": "收到",
+                "reasoning_content": "Here's a thinking process:\n1. analyze\n2. answer 收到",
+            }
+        }]
+    }
+
+    assert module._extract_content(payload) == "收到"
+
+
+
+def test_extract_content_falls_back_to_reasoning_only_when_content_empty():
+    module = _load_module(ROOT / "lib" / "llm_client.py", "llm_client_reasoning_fallback_test")
+
+    payload = {
+        "choices": [{
+            "message": {
+                "content": "   ",
+                "reasoning_content": "<think>internal</think>最终答案",
+            }
+        }]
+    }
+
+    assert module._extract_content(payload) == "最终答案"
