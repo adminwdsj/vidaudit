@@ -424,6 +424,77 @@ def test_build_eval_row_rebuilds_stale_hermes_shadow_after_legacy_refresh(tmp_pa
     assert row["dimension_diffs"]["R1"] == 0.0
 
 
+def test_ensure_hermes_shadow_result_force_failure_keeps_existing_result(tmp_path, monkeypatch) -> None:
+    cache_dir = tmp_path / "cache"
+    shadow_dir = cache_dir / "demo_vid" / "hermes_shadow"
+    shadow_dir.mkdir(parents=True)
+    shadow_result_path = shadow_dir / "hermes_result.json"
+    existing_payload = {"created_at": "2026-04-12T12:00:00Z", "total_score": 6.47}
+    shadow_result_path.write_text(json.dumps(existing_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    module = _load_module(SCRIPT_PATH, "eval_hermes_vs_pipeline_test_preserve_force_failure")
+
+    def _fake_subprocess_run(command, cwd, env, capture_output, text):
+        class _Result:
+            returncode = 1
+            stdout = ""
+            stderr = "network boom"
+
+        return _Result()
+
+    monkeypatch.setattr(module.subprocess, "run", _fake_subprocess_run)
+
+    ok, error = module._ensure_hermes_shadow_result(
+        "demo_vid",
+        "maizen",
+        {},
+        cache_dir,
+        cover_mode="v10_5",
+        force=True,
+    )
+
+    assert ok is False
+    assert "Hermes shadow 补跑失败" in error
+    assert shadow_result_path.exists()
+    assert json.loads(shadow_result_path.read_text(encoding="utf-8")) == existing_payload
+
+
+def test_ensure_hermes_shadow_result_force_success_without_refresh_fails_and_keeps_old_file(tmp_path, monkeypatch) -> None:
+    cache_dir = tmp_path / "cache"
+    shadow_dir = cache_dir / "demo_vid" / "hermes_shadow"
+    shadow_dir.mkdir(parents=True)
+    shadow_result_path = shadow_dir / "hermes_shadow" / ".."
+    shadow_result_path = shadow_dir / "hermes_result.json"
+    existing_payload = {"created_at": "2026-04-12T12:00:00Z", "total_score": 6.47}
+    shadow_result_path.write_text(json.dumps(existing_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    module = _load_module(SCRIPT_PATH, "eval_hermes_vs_pipeline_test_require_refresh")
+
+    def _fake_subprocess_run(command, cwd, env, capture_output, text):
+        class _Result:
+            returncode = 0
+            stdout = "ok"
+            stderr = ""
+
+        return _Result()
+
+    monkeypatch.setattr(module.subprocess, "run", _fake_subprocess_run)
+
+    ok, error = module._ensure_hermes_shadow_result(
+        "demo_vid",
+        "maizen",
+        {},
+        cache_dir,
+        cover_mode="v10_5",
+        force=True,
+    )
+
+    assert ok is False
+    assert "仍未刷新 hermes_result.json" in error
+    assert shadow_result_path.exists()
+    assert json.loads(shadow_result_path.read_text(encoding="utf-8")) == existing_payload
+
+
 def test_build_eval_row_marks_hermes_step_errors_as_failure(tmp_path) -> None:
     cache_dir = tmp_path / "cache"
     cache_dir.mkdir(parents=True)

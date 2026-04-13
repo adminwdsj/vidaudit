@@ -610,3 +610,21 @@
 - 文件：`VidAudit/hermes/runner.py`、`VidAudit/hermes/shadow_eval.py`、`VidAudit/hermes/step_executor.py`、`VidAudit/tests/test_hermes_runner.py`、`VidAudit/tests/test_hermes_step_executor.py`、`VidAudit/scripts/eval_hermes_vs_pipeline.py`、`VidAudit/tests/test_eval_hermes_vs_pipeline.py`
 - 验证：全部 17 个测试通过（8 runner + 9 eval）
 - 提交：`36a7588`
+
+## 2026-04-13 模型路由调整
+- 目的：按用户要求把字幕翻译主模型从 `kimi-k2.5-turbo` 调整为 `kimi-k2.5-TX`，并把封面视觉主模型改成 `MiMo-V2-Omni`；随后进一步确认 `Gemini-3-Flash` 已彻底不可用，因此把它从封面兜底和 Gemini 路由白名单中一并移除，避免后续任何链路再误打到这个已下线模型。
+- 文件：`VidAudit/model-settings.json`、`VidAudit/lib/llm_client.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`./.venv/bin/python` 直接读取 `VidAudit/model-settings.json` 成功，已确认 `current / preset A / preset B` 的 `translate` 都是 `kimi-k2.5-TX`，`cover` 都是 `MiMo-V2-Omni` 且 `fallbacks` 为空；`llm_client.py` 的 `_ZG_ROUTE_MODELS` 已不再包含 `Gemini-3-Flash`。
+- 提交：`待提交`
+
+## 2026-04-14 03:09 CST
+- 目的：补一个独立的视觉探活脚本，能直接测当前模型是否真能看图；同时把视觉调用里的“最少 200 字”门槛改成可传参，避免探活场景下模型明明看懂了，却因为回答短被误判失败。
+- 文件：`VidAudit/lib/llm_client.py`、`VidAudit/scripts/vision_probe.py`、`VidAudit/tests/test_llm_client_vision_guardrails.py`、`VidAudit/tests/test_script_entrypoints.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_llm_client_vision_guardrails.py" "VidAudit/tests/test_script_entrypoints.py" -q` 为 `4 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_cover_failure_guardrails.py" "VidAudit/tests/test_hermes_step_executor.py" -q` 为 `10 passed`；`./.venv/bin/python "VidAudit/scripts/vision_probe.py" --image "/Users/mac/Code/001-Web/vidaudit/SkillForge/cache/manual-tests/sample-cover.png" --model "MiMo-V2-Omni" --model "qwen3.6-plus" --dry-run` 成功输出 dry-run JSON；`./.venv/bin/python "VidAudit/scripts/vision_probe.py" --image "https://i.ytimg.com/vi/wTH7nrFpDsk/sddefault.jpg" --model "MiMo-V2-Omni" --model "qwen3.6-plus"` 实测显示 MiMo 看图成功、Qwen 继续返回 `HTTP 502`。
+- 提交：`待提交`
+
+## 2026-04-14 03:12 CST
+- 目的：修复 Hermes holdout 评测里 `force` 补跑 shadow 结果时，脚本先删旧 `hermes_result.json`，一旦补跑失败就把历史结果一起丢掉的问题；改成只有新结果真的刷新成功才认补跑成功，失败时保住旧结果，避免评测资产被脚本自己误伤。
+- 文件：`VidAudit/scripts/eval_hermes_vs_pipeline.py`、`VidAudit/tests/test_eval_hermes_vs_pipeline.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_eval_hermes_vs_pipeline.py" -q` 通过；两条新增测试分别覆盖“补跑失败保留旧结果”和“补跑命令成功但结果文件未刷新时仍判失败”。
+- 提交：`待提交`

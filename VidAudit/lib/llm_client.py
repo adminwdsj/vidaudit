@@ -19,7 +19,6 @@ PROMPT_BASE = BASE_DIR / "prompts"
 SETTINGS_PATH = BASE_DIR / "model-settings.json"
 
 _ZG_ROUTE_MODELS = {
-    "Gemini-3-Flash",
     "Gemini-31-Pro",
     "Gemini-31-Pro-High",
     "Gemini-CO-46",
@@ -1130,10 +1129,12 @@ def llm_chat_vision(
     candidates: list[dict] | None = None,
     request_observer=None,
     request_meta: dict | None = None,
+    min_result_len: int = 200,
 ) -> tuple[str, float, dict]:
     """调用 LLM vision chat（图片+文字），返回 (content, elapsed_sec, usage_dict)。
     自动将外部图片 URL 下载转为 base64 data URL，兼容 kimi 等不支持外部 URL 的模型。
     candidates 存在时，按候选链依次兜底；否则兼容旧单模型逻辑。
+    min_result_len 用于控制视觉结果的最短长度门槛；传 0 可关闭这层兜底，适合探活脚本。
     """
     observer, resolved_request_meta = _resolve_request_context(request_observer, request_meta)
     candidate_chain = [c for c in (candidates or []) if isinstance(c, dict)]
@@ -1252,7 +1253,7 @@ def llm_chat_vision(
             raise
 
     def _should_retry(content: str) -> tuple[bool, str]:
-        if len(content) < 200:
+        if min_result_len > 0 and len(content) < min_result_len:
             return True, f"返回过短({len(content)}字)"
         return False, ""
 

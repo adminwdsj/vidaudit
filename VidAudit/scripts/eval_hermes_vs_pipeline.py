@@ -296,10 +296,9 @@ def _ensure_hermes_shadow_result(
     force: bool = False,
 ) -> tuple[bool, str]:
     shadow_result_path = cache_dir / vid / "hermes_shadow" / "hermes_result.json"
+    previous_mtime = shadow_result_path.stat().st_mtime if shadow_result_path.exists() else None
     if shadow_result_path.exists() and not force:
         return True, ""
-    if force and shadow_result_path.exists():
-        shadow_result_path.unlink()
 
     command = [
         sys.executable,
@@ -334,6 +333,9 @@ def _ensure_hermes_shadow_result(
     if not shadow_result_path.exists():
         output = (result.stdout or result.stderr or "").strip()
         return False, f"Hermes shadow 补跑后仍缺少 hermes_result.json: {output[:300]}"
+    if force and previous_mtime is not None and shadow_result_path.stat().st_mtime <= previous_mtime:
+        output = (result.stdout or result.stderr or "").strip()
+        return False, f"Hermes shadow 补跑后仍未刷新 hermes_result.json: {output[:300]}"
     return True, ""
 
 
