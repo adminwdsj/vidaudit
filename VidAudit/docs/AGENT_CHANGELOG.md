@@ -621,7 +621,7 @@
 - 目的：补一个独立的视觉探活脚本，能直接测当前模型是否真能看图；同时把视觉调用里的“最少 200 字”门槛改成可传参，避免探活场景下模型明明看懂了，却因为回答短被误判失败。
 - 文件：`VidAudit/lib/llm_client.py`、`VidAudit/scripts/vision_probe.py`、`VidAudit/tests/test_llm_client_vision_guardrails.py`、`VidAudit/tests/test_script_entrypoints.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_llm_client_vision_guardrails.py" "VidAudit/tests/test_script_entrypoints.py" -q` 为 `4 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_cover_failure_guardrails.py" "VidAudit/tests/test_hermes_step_executor.py" -q` 为 `10 passed`；`./.venv/bin/python "VidAudit/scripts/vision_probe.py" --image "/Users/mac/Code/001-Web/vidaudit/SkillForge/cache/manual-tests/sample-cover.png" --model "MiMo-V2-Omni" --model "qwen3.6-plus" --dry-run` 成功输出 dry-run JSON；`./.venv/bin/python "VidAudit/scripts/vision_probe.py" --image "https://i.ytimg.com/vi/wTH7nrFpDsk/sddefault.jpg" --model "MiMo-V2-Omni" --model "qwen3.6-plus"` 实测显示 MiMo 看图成功、Qwen 继续返回 `HTTP 502`。
-- 提交：`待提交`
+- 提交：`a62e158`
 
 ## 2026-04-14 03:12 CST
 - 目的：修复 Hermes holdout 评测里 `force` 补跑 shadow 结果时，脚本先删旧 `hermes_result.json`，一旦补跑失败就把历史结果一起丢掉的问题；改成只有新结果真的刷新成功才认补跑成功，失败时保住旧结果，避免评测资产被脚本自己误伤。
