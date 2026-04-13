@@ -16,6 +16,12 @@
 
 ---
 
+## 2026-04-14 04:07 CST
+- 目的：把 ingest / Whisper STT 这批收尾改动正式收口，解决“远端 STT 一挂就整段不可用”“短但正常的单行字幕被误判为空”“旧的幻觉式 STT 缓存会一直污染后续分析”这三类问题，让无字幕视频至少还能稳一点走完兜底链。
+- 文件：`VidAudit/ingest.py`、`VidAudit/lib/whisper_stt.py`、`VidAudit/lib/pipeline_guard.py`、`VidAudit/tests/test_ingest_stt_fallback.py`、`VidAudit/tests/test_whisper_stt.py`、`VidAudit/tests/test_pipeline_guard.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_ingest_stt_fallback.py" "VidAudit/tests/test_whisper_stt.py" "VidAudit/tests/test_pipeline_guard.py" -q` 为 `7 passed`；`ReadLints` 检查本轮改动文件无新增报错。
+- 提交：待本次提交后补充
+
 ## 2026-04-14 03:38 CST
 - 目的：清掉 `qwen-3-6` 短回答场景里被客户端误顶上来的“思考过程”，避免正式正文被 `reasoning_content` 污染；保留兜底能力，但只在正文真的为空时才回退到思考区。
 - 文件：`VidAudit/lib/llm_client.py`、`VidAudit/tests/test_llm_client_vision_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`

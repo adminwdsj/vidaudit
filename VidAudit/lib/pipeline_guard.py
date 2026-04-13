@@ -54,7 +54,7 @@ def source_subtitle_path(vid: str, allow_legacy: bool | None = None) -> tuple[Pa
     return None, "missing"
 
 
-def _validate_timestamp_lines(text: str, min_hits: int = 3) -> bool:
+def _validate_timestamp_lines(text: str, min_hits: int = 1) -> bool:
     hits = 0
     for line in text.splitlines():
         if TS_RE.match(line.strip()):

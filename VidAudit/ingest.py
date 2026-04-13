@@ -192,6 +192,46 @@ def _download_audio(vid: str) -> Path | None:
     return None
 
 
+def _load_asr_meta(vid: str) -> dict:
+    path = CACHE_DIR / f"{vid}.asr.json"
+    if not path.exists():
+        return {}
+    try:
+        payload = json.loads(path.read_text("utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
+
+def _is_suspicious_stt_cache(vid: str, sub_path: Path) -> bool:
+    asr_meta = _load_asr_meta(vid)
+    source = str(asr_meta.get("source") or "").strip().lower()
+    if source not in {"whisper-stt", "groq-whisper"}:
+        return False
+    try:
+        from lib.whisper_stt import _is_suspicious_transcript
+    except ImportError:
+        sys.path.insert(0, str(BASE_DIR))
+        from lib.whisper_stt import _is_suspicious_transcript
+    try:
+        text = sub_path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return False
+    return _is_suspicious_transcript(text)
+
+
+
+def _drop_suspicious_stt_cache(vid: str, sub_path: Path) -> bool:
+    if not _is_suspicious_stt_cache(vid, sub_path):
+        return False
+    print(f"  ♻️ 检测到可疑 STT 缓存，准备重建字幕...", flush=True)
+    sub_path.unlink(missing_ok=True)
+    (CACHE_DIR / f"{vid}.asr.json").unlink(missing_ok=True)
+    return True
+
+
+
 def _stt_fallback(vid: str) -> Path | None:
     """无字幕时的兜底：下载音频 → STT 转写 → 写入字幕文件。"""
     try:
@@ -201,7 +241,7 @@ def _stt_fallback(vid: str) -> Path | None:
         from lib.whisper_stt import is_stt_available, transcribe_audio
 
     if not is_stt_available():
-        print(f"  ⚠ STT 未配置（缺少 GROQ_API_KEYS），跳过语音转写", flush=True)
+        print(f"  ⚠ STT 不可用（远端和本地兜底都没就绪），跳过语音转写", flush=True)
         return None
 
     print(f"  🎤 下载音频用于 STT...", flush=True)
@@ -211,7 +251,7 @@ def _stt_fallback(vid: str) -> Path | None:
         return None
 
     size_mb = audio_path.stat().st_size / (1024 * 1024)
-    print(f"  🎤 音频: {size_mb:.1f}MB → 调用 Groq Whisper 转写...", flush=True)
+    print(f"  🎤 音频: {size_mb:.1f}MB → 调用 Whisper STT 转写...", flush=True)
 
     try:
         text, segments = transcribe_audio(str(audio_path), language="en")
@@ -219,8 +259,8 @@ def _stt_fallback(vid: str) -> Path | None:
         print(f"  ⚠ STT 转写失败: {e}", flush=True)
         return None
 
-    if not text or len(text.strip()) < 20:
-        print(f"  ⚠ STT 转写结果太短或为空，跳过", flush=True)
+    if not text or not text.strip():
+        print(f"  ⚠ STT 转写结果为空，跳过", flush=True)
         return None
 
     sub_path = CACHE_DIR / f"{vid}.default-only.txt"
@@ -228,7 +268,7 @@ def _stt_fallback(vid: str) -> Path | None:
 
     asr_meta_path = CACHE_DIR / f"{vid}.asr.json"
     atomic_write_json(asr_meta_path, {
-        "vid": vid, "source": "groq-whisper",
+        "vid": vid, "source": "whisper-stt",
         "segments_count": len(segments),
         "text_length": len(text),
         "audio_file": audio_path.name,
@@ -275,15 +315,16 @@ def ingest_one(url_or_vid: str) -> dict:
     meta_path = CACHE_DIR / f"{vid}.meta.json"
     sub_path = CACHE_DIR / f"{vid}.default-only.txt"
     if meta_path.exists() and sub_path.exists():
-        try:
-            meta = json.loads(meta_path.read_text("utf-8"))
-        except (json.JSONDecodeError, OSError):
-            meta = {"title": vid}
-        return {
-            "vid": vid, "title": meta.get("title", vid),
-            "status": "cached", "elapsed": time.time() - start,
-            "sub_path": str(sub_path), "meta_path": str(meta_path),
-        }
+        if not _drop_suspicious_stt_cache(vid, sub_path):
+            try:
+                meta = json.loads(meta_path.read_text("utf-8"))
+            except (json.JSONDecodeError, OSError):
+                meta = {"title": vid}
+            return {
+                "vid": vid, "title": meta.get("title", vid),
+                "status": "cached", "elapsed": time.time() - start,
+                "sub_path": str(sub_path), "meta_path": str(meta_path),
+            }
 
     # 获取元数据
     print(f"  📡 获取元数据: {vid}...", flush=True)
