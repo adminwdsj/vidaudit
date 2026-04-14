@@ -645,7 +645,7 @@
 - 目的：按 Hermes M0 第一性排查计划把“脏对比口径”和“输入契约是否分叉”两件事彻底钉住：修掉评测脚本把 legacy 无时区时间错当 UTC 的误判，避免把同代产物误判成 stale；同时补独立测试把 diagnosis/scoring 的喂料器锁成和老管线同一套，防止后面再靠肉眼猜。
 - 文件：`VidAudit/scripts/eval_hermes_vs_pipeline.py`、`VidAudit/tests/test_eval_hermes_vs_pipeline.py`、`VidAudit/tests/test_hermes_prompt_contracts.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`./.venv/bin/python -m pytest "VidAudit/tests/test_eval_hermes_vs_pipeline.py" "VidAudit/tests/test_hermes_prompt_contracts.py" -q` 为 `19 passed`；`./.venv/bin/python -m pytest "VidAudit/tests/test_eval_hermes_vs_pipeline.py" "VidAudit/tests/test_hermes_step_executor.py" -q` 为 `41 passed`；`ReadLints` 检查上述三个代码文件无新增报错；基于现有 cache 按“单条样本→两条代表样本→全量 holdout”读取验证后，确认时间口径误判已消失，但 `dimension_avg_diff` 仍卡在 `0.465`，说明下一步该盯 diagnosis/scoring 稳定性而不是继续修解析。
-- 提交：待本次提交后补充
+- 提交：`3731fcd`
 
 ## 2026-04-14 03:12 CST
 - 目的：修复 Hermes holdout 评测里 `force` 补跑 shadow 结果时，脚本先删旧 `hermes_result.json`，一旦补跑失败就把历史结果一起丢掉的问题；改成只有新结果真的刷新成功才认补跑成功，失败时保住旧结果，避免评测资产被脚本自己误伤。
