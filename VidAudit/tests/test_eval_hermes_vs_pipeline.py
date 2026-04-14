@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from VidAudit.hermes.contracts import CanonicalResult, CanonicalStep, DimScore, LegacyCompatBlock
@@ -11,6 +13,7 @@ from VidAudit.hermes.contracts import CanonicalResult, CanonicalStep, DimScore, 
 BASE_DIR = Path(__file__).resolve().parent.parent
 SCRIPT_PATH = BASE_DIR / "scripts" / "eval_hermes_vs_pipeline.py"
 SHADOW_EVAL_PATH = BASE_DIR / "hermes" / "shadow_eval.py"
+MODEL_SETTINGS_PATH = BASE_DIR / "model-settings.json"
 DIMENSION_KEYS = ["G1", "G2", "B1", "L1", "R1", "M1", "M2"]
 
 
@@ -424,6 +427,186 @@ def test_build_eval_row_rebuilds_stale_hermes_shadow_after_legacy_refresh(tmp_pa
     assert row["dimension_diffs"]["R1"] == 0.0
 
 
+def test_build_eval_row_rebuilds_stale_hermes_shadow_when_runtime_dependencies_change(tmp_path) -> None:
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir(parents=True)
+    _write_legacy_files(cache_dir)
+
+    anchors = {
+        "G1": {"anchor": 7.0, "reason": "开场够强", "adjustable": 1.5},
+        "B1": {"anchor": 6.0, "reason": "中段回报一般", "adjustable": 1.5},
+        "R1": {"anchor": 6.5, "reason": "节奏基本稳", "adjustable": 1.5},
+        "confidence": 0.85,
+        "mode": "video",
+    }
+    stale_hermes_result = _build_hermes_result(
+        anchors=anchors,
+        created_at="2026-04-12T12:00:00Z",
+        score_overrides={"R1": 3.0},
+        total_score=6.47,
+    )
+    fresh_hermes_result = _build_hermes_result(
+        anchors=anchors,
+        created_at="2026-04-12T12:10:00Z",
+        score_overrides={"R1": 6.5},
+        total_score=7.11,
+    )
+    shadow_dir = cache_dir / "demo_vid" / "hermes_shadow"
+    shadow_dir.mkdir(parents=True, exist_ok=True)
+    shadow_result_path = shadow_dir / "hermes_result.json"
+    shadow_result_path.write_text(
+        json.dumps(stale_hermes_result.to_dict(), ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    runtime_dependency = tmp_path / "runtime_dependency.py"
+    runtime_dependency.write_text("# newer runtime dependency\n", encoding="utf-8")
+    newer_mtime = shadow_result_path.stat().st_mtime + 5
+    os.utime(runtime_dependency, (newer_mtime, newer_mtime))
+
+    module = _load_module(SCRIPT_PATH, "eval_hermes_vs_pipeline_test_runtime_dependency_refresh")
+    module.compute_anchor_scores = lambda vid, meta: anchors
+    module._hermes_runtime_dependency_paths = lambda channel: [runtime_dependency]
+
+    rebuild_hermes_calls: list[tuple[str, bool]] = []
+
+    def _fake_ensure_hermes(vid: str, channel: str, meta: dict, target_cache_dir: Path, *, cover_mode=None, force=False):
+        rebuild_hermes_calls.append((vid, force))
+        target_shadow_dir = target_cache_dir / vid / "hermes_shadow"
+        target_shadow_dir.mkdir(parents=True, exist_ok=True)
+        (target_shadow_dir / "hermes_result.json").write_text(
+            json.dumps(fresh_hermes_result.to_dict(), ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        return True, ""
+
+    module._ensure_hermes_shadow_result = _fake_ensure_hermes
+
+    row = module.build_eval_row(
+        {
+            "vid": "demo_vid",
+            "channel": "maizen",
+            "title": "Demo title",
+            "published_at": "2026-04-10T23:39:50+00:00",
+            "upload_date": "20260410",
+            "kind": "video",
+        },
+        cache_dir=cache_dir,
+        rerun_legacy_when_missing=False,
+        rerun_hermes_when_missing=True,
+    )
+
+    assert rebuild_hermes_calls == [("demo_vid", True)]
+    assert row["status"] == "ok"
+    assert row["hermes_score"] == 7.11
+    assert row["dimension_diffs"]["R1"] == 0.0
+
+
+def test_build_eval_row_rebuilds_failed_hermes_shadow_even_when_file_is_fresh(tmp_path) -> None:
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir(parents=True)
+    _write_legacy_files(cache_dir)
+
+    anchors = {
+        "G1": {"anchor": 7.0, "reason": "开场够强", "adjustable": 1.5},
+        "B1": {"anchor": 6.0, "reason": "中段回报一般", "adjustable": 1.5},
+        "R1": {"anchor": 6.5, "reason": "节奏基本稳", "adjustable": 1.5},
+        "confidence": 0.85,
+        "mode": "video",
+    }
+    failed_hermes_result = _build_hermes_result(
+        anchors=anchors,
+        created_at="2026-04-12T12:10:00Z",
+        total_score=None,
+        grade="",
+    )
+    failed_hermes_result.steps[2] = CanonicalStep(
+        "scoring",
+        "scoring",
+        "error",
+        "",
+        0,
+        {},
+        None,
+        "HTTP Error 500: Internal Server Error",
+    )
+    failed_hermes_result.steps[3] = CanonicalStep(
+        "distill",
+        "distill",
+        "skipped",
+        "",
+        0,
+        {},
+        None,
+        "上游缺失: scoring_out",
+    )
+    for key in DIMENSION_KEYS:
+        failed_hermes_result.dimensions[key] = DimScore(score=None, evidence=None, comment=None)
+    failed_hermes_result.legacy_compat = LegacyCompatBlock(
+        G1=None,
+        G2=None,
+        B1=None,
+        L1=None,
+        R1=None,
+        M1=None,
+        M2=None,
+        final_score=None,
+        grade=None,
+        score_rows=[
+            {"dim": key, "score": None, "evidence": None, "comment": None}
+            for key in DIMENSION_KEYS
+        ],
+    )
+    shadow_dir = cache_dir / "demo_vid" / "hermes_shadow"
+    shadow_dir.mkdir(parents=True, exist_ok=True)
+    (shadow_dir / "hermes_result.json").write_text(
+        json.dumps(failed_hermes_result.to_dict(), ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    fresh_hermes_result = _build_hermes_result(
+        anchors=anchors,
+        created_at="2026-04-12T12:12:00Z",
+        total_score=7.11,
+    )
+
+    module = _load_module(SCRIPT_PATH, "eval_hermes_vs_pipeline_test_failed_shadow_refresh")
+    module.compute_anchor_scores = lambda vid, meta: anchors
+
+    rebuild_hermes_calls: list[tuple[str, bool]] = []
+
+    def _fake_ensure_hermes(vid: str, channel: str, meta: dict, target_cache_dir: Path, *, cover_mode=None, force=False):
+        rebuild_hermes_calls.append((vid, force))
+        target_shadow_dir = target_cache_dir / vid / "hermes_shadow"
+        target_shadow_dir.mkdir(parents=True, exist_ok=True)
+        (target_shadow_dir / "hermes_result.json").write_text(
+            json.dumps(fresh_hermes_result.to_dict(), ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        return True, ""
+
+    module._ensure_hermes_shadow_result = _fake_ensure_hermes
+
+    row = module.build_eval_row(
+        {
+            "vid": "demo_vid",
+            "channel": "maizen",
+            "title": "Demo title",
+            "published_at": "2026-04-10T23:39:50+00:00",
+            "upload_date": "20260410",
+            "kind": "video",
+        },
+        cache_dir=cache_dir,
+        rerun_legacy_when_missing=False,
+        rerun_hermes_when_missing=True,
+    )
+
+    assert rebuild_hermes_calls == [("demo_vid", True)]
+    assert row["status"] == "ok"
+    assert row["hermes_score"] == 7.11
+    assert row["failure_reason"] == ""
+
+
 def test_ensure_hermes_shadow_result_force_failure_keeps_existing_result(tmp_path, monkeypatch) -> None:
     cache_dir = tmp_path / "cache"
     shadow_dir = cache_dir / "demo_vid" / "hermes_shadow"
@@ -640,3 +823,89 @@ def test_build_summary_computes_thresholds_and_output_paths(tmp_path) -> None:
     assert summary["output_json_path"].startswith(str(output_dir))
     assert summary["output_markdown_path"].endswith(".md")
     assert summary["output_json_path"].endswith(".json")
+
+
+def test_hermes_runtime_dependency_paths_include_model_settings() -> None:
+    module = _load_module(SCRIPT_PATH, "eval_hermes_vs_pipeline_test_model_settings_dependency")
+
+    dependency_paths = module._hermes_runtime_dependency_paths("maizen")
+
+    assert MODEL_SETTINGS_PATH in dependency_paths
+
+
+def test_parse_utc_datetime_treats_naive_timestamp_as_local_time() -> None:
+    module = _load_module(SCRIPT_PATH, "eval_hermes_vs_pipeline_test_parse_local_naive")
+
+    parsed = module._parse_utc_datetime("2026-04-15T00:09:40.227863")
+    expected = datetime(2026, 4, 15, 0, 9, 40, 227863, tzinfo=timezone(timedelta(hours=8))).astimezone(timezone.utc)
+
+    assert parsed == expected
+
+
+def test_hermes_shadow_needs_refresh_does_not_misjudge_same_generation_when_legacy_timestamp_is_naive(tmp_path) -> None:
+    module = _load_module(SCRIPT_PATH, "eval_hermes_vs_pipeline_test_same_generation_naive_legacy")
+    module._hermes_runtime_dependency_paths = lambda _channel: []
+
+    report_summary_path = tmp_path / "demo_vid.report_summary.json"
+    pipeline_metrics_path = tmp_path / "demo_vid.pipeline_metrics.json"
+    hermes_result_path = tmp_path / "demo_vid.hermes_result.json"
+
+    report_summary_path.write_text("{}", encoding="utf-8")
+    pipeline_metrics_path.write_text("{}", encoding="utf-8")
+    hermes_result_path.write_text("{}", encoding="utf-8")
+
+    hermes_result_path.touch()
+    os.utime(hermes_result_path, (1_000_000, 1_000_000))
+    report_summary_path.touch()
+    os.utime(report_summary_path, (900_000, 900_000))
+    pipeline_metrics_path.touch()
+    os.utime(pipeline_metrics_path, (900_000, 900_000))
+
+    needs_refresh = module._hermes_shadow_needs_refresh(
+        {"generated_at": "2026-04-15T00:09:40.227863"},
+        {"generated_at": "2026-04-15T00:09:40.223853"},
+        {"created_at": "2026-04-14T17:49:37Z", "total_score": 7.0, "steps": [], "status": "ok"},
+        channel="maizen",
+        report_summary_path=report_summary_path,
+        pipeline_metrics_path=pipeline_metrics_path,
+        hermes_result_path=hermes_result_path,
+    )
+
+    assert needs_refresh is False
+
+
+def test_hermes_shadow_needs_refresh_when_model_settings_change(tmp_path) -> None:
+    module = _load_module(SCRIPT_PATH, "eval_hermes_vs_pipeline_test_model_settings_refresh")
+
+    report_summary_path = tmp_path / "demo_vid.report_summary.json"
+    pipeline_metrics_path = tmp_path / "demo_vid.pipeline_metrics.json"
+    hermes_result_path = tmp_path / "demo_vid.hermes_result.json"
+
+    report_summary_path.write_text("{}", encoding="utf-8")
+    pipeline_metrics_path.write_text("{}", encoding="utf-8")
+    hermes_result_path.write_text("{}", encoding="utf-8")
+
+    hermes_result_path.touch()
+    os.utime(hermes_result_path, (1_000_000, 1_000_000))
+    report_summary_path.touch()
+    os.utime(report_summary_path, (900_000, 900_000))
+    pipeline_metrics_path.touch()
+    os.utime(pipeline_metrics_path, (900_000, 900_000))
+
+    original_stat = MODEL_SETTINGS_PATH.stat()
+    try:
+        MODEL_SETTINGS_PATH.touch()
+        os.utime(MODEL_SETTINGS_PATH, (1_100_000, 1_100_000))
+        needs_refresh = module._hermes_shadow_needs_refresh(
+            {},
+            {},
+            {"created_at": "2026-04-12T12:00:00Z", "total_score": 7.0, "steps": [], "status": "ok"},
+            channel="maizen",
+            report_summary_path=report_summary_path,
+            pipeline_metrics_path=pipeline_metrics_path,
+            hermes_result_path=hermes_result_path,
+        )
+    finally:
+        os.utime(MODEL_SETTINGS_PATH, (original_stat.st_atime, original_stat.st_mtime))
+
+    assert needs_refresh is True

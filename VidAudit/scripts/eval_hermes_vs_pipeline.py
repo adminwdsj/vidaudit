@@ -7,7 +7,7 @@ import json
 import os
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from statistics import mean
 from typing import Any
@@ -34,8 +34,54 @@ _OUTPUT_DEFAULT = BASE_DIR / "docs" / "bench_compare"
 LEGACY_VISUAL_PRE_STAGE_KEY = "step_01_04_visual_precheck"
 LEGACY_POST_VISUAL_PRE_STAGE_KEYS = ("step_01_05_diagnosis", "step_01_06_scoring")
 LEGACY_VISUAL_PRE_PROMPT_PATH = BASE_DIR / "prompts" / "step-01-04-visual-precheck" / "common.md"
+HERMES_COMMON_PROMPT_DIRS = (
+    "step-00-05-scene-tag",
+    "step-00-09-premise",
+    "step-01-01-story",
+    "step-01-02-data",
+    "step-01-04-visual-precheck",
+    "step-01-05-diagnosis",
+    "step-01-06-scoring",
+    "step-03-01-distill",
+)
 _cache_override = os.environ.get("VIDAUDIT_CACHE_DIR", "").strip()
 _ACTIVE_CACHE_DIR: Path | None = None
+LEGACY_NAIVE_TIMESTAMP_TZ = timezone(timedelta(hours=8))
+
+
+def _hermes_runtime_dependency_paths(channel: str) -> list[Path]:
+    normalized_channel = str(channel or CHANNEL_DEFAULT).strip().lower() or CHANNEL_DEFAULT
+    dependency_paths: list[Path] = []
+
+    hermes_dir = BASE_DIR / "hermes"
+    if hermes_dir.exists():
+        dependency_paths.extend(sorted(hermes_dir.glob("*.py")))
+
+    skill_dir = BASE_DIR / "skills" / normalized_channel
+    if skill_dir.exists():
+        dependency_paths.extend(sorted(skill_dir.rglob("*.yaml")))
+        dependency_paths.extend(sorted(skill_dir.rglob("*.yml")))
+        dependency_paths.extend(sorted(skill_dir.rglob("*.md")))
+
+    prompts_root = BASE_DIR / "prompts"
+    for prompt_dir in HERMES_COMMON_PROMPT_DIRS:
+        stage_dir = prompts_root / prompt_dir
+        if stage_dir.exists():
+            dependency_paths.extend(sorted(stage_dir.rglob("*.md")))
+
+    model_settings_path = BASE_DIR / "model-settings.json"
+    if model_settings_path.exists():
+        dependency_paths.append(model_settings_path)
+
+    deduped: list[Path] = []
+    seen: set[str] = set()
+    for path in dependency_paths:
+        key = str(path)
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(path)
+    return deduped
 
 
 
@@ -209,7 +255,7 @@ def _parse_utc_datetime(value: Any) -> datetime | None:
     except ValueError:
         return None
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
+        parsed = parsed.replace(tzinfo=LEGACY_NAIVE_TIMESTAMP_TZ)
     return parsed.astimezone(timezone.utc)
 
 
@@ -220,11 +266,27 @@ def _latest_mtime(*paths: Path) -> float | None:
 
 
 
+def _hermes_shadow_result_failed(hermes_payload: dict[str, Any]) -> bool:
+    if not isinstance(hermes_payload, dict) or not hermes_payload:
+        return False
+    if str(hermes_payload.get("status") or "").strip().lower() == "failed":
+        return True
+    if hermes_payload.get("total_score") is None:
+        return True
+    steps = hermes_payload.get("steps") if isinstance(hermes_payload.get("steps"), list) else []
+    return any(
+        isinstance(step, dict) and str(step.get("status") or "").strip().lower() == "error"
+        for step in steps
+    )
+
+
+
 def _hermes_shadow_needs_refresh(
     legacy_summary: dict[str, Any],
     legacy_metrics: dict[str, Any],
     hermes_payload: dict[str, Any],
     *,
+    channel: str,
     report_summary_path: Path,
     pipeline_metrics_path: Path,
     hermes_result_path: Path,
@@ -246,7 +308,15 @@ def _hermes_shadow_needs_refresh(
         and hermes_mtime is not None
         and hermes_mtime < newest_legacy_mtime
     )
-    return payload_says_stale or file_mtime_says_stale
+
+    runtime_dependency_mtime = _latest_mtime(*_hermes_runtime_dependency_paths(channel))
+    runtime_dependency_says_stale = (
+        runtime_dependency_mtime is not None
+        and hermes_mtime is not None
+        and hermes_mtime < runtime_dependency_mtime
+    )
+    failed_result_says_refresh = _hermes_shadow_result_failed(hermes_payload)
+    return payload_says_stale or file_mtime_says_stale or runtime_dependency_says_stale or failed_result_says_refresh
 
 
 
@@ -415,6 +485,7 @@ def build_eval_row(
         legacy_summary,
         legacy_metrics,
         hermes_payload,
+        channel=channel,
         report_summary_path=report_summary_path,
         pipeline_metrics_path=pipeline_metrics_path,
         hermes_result_path=hermes_result_path,
