@@ -15,27 +15,80 @@ from pathlib import Path
 
 try:
     from lib.common_utils import CACHE_DIR
-    from lib.translate_subtitles import translate_subtitle
+    from lib.translate_subtitles import translate_english_to_chinese_aligned, translate_source_to_english, translate_subtitle
     from lib.llm_client import get_stage_candidates
 except ModuleNotFoundError:
     from common_utils import CACHE_DIR
-    from translate_subtitles import translate_subtitle
+    from translate_subtitles import translate_english_to_chinese_aligned, translate_source_to_english, translate_subtitle
     from llm_client import get_stage_candidates
 
 ALLOW_LEGACY_SOURCE = os.getenv("ALLOW_LEGACY_SOURCE", "0").strip().lower() in {"1", "true", "yes"}
 
 TS_RE = re.compile(r"^\[(\d{1,2}:\d{2}(?::\d{2})?)\]\s+.+")
+_INVALID_SUBTITLE_MARKERS = (
+    "<chinese>",
+    "</chinese>",
+    "think>",
+    "<think",
+    "</think>",
+    "[music]",
+)
+
+
+def _subtitle_timestamp_hits(text: str) -> int:
+    return sum(1 for line in str(text or "").splitlines() if TS_RE.match(line.strip()))
+
+
+def is_valid_subtitle_text(
+    text: str,
+    *,
+    min_chars: int = 80,
+    min_timestamp_hits: int = 3,
+) -> bool:
+    src = str(text or "").strip()
+    if len(src) < min_chars:
+        return False
+    lowered = src.lower()
+    if any(marker in lowered for marker in _INVALID_SUBTITLE_MARKERS):
+        return False
+    if _subtitle_timestamp_hits(src) < min_timestamp_hits:
+        return False
+    content = re.sub(r"\[\d{1,2}:\d{2}(?::\d{2})?\]", "", src)
+    content = re.sub(r"\s+", "", content)
+    if len(content) < max(30, min_chars // 2):
+        return False
+    return True
+
+
+def is_valid_subtitle_file(
+    path: Path,
+    *,
+    min_chars: int = 80,
+    min_timestamp_hits: int = 3,
+) -> bool:
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return is_valid_subtitle_text(text, min_chars=min_chars, min_timestamp_hits=min_timestamp_hits)
 
 
 def load_zh_text_if_exists(vid: str, suffix: str = "") -> tuple[str | None, Path | None]:
     zh_path = CACHE_DIR / (f"{vid}{suffix}.zh.txt" if suffix else f"{vid}.zh.txt")
     if not zh_path.exists():
         return None, None
-    text = zh_path.read_text(encoding="utf-8").strip()
+    text = zh_path.read_text(encoding="utf-8", errors="replace").strip()
     if not text:
+        return None, zh_path
+    min_timestamp_hits = 0 if _is_text_task_vid(vid) else 1
+    if not is_valid_subtitle_text(text, min_chars=40, min_timestamp_hits=min_timestamp_hits):
         return None, zh_path
     return text, zh_path
 
+
+
+def _is_text_task_vid(vid: str) -> bool:
+    return str(vid or "").startswith("txt_")
 
 
 def source_subtitle_path(vid: str, allow_legacy: bool | None = None) -> tuple[Path | None, str]:
@@ -45,12 +98,14 @@ def source_subtitle_path(vid: str, allow_legacy: bool | None = None) -> tuple[Pa
     en_file = CACHE_DIR / f"{vid}.en.txt"
     default_file = CACHE_DIR / f"{vid}.default-only.txt"
     legacy_file = CACHE_DIR / f"{vid}.txt"
-    if en_file.exists():
-        return en_file, "en"
-    if default_file.exists():
-        return default_file, "default"
-    if allow_legacy and legacy_file.exists():
-        return legacy_file, "legacy"
+    min_timestamp_hits = 0 if _is_text_task_vid(vid) else 3
+    for path, kind in ((en_file, "en"), (default_file, "default"), (legacy_file, "legacy")):
+        if kind == "legacy" and not allow_legacy:
+            continue
+        if not path.exists():
+            continue
+        if is_valid_subtitle_file(path, min_chars=80, min_timestamp_hits=min_timestamp_hits):
+            return path, kind
     return None, "missing"
 
 
@@ -80,17 +135,21 @@ def load_source_text_for_analysis(
     if not text:
         raise RuntimeError(f"源字幕为空：{src_file.name}")
 
-    if require_timestamp and not _validate_timestamp_lines(text):
+    min_timestamp_hits = 0 if _is_text_task_vid(vid) else 3
+    if require_timestamp and min_timestamp_hits > 0 and not _validate_timestamp_lines(text):
         raise RuntimeError(
             f"源字幕时间戳格式异常：{src_file.name}（未检测到足够的 [MM:SS] 行）"
         )
+
+    if not is_valid_subtitle_text(text, min_chars=80, min_timestamp_hits=min_timestamp_hits):
+        raise RuntimeError(f"源字幕内容无效或过短：{src_file.name}")
 
     return text, src_file, src_kind
 
 
 def ensure_zh_optional(
     vid: str,
-    model: str = "gpt-5.2",
+    model: str = "gpt-5.5",
     suffix: str = "",
     force_translate: bool = False,
     auto_translate_if_missing: bool = False,
@@ -106,9 +165,25 @@ def ensure_zh_optional(
             f"缺少默认语言字幕：{vid}.en.txt / {vid}.default-only.txt 均不存在"
         )
 
+    should_auto_translate = auto_translate_if_missing or force_translate or allow_machine_translation
+    if should_auto_translate:
+        en_path = CACHE_DIR / f"{vid}.en.txt"
+        if force_translate or not is_valid_subtitle_file(en_path, min_chars=80, min_timestamp_hits=3):
+            translate_source_to_english(
+                vid,
+                force=force_translate,
+                model=model,
+                candidates=get_stage_candidates("translate"),
+            )
+
     zh_path = CACHE_DIR / (f"{vid}{suffix}.zh.txt" if suffix else f"{vid}.zh.txt")
     if zh_path.exists() and not force_translate:
-        return zh_path
+        if is_valid_subtitle_file(zh_path, min_chars=40, min_timestamp_hits=1):
+            return zh_path
+        try:
+            zh_path.unlink()
+        except OSError:
+            pass
 
     if not allow_machine_translation and not force_translate:
         return None
@@ -116,13 +191,21 @@ def ensure_zh_optional(
     if not auto_translate_if_missing and not force_translate:
         return None
 
-    result = translate_subtitle(
-        vid,
-        force=force_translate,
-        model=model,
-        out_suffix=suffix,
-        candidates=get_stage_candidates("translate"),
-    )
+    if suffix:
+        result = translate_subtitle(
+            vid,
+            force=force_translate,
+            model=model,
+            out_suffix=suffix,
+            candidates=get_stage_candidates("translate"),
+        )
+    else:
+        result = translate_english_to_chinese_aligned(
+            vid,
+            force=force_translate,
+            model=model,
+            candidates=get_stage_candidates("translate"),
+        )
     if result is None:
         raise RuntimeError(
             "翻译失败\n"
@@ -161,7 +244,7 @@ def resolve_analysis_settings(lang_mode: str | None = None) -> tuple[str, bool, 
 
 def load_analysis_text(
     vid: str,
-    model: str = "gpt-5.2",
+    model: str = "gpt-5.5",
     allow_source_fallback: bool | None = None,
     auto_translate_if_missing: bool | None = None,
     require_timestamp: bool = True,
@@ -173,6 +256,11 @@ def load_analysis_text(
         allow_source_fallback = allow_fallback
     if auto_translate_if_missing is None:
         auto_translate_if_missing = auto_translate
+
+    if effective_mode != "source":
+        zh_text, zh_path = load_zh_text_if_exists(vid)
+        if zh_text and zh_path:
+            return zh_text, "zh", zh_path
 
     if effective_mode != "source" and auto_translate_if_missing:
         ensure_zh_optional(

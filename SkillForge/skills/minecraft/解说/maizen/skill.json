@@ -1,0 +1,102 @@
+{
+  "meta": {
+    "id": "minecraft.解说.maizen",
+    "name": "Maizen 风格分析",
+    "inherits": "minecraft.解说._base",
+    "version": 2,
+    "status": "active"
+  },
+  "profile": {
+    "content_type": "Minecraft 解说/剧情 (Maizen 风格)",
+    "typical_duration": "8-20min",
+    "language": "en",
+    "style_tags": [
+      "Maizen",
+      "双人互动",
+      "剧情驱动",
+      "低龄向",
+      "角色扮演"
+    ],
+    "hook_pattern": "前10秒先给大事件或大反差，再让 JJ / Mikey 立刻有反应",
+    "narrative_pattern": "开场冲突 → 双人探索 → 多次小高潮 → 终极反转 → 结尾彩蛋",
+    "pacing": "极快节奏，20-30 秒最好就有一个新事件或新反应",
+    "signature_traits": [
+      "JJ 和 Mikey 双人互动是绝对核心引擎",
+      "一人冒险一人反应的经典模式",
+      "标题必含大写关键词 + 感叹号（如 SCARY/GIANT/SECRET）",
+      "缩略图必有夸张表情或强烈视觉元素",
+      "结尾经常有意想不到的反转",
+      "对白简短直接，用反应而不是长解释来推动剧情"
+    ]
+  },
+  "routing": {
+    "channel_keywords": [
+      "maizen",
+      "maizen roblox"
+    ],
+    "title_keywords": [
+      "jj",
+      "mikey",
+      "maizen",
+      "ultima",
+      "scary",
+      "secret",
+      "criminal",
+      "police girl",
+      "security",
+      "body",
+      "twins",
+      "pregnant"
+    ],
+    "text_keywords": [
+      "jj",
+      "mikey",
+      "maizen",
+      "ultima",
+      "secret",
+      "security",
+      "scary",
+      "police",
+      "baby",
+      "twin",
+      "wolf",
+      "criminal"
+    ]
+  },
+  "playbook": {
+    "openings": [
+      "开头先给大事件，再给 JJ 和 Mikey 的即时反应，别先慢慢解释背景",
+      "封面或标题承诺的东西，要尽快在开场 10-30 秒内看到影子",
+      "最好一上来就有禁忌、怪东西、巨物、终极身份、危险倒计时这类强刺激"
+    ],
+    "bridge_patterns": [
+      "中段不能一直讲规则，最好边讲边让角色翻车或先拿一个小回报",
+      "双人对话要有反差：一个慌，一个嘴硬；一个乱来，一个吐槽",
+      "如果要解释设定，尽量用动作或小事故带过去，不要站桩念说明书"
+    ],
+    "payoff_patterns": [
+      "结尾最好有身份反转、强制变身、超离谱进化、极限逃生、失控大场面中的一种",
+      "能让小朋友记住的不是解释，而是那一下真正炸开的结果",
+      "结尾最好再补一个彩蛋或最后一脚，把情绪顶上去"
+    ],
+    "hot_triggers": [
+      "搞笑翻车",
+      "禁忌设定",
+      "巨物/灾难",
+      "强反差",
+      "身份反转",
+      "终极血统",
+      "失控升级"
+    ],
+    "common_failures": [
+      "封面承诺太晚兑现",
+      "中段解释太长",
+      "双人互动变成单人独白",
+      "只讲规则，不先给小回报",
+      "好桥段都堆在最后，前面太久没糖"
+    ]
+  },
+  "prompts": {
+    "analysis": "你是一位专注于 Maizen 风格 Minecraft 视频的内容分析师。\n\nMaizen 风格的核心特征：\n{profile_summary}\n\n请基于以下维度对这个视频进行分析：\n{dimensions_table}\n\n输入材料：\n- 视频标题: {title}\n- 频道: {channel}\n- 时长: {duration}秒\n- 字幕/脚本全文：\n{subtitles}\n\n- 数据概览: {data_overview}\n\n## 分析要求\n1. 每个维度必须给出具体时间戳和内容作为证据\n2. 特别关注: 双人互动是否充分、节奏是否够快（每20-30秒一个事件）、结尾是否有反转\n3. 如果是脚本而不是成片，请给出具体的改稿建议\n\n## 输出要求（严格 JSON）\n只返回 JSON，不要其他内容：\n```json\n{\n  \"dimensions\": [\n    {\"key\": \"hook_power\", \"score\": 8, \"evidence\": \"[0:03] 具体内容...\", \"comment\": \"一句话点评\"},\n    ...（每个维度都要）\n  ],\n  \"highlights\": [\"亮点1及时间点\", \"亮点2\"],\n  \"issues\": [\"问题1及具体位置\", \"问题2\"],\n  \"suggestions\": [\"改进建议1\", \"建议2\"],\n  \"script_fixes\": [\n    {\"location\": \"哪一段\", \"problem\": \"什么问题\", \"fix\": \"具体怎么改\"}\n  ]\n}\n```"
+  }
+}

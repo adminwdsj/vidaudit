@@ -7,12 +7,13 @@ alwaysApply: true
 
 这是一条 **强制规则**。
 
-只要 AI agent 在这个仓库里做了**实际文件改动**，就必须同时完成下面 4 件事：
+只要 AI agent 在这个仓库里做了**实际文件改动**，就必须同时完成下面 5 件事：
 
-1. 把本次改动记录追加到 `VidAudit/docs/AGENT_CHANGELOG.md`
-2. 跑与本次改动对应的必要验证
-3. 创建 git commit（中文提交信息）
-4. 推送到 GitHub 的 `github` 远端
+1. 为本次改动创建一份独立 `.md` 改动文档，放在 `VidAudit/docs/changes/`
+2. 把本次改动记录追加到 `VidAudit/docs/AGENT_CHANGELOG.md`
+3. 跑与本次改动对应的必要验证
+4. 创建 git commit（中文提交信息）
+5. 推送到 GitHub 的 `github` 远端
 
 ## 默认执行口径
 
@@ -24,11 +25,32 @@ alwaysApply: true
 
 ## 记录要求
 
-每次改动后，都要在 `VidAudit/docs/AGENT_CHANGELOG.md` 追加一条记录，至少写清楚：
+每次改动后，都要同时完成两类记录：
+
+### 1. 独立 `.md` 改动文档
+
+在 `VidAudit/docs/changes/` 下创建单独文件，命名建议：
+
+`YYYY-MM-DD-HHMM-简短主题.md`
+
+文档至少写清楚：
+
+- 改动时间
+- 改动目的 / 背景
+- 修改了哪些文件
+- 具体改了什么
+- 验证方式与结果
+- 部署情况（如有）
+- 后续注意事项（如有）
+
+### 2. 总变更记录
+
+在 `VidAudit/docs/AGENT_CHANGELOG.md` 追加一条摘要记录，至少写清楚：
 
 - 日期时间
 - 改动目的
 - 修改了哪些文件
+- 对应独立改动文档路径
 - 做了什么验证
 - 最终 commit hash（提交后补上）
 
@@ -54,4 +76,4 @@ alwaysApply: true
 3. 当前只是做计划、调研、问答，没有实际改文件
 4. 涉及敏感信息，提交前必须先征得用户确认
 
-一句话：**只要改了文件，就必须留记录、提 commit、推 GitHub。**
+一句话：**只要改了文件，就必须写独立 `.md` 改动文档、更新总记录、提 commit、推 GitHub。**

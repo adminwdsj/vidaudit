@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { getTaskLogs, listTasks, retryTaskPipeline, retryTaskSync, streamTaskEvents, submitAnalyze, submitAnalyzeText } from '../lib/api';
+  import { cancelTask, deleteTask, getApiToken, getTaskLogs, listTasks, retryTaskPipeline, retryTaskSync, streamTaskEvents, submitAnalyze, submitAnalyzeDocument, submitAnalyzeLocalVideo, submitAnalyzeText } from '../lib/api';
   import type { TaskRecord, TaskSseMessage } from '../lib/report-types';
   import {
     getSubmitGuidanceDescription,
@@ -10,7 +10,7 @@
     shouldTreatTaskAsWarning,
   } from '../lib/task-guidance';
 
-  type DrawerTab = 'video' | 'text' | 'recent';
+  type DrawerTab = 'video' | 'local-video' | 'document' | 'text' | 'recent';
   type StreamState = 'idle' | 'connecting' | 'live' | 'reconnecting';
   type NoticeTone = 'neutral' | 'success' | 'danger';
   type GuidanceActionVariant = 'primary' | 'secondary';
@@ -42,6 +42,16 @@
   let videoError = $state('');
   let videoSubmitting = $state(false);
 
+  let localVideoFile = $state<File | null>(null);
+  let localVideoTitle = $state('');
+  let localVideoError = $state('');
+  let localVideoSubmitting = $state(false);
+
+  let documentFile = $state<File | null>(null);
+  let documentTitle = $state('');
+  let documentError = $state('');
+  let documentSubmitting = $state(false);
+
   let textContent = $state('');
   let textTitle = $state('');
   let textError = $state('');
@@ -62,6 +72,8 @@
 
   let retryingTaskIds = $state.raw<string[]>([]);
   let retryingPipelineTaskIds = $state.raw<string[]>([]);
+  let cancellingTaskIds = $state.raw<string[]>([]);
+  let deletingTaskIds = $state.raw<string[]>([]);
   let recentNotice = $state('');
   let recentNoticeTone = $state<NoticeTone>('neutral');
 
@@ -74,6 +86,26 @@
     videoUrlInvalid ? '链接格式不对，请带上 http 或 https。' : '支持直接提交视频链接，标题可以留空。',
   );
   let canSubmitVideo = $derived(!videoSubmitting && trimmedVideoUrl.length > 0 && !videoUrlInvalid);
+
+  let trimmedLocalVideoTitle = $derived(localVideoTitle.trim());
+  let localVideoFileName = $derived(localVideoFile?.name ?? '');
+  let localVideoFileSizeMb = $derived(localVideoFile ? localVideoFile.size / 1024 / 1024 : 0);
+  let localVideoHelperText = $derived(
+    localVideoFile
+      ? `已选择 ${localVideoFileName}，约 ${localVideoFileSizeMb.toFixed(1)}MB。提交后会先转文字，再生成报告。`
+      : '支持 mp4、mov、webm、mkv 等常见视频格式。',
+  );
+  let canSubmitLocalVideo = $derived(!localVideoSubmitting && Boolean(localVideoFile));
+
+  let trimmedDocumentTitle = $derived(documentTitle.trim());
+  let documentFileName = $derived(documentFile?.name ?? '');
+  let documentFileSizeMb = $derived(documentFile ? documentFile.size / 1024 / 1024 : 0);
+  let documentHelperText = $derived(
+    documentFile
+      ? `已选择 ${documentFileName}，约 ${documentFileSizeMb.toFixed(1)}MB。提交后会提取文本并删除原始文档。`
+      : '支持 txt、md、csv、json、srt、vtt、docx；PDF 需服务器支持 pdftotext。',
+  );
+  let canSubmitDocument = $derived(!documentSubmitting && Boolean(documentFile));
 
   let trimmedTextContent = $derived(textContent.trim());
   let trimmedTextTitle = $derived(textTitle.trim());
@@ -94,10 +126,14 @@
   let selectedTask = $derived.by(() => sortedTasks.find((task) => task.task_id === selectedTaskId) ?? null);
   let selectedTaskLatestText = $derived(selectedTask ? getTaskLatestText(selectedTask) : '');
   let streamBadgeText = $derived(getStreamStatusLabel(streamState));
+  let hasLegacyToken = $derived(Boolean(getApiToken()));
   let isAuthError = $derived.by(() => tasksError.includes('401') || streamError.includes('401'));
-  let authHelperText = $derived.by(() =>
-    isAuthError ? '当前服务启用了访问保护，请先在系统设置里填写访问令牌。' : '',
-  );
+  let authHelperText = $derived.by(() => {
+    if (!isAuthError) return '';
+    return hasLegacyToken
+      ? '当前登录已经失效。你可以先去登录页重新登录；如果你还在用旧 token，也可以去系统设置更新它。'
+      : '当前服务启用了访问保护，请先去登录页完成登录。';
+  });
   let showLogsPanel = $derived(hasSelectedLogs || logsLoading || Boolean(logsError) || taskLogs.length > 0);
   let guidanceTask = $derived.by(() => selectedTask ?? sortedTasks[0] ?? null);
   let showSubmitGuidance = $derived(activeTab === 'recent' && Boolean(guidanceTask));
@@ -273,7 +309,7 @@
       },
       onError: () => {
         streamState = 'reconnecting';
-        streamError = getApiToken() ? '实时连接有点抖，系统会自动重连。' : '401 未授权';
+        streamError = getApiToken() ? '实时连接有点抖，系统会自动重连；如果一直是 401，请重新登录或更新旧 token。' : '401 未授权';
       },
       onMessage: (message) => {
         applyTaskMessage(message);
@@ -436,13 +472,121 @@
       selectedTaskId = response.task_id;
       activeTab = 'recent';
       recentNoticeTone = 'success';
-      recentNotice = '视频任务已提交，可以在最近任务里看实时进度。';
+      recentNotice = getSubmitNotice('视频任务', response.reused);
       videoUrl = '';
       videoTitle = '';
     } catch (error) {
       videoError = toErrorMessage(error, '视频任务提交失败，请稍后再试。');
     } finally {
       videoSubmitting = false;
+    }
+  }
+
+  function handleLocalVideoFileChange(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    localVideoFile = input.files?.[0] ?? null;
+    localVideoError = '';
+    if (!trimmedLocalVideoTitle && localVideoFile) {
+      localVideoTitle = localVideoFile.name.replace(/\.[^.]+$/, '');
+    }
+  }
+
+  async function handleLocalVideoSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    localVideoError = '';
+
+    if (!localVideoFile) {
+      localVideoError = '请先选择一个本地视频文件。';
+      return;
+    }
+
+    localVideoSubmitting = true;
+
+    try {
+      const response = await submitAnalyzeLocalVideo({
+        file: localVideoFile,
+        title: trimmedLocalVideoTitle || undefined,
+      });
+
+      const optimisticTask = normalizeTask({
+        task_id: response.task_id,
+        vid: response.vid,
+        type: 'text',
+        title: trimmedLocalVideoTitle || localVideoFile.name || '本地视频分析任务',
+        status: response.status,
+        progress: response.progress,
+        stage: response.stage,
+        line: '本地视频已上传并转写，等待审计流水线处理。',
+        last_line: '本地视频已上传并转写，等待审计流水线处理。',
+        updated_at: new Date().toISOString(),
+      });
+
+      upsertTask(optimisticTask);
+      selectedTaskId = response.task_id;
+      activeTab = 'recent';
+      recentNoticeTone = 'success';
+      recentNotice = getSubmitNotice('本地视频任务', response.reused);
+      localVideoFile = null;
+      localVideoTitle = '';
+    } catch (error) {
+      localVideoError = toErrorMessage(error, '本地视频提交失败，请稍后再试。');
+    } finally {
+      localVideoSubmitting = false;
+    }
+  }
+
+  function handleDocumentFileChange(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    documentFile = input.files?.[0] ?? null;
+    documentError = '';
+    if (!trimmedDocumentTitle && documentFile) {
+      documentTitle = documentFile.name.replace(/\.[^.]+$/, '');
+    }
+  }
+
+  async function handleDocumentSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    documentError = '';
+
+    if (!documentFile) {
+      documentError = '请先选择一个文档文件。';
+      return;
+    }
+
+    documentSubmitting = true;
+
+    try {
+      const response = await submitAnalyzeDocument({
+        file: documentFile,
+        title: trimmedDocumentTitle || undefined,
+      });
+
+      const optimisticTask = normalizeTask({
+        task_id: response.task_id,
+        vid: response.vid,
+        type: 'text',
+        title: trimmedDocumentTitle || documentFile.name || '文档分析任务',
+        status: response.status,
+        progress: response.progress,
+        stage: response.stage,
+        line: response.source_deleted ? '文档已提取文本并删除原始文件，等待审计流水线处理。' : '文档已提取文本，等待审计流水线处理。',
+        last_line: response.source_deleted ? '文档已提取文本并删除原始文件，等待审计流水线处理。' : '文档已提取文本，等待审计流水线处理。',
+        updated_at: new Date().toISOString(),
+      });
+
+      upsertTask(optimisticTask);
+      selectedTaskId = response.task_id;
+      activeTab = 'recent';
+      recentNoticeTone = 'success';
+      recentNotice = response.reused
+        ? '已复用已有文档分析任务，不会重复分析同一份内容。'
+        : '文档任务已提交，原始文档已在提取后删除，可以在最近任务里看实时进度。';
+      documentFile = null;
+      documentTitle = '';
+    } catch (error) {
+      documentError = toErrorMessage(error, '文档提交失败，请稍后再试。');
+    } finally {
+      documentSubmitting = false;
     }
   }
 
@@ -485,7 +629,7 @@
       selectedTaskId = response.task_id;
       activeTab = 'recent';
       recentNoticeTone = 'success';
-      recentNotice = '文本任务已提交，可以在最近任务里看实时进度。';
+      recentNotice = getSubmitNotice('文本任务', response.reused);
       textContent = '';
       textTitle = '';
     } catch (error) {
@@ -561,6 +705,52 @@
     }
   }
 
+  async function handleCancelTask(event: MouseEvent, task: TaskRecord) {
+    event.stopPropagation();
+    event.preventDefault();
+
+    if (!canCancelTask(task) || cancellingTaskIds.includes(task.task_id)) return;
+
+    setTaskBusyState('cancel', task.task_id, true);
+    try {
+      const response = await cancelTask(task.task_id);
+      upsertTask(normalizeTask(response.task));
+      recentNoticeTone = 'success';
+      recentNotice = `已停止任务：${task.title || task.vid}`;
+    } catch (error) {
+      recentNoticeTone = 'danger';
+      recentNotice = toErrorMessage(error, '停止任务失败，请稍后再试。');
+    } finally {
+      setTaskBusyState('cancel', task.task_id, false);
+    }
+  }
+
+  async function handleDeleteTask(event: MouseEvent, task: TaskRecord) {
+    event.stopPropagation();
+    event.preventDefault();
+
+    if (!canDeleteTask(task) || deletingTaskIds.includes(task.task_id)) return;
+
+    const deletingSelected = selectedTaskId === task.task_id;
+    setTaskBusyState('delete', task.task_id, true);
+    try {
+      await deleteTask(task.task_id);
+      tasks = tasks.filter((item) => item.task_id !== task.task_id);
+      if (deletingSelected) {
+        selectedTaskId = tasks[0]?.task_id ?? '';
+        taskLogs = [];
+        hasSelectedLogs = false;
+      }
+      recentNoticeTone = 'success';
+      recentNotice = `已删除任务记录：${task.title || task.vid}`;
+    } catch (error) {
+      recentNoticeTone = 'danger';
+      recentNotice = toErrorMessage(error, '删除任务失败，请稍后再试。');
+    } finally {
+      setTaskBusyState('delete', task.task_id, false);
+    }
+  }
+
   async function handleSubmitGuidanceAction(action: SubmitGuidanceAction, event?: MouseEvent) {
     const task = submitGuidance?.task;
     if (!task) return;
@@ -610,9 +800,16 @@
     retryingPipelineTaskIds = retryingPipelineTaskIds.filter((id) => id !== taskId);
   }
 
+  function setTaskBusyState(kind: 'cancel' | 'delete', taskId: string, nextState: boolean) {
+    const current = kind === 'cancel' ? cancellingTaskIds : deletingTaskIds;
+    const next = nextState ? [...new Set([...current, taskId])] : current.filter((id) => id !== taskId);
+    if (kind === 'cancel') cancellingTaskIds = next;
+    else deletingTaskIds = next;
+  }
+
   function getTriggerTab(element: Element): DrawerTab | undefined {
     const raw = element.getAttribute('data-task-drawer-tab') || element.getAttribute('data-task-drawer-trigger') || '';
-    return raw === 'video' || raw === 'text' || raw === 'recent' ? raw : undefined;
+    return raw === 'video' || raw === 'local-video' || raw === 'text' || raw === 'recent' ? raw : undefined;
   }
 
   function isValidHttpUrl(value: string) {
@@ -651,10 +848,14 @@
         return '排队中';
       case 'running':
         return '进行中';
+      case 'retry_scheduled':
+        return '等待重试';
       case 'completed':
         return '已完成';
       case 'failed':
         return '失败';
+      case 'cancelled':
+        return '已停止';
       default:
         return status || '未知';
     }
@@ -666,14 +867,25 @@
         return 'success';
       case 'failed':
         return 'danger';
+      case 'cancelled':
+        return 'neutral';
       case 'running':
         return 'accent';
+      case 'retry_scheduled':
+        return 'attention';
       default:
         return 'neutral';
     }
   }
 
   function getTaskLatestText(task: TaskRecord) {
+    if (task.status === 'retry_scheduled') {
+      const nextAt = typeof task.gateway_retry_next_at === 'string' ? task.gateway_retry_next_at : '';
+      const attempt = Number(task.gateway_retry_attempts ?? 0);
+      const max = Number(task.gateway_retry_max ?? 0);
+      const retryText = max > 0 ? `自动重试 ${attempt}/${max}` : '自动重试已安排';
+      return nextAt ? `${retryText}，下次时间：${formatTime(nextAt)}` : retryText;
+    }
     if (task.error) return task.error;
     if (task.last_line) return task.last_line;
     if (task.line) return task.line;
@@ -682,6 +894,26 @@
 
   function hasValidTaskVid(value: string | null | undefined) {
     return typeof value === 'string' && value.trim().length > 0 && value.trim() !== '—';
+  }
+
+  function canCancelTask(task: TaskRecord) {
+    return ['queued', 'running', 'retry_scheduled'].includes(task.status);
+  }
+
+  function canDeleteTask(task: TaskRecord) {
+    return Boolean(task.task_id);
+  }
+
+  function canOpenTaskReport(task: TaskRecord) {
+    return task.status === 'completed' && hasValidTaskVid(task.vid) && !shouldTreatTaskAsWarning(task);
+  }
+
+  function getTaskReportHref(task: TaskRecord) {
+    return `/r/${encodeURIComponent(task.vid)}`;
+  }
+
+  function getSubmitNotice(label: string, reused?: boolean) {
+    return reused ? `已复用已有任务：${label}。不用重复提交，继续看这条进度。` : `${label}已提交，可以在最近任务里看实时进度。`;
   }
 
   function getStreamStatusLabel(state: StreamState) {
@@ -758,6 +990,26 @@
           type="button"
           role="tab"
           class="tab-button"
+          aria-selected={activeTab === 'local-video'}
+          data-active={activeTab === 'local-video' ? 'true' : undefined}
+          onclick={() => (activeTab = 'local-video')}
+        >
+          本地视频
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="tab-button"
+          aria-selected={activeTab === 'document'}
+          data-active={activeTab === 'document' ? 'true' : undefined}
+          onclick={() => (activeTab = 'document')}
+        >
+          文档分析
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="tab-button"
           aria-selected={activeTab === 'text'}
           data-active={activeTab === 'text' ? 'true' : undefined}
           onclick={() => (activeTab = 'text')}
@@ -823,6 +1075,98 @@
                   {videoSubmitting ? '提交中…' : '提交视频任务'}
                 </button>
                 <p class="submit-hint">提交成功后会自动切到最近任务页，方便你盯进度。</p>
+              </div>
+            </form>
+          </section>
+        {:else if activeTab === 'local-video'}
+          <section class="panel-block">
+            <div class="section-head">
+              <div>
+                <h3>上传本地视频</h3>
+                <p>适合还没发布的视频文件，系统会先提取音频转文字，再进入审计报告流程。</p>
+              </div>
+              <span class="section-badge">本地上传</span>
+            </div>
+
+            <form class="form-stack task-entry-form" onsubmit={handleLocalVideoSubmit}>
+              <label class="field">
+                <span class="field-label">视频文件</span>
+                <input
+                  class="field-input"
+                  type="file"
+                  accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/*"
+                  onchange={handleLocalVideoFileChange}
+                />
+                <span class="field-help">{localVideoHelperText}</span>
+              </label>
+
+              <label class="field">
+                <span class="field-label">标题（可选）</span>
+                <input
+                  class="field-input"
+                  type="text"
+                  bind:value={localVideoTitle}
+                  placeholder="例如：未发布短视频初版"
+                  maxlength="120"
+                />
+                <span class="field-help">建议填一个标题，后续可以在报告列表里搜索。</span>
+              </label>
+
+              {#if localVideoError}
+                <div class="notice" data-tone="danger">{localVideoError}</div>
+              {/if}
+
+              <div class="submit-row">
+                <button class="primary-button" type="submit" disabled={!canSubmitLocalVideo}>
+                  {localVideoSubmitting ? '上传并转写中…' : '上传并分析本地视频'}
+                </button>
+                <p class="submit-hint">大文件会多等一会儿；当前页面不要关闭，提交成功后会自动进入最近任务。</p>
+              </div>
+            </form>
+          </section>
+        {:else if activeTab === 'document'}
+          <section class="panel-block">
+            <div class="section-head">
+              <div>
+                <h3>上传文档分析</h3>
+                <p>适合脚本、方案、字幕、表格导出的文本文件。系统提取文本入队后会删除原始文档。</p>
+              </div>
+              <span class="section-badge">分析后删除</span>
+            </div>
+
+            <form class="form-stack task-entry-form" onsubmit={handleDocumentSubmit}>
+              <label class="field">
+                <span class="field-label">文档文件</span>
+                <input
+                  class="field-input"
+                  type="file"
+                  accept=".txt,.md,.csv,.json,.srt,.vtt,.docx,.pdf,text/*,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf"
+                  onchange={handleDocumentFileChange}
+                />
+                <span class="field-help">{documentHelperText}</span>
+              </label>
+
+              <label class="field">
+                <span class="field-label">标题（可选）</span>
+                <input
+                  class="field-input"
+                  type="text"
+                  bind:value={documentTitle}
+                  placeholder="例如：直播脚本审计版"
+                  maxlength="120"
+                />
+                <span class="field-help">不填会自动使用文件名，后续可在报告列表里搜索。</span>
+              </label>
+
+              {#if documentError}
+                <div class="notice" data-tone="danger">{documentError}</div>
+              {/if}
+
+              <div class="submit-row">
+                <button class="primary-button" type="submit" disabled={!canSubmitDocument}>
+                  {documentSubmitting ? '提取并提交中…' : '上传并分析文档'}
+                </button>
+                <p class="submit-hint">提交成功后只保留提取文本和报告产物，原始上传文档会被删除。</p>
               </div>
             </form>
           </section>
@@ -962,9 +1306,12 @@
 
             {#if authHelperText}
               <div class="state-panel" data-tone="neutral">
-                <div class="state-title">需要访问令牌</div>
+                <div class="state-title">需要先登录</div>
                 <p>{authHelperText}</p>
-                <button class="secondary-button" type="button" onclick={() => (window.location.href = '/settings')}>前往系统设置</button>
+                <div class="state-actions">
+                  <button class="secondary-button" type="button" onclick={() => (window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`)}>前往登录页</button>
+                  <button class="secondary-button" type="button" onclick={() => (window.location.href = '/settings')}>系统设置</button>
+                </div>
               </div>
             {:else if tasksError}
               <div class="state-panel" data-tone="danger">
@@ -1014,8 +1361,27 @@
                       <p class="task-detail">{getTaskLatestText(task)}</p>
                     </button>
 
-                    {#if task.can_retry_pipeline || task.can_retry_sync}
+                    {#if canOpenTaskReport(task) || task.can_retry_pipeline || task.can_retry_sync || canCancelTask(task) || canDeleteTask(task)}
                       <div class="task-side">
+                        {#if canOpenTaskReport(task)}
+                          <a
+                            class="ghost-button task-report-link"
+                            href={getTaskReportHref(task)}
+                            onclick={(event) => event.stopPropagation()}
+                          >
+                            打开报告
+                          </a>
+                        {/if}
+                        {#if canCancelTask(task)}
+                          <button
+                            class="ghost-button ghost-button-danger"
+                            type="button"
+                            onclick={(event) => handleCancelTask(event, task)}
+                            disabled={cancellingTaskIds.includes(task.task_id)}
+                          >
+                            {cancellingTaskIds.includes(task.task_id) ? '停止中…' : '停止'}
+                          </button>
+                        {/if}
                         {#if task.can_retry_pipeline}
                           <button
                             class="ghost-button"
@@ -1034,6 +1400,16 @@
                             disabled={retryingTaskIds.includes(task.task_id)}
                           >
                             {retryingTaskIds.includes(task.task_id) ? '重试中…' : '重试同步'}
+                          </button>
+                        {/if}
+                        {#if canDeleteTask(task)}
+                          <button
+                            class="ghost-button"
+                            type="button"
+                            onclick={(event) => handleDeleteTask(event, task)}
+                            disabled={deletingTaskIds.includes(task.task_id)}
+                          >
+                            {deletingTaskIds.includes(task.task_id) ? '删除中…' : '删除'}
                           </button>
                         {/if}
                       </div>
@@ -1652,6 +2028,13 @@
     color: var(--text-secondary);
   }
 
+  .state-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
   .loading-list {
     display: flex;
     flex-direction: column;
@@ -1808,7 +2191,22 @@
 
   .task-side {
     display: flex;
-    align-items: flex-start;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .task-report-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+  }
+
+  .ghost-button-danger {
+    color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 28%, var(--line-strong));
+    background: color-mix(in srgb, var(--danger) 7%, transparent);
   }
 
   .log-list {

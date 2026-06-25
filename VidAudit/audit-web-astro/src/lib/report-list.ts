@@ -45,13 +45,18 @@ function scoreLabelToNumeric(score: unknown): number {
   return base;
 }
 
+function cleanTitle(value: unknown): string {
+  return String(value || '').trim();
+}
+
 export function getReportTitle(item: ReportListItem): string {
-  return item.title_zh || item.title || item.vid;
+  return cleanTitle(item.submitted_title) || cleanTitle(item.title_zh) || cleanTitle(item.title) || item.vid;
 }
 
 export function getReportSecondaryTitle(item: ReportListItem): string {
-  if (!item.title || !item.title_zh) return '';
-  return item.title === item.title_zh ? '' : item.title;
+  const primary = getReportTitle(item);
+  const candidates = [cleanTitle(item.title_zh), cleanTitle(item.title)].filter((title) => title && title !== primary);
+  return candidates[0] || '';
 }
 
 export function getReportScoreValue(item: ReportListItem): number {
@@ -72,6 +77,22 @@ export function getReportKindLabel(item: ReportListItem): string {
 
 export function getReportPlainSummary(item: ReportListItem): string {
   return formatPlainTextSummary(item.oneliner) || '暂无一句话结论。';
+}
+
+export function getReportRecentTimestamp(item: ReportListItem): number {
+  return Math.max(
+    parseLooseDate(item.report_generated_at),
+    parseLooseDate(item.submitted_at),
+    parseLooseDate(item.upload_date),
+  );
+}
+
+export function hasReportRedlineRisk(item: ReportListItem): boolean {
+  return Boolean(item.redline_has_risk) || String(item.redline_status || '').toLowerCase() === 'risk';
+}
+
+export function getReportRedlineSummary(item: ReportListItem): string {
+  return String(item.redline_summary || '').trim();
 }
 
 export function getReportPrimaryDecision(item: ReportListItem): string {
@@ -104,6 +125,10 @@ export function buildReportDecisionTags(item: ReportListItem): ReportDecisionTag
   const risk = String(item.risk_level || '').toLowerCase();
   const learning = String(item.learning_value || '').toLowerCase();
   const isText = item.content_kind === 'text';
+
+  if (hasReportRedlineRisk(item)) {
+    tags.push({ label: '疑似踩红线', tone: 'warn' });
+  }
 
   if (learning === 'high') {
     tags.push({ label: '高学习价值', tone: 'success' });
@@ -277,12 +302,16 @@ export function filterReportList(items: ReportListItem[], keyword: string, kindF
       item.vid,
       item.title,
       item.title_zh,
+      item.submitted_title,
       item.channel,
       item.oneliner,
       item.audience,
       item.case_label,
       item.created_by,
       item.learning_value,
+      item.redline_label,
+      item.redline_summary,
+      item.redline_status,
     ]
       .filter(Boolean)
       .join(' ')
@@ -309,9 +338,10 @@ export function sortReportList(items: ReportListItem[], sortKey: ReportSortKey):
       return toNumber(right.duration, 0) - toNumber(left.duration, 0);
     }
 
-    const rightDate = parseLooseDate(right.submitted_at || right.upload_date);
-    const leftDate = parseLooseDate(left.submitted_at || left.upload_date);
-    return rightDate - leftDate;
+    const rightDate = getReportRecentTimestamp(right);
+    const leftDate = getReportRecentTimestamp(left);
+    if (rightDate !== leftDate) return rightDate - leftDate;
+    return getReportScoreValue(right) - getReportScoreValue(left);
   });
 
   return sorted;

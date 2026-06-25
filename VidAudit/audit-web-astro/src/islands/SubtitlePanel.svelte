@@ -6,6 +6,9 @@
 
   interface Props {
     cues: SubtitleCue[];
+    filename?: string;
+    sourceCues?: SubtitleCue[];
+    sourceFilename?: string;
   }
 
   const props = $props<Props>();
@@ -15,8 +18,103 @@
   let activeCueIndex = $state(-1);
 
   let safeCues = $derived(Array.isArray(props.cues) ? props.cues : []);
+  let safeSourceCues = $derived(Array.isArray(props.sourceCues) ? props.sourceCues : []);
   let hasCues = $derived(safeCues.length > 0);
+  let hasSourceCues = $derived(safeSourceCues.length > 0);
+  let exportFilename = $derived(normalizeSrtFilename(props.filename));
+  let sourceExportFilename = $derived(normalizeSrtFilename(props.sourceFilename));
   let unsubscribePlayerState: (() => void) | null = null;
+
+  function normalizeSrtFilename(value: string | undefined): string {
+    const base = String(value || 'subtitle')
+      .trim()
+      .replace(/\.srt$/i, '')
+      .replace(/[\\/:*?"<>|]/g, '-')
+      .replace(/\s+/g, ' ')
+      .slice(0, 120)
+      .trim();
+    return `${base || 'subtitle'}.srt`;
+  }
+
+  function formatSrtTimestamp(value: number): string {
+    const totalMs = Math.max(0, Math.round(Number(value || 0) * 1000));
+    const hours = Math.floor(totalMs / 3_600_000);
+    const minutes = Math.floor((totalMs % 3_600_000) / 60_000);
+    const seconds = Math.floor((totalMs % 60_000) / 1000);
+    const milliseconds = totalMs % 1000;
+
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(milliseconds).padStart(3, '0')}`;
+  }
+
+  function wrapSrtLine(line: string, maxChars = 42): string[] {
+    const words = String(line || '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const lines: string[] = [];
+    let current = '';
+    for (const word of words) {
+      const next = current ? `${current} ${word}` : word;
+      if (current && next.length > maxChars) {
+        lines.push(current);
+        current = word;
+      } else {
+        current = next;
+      }
+    }
+    if (current) lines.push(current);
+    return lines;
+  }
+
+  function escapeSrtText(value: string): string {
+    return String(value || '')
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .flatMap((line) => wrapSrtLine(line))
+      .join('\n');
+  }
+
+  function buildSrtContent(cues: SubtitleCue[]): string {
+    return cues
+      .map((cue, index) => {
+        const start = Math.max(0, Number(cue.startSec || 0));
+        const nextStart = cues[index + 1]?.startSec;
+        let end = Number(cue.endSec || 0);
+        if (!Number.isFinite(end) || end <= start) {
+          end = Number.isFinite(Number(nextStart)) && Number(nextStart) > start ? Number(nextStart) : start + 4;
+        }
+        const text = escapeSrtText(cue.text) || ' ';
+        return `${index + 1}\n${formatSrtTimestamp(start)} --> ${formatSrtTimestamp(end)}\n${text}`;
+      })
+      .join('\n\n') + '\n';
+  }
+
+  function downloadTextFile(filename: string, content: string) {
+    if (typeof window === 'undefined') return;
+    const blob = new Blob([content], { type: 'application/x-subrip;charset=utf-8' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  }
+
+  function exportSrt(cues: SubtitleCue[], filename: string) {
+    if (!cues.length) return;
+    downloadTextFile(filename, buildSrtContent(cues));
+  }
+
+  function exportCurrentSrt() {
+    exportSrt(safeCues, exportFilename);
+  }
+
+  function exportSourceSrt() {
+    exportSrt(safeSourceCues, sourceExportFilename);
+  }
 
   function findActiveCue(time: number): number {
     let fallbackIndex = -1;
@@ -122,13 +220,33 @@
       <h3 class="subtitle-panel__title">字幕</h3>
       <span class="subtitle-panel__count">{safeCues.length}</span>
     </div>
-    <button
-      type="button"
-      class={['subtitle-panel__follow-btn', followMode && 'is-active']}
-      onclick={toggleFollow}
-    >
-      {followMode ? '跟随中' : '跟随播放'}
-    </button>
+    <div class="subtitle-panel__actions">
+      <button
+        type="button"
+        class="subtitle-panel__export-btn"
+        onclick={exportCurrentSrt}
+        disabled={!hasCues}
+        title="导出当前中文字幕为标准 SRT 文件"
+      >
+        导出中文 SRT
+      </button>
+      <button
+        type="button"
+        class="subtitle-panel__export-btn"
+        onclick={exportSourceSrt}
+        disabled={!hasSourceCues}
+        title="导出英文字幕为标准 SRT 文件"
+      >
+        导出英文 SRT
+      </button>
+      <button
+        type="button"
+        class={['subtitle-panel__follow-btn', followMode && 'is-active']}
+        onclick={toggleFollow}
+      >
+        {followMode ? '跟随中' : '跟随播放'}
+      </button>
+    </div>
   </div>
 
   {#if hasCues}
@@ -206,7 +324,15 @@
     background: color-mix(in srgb, var(--surface-card) 88%, transparent);
   }
 
-  .subtitle-panel__follow-btn {
+  .subtitle-panel__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.4rem;
+  }
+
+  .subtitle-panel__follow-btn,
+  .subtitle-panel__export-btn {
     padding: 0.3rem 0.65rem;
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -218,15 +344,27 @@
     transition: all 150ms;
   }
 
-  .subtitle-panel__follow-btn:hover {
+  .subtitle-panel__follow-btn:hover,
+  .subtitle-panel__export-btn:hover {
     border-color: var(--text-dim);
     color: var(--text-primary);
     background: color-mix(in srgb, var(--surface-card-hover) 78%, transparent);
   }
 
+  .subtitle-panel__follow-btn:disabled,
+  .subtitle-panel__export-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
   .subtitle-panel__follow-btn.is-active {
     border-color: var(--accent-strong);
     background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .subtitle-panel__export-btn {
+    border-color: color-mix(in srgb, var(--accent-strong) 48%, var(--border) 52%);
     color: var(--accent);
   }
 

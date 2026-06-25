@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "prebuild": "python3 ../scripts/build_frontend_assets.py",
     "build": "astro build",
     "preview": "PORT=4321 STATIC_WEB_DIR=audit-web-astro/dist python3 ../serve_settings.py",
     "astro": "astro"

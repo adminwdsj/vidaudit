@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { fetchModelSettings, getApiToken, saveModelSettings, setApiToken, validateSettings } from '../lib/api';
-  import type { ModelEndpoint, ModelSettings, ModelStageConfig } from '../lib/report-types';
+  import { fetchModelSettings, fetchSessionState, getApiToken, saveModelSettings, setApiToken, validateSettings } from '../lib/api';
+  import type { ModelEndpoint, ModelSettings, ModelStageConfig, SessionState } from '../lib/report-types';
 
   type Tone = 'neutral' | 'success' | 'danger' | 'attention';
   type FallbackConfig = NonNullable<ModelStageConfig['fallbacks']>[number];
@@ -25,6 +25,8 @@
   let lastValidatedAt = $state('');
   let lastSavedAt = $state('');
   let apiToken = $state('');
+  let sessionState = $state<SessionState>({ authenticated: false, mode: 'none', session_enabled: false, token_enabled: false });
+  let authStateLoaded = $state(false);
 
   let stageEntries = $derived.by(() => Object.entries(draft.current ?? {}));
   let endpointCount = $derived(draft.endpoints.length);
@@ -33,6 +35,7 @@
     stageEntries.reduce((total, [, stageConfig]) => total + (stageConfig.fallbacks?.length ?? 0), 0),
   );
   let presetCount = $derived(Array.isArray(draft.presets) ? draft.presets.length : 0);
+  let gatewayRetry = $derived(draft.gateway_auto_retry ?? createDefaultGatewayRetryConfig());
   let previewJson = $derived.by(() => JSON.stringify($state.snapshot(draft), null, 2));
   let validationPreview = $derived.by(() =>
     validationResult ? JSON.stringify(validationResult, null, 2) : '',
@@ -41,6 +44,7 @@
   let isWorking = $derived(initialLoading || reloading || validating || saving);
   let hasAnyContent = $derived(endpointCount > 0 || stageCount > 0);
   let showEmptyState = $derived(!initialLoading && !loadError && !hasAnyContent);
+  let shouldBlockForLogin = $derived(sessionState.session_enabled && !sessionState.authenticated && !apiToken);
   let endpointNameOptions = $derived.by(() =>
     draft.endpoints
       .map((endpoint) => endpoint.name.trim())
@@ -88,8 +92,30 @@
 
   onMount(() => {
     apiToken = getApiToken();
-    void loadSettings('initial');
+    void (async () => {
+      await refreshAuthState();
+      if (sessionState.session_enabled && !sessionState.authenticated && !apiToken) {
+        initialLoading = false;
+        return;
+      }
+      await loadSettings('initial');
+    })();
   });
+
+  async function refreshAuthState() {
+    try {
+      sessionState = await fetchSessionState();
+    } catch {
+      sessionState = {
+        authenticated: Boolean(getApiToken()),
+        mode: getApiToken() ? 'token' : 'none',
+        session_enabled: false,
+        token_enabled: Boolean(getApiToken()),
+      };
+    } finally {
+      authStateLoaded = true;
+    }
+  }
 
   async function loadSettings(mode: 'initial' | 'manual' = 'manual') {
     if (mode === 'initial') {
@@ -116,13 +142,17 @@
         setNotice('neutral', '已从远端重新加载设置，草稿已同步。');
       }
     } catch (error) {
-      const message = toErrorMessage(error, '设置加载失败，请稍后再试。');
+      const message = isUnauthorizedError(error)
+        ? sessionState.session_enabled
+          ? '当前还没登录，请先去登录页完成管理员密码登录，再回来改系统设置。'
+          : '当前请求没有通过鉴权。如果服务还在走旧口径，请先在下方高级区填写旧 token。'
+        : toErrorMessage(error, '设置加载失败，请稍后再试。');
 
       if (mode === 'initial') {
         loadError = message;
       } else {
         actionError = message;
-        setNotice('danger', '重新加载失败，当前仍保留本地草稿。');
+        setNotice('danger', isUnauthorizedError(error) ? message : '重新加载失败，当前仍保留本地草稿。');
       }
     } finally {
       initialLoading = false;
@@ -144,8 +174,12 @@
       lastValidatedAt = new Date().toISOString();
       setNotice('success', '草稿校验完成，结果已显示在右侧。');
     } catch (error) {
-      actionError = toErrorMessage(error, '校验失败，请稍后重试。');
-      setNotice('danger', '校验没有成功，请先检查错误信息。');
+      actionError = isUnauthorizedError(error)
+        ? sessionState.session_enabled
+          ? '登录已失效，请先去登录页重新登录，再回来校验。'
+          : '鉴权失败。如果服务还在走旧口径，请先填写旧 token 再校验。'
+        : toErrorMessage(error, '校验失败，请稍后重试。');
+      setNotice('danger', isUnauthorizedError(error) ? actionError : '校验没有成功，请先检查错误信息。');
     } finally {
       validating = false;
     }
@@ -169,8 +203,12 @@
       lastValidatedAt = now;
       setNotice('success', '设置已经保存，当前草稿已成为最新版本。');
     } catch (error) {
-      actionError = toErrorMessage(error, '保存失败，请稍后再试。');
-      setNotice('danger', '保存没有成功，草稿仍保留在当前页面。');
+      actionError = isUnauthorizedError(error)
+        ? sessionState.session_enabled
+          ? '登录已失效，请先去登录页重新登录，再回来保存。'
+          : '鉴权失败。如果服务还在走旧口径，请先填写旧 token 再保存。'
+        : toErrorMessage(error, '保存失败，请稍后再试。');
+      setNotice('danger', isUnauthorizedError(error) ? actionError : '保存没有成功，草稿仍保留在当前页面。');
     } finally {
       saving = false;
     }
@@ -189,11 +227,12 @@
 
   function handleTokenInput() {
     apiToken = setApiToken(apiToken);
+    void refreshAuthState();
     if (!apiToken) {
-      setNotice('attention', '当前未填写访问令牌，受保护接口会返回未授权。');
+      setNotice('attention', '当前未填写旧 token。现在主流程建议走登录页，只有脚本或兼容调试才需要它。');
       return;
     }
-    setNotice('success', '访问令牌已保存在当前浏览器，本页和任务流会自动带上它。');
+    setNotice('success', '旧 token 已保存在当前浏览器。现在网页登录会优先走 session，这里只保留给兼容调试。');
   }
 
   function addEndpoint() {
@@ -249,6 +288,7 @@
     return {
       endpoints: [],
       current: {},
+      gateway_auto_retry: createDefaultGatewayRetryConfig(),
     };
   }
 
@@ -261,8 +301,10 @@
 
   function sanitizeSettings(input: Partial<ModelSettings> | null | undefined): ModelSettings {
     const sanitized: ModelSettings = {
+      ...(isPlainObject(input) ? cloneJson(input) : {}),
       endpoints: Array.isArray(input?.endpoints) ? input.endpoints.map((endpoint) => sanitizeEndpoint(endpoint)) : [],
       current: {},
+      gateway_auto_retry: sanitizeGatewayRetryConfig(input?.gateway_auto_retry),
     };
 
     for (const [stageKey, stageConfig] of Object.entries(input?.current ?? {})) {
@@ -302,12 +344,48 @@
     };
   }
 
+  function createDefaultGatewayRetryConfig() {
+    return {
+      enabled: true,
+      max_retries: 2,
+      interval_seconds: 300,
+      retry_degraded_failures: true,
+      final_action: 'degrade',
+    };
+  }
+
+  function sanitizeGatewayRetryConfig(config: ModelSettings['gateway_auto_retry'] | null | undefined) {
+    const defaults = createDefaultGatewayRetryConfig();
+    const raw = isPlainObject(config) ? config : {};
+    return {
+      enabled: typeof raw.enabled === 'boolean' ? raw.enabled : defaults.enabled,
+      max_retries: clampInteger(raw.max_retries, defaults.max_retries, 0, 20),
+      interval_seconds: clampInteger(raw.interval_seconds, defaults.interval_seconds, 5, 86400),
+      retry_degraded_failures: typeof raw.retry_degraded_failures === 'boolean' ? raw.retry_degraded_failures : defaults.retry_degraded_failures,
+      final_action: raw.final_action === 'fail' ? 'fail' : 'degrade',
+    };
+  }
+
+  function clampInteger(value: unknown, fallback: number, min: number, max: number) {
+    const parsed = Number.parseInt(String(value ?? ''), 10);
+    if (!Number.isFinite(parsed)) return fallback;
+    return Math.max(min, Math.min(max, parsed));
+  }
+
+  function isPlainObject(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+  }
+
   function cloneJson<T>(value: T): T {
     if (value === undefined) {
       return value;
     }
 
     return JSON.parse(JSON.stringify(value)) as T;
+  }
+
+  function isUnauthorizedError(error: unknown): boolean {
+    return typeof error === 'object' && error !== null && 'status' in error && (error as { status?: number }).status === 401;
   }
 
   function toErrorMessage(error: unknown, fallback: string): string {
@@ -398,22 +476,48 @@
   </div>
 
   <div class="banner-stack" aria-live="polite">
-    <div class="status-banner" data-tone={apiToken ? 'success' : 'attention'}>
+    <div class="status-banner" data-tone={sessionState.authenticated ? 'success' : sessionState.session_enabled ? 'attention' : 'neutral'}>
       <div class="token-banner__copy">
-        <strong>访问令牌</strong>
-        <span>{apiToken ? '已保存在当前浏览器，受保护接口会自动带上它。' : '当前浏览器还没保存访问令牌，任务、设置与 SSE 会返回未授权。'}</span>
+        <strong>登录状态</strong>
+        <span>
+          {#if !authStateLoaded}
+            正在读取当前登录状态…
+          {:else if sessionState.authenticated && sessionState.mode === 'session'}
+            当前浏览器已经登录，任务、设置和监控会默认走会话 cookie。
+          {:else if sessionState.authenticated && sessionState.mode === 'token'}
+            当前浏览器是通过旧 token 在访问。网页登录已可用，但兼容口还保留着。
+          {:else if sessionState.session_enabled}
+            当前还没登录。建议先去登录页完成管理员密码登录，再回来改设置。
+          {:else}
+            当前服务还没启用管理员密码登录；如果需要兼容旧口径，可以继续使用下面的 token。
+          {/if}
+        </span>
       </div>
-      <div class="token-banner__field">
-        <input
-          type="password"
-          bind:value={apiToken}
-          placeholder="粘贴 AUDIT_BEARER_TOKEN"
-          autocomplete="off"
-          spellcheck="false"
-        />
-        <button type="button" class="toolbar-button" onclick={handleTokenInput}>保存令牌</button>
+      <div class="token-banner__actions">
+        <a class="token-banner__link" href="/login">打开登录页</a>
+        <a class="token-banner__link" href="/">回首页</a>
       </div>
     </div>
+
+    <details class="legacy-token-panel">
+      <summary>高级：兼容旧 token 调试</summary>
+      <div class="status-banner" data-tone={apiToken ? 'success' : 'attention'}>
+        <div class="token-banner__copy">
+          <strong>访问令牌</strong>
+          <span>{apiToken ? '旧 token 已保存在当前浏览器，兼容请求会自动带上它。' : '当前浏览器还没保存旧 token。只有脚本、临时调试或后端还没切登录时才需要它。'}</span>
+        </div>
+        <div class="token-banner__field">
+          <input
+            type="password"
+            bind:value={apiToken}
+            placeholder="粘贴 AUDIT_BEARER_TOKEN"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" class="toolbar-button" onclick={handleTokenInput}>保存令牌</button>
+        </div>
+      </div>
+    </details>
 
     {#if lastLoadedAt}
       <div class="status-banner" data-tone="neutral">最近一次从远端拉取：{formatTime(lastLoadedAt)}</div>
@@ -452,6 +556,15 @@
         <div class="loading-block loading-panel"></div>
       </div>
     </div>
+  {:else if shouldBlockForLogin}
+    <section class="auth-block-card">
+      <div class="auth-block-card__title">请先登录再改系统设置</div>
+      <p>当前服务已经切到管理员密码登录。你先去登录页完成登录，回来后这里会自动恢复可编辑状态。</p>
+      <div class="auth-block-card__actions">
+        <a class="token-banner__link" href="/login?next=/settings">前往登录页</a>
+        <a class="token-banner__link" href="/">回首页</a>
+      </div>
+    </section>
   {:else}
     <datalist id={ENDPOINT_OPTIONS_ID}>
       {#each endpointNameOptions as endpointName (`option-${endpointName}`)}
@@ -530,6 +643,81 @@
             {:else}
               <div class="empty-card">还没有端点。先新增一条，后面阶段配置才能方便引用。</div>
             {/if}
+          </div>
+        </section>
+
+        <section class="section-panel">
+          <div class="section-head">
+            <div>
+              <div class="ui-kicker">失败恢复</div>
+              <h2 class="ui-title section-title">模型网关自动重试</h2>
+              <p class="section-copy">当任务因为模型网关超时、502/503/504、SSL 断开等生成失败时，先按这里的规则自动重新排队，次数用完后再降级或失败。</p>
+            </div>
+            <div class="section-meta">{gatewayRetry.enabled ? '已启用' : '已关闭'}</div>
+          </div>
+
+          <div class="section-body">
+            <article class="entity-card">
+              <div class="field-grid field-grid-retry">
+                <label class="field field-checkbox">
+                  <span>启用自动重试</span>
+                  <input
+                    type="checkbox"
+                    bind:checked={draft.gateway_auto_retry.enabled}
+                    onchange={handleDraftInput}
+                    disabled={isWorking}
+                  />
+                </label>
+
+                <label class="field">
+                  <span>最多重试次数</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="20"
+                    step="1"
+                    bind:value={draft.gateway_auto_retry.max_retries}
+                    oninput={handleDraftInput}
+                    disabled={isWorking}
+                  />
+                </label>
+
+                <label class="field">
+                  <span>重试间隔（秒）</span>
+                  <input
+                    type="number"
+                    min="5"
+                    max="86400"
+                    step="1"
+                    bind:value={draft.gateway_auto_retry.interval_seconds}
+                    oninput={handleDraftInput}
+                    disabled={isWorking}
+                  />
+                </label>
+
+                <label class="field">
+                  <span>次数用完后</span>
+                  <select bind:value={draft.gateway_auto_retry.final_action} onchange={handleDraftInput} disabled={isWorking}>
+                    <option value="degrade">生成可打开的降级报告</option>
+                    <option value="fail">标记任务失败</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="field field-checkbox retry-checkbox-wide">
+                <span>降级报告同步失败时也参与重试</span>
+                <input
+                  type="checkbox"
+                  bind:checked={draft.gateway_auto_retry.retry_degraded_failures}
+                  onchange={handleDraftInput}
+                  disabled={isWorking}
+                />
+              </label>
+
+              <p class="section-copy retry-help">
+                当前规则：{gatewayRetry.enabled ? `失败后每 ${gatewayRetry.interval_seconds} 秒自动重试，最多 ${gatewayRetry.max_retries} 次` : '不自动重试'}；次数耗尽后{gatewayRetry.final_action === 'fail' ? '标记失败' : '生成降级报告'}。
+              </p>
+            </article>
           </div>
         </section>
 
@@ -929,6 +1117,69 @@
     opacity: 0.92;
   }
 
+  .token-banner__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  .token-banner__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--panel-border-strong);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-primary);
+    font-size: 12px;
+  }
+
+  .legacy-token-panel {
+    border: 1px solid var(--panel-border);
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .auth-block-card {
+    display: grid;
+    gap: 12px;
+    border: 1px solid rgba(202, 165, 109, 0.28);
+    background: rgba(202, 165, 109, 0.08);
+    padding: 18px;
+    color: var(--text-secondary);
+  }
+
+  .auth-block-card__title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .auth-block-card p {
+    margin: 0;
+    line-height: 1.7;
+  }
+
+  .auth-block-card__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .legacy-token-panel summary {
+    cursor: pointer;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+
+  .legacy-token-panel > :global(:not(summary)) {
+    padding: 0 12px 12px;
+  }
+
   .token-banner__field {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1127,6 +1378,19 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .field-grid-retry {
+    grid-template-columns: 0.9fr repeat(2, minmax(120px, 0.8fr)) minmax(180px, 1.2fr);
+    align-items: end;
+  }
+
+  .retry-checkbox-wide {
+    margin-top: 12px;
+  }
+
+  .retry-help {
+    margin: 10px 0 0;
+  }
+
   .field {
     display: grid;
     gap: 6px;
@@ -1139,7 +1403,8 @@
     line-height: 1.4;
   }
 
-  .field input {
+  .field input,
+  .field select {
     width: 100%;
     min-width: 0;
     min-height: 40px;
@@ -1160,7 +1425,19 @@
     color: var(--text-dim);
   }
 
-  .field input:focus {
+  .field-checkbox {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .field-checkbox input[type='checkbox'] {
+    width: 20px;
+    min-height: 20px;
+    padding: 0;
+  }
+
+  .field input:focus,
+  .field select:focus {
     outline: none;
     border-color: var(--highlight-border);
     background: color-mix(in srgb, var(--surface-container-lowest) 100%, transparent);
@@ -1272,7 +1549,8 @@
     .summary-grid,
     .loading-grid,
     .field-grid-endpoint,
-    .field-grid-stage {
+    .field-grid-stage,
+    .field-grid-retry {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
@@ -1294,7 +1572,8 @@
     .summary-grid,
     .loading-grid,
     .field-grid-endpoint,
-    .field-grid-stage {
+    .field-grid-stage,
+    .field-grid-retry {
       grid-template-columns: minmax(0, 1fr);
     }
 

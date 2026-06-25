@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { ReportAssetUrls, ReportListItem } from './report-types';
 import { buildReportAssetUrls } from './report-paths';
@@ -6,10 +7,53 @@ import { toBoolean, toNullableNumber, toNumber } from './format';
 
 const workspaceRoot = path.resolve(process.cwd(), '..');
 const defaultReportsDir = path.join(workspaceRoot, 'audit-web-astro', 'public', 'reports');
-const reportsDirEnv = process.env.REPORTS_DIR || process.env.AUDIT_REPORTS_DIR;
-const reportsDir = reportsDirEnv
-  ? path.resolve(process.cwd(), reportsDirEnv)
-  : defaultReportsDir;
+
+function readEnvValueFromFile(filePath: string, name: string): string {
+  try {
+    if (!fs.existsSync(filePath)) return '';
+    const lines = fs.readFileSync(filePath, 'utf-8').split(/\r?\n/);
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#') || !line.includes('=')) continue;
+      const [rawKey, ...rawValueParts] = line.split('=');
+      if (rawKey.trim() !== name) continue;
+      return rawValueParts.join('=').trim().replace(/^['\"]|['\"]$/g, '');
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function loadEnvValue(name: string): string {
+  const direct = String(process.env[name] || '').trim();
+  if (direct) return direct;
+
+  const candidates = [
+    path.join(workspaceRoot, '.env'),
+    String(process.env.VIDAUDIT_ENV_FILE || '').trim(),
+    path.join(os.homedir(), 'srv/vidaudit/etc/.env'),
+  ].filter(Boolean);
+
+  for (const filePath of candidates) {
+    const value = readEnvValueFromFile(filePath, name);
+    if (value) return value;
+  }
+  return '';
+}
+
+function resolvePathValue(raw: string, fallback: string): string {
+  if (!raw) return fallback;
+  const expanded = raw.startsWith('~/') ? path.join(os.homedir(), raw.slice(2)) : raw;
+  return path.isAbsolute(expanded) ? expanded : path.resolve(workspaceRoot, expanded);
+}
+
+function resolveReportsDir(): string {
+  const configured = loadEnvValue('REPORTS_DIR') || loadEnvValue('AUDIT_REPORTS_DIR');
+  return resolvePathValue(configured, defaultReportsDir);
+}
+
+const reportsDir = resolveReportsDir();
 const manifestPath = path.join(reportsDir, 'manifest.json');
 
 export interface ReportsManifest {
@@ -32,6 +76,7 @@ function normalizeItem(input: Record<string, unknown>): ReportListItem {
     vid: String(input.vid ?? '').trim(),
     title: typeof input.title === 'string' ? input.title : undefined,
     title_zh: typeof input.title_zh === 'string' ? input.title_zh : undefined,
+    submitted_title: typeof input.submitted_title === 'string' ? input.submitted_title : undefined,
     channel: typeof input.channel === 'string' ? input.channel : undefined,
     duration: toNumber(input.duration, 0) || undefined,
     view_count: toNumber(input.view_count, 0) || undefined,
@@ -56,6 +101,7 @@ function normalizeItem(input: Record<string, unknown>): ReportListItem {
     visibility: typeof input.visibility === 'string' ? input.visibility : undefined,
     created_by: typeof input.created_by === 'string' ? input.created_by : undefined,
     submitted_at: typeof input.submitted_at === 'string' ? input.submitted_at : undefined,
+    report_generated_at: typeof input.report_generated_at === 'string' ? input.report_generated_at : undefined,
     source_type: typeof input.source_type === 'string' ? input.source_type : undefined,
     text_length: toNumber(input.text_length, 0) || undefined,
     case_label: typeof input.case_label === 'string' ? input.case_label : undefined,

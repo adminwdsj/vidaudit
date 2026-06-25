@@ -224,6 +224,7 @@ const reportHtml = renderMarkdown(reportBodyMarkdown, {
   enableTimestampLinks: true,
 });
 const subtitleCues = parseSubtitleCues(data.subtitleZh);
+const sourceSubtitleCues = parseSubtitleCues(data.subtitleEn);
 const heroCoverImage = data.entry.content_kind === 'video' && data.entry.vid ? `https://i.ytimg.com/vi/${data.entry.vid}/hqdefault.jpg` : '';
 const predictions = (data.summary.predictions && typeof data.summary.predictions === 'object') ? data.summary.predictions : {};
 const heatmapMarkers = extractTimelineMarkers(reportBodyMarkdown, overview.duration || 0);
@@ -470,7 +471,13 @@ const scoringLogicNotes = [
             </div>
 
             <div class="detail-bento__subtitle">
-              <SubtitlePanel client:idle cues={subtitleCues} />
+              <SubtitlePanel
+                client:idle
+                cues={subtitleCues}
+                filename={`${data.entry.vid}.zh.srt`}
+                sourceCues={sourceSubtitleCues}
+                sourceFilename={`${data.entry.vid}.en.srt`}
+              />
             </div>
           </div>
         </section>

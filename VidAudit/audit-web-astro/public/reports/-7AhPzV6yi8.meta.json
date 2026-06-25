@@ -508,5 +508,14 @@
       "end_time": 840.0,
       "value": 0.19751378898720298
     }
-  ]
+  ],
+  "vid": "-7AhPzV6yi8",
+  "source_url": "",
+  "task_kind": "business",
+  "visibility": "default",
+  "created_by": "ops_bulk_rerun",
+  "source_type": "manifest_rerun",
+  "degraded": true,
+  "degraded_reason": "HTTP Error 502: Bad Gateway",
+  "updated_at": "2026-06-11T08:22:42Z"
 }

@@ -1,15 +1,23 @@
 <script lang="ts">
-  import { formatCompactCount, formatDurationShort } from '../lib/format';
+  import { formatCompactCount, formatDurationShort, formatRelativeTime } from '../lib/format';
   import { reportHref } from '../lib/paths';
-  import { buildReportDecisionTags, getReportCoverGrade, getReportPlainSummary, getReportTitle } from '../lib/report-list';
+  import {
+    buildReportDecisionTags,
+    getReportCoverGrade,
+    getReportPlainSummary,
+    getReportRedlineSummary,
+    getReportTitle,
+    hasReportRedlineRisk,
+  } from '../lib/report-list';
   import type { ReportListItem } from '../lib/report-types';
   import GradeBadge from './GradeBadgeSvelte.svelte';
 
   interface Props {
     item: ReportListItem;
+    index?: number;
   }
 
-  let { item }: Props = $props();
+  let { item, index = 0 }: Props = $props();
 
   let href = $derived(reportHref(item.vid));
   let title = $derived(getReportTitle(item));
@@ -17,9 +25,13 @@
   let channel = $derived(item.channel || '未知频道');
   let coverGrade = $derived(getReportCoverGrade(item));
   let decisionTags = $derived.by(() => buildReportDecisionTags(item).slice(0, 2));
+  let hasRedlineRisk = $derived(hasReportRedlineRisk(item));
+  let redlineSummary = $derived(getReportRedlineSummary(item));
   let viewCountText = $derived(formatCompactCount(item.view_count));
   let durationText = $derived(formatDurationShort(item.duration));
   let isVideo = $derived(item.content_kind !== 'text');
+  let generatedTimeText = $derived(formatRelativeTime(item.report_generated_at || item.submitted_at));
+  let isLatest = $derived(index === 0 && Boolean(item.report_generated_at));
   let thumbnailUrl = $derived(
     isVideo && item.vid ? `https://i.ytimg.com/vi/${item.vid}/default.jpg` : ''
   );
@@ -41,12 +53,28 @@
     </div>
 
     <div class="row__main">
+      <div class="row__meta-line">
+        {#if isLatest}
+          <span class="row__fresh row__fresh--latest">最新生成</span>
+        {/if}
+        {#if generatedTimeText}
+          <span class="row__fresh">{generatedTimeText}</span>
+        {/if}
+      </div>
+
       {#if decisionTags.length > 0}
         <div class="row__tags" aria-label="报告推荐标签">
           {#each decisionTags as tag (tag.label)}
             <span class="row__tag" data-tone={tag.tone}>{tag.label}</span>
           {/each}
         </div>
+      {/if}
+
+      {#if hasRedlineRisk}
+        <p class="row__redline">
+          <span class="row__redline-label">红线风险</span>
+          <span class="row__redline-text">{redlineSummary || '疑似踩到中国平台审核红线，建议打开报告查看详情。'}</span>
+        </p>
       {/if}
 
       <h3 class="row__title">{title}</h3>
@@ -76,16 +104,38 @@
 
 <style>
   .row-card {
+    position: relative;
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--surface-card) 84%, transparent);
-    transition: background-color 200ms, border-color 200ms;
+    background:
+      linear-gradient(135deg, color-mix(in srgb, var(--surface-card) 92%, transparent), color-mix(in srgb, var(--surface-container-low) 86%, transparent));
+    transition:
+      transform 180ms cubic-bezier(0.32, 0.72, 0, 1),
+      background-color 200ms,
+      border-color 200ms,
+      box-shadow 200ms;
     overflow: hidden;
   }
 
+  .row-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 12%, transparent));
+    opacity: 0;
+    transition: opacity 200ms;
+  }
+
   .row-card:hover {
-    background: color-mix(in srgb, var(--surface-card-hover) 88%, transparent);
-    border-color: color-mix(in srgb, var(--text-secondary) 24%, var(--border));
+    transform: translateY(-1px);
+    background: color-mix(in srgb, var(--surface-card-hover) 90%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+    box-shadow: 0 14px 34px color-mix(in srgb, var(--shadow, #000) 12%, transparent);
+  }
+
+  .row-card:hover::before {
+    opacity: 1;
   }
 
   .row {
@@ -150,6 +200,36 @@
     gap: 0.35rem;
   }
 
+  .row__meta-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    min-height: 1.45rem;
+  }
+
+  .row__fresh {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.45rem;
+    padding: 0 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--text-muted) 18%, var(--border));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface-container-low) 88%, transparent);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.03em;
+    color: var(--text-muted);
+  }
+
+  .row__fresh--latest {
+    border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface-card));
+    color: color-mix(in srgb, var(--accent) 86%, var(--text-primary));
+    font-family: inherit;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
   .row__tags {
     display: flex;
     flex-wrap: wrap;
@@ -187,6 +267,32 @@
     border-color: color-mix(in srgb, var(--warning) 24%, var(--border));
     background: color-mix(in srgb, var(--warning) 12%, var(--surface-card));
     color: color-mix(in srgb, var(--warning) 76%, var(--text-primary));
+  }
+
+  .row__redline {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0.46rem 0.58rem;
+    border: 1px solid color-mix(in srgb, var(--danger, #ef4444) 28%, var(--border));
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--danger, #ef4444) 10%, var(--surface-card));
+    color: color-mix(in srgb, var(--danger, #ef4444) 82%, var(--text-primary));
+    font-size: 0.76rem;
+    line-height: 1.45;
+  }
+
+  .row__redline-label {
+    flex-shrink: 0;
+    font-weight: 700;
+  }
+
+  .row__redline-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .row__title {

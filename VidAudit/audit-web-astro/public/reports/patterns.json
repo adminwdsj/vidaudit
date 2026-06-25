@@ -1,69 +1,5 @@
 [
   {
-    "vid": "-7AhPzV6yi8",
-    "timestamp": "11:15-12:10",
-    "emotion": "安全退守 → 震惊恐慌 → 恍然大悟",
-    "emotion_group": "紧张",
-    "emotion_tags": [
-      "紧张",
-      "惊吓"
-    ],
-    "pattern": "跳怪自爆",
-    "scene": "团队退守高台以为安全，banana kid突然跳入Warden怪堆\"送死\"引开怪物，随后引爆预埋TNT清场",
-    "reuse": "团队作战/绝境逃生类视频结尾前3分钟，安排次要角色执行\"自杀式反直觉操作\"，将前期闲置伏笔转化为破局关键",
-    "raw": "#### 跳怪自爆\n- 时间: [11:15-12:10]\n- 情绪: 安全退守 → 震惊恐慌 → 恍然大悟\n- 情绪主类: 反转\n- 场景: 团队退守高台以为安全，banana kid突然跳入Warden怪堆\"送死\"引开怪物，随后引爆预埋TNT清场\n- 复用法: 团队作战/绝境逃生类视频结尾前3分钟，安排次要角色执行\"自杀式反直觉操作\"，将前期闲置伏笔转化为破局关键",
-    "title": "WARDENS vs. The Most Secure House",
-    "title_zh": "守卫者大战最安全的房子",
-    "channel": "Maizen"
-  },
-  {
-    "vid": "-7AhPzV6yi8",
-    "timestamp": "09:15-09:25",
-    "emotion": "自信满满 → 瞬间崩盘 → 恐惧升级",
-    "emotion_group": "紧张",
-    "emotion_tags": [
-      "紧张"
-    ],
-    "pattern": "傀儡惨败",
-    "scene": "主角团召唤铁傀儡大军迎战，吹嘘\"无敌防御\"，下一秒被Warden瞬间秒光，防御体系第一层彻底失效",
-    "reuse": "塔防/极限生存类视频中段，采用\"防御手段逐一失效\"设计，每次失效伴随视觉奇观，维持焦虑感  # Part 1：评分卡",
-    "raw": "#### 傀儡惨败\n- 时间: [09:15-09:25]\n- 情绪: 自信满满 → 瞬间崩盘 → 恐惧升级\n- 情绪主类: 反转\n- 场景: 主角团召唤铁傀儡大军迎战，吹嘘\"无敌防御\"，下一秒被Warden瞬间秒光，防御体系第一层彻底失效\n- 复用法: 塔防/极限生存类视频中段，采用\"防御手段逐一失效\"设计，每次失效伴随视觉奇观，维持焦虑感\n\n# Part 1：评分卡",
-    "title": "WARDENS vs. The Most Secure House",
-    "title_zh": "守卫者大战最安全的房子",
-    "channel": "Maizen"
-  },
-  {
-    "vid": "-brAoK_RYxI",
-    "timestamp": "06:52-07:54",
-    "emotion": "弱势恐惧 → 权力反转爽感",
-    "emotion_group": "爽感",
-    "emotion_tags": [
-      "爽感",
-      "反转"
-    ],
-    "pattern": "监控致盲反杀",
-    "scene": "两人发现监控后，用喷漆逐一喷黑摄像头，反派在控制室从得意变惨叫",
-    "reuse": "对抗类视频+中段博弈环节，设计\"剥夺反派感知能力\"的桥段（关灯/喷漆/蒙眼），打破单方面压迫感",
-    "raw": "#### 监控致盲反杀\n- 时间: [06:52-07:54]\n- 情绪: 弱势恐惧 → 权力反转爽感\n- 情绪主类: 爽感\n- 场景: 两人发现监控后，用喷漆逐一喷黑摄像头，反派在控制室从得意变惨叫\n- 复用法: 对抗类视频+中段博弈环节，设计\"剥夺反派感知能力\"的桥段（关灯/喷漆/蒙眼），打破单方面压迫感",
-    "title": "I Survived 99 Nights in the Forest IN REAL LIFE! (Roblox)",
-    "title_zh": "I Survived 99 Nights in the Forest IN REAL LIFE! (Roblox)",
-    "channel": "Topper Guild"
-  },
-  {
-    "vid": "-brAoK_RYxI",
-    "timestamp": "20:00-20:10",
-    "emotion": "绝望逃亡 → 终极逆袭狂喜",
-    "emotion_group": "未分类",
-    "emotion_tags": [],
-    "pattern": "胶水陷阱终局",
-    "scene": "Topper独自设陷阱，反派被强力胶粘在树上动弹不得，惨叫与欢呼交织",
-    "reuse": "任何对抗类视频+结尾高潮，用低成本物理道具（胶水/陷阱）实现\"猎人变猎物\"的具象化反转  # Part 1：评分卡",
-    "raw": "#### 胶水陷阱终局\n- 时间: [20:00-20:10]\n- 情绪: 绝望逃亡 → 终极逆袭狂喜\n- 情绪主类: 反转\n- 场景: Topper独自设陷阱，反派被强力胶粘在树上动弹不得，惨叫与欢呼交织\n- 复用法: 任何对抗类视频+结尾高潮，用低成本物理道具（胶水/陷阱）实现\"猎人变猎物\"的具象化反转\n\n# Part 1：评分卡",
-    "title": "I Survived 99 Nights in the Forest IN REAL LIFE! (Roblox)",
-    "title_zh": "I Survived 99 Nights in the Forest IN REAL LIFE! (Roblox)",
-    "channel": "Topper Guild"
-  },
-  {
     "vid": "2C6omXxIcyE",
     "timestamp": "04:02-04:12",
     "emotion": "疑惑 → 爆笑",
@@ -1164,6 +1100,22 @@
     "channel": "Maizen"
   },
   {
+    "vid": "PLSPKHrBuec",
+    "timestamp": "01:58-02:17",
+    "emotion": "压迫 → 爆开",
+    "emotion_group": "紧张",
+    "emotion_tags": [
+      "紧张"
+    ],
+    "pattern": "神化收束",
+    "scene": "反派连续抬高自我，最后把自己唱成绝对存在。",
+    "reuse": "放在后段做最后一次抬升，留一句最好剪的大句。  # Part 1：评分卡",
+    "raw": "#### 神化收束\n- 时间: [01:58-02:17]\n- 情绪: 压迫 → 爆开\n- 情绪主类: 反转\n- 场景: 反派连续抬高自我，最后把自己唱成绝对存在。\n- 复用法: 放在后段做最后一次抬升，留一句最好剪的大句。\n\n# Part 1：评分卡",
+    "title": "CG5 - Wrong Side Out (Poppy Playtime Chapter 5) - Official Music Video",
+    "title_zh": "CG5 - Wrong Side Out (Poppy Playtime Chapter 5) - Official Music Video",
+    "channel": "Mob Entertainment"
+  },
+  {
     "vid": "Pe9O9dJ0deM",
     "timestamp": "05:27-05:47",
     "emotion": "紧张 → 爆笑",
@@ -1665,54 +1617,48 @@
     "channel": "Stay Wild"
   },
   {
-    "vid": "eMekNbFFTdI",
-    "timestamp": "08:37-08:47",
-    "emotion": "紧张期待 → 爆发释放",
-    "emotion_group": "紧张",
-    "emotion_tags": [
-      "紧张",
-      "爽感"
-    ],
-    "pattern": "怪物撞墙测试",
-    "scene": "Cartoon Cat正式撞击Pro的安全屋，防御机制首次接受检验，出现全片最高互动峰",
-    "reuse": "16分钟以上建造类视频，在8-10分钟处必须设置第一次\"成果检验\"，用怪物/破坏者测试建筑，避免前段承诺悬空",
-    "raw": "#### 怪物撞墙测试\n- 时间: [08:37-08:47]\n- 情绪: 紧张期待 → 爆发释放\n- 情绪主类: 紧张\n- 场景: Cartoon Cat正式撞击Pro的安全屋，防御机制首次接受检验，出现全片最高互动峰\n- 复用法: 16分钟以上建造类视频，在8-10分钟处必须设置第一次\"成果检验\"，用怪物/破坏者测试建筑，避免前段承诺悬空",
-    "title": "NOOB vs PRO: SAFEST SECURITY TO PROTECT FAMILY!!",
-    "title_zh": "NOOB vs PRO: SAFEST SECURITY TO PROTECT FAMILY!!",
-    "channel": "Maizen"
+    "vid": "iSFDlT43bxw",
+    "timestamp": "02:34-03:00",
+    "emotion": "松一口气 → 再次绷紧",
+    "emotion_group": "未分类",
+    "emotion_tags": [],
+    "pattern": "假稳真翻",
+    "scene": "刚像是拿到一点阶段成果，下一秒敌人马上追上来。",
+    "reuse": "在中前段插一次，能防止连续追逐太直。",
+    "raw": "#### 假稳真翻\n- 时间: [02:34-03:00]\n- 情绪: 松一口气 → 再次绷紧\n- 情绪主类: 反转\n- 场景: 刚像是拿到一点阶段成果，下一秒敌人马上追上来。\n- 复用法: 在中前段插一次，能防止连续追逐太直。",
+    "title": "Hardcore Manhunt - Animation vs. Minecraft Shorts Ep 37",
+    "title_zh": "Hardcore Manhunt - Animation vs. Minecraft Shorts Ep 37",
+    "channel": "Alan Becker"
   },
   {
-    "vid": "eMekNbFFTdI",
-    "timestamp": "12:10-12:20",
-    "emotion": "自信满满 → 意外翻车",
-    "emotion_group": "爆笑",
-    "emotion_tags": [
-      "爆笑",
-      "反转"
-    ],
-    "pattern": "Pro防御失效",
-    "scene": "看似完美的Pro安全屋因小漏洞（如忘关窗）被Cartoon Cat攻破，制造预期违背",
-    "reuse": "对比类视频中，必须设计1-2个\"强者翻车\"的转折，打破\"Pro一定赢\"的固定预期，维持悬念平衡",
-    "raw": "#### Pro防御失效\n- 时间: [12:10-12:20]\n- 情绪: 自信满满 → 意外翻车\n- 情绪主类: 反转\n- 场景: 看似完美的Pro安全屋因小漏洞（如忘关窗）被Cartoon Cat攻破，制造预期违背\n- 复用法: 对比类视频中，必须设计1-2个\"强者翻车\"的转折，打破\"Pro一定赢\"的固定预期，维持悬念平衡",
-    "title": "NOOB vs PRO: SAFEST SECURITY TO PROTECT FAMILY!!",
-    "title_zh": "NOOB vs PRO: SAFEST SECURITY TO PROTECT FAMILY!!",
-    "channel": "Maizen"
+    "vid": "iSFDlT43bxw",
+    "timestamp": "07:15-07:22",
+    "emotion": "平 → 再兴奋",
+    "emotion_group": "未分类",
+    "emotion_tags": [],
+    "pattern": "中段回拉",
+    "scene": "冷区后重新给出强刺激，把观众再次拽回主战场。",
+    "reuse": "中长视频可以专门预留一个“第二次起爆点”。",
+    "raw": "#### 中段回拉\n- 时间: [07:15-07:22]\n- 情绪: 平 → 再兴奋\n- 情绪主类: 爽感\n- 场景: 冷区后重新给出强刺激，把观众再次拽回主战场。\n- 复用法: 中长视频可以专门预留一个“第二次起爆点”。",
+    "title": "Hardcore Manhunt - Animation vs. Minecraft Shorts Ep 37",
+    "title_zh": "Hardcore Manhunt - Animation vs. Minecraft Shorts Ep 37",
+    "channel": "Alan Becker"
   },
   {
-    "vid": "eMekNbFFTdI",
-    "timestamp": "16:03-16:13",
-    "emotion": "以为安全 → 集体恐慌",
+    "vid": "iSFDlT43bxw",
+    "timestamp": "10:20-10:56",
+    "emotion": "紧张 → 持续高压",
     "emotion_group": "紧张",
     "emotion_tags": [
       "紧张"
     ],
-    "pattern": "结局全家翻车",
-    "scene": "结尾高潮，无论Noob还是Pro的防御最终都未能完全保护家人，形成集体翻车或惊险逃脱",
-    "reuse": "长视频结尾必须提供明确的胜负结果或情绪闭环，用夸张反应（尖叫、逃跑）强化记忆锚点  # Part 1：评分卡",
-    "raw": "#### 结局全家翻车\n- 时间: [16:03-16:13]\n- 情绪: 以为安全 → 集体恐慌\n- 情绪主类: 惊吓\n- 场景: 结尾高潮，无论Noob还是Pro的防御最终都未能完全保护家人，形成集体翻车或惊险逃脱\n- 复用法: 长视频结尾必须提供明确的胜负结果或情绪闭环，用夸张反应（尖叫、逃跑）强化记忆锚点\n\n# Part 1：评分卡",
-    "title": "NOOB vs PRO: SAFEST SECURITY TO PROTECT FAMILY!!",
-    "title_zh": "NOOB vs PRO: SAFEST SECURITY TO PROTECT FAMILY!!",
-    "channel": "Maizen"
+    "pattern": "冲刺高台",
+    "scene": "结尾不是一下收掉，而是连续给出冲刺回报。",
+    "reuse": "最后一段别只做结果，要做成一串连续升级。  # Part 1：评分卡",
+    "raw": "#### 冲刺高台\n- 时间: [10:20-10:56]\n- 情绪: 紧张 → 持续高压\n- 情绪主类: 期待\n- 场景: 结尾不是一下收掉，而是连续给出冲刺回报。\n- 复用法: 最后一段别只做结果，要做成一串连续升级。\n\n# Part 1：评分卡",
+    "title": "Hardcore Manhunt - Animation vs. Minecraft Shorts Ep 37",
+    "title_zh": "Hardcore Manhunt - Animation vs. Minecraft Shorts Ep 37",
+    "channel": "Alan Becker"
   },
   {
     "vid": "k4JACPqWhU4",
@@ -2162,6 +2108,36 @@
     "channel": "Maizen"
   },
   {
+    "vid": "tgjCj4pgxsY",
+    "timestamp": "17:11-18:31",
+    "emotion": "悬着 → 释放",
+    "emotion_group": "爽感",
+    "emotion_tags": [
+      "爽感"
+    ],
+    "pattern": "监狱开会",
+    "scene": "先给出“不太敢打”的判断，再用“高层在监狱里开会”把抽象局势说成一张具体画面。",
+    "reuse": "核心结论揭晓时，补一句具象狠话，最容易被记住。",
+    "raw": "#### 监狱开会\n- 时间: [17:11-18:31]\n- 情绪: 悬着 → 释放\n- 情绪主类: 爽感\n- 场景: 先给出“不太敢打”的判断，再用“高层在监狱里开会”把抽象局势说成一张具体画面。\n- 复用法: 核心结论揭晓时，补一句具象狠话，最容易被记住。",
+    "title": "北京崩潰倒數！中國經濟面臨危機，大蕭條還敢軍演，共軍提前對台灣動手？遭中國制裁的日本國會議員，即將出訪台灣打臉中共，證明台灣是一個獨立國家，台灣有事日本有事成真了",
+    "title_zh": "北京崩潰倒數！中國經濟面臨危機，大蕭條還敢軍演，共軍提前對台灣動手？遭中國制裁的日本國會議員，即將出訪台灣打臉中共，證明台灣是一個獨立國家，台灣有事日本有事成真了",
+    "channel": "攝徒日記Fun TV"
+  },
+  {
+    "vid": "tgjCj4pgxsY",
+    "timestamp": "13:33-14:23",
+    "emotion": "铺陈 → 落锤",
+    "emotion_group": "未分类",
+    "emotion_tags": [],
+    "pattern": "互不隶属",
+    "scene": "从历史法理推进到一句硬结论，让整段讨论突然有了可截的核心句。",
+    "reuse": "复杂议题讲到中段时，用一句能单独成立的话收束。  # Part 1：评分卡",
+    "raw": "#### 互不隶属\n- 时间: [13:33-14:23]\n- 情绪: 铺陈 → 落锤\n- 情绪主类: 反转\n- 场景: 从历史法理推进到一句硬结论，让整段讨论突然有了可截的核心句。\n- 复用法: 复杂议题讲到中段时，用一句能单独成立的话收束。\n\n# Part 1：评分卡",
+    "title": "北京崩潰倒數！中國經濟面臨危機，大蕭條還敢軍演，共軍提前對台灣動手？遭中國制裁的日本國會議員，即將出訪台灣打臉中共，證明台灣是一個獨立國家，台灣有事日本有事成真了",
+    "title_zh": "北京崩潰倒數！中國經濟面臨危機，大蕭條還敢軍演，共軍提前對台灣動手？遭中國制裁的日本國會議員，即將出訪台灣打臉中共，證明台灣是一個獨立國家，台灣有事日本有事成真了",
+    "channel": "攝徒日記Fun TV"
+  },
+  {
     "vid": "txt_0ff9aa06a44f_131711",
     "timestamp": "",
     "emotion": "困惑 → 好奇",
@@ -2175,6 +2151,39 @@
     "raw": "#### 桥段：异常现象前置\n- 时间: [S01]\n- 情绪: 困惑 → 好奇\n- 情绪主类: 解谜\n- 场景: 视频一开场，直接展示一个意料之外的报错信息或异常输出结果。\n- 复用法: 任何技术排查类视频，用最直观的“问题现场”作为钩子，瞬间抓住目标观众的注意力。",
     "title": "联调文本任务-4321验证",
     "title_zh": "联调文本任务-4321验证",
+    "channel": "文本输入"
+  },
+  {
+    "vid": "txt_2b1530368098_170624",
+    "timestamp": "S02-S02",
+    "emotion": "好奇 → 紧张",
+    "emotion_group": "紧张",
+    "emotion_tags": [
+      "紧张",
+      "期待"
+    ],
+    "pattern": "倒计时压境",
+    "scene": "刚发现安全屋，怪物已经带着倒计时逼近，事情从“想进去看看”瞬间变成“马上要来不及了”。",
+    "reuse": "目标一出现，立刻给明确时限，别让危险只停在嘴上。",
+    "raw": "#### 倒计时压境\n- 时间: [S02-S02]\n- 情绪: 好奇 → 紧张\n- 情绪主类: 期待\n- 场景: 刚发现安全屋，怪物已经带着倒计时逼近，事情从“想进去看看”瞬间变成“马上要来不及了”。\n- 复用法: 目标一出现，立刻给明确时限，别让危险只停在嘴上。",
+    "title": "模型网关修复冒烟测试二",
+    "title_zh": "模型网关修复冒烟测试二",
+    "channel": "文本输入"
+  },
+  {
+    "vid": "txt_2b1530368098_170624",
+    "timestamp": "S04-S04",
+    "emotion": "紧张 → 站队",
+    "emotion_group": "紧张",
+    "emotion_tags": [
+      "紧张"
+    ],
+    "pattern": "坏选择",
+    "scene": "本来以为拿到钥匙就能过关，结果真正难的是门前必须二选一。",
+    "reuse": "把“通关条件”在最后一刻升级成“代价选择”，能明显抬高记忆点。",
+    "raw": "#### 坏选择\n- 时间: [S04-S04]\n- 情绪: 紧张 → 站队\n- 情绪主类: 反转\n- 场景: 本来以为拿到钥匙就能过关，结果真正难的是门前必须二选一。\n- 复用法: 把“通关条件”在最后一刻升级成“代价选择”，能明显抬高记忆点。",
+    "title": "模型网关修复冒烟测试二",
+    "title_zh": "模型网关修复冒烟测试二",
     "channel": "文本输入"
   },
   {

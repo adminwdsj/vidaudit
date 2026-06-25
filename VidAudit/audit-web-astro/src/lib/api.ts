@@ -4,10 +4,11 @@ import type {
   ModelSettings,
   ReportMetaData,
   ReportSummaryData,
+  SessionState,
+  StageResultKey,
   TaskRecord,
   TaskRequestsPayload,
   TaskSseMessage,
-  StageResultKey,
 } from './report-types';
 import { STAGE_RESULT_KEYS } from './report-types';
 
@@ -55,6 +56,7 @@ function withAuth(init?: RequestInit): RequestInit {
     headers.set('Authorization', `Bearer ${token}`);
   }
   return {
+    credentials: 'same-origin',
     ...init,
     headers,
   };
@@ -176,6 +178,18 @@ export function getTaskRequests(taskId: string) {
   );
 }
 
+export interface TaskSubmitResponse {
+  ok: true;
+  queued: boolean;
+  reused?: boolean;
+  vid: string;
+  task_id: string;
+  status: string;
+  progress: number;
+  stage: string;
+  source_deleted?: boolean;
+}
+
 export function submitAnalyze(payload: {
   url: string;
   vid?: string;
@@ -183,7 +197,7 @@ export function submitAnalyze(payload: {
   task_kind?: string;
   visibility?: string;
 }) {
-  return requestJson<{ ok: true; queued: true; vid: string; task_id: string; status: string; progress: number; stage: string }>(
+  return requestJson<TaskSubmitResponse>(
     `${API_BASE_PATH}/analyze`,
     {
       method: 'POST',
@@ -201,12 +215,40 @@ export function submitAnalyzeText(payload: {
   visibility?: string;
   created_by?: string;
 }) {
-  return requestJson<{ ok: true; queued: true; vid: string; task_id: string; status: string; progress: number; stage: string }>(
+  return requestJson<TaskSubmitResponse>(
     `${API_BASE_PATH}/analyze-text`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function submitAnalyzeLocalVideo(payload: { file: File; title?: string }) {
+  const body = new FormData();
+  body.append('file', payload.file);
+  if (payload.title) body.append('title', payload.title);
+
+  return requestJson<TaskSubmitResponse>(
+    `${API_BASE_PATH}/analyze-local-video`,
+    {
+      method: 'POST',
+      body,
+    },
+  );
+}
+
+export function submitAnalyzeDocument(payload: { file: File; title?: string }) {
+  const body = new FormData();
+  body.append('file', payload.file);
+  if (payload.title) body.append('title', payload.title);
+
+  return requestJson<TaskSubmitResponse>(
+    `${API_BASE_PATH}/analyze-document`,
+    {
+      method: 'POST',
+      body,
     },
   );
 }
@@ -234,6 +276,18 @@ export function retryTaskPipeline(taskId: string) {
   });
 }
 
+export function cancelTask(taskId: string) {
+  return requestJson<{ ok: true; task: TaskRecord }>(`${API_BASE_PATH}/tasks/${encodeURIComponent(taskId)}/cancel`, {
+    method: 'POST',
+  });
+}
+
+export function deleteTask(taskId: string) {
+  return requestJson<{ ok: true; task: TaskRecord }>(`${API_BASE_PATH}/tasks/${encodeURIComponent(taskId)}`, {
+    method: 'DELETE',
+  });
+}
+
 export function bulkRerunCurrentList() {
   return requestJson<{
     ok: true;
@@ -246,9 +300,38 @@ export function bulkRerunCurrentList() {
   });
 }
 
+export function fetchSessionState() {
+  return requestJson<SessionState>(`${API_BASE_PATH}/session/me?_=${Date.now()}`, {
+    cache: 'no-store',
+  });
+}
+
+export function loginWithPassword(password: string) {
+  return requestJson<SessionState & { ok: true; expires_in?: number }>(`${API_BASE_PATH}/session/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  });
+}
+
+export function logoutSession() {
+  return requestJson<{ ok: true; authenticated: false; session_enabled?: boolean }>(`${API_BASE_PATH}/session/logout`, {
+    method: 'POST',
+  });
+}
+
 export function fetchCompare(vids: string[]) {
   const query = vids.filter(Boolean).join(',');
-  return requestJson<{ videos: CompareVideo[] }>(`${API_BASE_PATH}/compare?vids=${encodeURIComponent(query)}&_=${Date.now()}`, {
+  return requestJson<{
+    videos: CompareVideo[];
+    requested_vids?: string[];
+    auto_filled_vids?: string[];
+    missing_vids?: string[];
+    pending_tasks?: Array<Pick<TaskRecord, 'task_id' | 'vid' | 'title' | 'status' | 'progress' | 'stage' | 'line' | 'source_url'>>;
+    analysis_started?: boolean;
+    available_count?: number;
+    requested_count?: number;
+  }>(`${API_BASE_PATH}/compare?vids=${encodeURIComponent(query)}&auto_start=1&_=${Date.now()}`, {
     cache: 'no-store',
   });
 }
@@ -303,9 +386,10 @@ function createManagedEventSource(
       handlers.onError?.(event);
       eventSource?.close();
       if (closedByUser) return;
-      const delay = Math.min(10000, 1000 * 2 ** retryCount);
+      const baseDelay = Math.min(10000, 1000 * 2 ** retryCount);
+      const jitter = Math.round(Math.random() * 300);
       retryCount += 1;
-      retryTimer = window.setTimeout(connect, delay);
+      retryTimer = window.setTimeout(connect, baseDelay + jitter);
     };
   };
 

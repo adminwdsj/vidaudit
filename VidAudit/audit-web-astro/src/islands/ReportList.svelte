@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { filterReportList, sortReportList } from '../lib/report-list';
+  import { onMount } from 'svelte';
+  import { fetchManifest } from '../lib/api';
+  import { formatRelativeTime } from '../lib/format';
+  import { filterReportList, getReportTitle, sortReportList } from '../lib/report-list';
   import type { ReportKindFilter, ReportListItem, ReportSortKey, ReportViewMode } from '../lib/report-types';
   import ReportCard from './ReportCardSvelte.svelte';
   import ReportRow from './ReportRowSvelte.svelte';
@@ -12,6 +15,7 @@
   const ROWS_STEP = 12;
   const CARDS_INITIAL_COUNT = 6;
   const CARDS_STEP = 6;
+  const MANIFEST_REFRESH_INTERVAL_MS = 10_000;
 
   const VIEW_OPTIONS: Array<{ value: ReportViewMode; label: string; hint: string }> = [
     { value: 'rows', label: '列表', hint: '先看结论' },
@@ -25,7 +29,7 @@
   ];
 
   const SORT_OPTIONS: Array<{ value: ReportSortKey; label: string }> = [
-    { value: 'recent', label: '最新' },
+    { value: 'recent', label: '最新生成' },
     { value: 'score', label: '评分' },
     { value: 'views', label: '播放量' },
     { value: 'daily_views', label: '日均播放' },
@@ -34,7 +38,10 @@
 
   const props = $props<Props>();
 
-  let items = $derived.by(() => props.items ?? []);
+  let items = $state.raw<ReportListItem[]>(props.items ?? []);
+  let manifestRefreshing = $state(false);
+  let manifestRefreshError = $state('');
+  let lastManifestSignature = getManifestSignature(props.items ?? []);
 
   let keyword = $state('');
   let kindFilter = $state<ReportKindFilter>('all');
@@ -48,6 +55,13 @@
   let visibleCount = $derived.by(() => (viewMode === 'rows' ? rowVisibleCount : cardVisibleCount));
   let visibleItems = $derived.by(() => sortedItems.slice(0, visibleCount));
   let remainingCount = $derived.by(() => Math.max(sortedItems.length - visibleCount, 0));
+  let latestItem = $derived.by(() => sortReportList(items, 'recent')[0]);
+  let latestText = $derived.by(() => {
+    if (!latestItem) return '';
+    const generatedText = formatRelativeTime(latestItem.report_generated_at || latestItem.submitted_at);
+    const title = getReportTitle(latestItem);
+    return `${generatedText || '最新'} · ${title}`;
+  });
   let activeQuery = $derived.by(() => keyword.trim());
   let hasActiveFilters = $derived.by(() => activeQuery.length > 0 || kindFilter !== 'all' || sortKey !== 'recent');
   let leadText = $derived.by(() =>
@@ -81,6 +95,55 @@
 
     return fragments.join(' · ');
   });
+
+  function getManifestSignature(nextItems: ReportListItem[]) {
+    return nextItems
+      .map((item) => `${item.vid}:${item.submitted_at || ''}:${item.submitted_title || ''}:${item.title || ''}:${item.title_zh || ''}:${item.redline_status || ''}:${item.redline_summary || ''}`)
+      .join('|');
+  }
+
+  async function refreshManifest({ silent = false }: { silent?: boolean } = {}) {
+    if (manifestRefreshing) return;
+    manifestRefreshing = true;
+    if (!silent) manifestRefreshError = '';
+
+    try {
+      const payload = await fetchManifest();
+      const nextItems = (payload.videos ?? []) as ReportListItem[];
+      const nextSignature = getManifestSignature(nextItems);
+      if (nextSignature !== lastManifestSignature) {
+        items = nextItems;
+        lastManifestSignature = nextSignature;
+        resetVisibleCounts();
+      }
+      manifestRefreshError = '';
+    } catch (error) {
+      if (!silent) {
+        manifestRefreshError = error instanceof Error && error.message ? error.message : '最新报告列表刷新失败。';
+      }
+    } finally {
+      manifestRefreshing = false;
+    }
+  }
+
+  onMount(() => {
+    const refreshIfVisible = () => {
+      if (document.hidden) return;
+      void refreshManifest({ silent: true });
+    };
+
+    void refreshManifest();
+    const intervalId = window.setInterval(refreshIfVisible, MANIFEST_REFRESH_INTERVAL_MS);
+    window.addEventListener('focus', refreshIfVisible);
+    document.addEventListener('visibilitychange', refreshIfVisible);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refreshIfVisible);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
+    };
+  });
+
   function resetVisibleCounts() {
     rowVisibleCount = ROWS_INITIAL_COUNT;
     cardVisibleCount = CARDS_INITIAL_COUNT;
@@ -130,8 +193,17 @@
       <h2 class="report-workbench__title">报告列表</h2>
       <p class="report-workbench__intro">{leadText}</p>
       <p class="report-workbench__helper">{statusText}</p>
+      {#if latestText}
+        <p class="report-workbench__latest">最新报告：{latestText}</p>
+      {/if}
+      {#if manifestRefreshError}
+        <p class="report-workbench__helper report-workbench__helper--error">{manifestRefreshError}</p>
+      {/if}
     </div>
 
+    <button class="manifest-refresh-button" type="button" onclick={refreshManifest} disabled={manifestRefreshing}>
+      {manifestRefreshing ? '刷新中…' : '刷新报告'}
+    </button>
   </header>
 
   <section class="report-toolbar surface-panel" aria-label="报告筛选工具栏">
@@ -261,7 +333,12 @@
   .report-workbench__header {
     display: grid;
     gap: 0.9rem;
-    padding-bottom: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 10%, transparent), transparent 34%),
+      color-mix(in srgb, var(--surface-card) 72%, transparent);
   }
 
   .report-workbench__title {
@@ -288,10 +365,41 @@
     color: var(--text-secondary);
   }
 
+  .report-workbench__latest {
+    display: inline-flex;
+    width: fit-content;
+    max-width: min(100%, 62ch);
+    margin: 0.55rem 0 0;
+    padding: 0.42rem 0.62rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 9%, var(--surface-card));
+    color: color-mix(in srgb, var(--accent) 78%, var(--text-primary));
+    font-size: 0.78rem;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .report-workbench__helper--error {
+    color: var(--danger);
+  }
+
+  .manifest-refresh-button:disabled {
+    cursor: progress;
+    opacity: 0.7;
+  }
+
   .report-toolbar {
+    position: sticky;
+    top: 0.75rem;
+    z-index: 5;
     display: grid;
     gap: 0.75rem;
+    margin-top: 0.85rem;
     padding: 0.9rem;
+    backdrop-filter: blur(18px);
   }
 
   .toolbar-caption {
@@ -327,6 +435,7 @@
   .toolbar-input,
   .toolbar-pill,
   .toolbar-reset,
+  .manifest-refresh-button,
   .load-more-button {
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
@@ -358,6 +467,7 @@
   .toolbar-input:focus,
   .toolbar-pill:focus-visible,
   .toolbar-reset:focus-visible,
+  .manifest-refresh-button:focus-visible,
   .load-more-button:focus-visible {
     outline: none;
     border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
@@ -367,6 +477,7 @@
   .toolbar-input:hover,
   .toolbar-pill:hover,
   .toolbar-reset:hover,
+  .manifest-refresh-button:hover,
   .load-more-button:hover {
     border-color: color-mix(in srgb, var(--accent) 20%, var(--border));
     background: color-mix(in srgb, var(--surface-card-hover) 92%, transparent);
@@ -374,6 +485,7 @@
 
   .toolbar-pill:active,
   .toolbar-reset:active,
+  .manifest-refresh-button:active,
   .load-more-button:active {
     transform: translateY(1px);
   }
@@ -442,6 +554,7 @@
   }
 
   .toolbar-reset,
+  .manifest-refresh-button,
   .load-more-button {
     display: inline-flex;
     align-items: center;

@@ -295,11 +295,22 @@ PORT=4101 python3 "VidAudit/serve_settings.py"
 关键变量：
 
 - `YOUTUBE_API_KEY`
-- `AUDIT_BEARER_TOKEN`
+- `AUDIT_ADMIN_PASSWORD`
+- `AUDIT_SESSION_SECRET`
+- `AUDIT_SESSION_MAX_AGE=604800`（可选）
+- `AUDIT_SESSION_SECURE=false`（局域网 http 默认建议不启）
+- `AUDIT_BEARER_TOKEN`（可选，给脚本 / curl / 临时调试）
 - `VIDAUDIT_CACHE_DIR=/Users/macminim4/srv/vidaudit/data/cache`
 - `REPORTS_DIR=/Users/macminim4/srv/vidaudit/data/reports`
 - `VIDAUDIT_DB_PATH=/Users/macminim4/srv/vidaudit/data/db/audit.db`
 - `PORT=25888`
+
+首次登录步骤：
+
+1. 打开 `http://localhost:25888/login` 或 `http://<macmini-ip>:25888/login`
+2. 输入 `AUDIT_ADMIN_PASSWORD`
+3. 登录后进入首页、运行监控或系统设置
+4. 如果浏览器还能打开静态页但接口报 401，优先判断为未登录或登录已过期
 
 ### 4. 当前备份路径与频率
 
@@ -388,6 +399,28 @@ ssh macmini-jump "curl -I http://localhost:25888/"
 ssh macmini-jump "launchctl list | grep vidaudit"
 ssh macmini-jump "tail -50 ~/srv/vidaudit/data/logs/server.err.log"
 ```
+
+#### 页面能打开但接口 401 / 监控加载失败
+
+这类情况现在优先按“没登录”排查，不要先怀疑服务挂了。
+
+先确认：
+
+```bash
+ssh macmini-jump "grep -E 'AUDIT_ADMIN_PASSWORD|AUDIT_SESSION_SECRET|AUDIT_BEARER_TOKEN' ~/srv/vidaudit/etc/.env"
+```
+
+然后：
+
+1. 浏览器打开 `http://<macmini-ip>:25888/login`
+2. 重新输入管理员密码
+3. 如果刚改过 `.env` 里的密码或 secret，先重启服务再试：
+
+```bash
+ssh macmini-jump "launchctl kickstart -k gui/\$(id -u)/com.vidaudit.server"
+```
+
+如果你是用脚本 / curl 调接口，就继续带 `Authorization: Bearer <AUDIT_BEARER_TOKEN>`。
 
 #### 备份没跑
 

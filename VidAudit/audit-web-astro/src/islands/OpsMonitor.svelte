@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import {
     bulkRerunCurrentList,
+    fetchSessionState,
     getApiToken,
     getTaskLogs,
     getTaskRequests,
@@ -44,6 +45,8 @@
   let streamState = $state<StreamState>('idle');
   let streamError = $state('');
   let hasApiToken = $state(false);
+  let hasSessionAuth = $state(false);
+  let isAuthenticated = $state(false);
 
   let noticeMessage = $state('');
   let noticeTone = $state<NoticeTone>('neutral');
@@ -54,6 +57,7 @@
   let logsRequestSerial = 0;
   let syncedRequestsKey = '';
   let syncedLogsTaskId = '';
+  let initialTaskId = '';
 
   let sortedTasks = $derived.by(() => [...tasks].sort(compareTasks));
   let selectedTask = $derived.by(() => sortedTasks.find((task) => task.task_id === selectedTaskId) ?? null);
@@ -165,10 +169,16 @@
     if (noticeMessage) {
       return { tone: noticeTone, message: noticeMessage };
     }
-    if (!hasApiToken) {
+    if (hasSessionAuth && !isAuthenticated) {
       return {
         tone: 'attention' as NoticeTone,
-        message: '当前未检测到访问令牌。如果服务启用了访问保护，请先去系统设置里填写访问令牌。',
+        message: '当前还没登录。这个面板读取任务、请求和日志都要先通过登录，点上方登录入口即可。',
+      };
+    }
+    if (!hasSessionAuth && !hasApiToken) {
+      return {
+        tone: 'attention' as NoticeTone,
+        message: '当前未检测到访问令牌。如果服务还在走旧鉴权，请先去系统设置里填写访问令牌。',
       };
     }
     return {
@@ -178,7 +188,8 @@
   });
 
   onMount(() => {
-    syncTokenPresence();
+    initialTaskId = new URLSearchParams(window.location.search).get('task_id')?.trim() || '';
+    void refreshAuthState();
     void refreshTasks();
     startTaskStream();
 
@@ -227,8 +238,16 @@
     }
   }
 
-  function syncTokenPresence() {
+  async function refreshAuthState() {
     hasApiToken = Boolean(getApiToken());
+    try {
+      const session = await fetchSessionState();
+      hasSessionAuth = Boolean(session.session_enabled);
+      isAuthenticated = Boolean(session.authenticated);
+    } catch {
+      hasSessionAuth = false;
+      isAuthenticated = hasApiToken;
+    }
   }
 
   function setNotice(tone: NoticeTone, message: string) {
@@ -280,7 +299,7 @@
     const taskId = selectedTask?.task_id;
     if (!taskId || retryingTaskId === taskId) return;
 
-    syncTokenPresence();
+    await refreshAuthState();
     retryingTaskId = taskId;
 
     try {
@@ -302,7 +321,7 @@
   async function handleBulkRerun() {
     if (bulkRunning) return;
 
-    syncTokenPresence();
+    await refreshAuthState();
     bulkRunning = true;
 
     try {
@@ -325,7 +344,7 @@
   function startTaskStream() {
     if (streamConnection) return;
 
-    syncTokenPresence();
+    void refreshAuthState();
     streamState = 'connecting';
     streamError = '';
 
@@ -335,11 +354,13 @@
         streamError = '';
       },
       onError: () => {
-        syncTokenPresence();
+        void refreshAuthState();
         streamState = 'reconnecting';
-        streamError = hasApiToken
-          ? '实时连接断开了，系统会自动重连；如果一直连不上，请检查服务状态和访问令牌。'
-          : '实时连接没有通过鉴权，请先去系统设置里填写访问令牌。';
+        streamError = hasSessionAuth
+          ? '实时连接断开了，系统会自动重连；如果一直 401，说明登录可能过期了。'
+          : hasApiToken
+            ? '实时连接断开了，系统会自动重连；如果一直连不上，请检查服务状态和旧 token。'
+            : '实时连接没有通过鉴权，请先登录；如果服务还没切到登录，也可以去系统设置填写旧 token。';
       },
       onMessage: (message) => {
         applyTaskMessage(message);
@@ -348,7 +369,7 @@
   }
 
   async function refreshTasks(showSuccessNotice = false) {
-    syncTokenPresence();
+    await refreshAuthState();
 
     const serial = ++tasksRequestSerial;
     tasksLoading = true;
@@ -378,7 +399,7 @@
   }
 
   async function refreshRequests(taskId: string, showSuccessNotice = false) {
-    syncTokenPresence();
+    await refreshAuthState();
 
     const serial = ++requestsRequestSerial;
     requestsLoading = true;
@@ -420,7 +441,7 @@
   }
 
   async function refreshLogs(taskId: string, showSuccessNotice = false) {
-    syncTokenPresence();
+    await refreshAuthState();
 
     const serial = ++logsRequestSerial;
     logsLoading = true;
@@ -524,7 +545,10 @@
       return;
     }
 
-    if (!selectedTaskId || !ordered.some((task) => task.task_id === selectedTaskId)) {
+    if (initialTaskId && ordered.some((task) => task.task_id === initialTaskId)) {
+      selectedTaskId = initialTaskId;
+      initialTaskId = '';
+    } else if (!selectedTaskId || !ordered.some((task) => task.task_id === selectedTaskId)) {
       selectedTaskId = ordered[0].task_id;
     }
 
@@ -798,9 +822,11 @@
 
   function getFriendlyError(error: unknown, fallback: string, target: string) {
     if (isUnauthorizedError(error)) {
-      return hasApiToken
-        ? `${target}返回了 401。当前 token 可能失效了，请先去系统设置里更新访问令牌。`
-        : `${target}返回了 401。当前还没填访问令牌，请先去系统设置里填写。`;
+      return hasSessionAuth
+        ? `${target}返回了 401。当前登录可能过期了，请先去登录页重新登录。`
+        : hasApiToken
+          ? `${target}返回了 401。当前旧 token 可能失效了，请先去系统设置里更新访问令牌。`
+          : `${target}返回了 401。请先去登录页登录；如果服务还没切到登录，也可以去系统设置填写旧 token。`;
     }
     return toErrorMessage(error, fallback);
   }

@@ -1,0 +1,79 @@
+{
+  "meta": {
+    "id": "minecraft.解说._base",
+    "name": "Minecraft 解说型通用",
+    "inherits": "minecraft._base",
+    "version": 1,
+    "status": "active"
+  },
+  "profile": {
+    "content_type": "Minecraft 解说/剧情",
+    "style_tags": [
+      "解说",
+      "剧情驱动",
+      "角色扮演"
+    ],
+    "narrative_pattern": "开场冲突 → 角色互动探索 → 高潮反转 → 结尾彩蛋",
+    "pacing": "快节奏，30s内必须有一个事件点",
+    "signature_traits": [
+      "角色互动是核心引擎",
+      "开场必有视觉冲击 + 角色反应",
+      "标题必含大写关键词 + 感叹号",
+      "缩略图必有夸张表情或强烈视觉元素"
+    ]
+  },
+  "dimensions": [
+    {
+      "key": "hook_power",
+      "label": "开场钩子力",
+      "weight": 0.2,
+      "description": "前15秒是否有足够的视觉冲击和悬念设置",
+      "good_signal": "有明确冲突/悬念/视觉冲击",
+      "bad_signal": "开场平淡，无事件驱动",
+      "reference_heatmap_zone": [
+        0,
+        15
+      ]
+    },
+    {
+      "key": "narrative_drive",
+      "label": "叙事推进力",
+      "weight": 0.2,
+      "description": "剧情是否持续推进，有明确因果链",
+      "good_signal": "每30秒有新事件/转折",
+      "bad_signal": "中段拖沓，重复无进展"
+    },
+    {
+      "key": "character_chemistry",
+      "label": "角色互动张力",
+      "weight": 0.15,
+      "description": "角色互动是否有戏剧张力",
+      "good_signal": "有冲突、合作、意外",
+      "bad_signal": "各自行动无化学反应"
+    },
+    {
+      "key": "emotional_rhythm",
+      "label": "情绪节奏",
+      "weight": 0.15,
+      "description": "情绪起伏是否合理，高低交替",
+      "good_signal": "紧张-放松-高潮自然",
+      "bad_signal": "情绪单调或持续高亢"
+    },
+    {
+      "key": "replay_value",
+      "label": "重看价值",
+      "weight": 0.15,
+      "description": "是否有让观众想重看或分享的桥段",
+      "good_signal": "有名场面、有梗、有反转",
+      "bad_signal": "看完即忘无记忆点"
+    },
+    {
+      "key": "title_thumb_match",
+      "label": "标题封面匹配度",
+      "weight": 0.15,
+      "description": "标题封面是否准确预告且有吸引力",
+      "good_signal": "标题制造好奇，封面视觉冲击，内容兑现",
+      "bad_signal": "标题党或封面无关"
+    }
+  ]
+}

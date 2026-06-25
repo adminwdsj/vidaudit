@@ -9,13 +9,13 @@ from pathlib import Path
 try:
     from lib.llm_client import llm_chat, get_stage_candidates
     from lib.common_utils import BASE_DIR, CACHE_DIR, safe_read_text, render_template
-    from lib.term_resolver import enforce_term_consistency, resolve_all_terms
+    from lib.term_resolver import enforce_term_consistency, load_custom_glossary_terms, resolve_all_terms
     from lib.translation_metrics import compute_translation_metrics, save_translation_metrics
     from lib.translation_rework import run_targeted_rework
 except ModuleNotFoundError:
     from llm_client import llm_chat, get_stage_candidates
     from common_utils import BASE_DIR, CACHE_DIR, safe_read_text, render_template
-    from term_resolver import enforce_term_consistency, resolve_all_terms
+    from term_resolver import enforce_term_consistency, load_custom_glossary_terms, resolve_all_terms
     from translation_metrics import compute_translation_metrics, save_translation_metrics
     from translation_rework import run_targeted_rework
 
@@ -67,6 +67,8 @@ def _model_prompt_dir(model: str) -> Path:
     alias_map = {
         "gemini-3-flash-f": "gemini-3.0-pro",
         "gemini-3-flash": "gemini-3.0-pro",
+        "gpt-5.4": "gpt-5.2",
+        "gpt-5.5": "gpt-5.2",
     }
     if m:
         direct = prompt_root / m
@@ -92,7 +94,18 @@ def _load_prompt_file(model: str, name: str) -> str:
     return safe_read_text(path).strip()
 
 
-def build_translate_system(style_note: str, model: str = "gpt-5.2") -> str:
+def _build_custom_glossary_prompt(max_terms: int = 160) -> str:
+    terms = load_custom_glossary_terms()
+    if not terms:
+        return ""
+    lines = ["【用户指定专名汉化词表（最高优先级）】", "遇到以下英文专名时，必须按右侧中文汉化；不要保留英文，也不要另译："]
+    for en, zh in terms[:max_terms]:
+        lines.append(f"- {en} => {zh}")
+    lines.append("如果英文字幕里出现词表中的变体、大小写变化或复数上下文，也按本表译名统一。")
+    return "\n".join(lines)
+
+
+def build_translate_system(style_note: str, model: str = "gpt-5.5") -> str:
     """系统提示：二配台本导演，不是字幕翻译员。优先读取外部模板。"""
     tpl = _load_prompt_file(model, "system.md")
     if tpl:
@@ -106,8 +119,16 @@ def build_translate_system(style_note: str, model: str = "gpt-5.2") -> str:
 核心能力：音画同步 > 中文表达自然 > 理解场景和故事。
 风格：{style_note}"""
 
-FULL_LINES_THRESHOLD = 375  # ≤375 行一次翻全文，>375 行分块
-OVERLAP_LINES = 20          # 分块重叠行数
+def _env_int(name: str, default: int, *, min_value: int = 1, max_value: int = 10000) -> int:
+    try:
+        value = int(str(__import__("os").environ.get(name, "")).strip() or default)
+    except Exception:
+        value = default
+    return max(min_value, min(max_value, value))
+
+
+FULL_LINES_THRESHOLD = _env_int("VIDAUDIT_TRANSLATE_FULL_LINES_THRESHOLD", 80, min_value=20, max_value=240)
+OVERLAP_LINES = _env_int("VIDAUDIT_TRANSLATE_OVERLAP_LINES", 15, min_value=0, max_value=30)
 
 TRANSLATE_RULES = """【你的身份】中文配音导演——不是翻译员。你要做的是「二配」：根据剧情和场景，用应景的中文重新写台词。
 【风格】{style_note}
@@ -151,15 +172,20 @@ TRANSLATE_RULES = """【你的身份】中文配音导演——不是翻译员�
 [00:00] 那只卡通猫今晚要来搞事了！
 [00:04] Mikey，赶紧建安全屋！"""
 
-def _build_translate_rules(style_note: str, model: str = "gpt-5.2") -> str:
+def _build_translate_rules(style_note: str, model: str = "gpt-5.5") -> str:
     """翻译规则：优先读取外部模板。"""
+    custom_glossary = _build_custom_glossary_prompt()
     tpl = _load_prompt_file(model, "translate_rules.md")
     if tpl:
-        return render_template(tpl, {"style_note": style_note})
-    return TRANSLATE_RULES.format(style_note=style_note)
+        rules = render_template(tpl, {"style_note": style_note})
+    else:
+        rules = TRANSLATE_RULES.format(style_note=style_note)
+    if custom_glossary:
+        rules = f"{rules}\n\n{custom_glossary}"
+    return rules
 
 
-def build_user_prompt_full(style_note: str, all_text: str, humanize: bool = False, model: str = "gpt-5.2") -> str:
+def build_user_prompt_full(style_note: str, all_text: str, humanize: bool = False, model: str = "gpt-5.5") -> str:
     """一次翻全文用的 user prompt。
 
 注意：原字幕可能是英文原文，也可能是机器翻译后的中文碎片。
@@ -197,7 +223,7 @@ def build_user_prompt_full(style_note: str, all_text: str, humanize: bool = Fals
 {all_text}"""
 
 
-def build_user_prompt_chunk(style_note: str, context_text: str, chunk_text: str, humanize: bool = False, model: str = "gpt-5.2") -> str:
+def build_user_prompt_chunk(style_note: str, context_text: str, chunk_text: str, humanize: bool = False, model: str = "gpt-5.5") -> str:
     """分块翻译用的 user prompt，带上下文参考。"""
     rules = _build_translate_rules(style_note, model=model)
     tpl = _load_prompt_file(model, "user_chunk.md")
@@ -250,6 +276,94 @@ def build_user_prompt_chunk(style_note: str, context_text: str, chunk_text: str,
 # ---------- 字幕规范化（借鉴 Rust normalize_subtitle_text）----------
 def normalize_subtitle_text(text: str) -> str:
     return "\n".join(line.strip() for line in text.replace("\r\n", "\n").replace("\r", "\n").splitlines() if line.strip())
+
+def _parse_subtitle_timestamp(value: str) -> float | None:
+    parts = [int(p) for p in str(value or "").split(":") if p.isdigit()]
+    if len(parts) == 2:
+        return float(parts[0] * 60 + parts[1])
+    if len(parts) == 3:
+        return float(parts[0] * 3600 + parts[1] * 60 + parts[2])
+    return None
+
+
+def _format_subtitle_timestamp(seconds: float) -> str:
+    total = max(0, int(round(seconds)))
+    hours = total // 3600
+    minutes = (total % 3600) // 60
+    secs = total % 60
+    if hours:
+        return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+    return f"{minutes:02d}:{secs:02d}"
+
+
+def _split_english_sentences(text: str, max_chars: int = 72) -> list[str]:
+    text = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not text:
+        return []
+    raw_parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'])", text)
+    parts: list[str] = []
+    for raw in raw_parts:
+        chunk = raw.strip()
+        if not chunk:
+            continue
+        while len(chunk) > max_chars:
+            split_at = max(
+                chunk.rfind(", ", 0, max_chars),
+                chunk.rfind("; ", 0, max_chars),
+                chunk.rfind(" and ", 0, max_chars),
+                chunk.rfind(" but ", 0, max_chars),
+                chunk.rfind(" so ", 0, max_chars),
+                chunk.rfind(" ", 0, max_chars),
+            )
+            if split_at < 28:
+                break
+            parts.append(chunk[:split_at].strip(" ,;"))
+            chunk = chunk[split_at:].strip(" ,;")
+        if chunk:
+            parts.append(chunk)
+    return parts or [text]
+
+
+def refine_english_subtitle_breaks(text: str, *, max_chars: int = 72, min_gap_sec: float = 1.4) -> str:
+    """将英文字幕长段拆成更适合 SRT 的短句，并按相邻时间戳线性分配时间点。"""
+    ts_re = re.compile(r"^\[(\d{1,2}:\d{2}(?::\d{2})?)\]\s*(.*)$")
+    rows: list[tuple[float, str, str]] = []
+    for raw in normalize_subtitle_text(text).splitlines():
+        m = ts_re.match(raw.strip())
+        if not m:
+            continue
+        sec = _parse_subtitle_timestamp(m.group(1))
+        body = (m.group(2) or "").strip()
+        if sec is None or not body:
+            continue
+        rows.append((sec, m.group(1), body))
+    if not rows:
+        return normalize_subtitle_text(text)
+
+    output: list[str] = []
+    for idx, (start_sec, _stamp, body) in enumerate(rows):
+        next_start = rows[idx + 1][0] if idx + 1 < len(rows) else start_sec + max(4.0, len(body) / 15.0)
+        duration = max(min_gap_sec, next_start - start_sec)
+        parts = _split_english_sentences(body, max_chars=max_chars)
+        if len(parts) <= 1 or duration < min_gap_sec * 2:
+            output.append(f"[{_format_subtitle_timestamp(start_sec)}] {body}")
+            continue
+
+        max_parts = max(1, int(duration // min_gap_sec))
+        if len(parts) > max_parts:
+            merged: list[str] = []
+            for part in parts:
+                if merged and len(merged[-1]) + 1 + len(part) <= max_chars + 20:
+                    merged[-1] = f"{merged[-1]} {part}"
+                else:
+                    merged.append(part)
+            parts = merged[:max_parts]
+
+        step = duration / len(parts)
+        for part_idx, part in enumerate(parts):
+            output.append(f"[{_format_subtitle_timestamp(start_sec + step * part_idx)}] {part}")
+    return "\n".join(output)
+
 
 # ---------- 缺陷修补：碎片合并、去重、时间戳回填（借鉴 Rust repair_subtitle_defects）----------
 def repair_subtitle_defects(translated_zh: str, source_text: str) -> str:
@@ -342,7 +456,7 @@ def timestamp_signature(text: str):
     return sig
 
 
-def build_polish_system(style_note: str, model: str = "gpt-5.2") -> str:
+def build_polish_system(style_note: str, model: str = "gpt-5.5") -> str:
     tpl = _load_prompt_file(model, "polish_system.md")
     if tpl:
         return render_template(tpl, {"style_note": style_note})
@@ -352,7 +466,7 @@ def build_polish_system(style_note: str, model: str = "gpt-5.2") -> str:
 核心目标：口语自然、情绪到位、可直接录音。"""
 
 
-def build_polish_user(script_text: str, model: str = "gpt-5.2") -> str:
+def build_polish_user(script_text: str, model: str = "gpt-5.5") -> str:
     tpl = _load_prompt_file(model, "polish_user.md")
     if tpl:
         return render_template(tpl, {"script_text": script_text})
@@ -405,7 +519,338 @@ def polish_script_if_needed(model: str, style_note: str, zh_text: str, source_te
     return polished, True
 
 
-def translate_subtitle(vid, force=False, model="gpt-5.2", out_suffix="", candidates=None):
+def _translate_min_result_len(source_text: str, line_count: int) -> int:
+    compact = normalize_subtitle_text(source_text)
+    if not compact:
+        return 0
+    if line_count <= 3 or len(compact) <= 80:
+        return 0
+    if line_count <= 12 or len(compact) <= 240:
+        return 40
+    return 100
+
+
+def pick_original_subtitle_file(vid: str):
+    """选择真正的原文字幕；优先 default-only，避免把已生成英文再次当原文。"""
+    default_file = CACHE_DIR / f"{vid}.default-only.txt"
+    legacy_file = CACHE_DIR / f"{vid}.txt"
+    en_file = CACHE_DIR / f"{vid}.en.txt"
+    if default_file.exists():
+        return default_file, "default"
+    if legacy_file.exists():
+        return legacy_file, "legacy"
+    if en_file.exists():
+        return en_file, "en"
+    return None, None
+
+
+def build_english_system() -> str:
+    return """You are a professional subtitle translator.
+Your task is to translate source-language video subtitles into natural English subtitles.
+Preserve every timestamp, keep the story facts unchanged, and output only subtitle lines."""
+
+
+def build_english_user_prompt(source_text: str, context_text: str = "") -> str:
+    ctx = f"Previous context for consistency only:\n{context_text}\n\n" if context_text else ""
+    return f"""Translate the following subtitles into natural English.
+
+Hard rules:
+1. Preserve each [MM:SS] or [HH:MM:SS] timestamp at the start of each line.
+2. Output only subtitle lines, no markdown, no explanations, no numbering.
+3. Do not leave the original non-English sentence untranslated unless it is a proper noun, username, game term, or sound tag.
+4. Keep the line timing practical for subtitles; concise spoken English is preferred.
+5. Keep names and game-specific terms consistent.
+
+{ctx}Subtitles to translate:
+{source_text}"""
+
+
+def translate_source_to_english(vid, force=False, model="gpt-5.5", candidates=None):
+    """把真实原文字幕翻成英文字幕，写入 <vid>.en.txt。"""
+    en_file = CACHE_DIR / f"{vid}.en.txt"
+    if en_file.exists() and not force:
+        print(f"📦 英文字幕已存在: {en_file.name}（加 --force 强制重翻）", flush=True)
+        return en_file.read_text(encoding="utf-8")
+
+    source_file, source_kind = pick_original_subtitle_file(vid)
+    if source_file is None:
+        print(f"❌ 原文字幕不存在: {vid}（需 {vid}.default-only.txt 或 {vid}.txt）", flush=True)
+        return None
+
+    source_text = normalize_subtitle_text(source_file.read_text(encoding="utf-8"))
+    if not source_text:
+        print(f"❌ 原文字幕为空: {source_file.name}", flush=True)
+        return None
+
+    if source_kind == "en" and not force:
+        print(f"📄 已有英文源字幕: {source_file.name}", flush=True)
+        return source_text
+
+    translate_candidates = [c for c in (candidates or []) if isinstance(c, dict)]
+    if not translate_candidates:
+        translate_candidates = get_stage_candidates("translate")
+    primary = translate_candidates[0] if translate_candidates else {"model": model, "base_url": "", "api_key": "", "endpoint": ""}
+
+    lines = source_text.split("\n")
+    n_lines = len(lines)
+    total_start = time.time()
+    system_prompt = build_english_system()
+    m = model.lower()
+    temp = 0.15 if "gemini" in m else 0.2
+
+    print(f"🔄 生成英文字幕: {vid} | 源: {source_file.name} | {n_lines} 行, {len(source_text)} 字", flush=True)
+    print(f"  模型: {model} | 候选链: {len(translate_candidates)} 个 | 温度: {temp}", flush=True)
+
+    if n_lines <= FULL_LINES_THRESHOLD:
+        print(f"  策略: 一次翻全文（{n_lines} 行 ≤ {FULL_LINES_THRESHOLD}）", flush=True)
+        translated, elapsed, _usage = llm_chat(
+            model,
+            system_prompt,
+            build_english_user_prompt(source_text),
+            max_tokens=max(3000, adaptive_max_tokens(source_text)),
+            temperature=temp,
+            min_result_len=_translate_min_result_len(source_text, n_lines),
+            base_url=primary.get("base_url"),
+            api_key=primary.get("api_key"),
+            candidates=translate_candidates,
+        )
+        print(f"    ✓ {elapsed:.1f}s | {len(translated)} 字", flush=True)
+        en_text = translated
+    else:
+        n_chunks = max(2, -(-n_lines // FULL_LINES_THRESHOLD))
+        chunk_size = -(-n_lines // n_chunks)
+        print(f"  策略: 分 {n_chunks} 块（每块 ~{chunk_size} 行 + {OVERLAP_LINES} 行上下文重叠）", flush=True)
+        partial_dir = CACHE_DIR / f"{vid}.en_chunks"
+        partial_dir.mkdir(parents=True, exist_ok=True)
+        translated_chunks = []
+        prev_tail = ""
+
+        for ci in range(n_chunks):
+            start = ci * chunk_size
+            end = min(start + chunk_size, n_lines)
+            chunk_text = "\n".join(lines[start:end])
+            partial_path = partial_dir / f"chunk_{ci + 1:03d}_of_{n_chunks:03d}.txt"
+            if partial_path.exists() and partial_path.read_text(encoding="utf-8").strip() and not force:
+                translated = partial_path.read_text(encoding="utf-8")
+                print(f"  英译 {ci+1}/{n_chunks}: 复用分块缓存 {partial_path.name}（{len(translated)} 字）", flush=True)
+                translated_chunks.append(translated)
+                prev_lines = translated.strip().split("\n")
+                prev_tail = "\n".join(prev_lines[-OVERLAP_LINES:]) if len(prev_lines) >= OVERLAP_LINES else translated.strip()
+                continue
+
+            ctx = ""
+            if ci > 0:
+                ctx_start = max(0, start - OVERLAP_LINES)
+                ctx = "\n".join(lines[ctx_start:start])
+                if prev_tail:
+                    ctx = f"Source previous lines:\n{ctx}\n\nEnglish previous translation:\n{prev_tail}"
+            print(f"  英译 {ci+1}/{n_chunks}（第 {start+1}-{end} 行，共 {end-start} 行）...", flush=True)
+            translated, elapsed, _usage = llm_chat(
+                model,
+                system_prompt,
+                build_english_user_prompt(chunk_text, context_text=ctx),
+                max_tokens=max(2500, adaptive_max_tokens(chunk_text)),
+                temperature=temp,
+                min_result_len=50,
+                base_url=primary.get("base_url"),
+                api_key=primary.get("api_key"),
+                candidates=translate_candidates,
+            )
+            print(f"    ✓ {elapsed:.1f}s | {len(translated)} 字", flush=True)
+            partial_path.write_text(translated, encoding="utf-8")
+            translated_chunks.append(translated)
+            prev_lines = translated.strip().split("\n")
+            prev_tail = "\n".join(prev_lines[-OVERLAP_LINES:]) if len(prev_lines) >= OVERLAP_LINES else translated.strip()
+            if ci < n_chunks - 1:
+                time.sleep(1)
+
+        en_text = "\n".join(translated_chunks)
+
+    en_text = normalize_subtitle_text(en_text)
+    en_text = repair_subtitle_defects(en_text, source_text)
+    en_text = refine_english_subtitle_breaks(en_text)
+    en_file.write_text(en_text, encoding="utf-8")
+    elapsed_total = time.time() - total_start
+    print(f"✅ 完成: {en_file}", flush=True)
+    print(f"   原文 {n_lines} 行 → 英文 {len(en_text.splitlines())} 行 | 总耗时 {elapsed_total:.1f}s", flush=True)
+    return en_text
+
+
+def _build_aligned_chinese_system() -> str:
+    return """你是专业中英字幕校译师，负责儿童 Minecraft/游戏剧情视频的中文字幕。
+第一优先级是准确忠实英文原意；第二优先级才是中文自然口语化。
+必须严格保留英文字幕时间轴和行结构，输出只允许是字幕正文。"""
+
+
+def _build_aligned_chinese_user_prompt(en_text: str, context_text: str = "") -> str:
+    ctx = f"【前文参考，仅用于称呼、术语和剧情一致，不要重复输出】\n{context_text}\n\n" if context_text else ""
+    return f"""请把下面英文字幕翻译成准确、自然的中文。
+
+【绝对硬性规则：不能破坏对齐】
+1. 必须保留每一行开头的时间戳，例如 [00:12]。
+2. 输出行数必须和输入行数完全一致。
+3. 第 N 行中文必须对应第 N 行英文，禁止合并、拆分、删除、增加字幕行。
+4. 不要输出英文原文，不要解释，不要 markdown，不要编号。
+
+【准确性硬性规则：优先级最高】
+1. 不能漏译：英文里的人物、动作、判断、否定、数量、对象、地点都要在对应中文中体现。
+2. 不能乱译：不要为了顺口添加英文没有的剧情、因果、情绪或结论。
+3. 不能过度概括：如果英文包含两个意思，中文也要尽量保留两个意思。
+4. 英文跨行半句时，中文可以为了可读性写成完整短句，但不能丢失相邻行的信息。
+5. 如果某行英文是未完句，例如 ends with “but / if / because / and / my...”，中文也可以用省略号承接，但不能改成无关意思。
+
+【中文表达要求】
+1. 中文要准确、清楚、口语化，适合儿童 Minecraft/游戏剧情视频。
+2. 在准确基础上避免翻译腔；但不要为了自然牺牲信息。
+3. 每行尽量简短，适合 SRT 显示和配音。
+4. Dad 在呼喊语境通常译为“爸”；man / bro / dude 不机械翻成“伙计”，可按语境省略或用中文语气替代。
+5. Glitch 统一译为“故障体”；Glitch bar 译为“故障体血条”；bugged / corrupted 按语境译为“出 bug / 被污染 / 卡坏了”。
+
+【质量自检】
+输出前逐行检查：第 N 行中文是否忠实表达第 N 行英文？有没有漏掉 I don't know、if、because、over there、20%、Chic、Cadu 等关键信息？如果漏了，必须补回本行。
+
+{ctx}【待翻译英文字幕】
+{en_text}"""
+
+
+def _timestamped_rows(text: str) -> list[tuple[str, str]]:
+    ts_re = re.compile(r"^\[(\d{1,2}:\d{2}(?::\d{2})?)\]\s*(.*)$")
+    rows: list[tuple[str, str]] = []
+    for raw in normalize_subtitle_text(text).splitlines():
+        m = ts_re.match(raw.strip())
+        if m:
+            rows.append((m.group(1), (m.group(2) or "").strip()))
+    return rows
+
+
+def _force_timestamp_signature(text: str, expected_timestamps: list[str]) -> str:
+    rows = _timestamped_rows(text)
+    bodies = [body for _ts, body in rows]
+    if len(bodies) < len(expected_timestamps):
+        raw_lines = [line.strip() for line in normalize_subtitle_text(text).splitlines() if line.strip()]
+        bodies = []
+        for line in raw_lines:
+            cleaned = re.sub(r"^\[\d{1,2}:\d{2}(?::\d{2})?\]\s*", "", line).strip()
+            if cleaned:
+                bodies.append(cleaned)
+    out: list[str] = []
+    for idx, ts in enumerate(expected_timestamps):
+        body = bodies[idx].strip() if idx < len(bodies) else ""
+        out.append(f"[{ts}] {body or '…'}")
+    return "\n".join(out)
+
+
+def _polish_aligned_chinese_text(text: str) -> str:
+    replacements = [
+        ("爸爸，", "爸，"),
+        ("爸爸", "爸"),
+        ("伙计，", ""),
+        ("，伙计", ""),
+        ("伙计", ""),
+        ("故障体进度条", "故障体血条"),
+        ("故障进度条", "故障体血条"),
+        ("Glitch 进度条", "故障体血条"),
+        ("Glitch 条", "故障体血条"),
+        ("Chic", "奇克"),
+        ("Cadu", "卡杜"),
+        ("Gui", "圭"),
+        ("故障效果", "故障影响"),
+        ("开始吞掉世界", "开始吞世界"),
+        ("全吞掉", "全吞了"),
+        ("你慌了吗？", "你别慌！"),
+        ("你能看到", "看到"),
+    ]
+    out = []
+    for raw in normalize_subtitle_text(text).splitlines():
+        line = raw
+        for old, new in replacements:
+            line = line.replace(old, new)
+        line = re.sub(r"\s+", "", line)
+        line = line.replace("？？", "？").replace("！！", "！")
+        out.append(line)
+    return "\n".join(out)
+
+
+def translate_english_to_chinese_aligned(vid, force=False, model="gpt-5.5", candidates=None):
+    """以 <vid>.en.txt 为主时间轴，生成时间戳逐行一致的 <vid>.zh.txt。"""
+    en_file = CACHE_DIR / f"{vid}.en.txt"
+    zh_file = CACHE_DIR / f"{vid}.zh.txt"
+    if zh_file.exists() and not force:
+        print(f"📦 对齐中文字幕已存在: {zh_file.name}（加 --force 强制重翻）", flush=True)
+        return zh_file.read_text(encoding="utf-8")
+    if not en_file.exists():
+        print(f"❌ 英文字幕不存在，无法生成对齐中文: {en_file.name}", flush=True)
+        return None
+
+    en_text = normalize_subtitle_text(en_file.read_text(encoding="utf-8", errors="replace"))
+    en_rows = _timestamped_rows(en_text)
+    if not en_rows:
+        print(f"❌ 英文字幕无有效时间戳: {en_file.name}", flush=True)
+        return None
+
+    expected_ts = [ts for ts, _body in en_rows]
+    lines = [f"[{ts}] {body}" for ts, body in en_rows]
+    translate_candidates = [c for c in (candidates or []) if isinstance(c, dict)]
+    if not translate_candidates:
+        translate_candidates = get_stage_candidates("translate")
+    primary = translate_candidates[0] if translate_candidates else {"model": model, "base_url": "", "api_key": "", "endpoint": ""}
+
+    system_prompt = _build_aligned_chinese_system()
+    total_start = time.time()
+    n_lines = len(lines)
+    if n_lines <= FULL_LINES_THRESHOLD:
+        chunks = [(0, n_lines, lines)]
+    else:
+        n_chunks = max(2, -(-n_lines // FULL_LINES_THRESHOLD))
+        chunk_size = -(-n_lines // n_chunks)
+        chunks = [(i * chunk_size, min((i + 1) * chunk_size, n_lines), lines[i * chunk_size:min((i + 1) * chunk_size, n_lines)]) for i in range(n_chunks)]
+
+    print(f"🔄 生成对齐中文字幕: {vid} | 英文时间轴 {n_lines} 行 | 分 {len(chunks)} 块", flush=True)
+    partial_dir = CACHE_DIR / f"{vid}.zh_aligned_chunks"
+    partial_dir.mkdir(parents=True, exist_ok=True)
+    translated_chunks: list[str] = []
+    prev_tail = ""
+
+    for ci, (start, end, chunk_lines) in enumerate(chunks, 1):
+        expected_chunk_ts = expected_ts[start:end]
+        partial_path = partial_dir / f"chunk_{ci:03d}_of_{len(chunks):03d}.txt"
+        if partial_path.exists() and partial_path.read_text(encoding="utf-8").strip() and not force:
+            chunk_zh = partial_path.read_text(encoding="utf-8")
+            print(f"  对齐中译 {ci}/{len(chunks)}: 复用分块缓存 {partial_path.name}", flush=True)
+        else:
+            context = prev_tail
+            chunk_text = "\n".join(chunk_lines)
+            print(f"  对齐中译 {ci}/{len(chunks)}（第 {start+1}-{end} 行）...", flush=True)
+            translated, elapsed, _usage = llm_chat(
+                model,
+                system_prompt,
+                _build_aligned_chinese_user_prompt(chunk_text, context_text=context),
+                max_tokens=max(2500, adaptive_max_tokens(chunk_text)),
+                temperature=0.2,
+                min_result_len=40,
+                base_url=primary.get("base_url"),
+                api_key=primary.get("api_key"),
+                candidates=translate_candidates,
+            )
+            chunk_zh = _force_timestamp_signature(normalize_subtitle_text(translated), expected_chunk_ts)
+            partial_path.write_text(chunk_zh, encoding="utf-8")
+            print(f"    ✓ {elapsed:.1f}s | {len(chunk_zh.splitlines())} 行", flush=True)
+        translated_chunks.append(chunk_zh)
+        prev_tail = "\n".join(chunk_zh.splitlines()[-8:])
+        if ci < len(chunks):
+            time.sleep(1)
+
+    zh_text = normalize_subtitle_text("\n".join(translated_chunks))
+    zh_text = _force_timestamp_signature(zh_text, expected_ts)
+    zh_text = _polish_aligned_chinese_text(zh_text)
+    zh_text = _force_timestamp_signature(zh_text, expected_ts)
+    zh_file.write_text(zh_text, encoding="utf-8")
+    print(f"✅ 完成: {zh_file}", flush=True)
+    print(f"   英文 {n_lines} 行 → 中文 {len(_timestamped_rows(zh_text))} 行 | 时间戳一致: {[ts for ts, _ in _timestamped_rows(zh_text)] == expected_ts} | 总耗时 {time.time() - total_start:.1f}s", flush=True)
+    return zh_text
+
+
+def translate_subtitle(vid, force=False, model="gpt-5.5", out_suffix="", candidates=None):
     source_file, source_kind = pick_source_subtitle_file(vid)
     translate_candidates = [c for c in (candidates or []) if isinstance(c, dict)]
     if not translate_candidates:
@@ -459,6 +904,7 @@ def translate_subtitle(vid, force=False, model="gpt-5.2", out_suffix="", candida
     print(f"🔄 翻译字幕: {vid} ({n_lines} 行, {len(en_normalized)} 字)", flush=True)
     print(f"  模型: {model} | 候选链: {len(translate_candidates)} 个 | 温度: {temp} | 内容类型: {content_type} | 风格: {style_note}", flush=True)
     translate_usage = {}
+    translate_min_result_len = _translate_min_result_len(en_normalized, n_lines)
 
     if n_lines <= FULL_LINES_THRESHOLD:
         # ===== 一次翻全文 =====
@@ -472,7 +918,7 @@ def translate_subtitle(vid, force=False, model="gpt-5.2", out_suffix="", candida
             user_prompt,
             max_tokens=max_tok,
             temperature=temp,
-            min_result_len=100,
+            min_result_len=translate_min_result_len,
             base_url=primary.get("base_url"),
             api_key=primary.get("api_key"),
             candidates=translate_candidates,
@@ -481,19 +927,29 @@ def translate_subtitle(vid, force=False, model="gpt-5.2", out_suffix="", candida
         translate_usage = usage
         zh_text = translated
     else:
-        # ===== 智能分块 + 20 行重叠 =====
+        # ===== 智能分块 + 重叠上下文 + 分块落盘缓存 =====
         n_chunks = max(2, -(-n_lines // FULL_LINES_THRESHOLD))  # 向上取整
         chunk_size = -(-n_lines // n_chunks)  # 每块行数（向上取整）
         print(f"  策略: 分 {n_chunks} 块（每块 ~{chunk_size} 行 + {OVERLAP_LINES} 行上下文重叠）", flush=True)
 
+        partial_dir = CACHE_DIR / f"{vid}{out_suffix}.zh_chunks" if out_suffix else CACHE_DIR / f"{vid}.zh_chunks"
+        partial_dir.mkdir(parents=True, exist_ok=True)
         translated_chunks = []
-        prev_zh_tail = ""  # 前一块翻译结果的最后 20 行，作为中文上下文
+        prev_zh_tail = ""  # 前一块翻译结果的最后若干行，作为中文上下文
 
         for ci in range(n_chunks):
             start = ci * chunk_size
             end = min(start + chunk_size, n_lines)
             chunk = lines[start:end]
             chunk_text = "\n".join(chunk)
+            partial_path = partial_dir / f"chunk_{ci + 1:03d}_of_{n_chunks:03d}.txt"
+            if partial_path.exists() and partial_path.read_text(encoding="utf-8").strip():
+                translated = partial_path.read_text(encoding="utf-8")
+                print(f"  翻译 {ci+1}/{n_chunks}: 复用分块缓存 {partial_path.name}（{len(translated)} 字）", flush=True)
+                translated_chunks.append(translated)
+                zh_lines = translated.strip().split("\n")
+                prev_zh_tail = "\n".join(zh_lines[-OVERLAP_LINES:]) if len(zh_lines) >= OVERLAP_LINES else translated.strip()
+                continue
 
             # 上下文：前一块的最后 OVERLAP_LINES 行英文 + 已翻译的中文尾部
             if ci > 0:
@@ -520,6 +976,7 @@ def translate_subtitle(vid, force=False, model="gpt-5.2", out_suffix="", candida
                 candidates=translate_candidates,
             )
             print(f"    ✓ {elapsed:.1f}s | {len(translated)} 字", flush=True)
+            partial_path.write_text(translated, encoding="utf-8")
             translate_usage = usage
             translated_chunks.append(translated)
 
@@ -553,6 +1010,8 @@ def translate_subtitle(vid, force=False, model="gpt-5.2", out_suffix="", candida
             candidate = enforce_term_consistency(candidate, term_pairs)
         candidate = repair_subtitle_defects(candidate, en_normalized)
         candidate, polished_now = polish_script_if_needed(model, style_note, candidate, en_normalized)
+        if term_pairs:
+            candidate = enforce_term_consistency(candidate, term_pairs)
         polished_applied = polished_applied or polished_now
         measured = compute_translation_metrics(en_normalized, candidate, term_pairs=term_pairs)
         return candidate, measured
@@ -603,7 +1062,7 @@ def translate_subtitle(vid, force=False, model="gpt-5.2", out_suffix="", candida
 if __name__ == "__main__":
     # 兼容以 "-" 开头的视频 ID（如 -7AhPzV6yi8）：只解析已知选项，其余都视为 video 参数
     force = False
-    model_arg = "gpt-5.2"
+    model_arg = "gpt-5.5"
     suffix_arg = ""
     vids = []
 

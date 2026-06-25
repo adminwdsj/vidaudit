@@ -1,0 +1,26 @@
+{
+  "meta": {
+    "id": "minecraft._base",
+    "name": "Minecraft 通用分析",
+    "inherits": "_base",
+    "version": 1,
+    "status": "active"
+  },
+  "profile": {
+    "content_type": "Minecraft 视频",
+    "typical_duration": "5-20min",
+    "language": "en",
+    "style_tags": [
+      "Minecraft",
+      "游戏视频",
+      "青少年向"
+    ],
+    "narrative_pattern": "开场冲突 → 探索/挑战 → 高潮 → 结尾",
+    "pacing": "快节奏，每30-60秒至少一个事件点",
+    "signature_traits": [
+      "目标受众 6-16 岁",
+      "视觉刺激和快节奏是核心",
+      "标题通常包含大写关键词 + 感叹号"
+    ]
+  }
+}

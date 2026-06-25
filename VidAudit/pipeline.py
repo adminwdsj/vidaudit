@@ -11,7 +11,7 @@
 """
 from __future__ import annotations
 
-import argparse, json, subprocess, sys, time, re
+import argparse, json, subprocess, sys, time, re, os
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
@@ -20,7 +20,7 @@ from threading import Lock
 
 from lib.pipeline_guard import (
     load_analysis_text, resolve_lang_mode, resolve_analysis_settings,
-    ensure_zh_optional, CACHE_DIR,
+    ensure_zh_optional, CACHE_DIR, is_valid_subtitle_file,
 )
 from lib.llm_client import (
     bind_request_context,
@@ -64,6 +64,27 @@ REPORT_DIR = CACHE_DIR  # 报告落盘到 docs/.sub_cache/
 
 DEFAULT_COVER_MODE = "v10_5"
 _ALLOWED_COVER_MODES = {"v10", "v10_5", "compare", "v11a", "v11b"}
+
+
+def _stable_material_limit(name: str, default: int) -> int:
+    raw = os.environ.get(f"VIDAUDIT_STABLE_{name.upper()}_CHARS", "")
+    try:
+        return max(300, int(raw or default))
+    except Exception:
+        return default
+
+
+def _compact_material(text: str, limit: int, *, label: str = "材料") -> str:
+    src = str(text or "").strip()
+    if len(src) <= limit:
+        return src
+    head = max(200, int(limit * 0.7))
+    tail = max(100, limit - head)
+    return (
+        src[:head].rstrip()
+        + f"\n\n……（{label}过长，稳定模式已压缩，省略 {len(src) - head - tail} 字）……\n\n"
+        + src[-tail:].lstrip()
+    )
 
 
 # 展示名 v10.5 ↔ CLI/代码参数值 v10_5，两者等价。
@@ -115,6 +136,11 @@ def _validate_scoring_output(text: str) -> str:
         or re.search(r'→\s*[CD]\s*→\s*门槛', src)
         or "不建议继续投入" in src
     )
+    is_top_rating = bool(
+        re.search(r'评级[：:]\s*S{1,3}\b', src)
+        or re.search(r'→\s*评级[：:]\s*S{1,3}\b', src)
+        or re.search(r'→\s*S{1,3}\s*$', src)
+    )
 
     is_text_mode = (
         "薄弱段加固建议" in src
@@ -138,11 +164,14 @@ def _validate_scoring_output(text: str) -> str:
         has_titles = ("标题优化 + 选题标签" in src or "标题优化" in src or "标题备选" in src or "### 6）" in src or "**6）" in src or "6）" in src)
         has_handoff = True
     else:
-        has_problems = ("问题认知归因" in src or "问题诊断" in src or "问题分析" in src or "问题归因" in src or "### 3）" in src or "**3）" in src or "3）" in src)
+        has_problems = ("问题认知归因" in src or "问题诊断" in src or "问题分析" in src or "问题归因" in src or "薄弱段加固建议" in src or "当前问题" in src or "### 3）" in src or "**3）" in src or "3）" in src)
         has_reusable = ("可复用的认知提炼" in src or "可复用的认知" in src or "可复用" in src or "### 4）" in src or "**4）" in src or "4）" in src)
         has_titles = ("标题优化 + 选题标签 + 好桥段" in src or "标题优化" in src or "标题备选" in src or "### 5）" in src or "**5）" in src or "5）" in src)
         has_handoff = ("总编交接卡" in src or "交接卡" in src or "总编" in src)
-    if not has_problems:
+    has_score_summary = bool(re.search(r'(最终分|最终得分|评级)[：:]?\s*[0-9A-Z\.]*', src))
+    if not has_problems and not is_top_rating:
+        if has_score_summary and (has_titles or has_handoff or "红线" in src):
+            return ""
         return "评分结果缺少问题诊断板块"
     if not has_reusable:
         return "评分结果缺少可复用认知板块"
@@ -600,6 +629,94 @@ def _coerce_improvement_count(value, fallback: int) -> int:
         return min(max(int(fallback), 0), 3)
 
 
+def _extract_redline_section_from_scoring(scoring_text: str) -> str:
+    text = str(scoring_text or "").strip()
+    if not text or "红线结论" not in text:
+        return ""
+
+    heading_match = re.search(r"(?m)^(?:#{1,4}\s*)?(?:\*\*)?(?:\d+[）.)]\s*)?中国平台红线扫描.*$", text)
+    if heading_match:
+        start = heading_match.start()
+        rest = text[heading_match.end():]
+        end_match = re.search(r"(?m)^\s*(?:#{1,4}\s+|\*\*\d+[）.)])", rest)
+        raw = text[start: heading_match.end() + (end_match.start() if end_match else len(rest))].strip()
+        raw = re.sub(r"^(?:#{1,4}\s*)?(?:\*\*)?(?:\d+[）.)]\s*)?中国平台红线扫描(?:\*\*)?.*$", "## 中国平台红线扫描", raw, count=1, flags=re.M)
+        return raw.strip()
+
+    conclusion_match = re.search(r"(?m)^\s*-\s*红线结论[：:].*$", text)
+    reminder_match = re.search(r"(?m)^\s*-\s*摘要提醒[：:].*$", text)
+    if not conclusion_match:
+        return ""
+
+    lines = ["## 中国平台红线扫描", ""]
+    lines.append(conclusion_match.group(0).strip())
+    if reminder_match:
+        lines.append(reminder_match.group(0).strip())
+    return "\n".join(lines).strip()
+
+
+def _insert_redline_section_into_report(report: str, redline_section: str) -> str:
+    src = str(report or "").rstrip()
+    section = str(redline_section or "").strip()
+    if not src or not section:
+        return report
+    if "红线结论" in src or "## 中国平台红线扫描" in src:
+        return report
+
+    quick_match = re.search(r"(?m)^##\s*快速定位\s*$", src)
+    if quick_match:
+        next_heading = re.search(r"(?m)^##\s+", src[quick_match.end():])
+        if next_heading:
+            insert_at = quick_match.end() + next_heading.start()
+            return f"{src[:insert_at].rstrip()}\n\n{section}\n\n{src[insert_at:].lstrip()}"
+
+    story_match = re.search(r"(?m)^##\s*故事速览\s*$", src)
+    if story_match:
+        insert_at = story_match.start()
+        return f"{src[:insert_at].rstrip()}\n\n{section}\n\n{src[insert_at:].lstrip()}"
+
+    return f"{src}\n\n{section}\n"
+
+
+def _default_redline_section() -> str:
+    return (
+        "## 中国平台红线扫描\n\n"
+        "- 红线结论：本报告生成时未拿到独立红线扫描结果，建议重跑任务生成正式结论。\n"
+        "- 摘要提醒：当前仅代表原报告未包含红线审查，不等于内容一定安全；新任务会按中国/抖音类平台审核口径输出正式红线判断。"
+    )
+
+
+def _redline_section_has_location_detail(text: str) -> bool:
+    src = str(text or "")
+    if "具体踩线" in src or "时间点 | 风险类型" in src or "分镜/时间点" in src:
+        return True
+    return bool(re.search(r"\[(?:\d{1,2}:\d{2}(?:-\d{1,2}:\d{2})?|S\d{1,3}(?:-S\d{1,3})?)\].{0,80}(?:风险|踩线|红线|危险|低俗|暴力|不确定)", src))
+
+
+def _replace_redline_section_in_report(report: str, redline_section: str) -> str:
+    src = str(report or "").rstrip()
+    section = str(redline_section or "").strip()
+    if not src or not section:
+        return report
+    match = re.search(r"(?ms)^##\s*中国平台红线扫描\s*$.*?(?=^##\s+|\Z)", src)
+    if not match:
+        return _insert_redline_section_into_report(src, section)
+    return f"{src[:match.start()].rstrip()}\n\n{section}\n\n{src[match.end():].lstrip()}".rstrip() + "\n"
+
+
+def _ensure_report_has_redline_section(report: str, scoring_text: str) -> str:
+    report_text = str(report or "")
+    redline_section = _extract_redline_section_from_scoring(scoring_text)
+    if "红线结论" in report_text or "## 中国平台红线扫描" in report_text:
+        if _redline_section_has_location_detail(report_text):
+            return report
+        if redline_section and _redline_section_has_location_detail(redline_section):
+            return _replace_redline_section_in_report(report, redline_section)
+        return report
+    redline_section = redline_section or _default_redline_section()
+    return _insert_redline_section_into_report(report, redline_section)
+
+
 def _normalize_distill_report(
     report: str,
     *,
@@ -864,13 +981,15 @@ def _build_visual_pre_user_msg(vid: str, meta: dict, story_out: str, data_out: s
     title = load_title(vid)
     dur = meta.get("duration", 0)
     channel = meta.get("channel", "")
+    story_brief = _compact_material(story_out, _stable_material_limit("visual_story", 1800), label="编剧分析")
+    data_brief = _compact_material(data_out, _stable_material_limit("visual_data", 1200), label="数据分析")
     return (
         f"## 视频基本信息\n"
         f"- 标题: {title}\n"
         f"- 频道: {channel}\n"
         f"- 时长: {format_duration(dur)}\n"
-        f"\n## 编剧分析\n\n{story_out}\n"
-        f"\n## 数据分析\n\n{data_out}\n"
+        f"\n## 编剧分析（稳定压缩版）\n\n{story_brief}\n"
+        f"\n## 数据分析（稳定压缩版）\n\n{data_brief}\n"
     )
 
 
@@ -885,28 +1004,32 @@ def _build_diagnosis_user_msg(
 ) -> str:
     title = load_title(vid)
     if vid.startswith("txt_"):
+        story_brief = _compact_material(story_out, _stable_material_limit("diagnosis_story_text", 3600), label="编剧分析")
+        data_brief = _compact_material(data_out, _stable_material_limit("diagnosis_data_text", 2600), label="结构分析")
         parts = [
             f"## 台本信息\n- 标题: {title}\n\n",
-            f"## 编剧分析\n\n{story_out}\n\n",
-            f"## 结构分析\n\n{data_out}\n",
+            f"## 编剧分析（稳定压缩版）\n\n{story_brief}\n\n",
+            f"## 结构分析（稳定压缩版）\n\n{data_brief}\n",
         ]
         if premise_out:
-            parts.append(f"\n## 前提解剖\n\n{premise_out}\n")
+            parts.append(f"\n## 前提解剖\n\n{_compact_material(premise_out, 1200, label='前提解剖')}\n")
         return "".join(parts)
 
     views = format_count(meta.get("view_count"))
     dur = meta.get("duration", 0)
+    story_brief = _compact_material(story_out, _stable_material_limit("diagnosis_story", 3200), label="编剧分析")
+    data_brief = _compact_material(data_out, _stable_material_limit("diagnosis_data", 2200), label="数据分析")
     parts = [
         f"## 视频信息\n- 标题: {title}\n- 时长: {format_duration(dur)}\n- 播放量: {views}\n",
-        f"\n## 编剧分析\n\n{story_out}\n",
-        f"\n## 数据分析\n\n{data_out}\n",
+        f"\n## 编剧分析（稳定压缩版）\n\n{story_brief}\n",
+        f"\n## 数据分析（稳定压缩版）\n\n{data_brief}\n",
     ]
     if cover_out:
-        parts.append(f"\n## 封面分析\n\n{cover_out}\n")
+        parts.append(f"\n## 封面分析\n\n{_compact_material(cover_out, 1200, label='封面分析')}\n")
     if premise_out:
-        parts.append(f"\n## 前提解剖\n\n{premise_out}\n")
+        parts.append(f"\n## 前提解剖\n\n{_compact_material(premise_out, 1200, label='前提解剖')}\n")
     if visual_pre:
-        parts.append(f"\n## 内容特征预评估\n\n{visual_pre}\n")
+        parts.append(f"\n## 内容特征预评估\n\n{_compact_material(visual_pre, 900, label='内容特征预评估')}\n")
     return "".join(parts)
 
 
@@ -924,14 +1047,17 @@ def _build_scoring_user_msg(
     title = load_title(vid)
 
     if vid.startswith("txt_"):
+        story_brief = _compact_material(story_out, _stable_material_limit("scoring_story_text", 2800), label="编剧分析")
+        data_brief = _compact_material(data_out, _stable_material_limit("scoring_data_text", 2200), label="结构分析")
+        diagnosis_brief = _compact_material(diagnosis_out, _stable_material_limit("scoring_diagnosis_text", 2600), label="诊断阶段输出")
         parts = [
             f"## 台本信息\n- 标题: {title}\n\n",
-            f"## 编剧分析\n\n{story_out}\n\n",
-            f"## 结构分析\n\n{data_out}\n\n",
-            f"## 诊断阶段输出\n\n{diagnosis_out}\n",
+            f"## 编剧分析（稳定压缩版）\n\n{story_brief}\n\n",
+            f"## 结构分析（稳定压缩版）\n\n{data_brief}\n\n",
+            f"## 诊断阶段输出（稳定压缩版）\n\n{diagnosis_brief}\n",
         ]
         if premise_out:
-            parts.append(f"\n## 前提解剖\n\n{premise_out}\n")
+            parts.append(f"\n## 前提解剖\n\n{_compact_material(premise_out, 1000, label='前提解剖')}\n")
         return "".join(parts)
 
     views = format_count(meta.get("view_count"))
@@ -939,20 +1065,23 @@ def _build_scoring_user_msg(
     anchor_text = format_anchor_scores(anchors)
 
     hook_win = hook_window_sec(dur)
+    story_brief = _compact_material(story_out, _stable_material_limit("scoring_story", 1400), label="编剧分析")
+    data_brief = _compact_material(data_out, _stable_material_limit("scoring_data", 900), label="数据分析")
+    diagnosis_brief = _compact_material(diagnosis_out, _stable_material_limit("scoring_diagnosis", 1200), label="诊断阶段输出")
 
     parts = [
         f"## 视频信息\n- 标题: {title}\n- 时长: {format_duration(dur)}\n- 播放量: {views}\n- 钩子窗口: 前{hook_win}秒\n",
         f"\n{anchor_text}\n",
-        f"\n## 编剧分析\n\n{story_out}\n",
-        f"\n## 数据分析\n\n{data_out}\n",
-        f"\n## 诊断阶段输出\n\n{diagnosis_out}\n",
+        f"\n## 编剧分析（稳定压缩版）\n\n{story_brief}\n",
+        f"\n## 数据分析（稳定压缩版）\n\n{data_brief}\n",
+        f"\n## 诊断阶段输出（稳定压缩版）\n\n{diagnosis_brief}\n",
     ]
     if cover_out:
-        parts.append(f"\n## 封面分析\n\n{cover_out}\n")
+        parts.append(f"\n## 封面分析\n\n{_compact_material(cover_out, 1000, label='封面分析')}\n")
     if premise_out:
-        parts.append(f"\n## 前提解剖\n\n{premise_out}\n")
+        parts.append(f"\n## 前提解剖\n\n{_compact_material(premise_out, 1000, label='前提解剖')}\n")
     if visual_pre:
-        parts.append(f"\n## 内容特征预评估（供 B1 校准参考）\n\n{visual_pre}\n")
+        parts.append(f"\n## 内容特征预评估（供 B1 校准参考）\n\n{_compact_material(visual_pre, 800, label='内容特征预评估')}\n")
     return "".join(parts)
 
 
@@ -1019,42 +1148,71 @@ def run_stage_01_content_pipeline(
                     cover_mode=cover_mode,
                 )
 
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            fut_story = pool.submit(
-                bind_request_context(
-                    llm_chat,
-                    story_model,
-                    story_prompt,
-                    story_user,
-                    max_tokens=4000,
-                    temperature=0.2,
-                    timeout=180,
-                    base_url=story_primary.get("base_url"),
-                    api_key=story_primary.get("api_key"),
-                    candidates=story_candidates,
-                    request_observer=request_observer,
-                    request_meta=_request_meta("step_01_01_story", vid),
+        internal_parallel = int(os.environ.get("VIDAUDIT_INTERNAL_LLM_PARALLEL", "1") or "1") > 1
+        if internal_parallel:
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                fut_story = pool.submit(
+                    bind_request_context(
+                        llm_chat,
+                        story_model,
+                        story_prompt,
+                        story_user,
+                        max_tokens=4000,
+                        temperature=0.2,
+                        timeout=180,
+                        base_url=story_primary.get("base_url"),
+                        api_key=story_primary.get("api_key"),
+                        candidates=story_candidates,
+                        request_observer=request_observer,
+                        request_meta=_request_meta("step_01_01_story", vid),
+                    )
                 )
+                fut_data = pool.submit(bind_request_context(_data_call))
+                fut_cover = pool.submit(bind_request_context(_cover_call)) if not is_text_vid else None
+
+                story_out, story_elapsed, story_usage = fut_story.result()
+                data_out, data_elapsed, data_usage = fut_data.result()
+                cover_out = ""
+                if fut_cover:
+                    try:
+                        cover_out = fut_cover.result()
+                    except Exception as exc:
+                        print(f"    ⚠ 封面分析失败，已降级为无封面继续生成报告: {exc}", flush=True)
+        else:
+            story_out, story_elapsed, story_usage = llm_chat(
+                story_model,
+                story_prompt,
+                story_user,
+                max_tokens=4000,
+                temperature=0.2,
+                timeout=180,
+                base_url=story_primary.get("base_url"),
+                api_key=story_primary.get("api_key"),
+                candidates=story_candidates,
+                request_observer=request_observer,
+                request_meta=_request_meta("step_01_01_story", vid),
             )
-            fut_data = pool.submit(bind_request_context(_data_call))
-            fut_cover = pool.submit(bind_request_context(_cover_call)) if not is_text_vid else None
+            data_out, data_elapsed, data_usage = _data_call()
+            cover_out = ""
+            if not is_text_vid:
+                try:
+                    cover_out = _cover_call()
+                except Exception as exc:
+                    print(f"    ⚠ 封面分析失败，已降级为无封面继续生成报告: {exc}", flush=True)
 
-            story_out, story_elapsed, story_usage = fut_story.result()
-            story_tokens = story_usage.get('total_tokens', '?')
-            _record_stage_metric(stage_metrics, "step_01_01_story", sec=story_elapsed, tokens=story_tokens, usage=story_usage)
-            print(f"    📖 编剧 [{story_model}] ✓ {len(story_out)}字 | {story_elapsed:.1f}s | tokens: {story_tokens}", flush=True)
-            results["story"] = story_out
+        story_tokens = story_usage.get('total_tokens', '?')
+        _record_stage_metric(stage_metrics, "step_01_01_story", sec=story_elapsed, tokens=story_tokens, usage=story_usage)
+        print(f"    📖 编剧 [{story_model}] ✓ {len(story_out)}字 | {story_elapsed:.1f}s | tokens: {story_tokens}", flush=True)
+        results["story"] = story_out
 
-            data_out, data_elapsed, data_usage = fut_data.result()
-            data_tokens = data_usage.get('total_tokens', '?')
-            _record_stage_metric(stage_metrics, "step_01_02_data", sec=data_elapsed, tokens=data_tokens, usage=data_usage)
-            print(f"    📊 数据 [{data_model}] ✓ {len(data_out)}字 | {data_elapsed:.1f}s | tokens: {data_tokens}", flush=True)
-            results["data"] = data_out
+        data_tokens = data_usage.get('total_tokens', '?')
+        _record_stage_metric(stage_metrics, "step_01_02_data", sec=data_elapsed, tokens=data_tokens, usage=data_usage)
+        print(f"    📊 数据 [{data_model}] ✓ {len(data_out)}字 | {data_elapsed:.1f}s | tokens: {data_tokens}", flush=True)
+        results["data"] = data_out
 
-            cover_out = fut_cover.result() if fut_cover else ""
-            if cover_out:
-                print(f"    🖼️ 封面 ✓ {len(cover_out)}字", flush=True)
-            results["cover"] = cover_out
+        if cover_out:
+            print(f"    🖼️ 封面 ✓ {len(cover_out)}字", flush=True)
+        results["cover"] = cover_out
     else:
         story_out = str(phase1_outputs.get("story") or "")
         data_out = str(phase1_outputs.get("data") or "")
@@ -1128,7 +1286,12 @@ def run_stage_01_content_pipeline(
         _text_ops_prompt_path = BASE_DIR / "prompts" / "step-01-06-scoring" / "common_text.md"
         ops_prompt = _text_ops_prompt_path.read_text(encoding="utf-8") if _text_ops_prompt_path.exists() else load_prompt("step-01-06-scoring")
     else:
-        ops_prompt = load_prompt("step-01-06-scoring", ops_model) or load_prompt("step-01-06-scoring")
+        stable_short_enabled = os.environ.get("VIDAUDIT_STABLE_SHORT_SCORING_PROMPT", "1").strip().lower() not in {"0", "false", "no", "off"}
+        stable_prompt_path = BASE_DIR / "prompts" / "step-01-06-scoring" / "stable_short.md"
+        if stable_short_enabled and stable_prompt_path.exists():
+            ops_prompt = stable_prompt_path.read_text(encoding="utf-8")
+        else:
+            ops_prompt = load_prompt("step-01-06-scoring", ops_model) or load_prompt("step-01-06-scoring")
     ops_user = _build_scoring_user_msg(
         vid,
         meta,
@@ -1212,6 +1375,13 @@ def run_stage_03_01_distill(
     premise_out = triangle_outputs.get("premise", "")
     diagnosis_out = triangle_outputs.get("diagnosis", "")
     scoring_context = _extract_scoring_v7_context(scoring_out) if include_scoring and scoring_out else {}
+    story_brief = _compact_material(story_out, _stable_material_limit("distill_story", 2800), label="编剧分析")
+    data_brief = _compact_material(data_out, _stable_material_limit("distill_data", 1800), label="数据分析")
+    diagnosis_brief = _compact_material(diagnosis_out, _stable_material_limit("distill_diagnosis", 2200), label="诊断阶段")
+    scoring_brief = _compact_material(scoring_out, _stable_material_limit("distill_scoring", 2200), label="评分阶段")
+    visual_brief = _compact_material(visual_pre_out, 700, label="画面条件备注")
+    cover_brief = _compact_material(cover_out, 900, label="封面分析")
+    premise_brief = _compact_material(premise_out, 900, label="前提诊断结论")
 
     is_text_vid = vid.startswith("txt_")
     heatmap_summary = build_heatmap_summary(vid, (meta or {}).get("view_count", 0) or 0)
@@ -1222,27 +1392,27 @@ def run_stage_03_01_distill(
             f"## 模式：纯台本审稿（无 heatmap / 无封面 / 无播放数据）\n",
             f"## 台本: {title}\n",
             f"\n{anchor_text}\n",
-            f"\n---\n\n## 材料A: 编剧分析（爽感地图+记忆锚点+冷场预警+回报节奏诊断）\n\n{story_out}\n",
-            f"\n## 材料B: 结构分析（节奏密度+钩子检查+结构均衡度+预测冷区+转折点分布）\n\n{data_out}\n",
+            f"\n---\n\n## 材料A: 编剧分析（稳定压缩版）\n\n{story_brief}\n",
+            f"\n## 材料B: 结构分析（稳定压缩版）\n\n{data_brief}\n",
         ]
         if premise_out:
-            user_parts.append(f"\n## 材料F: 前提诊断结论\n\n{premise_out}\n")
+            user_parts.append(f"\n## 材料F: 前提诊断结论\n\n{premise_brief}\n")
         if include_scoring:
             if diagnosis_out:
-                user_parts.append(f"\n## 材料C: 诊断阶段\n\n{diagnosis_out}\n")
+                user_parts.append(f"\n## 材料C: 诊断阶段（稳定压缩版）\n\n{diagnosis_brief}\n")
             user_parts.append(
-                f"\n## 材料D: 评分阶段（评分+亮点确认+薄弱段加固建议+整体节奏优化）\n\n{scoring_out}\n"
+                f"\n## 材料D: 评分阶段（稳定压缩版）\n\n{scoring_brief}\n"
             )
     else:
         user_parts = [
             f"## 视频: {title}\n",
             f"\n{anchor_text}\n",
             f"\n## 热力图数据（YouTube观众互动）\n\n{heatmap_summary}\n",
-            f"\n---\n\n## 材料A: 编剧分析（故事骨架+情绪曲线+叙事关键点+重播热点预测+问题段落+承诺兑现）\n\n{story_out}\n",
-            f"\n## 材料B: 数据分析（留存诊断+冷区+热门片段+锚点校验+高基数效应）\n\n{data_out}\n",
+            f"\n---\n\n## 材料A: 编剧分析（稳定压缩版）\n\n{story_brief}\n",
+            f"\n## 材料B: 数据分析（稳定压缩版）\n\n{data_brief}\n",
         ]
         if premise_out:
-            user_parts.append(f"\n## 材料F: 前提诊断结论\n\n{premise_out}\n")
+            user_parts.append(f"\n## 材料F: 前提诊断结论\n\n{premise_brief}\n")
         if include_scoring:
             if scoring_context:
                 score_lines = [
@@ -1260,17 +1430,17 @@ def run_stage_03_01_distill(
                 user_parts.append("\n" + "\n".join(score_lines) + "\n")
             if visual_pre_out:
                 user_parts.append(
-                    f"\n## 画面条件备注（直接沿用，不要重判）\n\n{visual_pre_out}\n"
+                    f"\n## 画面条件备注（直接沿用，不要重判）\n\n{visual_brief}\n"
                 )
             if diagnosis_out:
                 user_parts.append(
-                    f"\n## 材料C: 诊断阶段\n\n{diagnosis_out}\n"
+                    f"\n## 材料C: 诊断阶段（稳定压缩版）\n\n{diagnosis_brief}\n"
                 )
             user_parts.append(
-                f"\n## 材料D: 评分阶段\n\n{scoring_out}\n"
+                f"\n## 材料D: 评分阶段（稳定压缩版）\n\n{scoring_brief}\n"
             )
     if cover_out:
-        user_parts.append(f"\n## 材料E: 封面分析\n\n{cover_out}\n")
+        user_parts.append(f"\n## 材料E: 封面分析\n\n{cover_brief}\n")
 
     _bench_dims = _extract_benchmark_dims(premise_out, meta or {}, vid)
     bench_items = match_benchmarks(
@@ -1463,6 +1633,91 @@ def run_stage_03_07_highlight_calibration(
 # 主流程
 # ═══════════════════════════════════════════
 
+def _valid_source_subtitle_path(vid: str) -> Path | None:
+    min_timestamp_hits = 0 if str(vid or "").startswith("txt_") else 3
+    for suffix in (".en.txt", ".default-only.txt", ".txt"):
+        path = CACHE_DIR / f"{vid}{suffix}"
+        if path.exists() and is_valid_subtitle_file(path, min_chars=80, min_timestamp_hits=min_timestamp_hits):
+            return path
+    return None
+
+
+def _has_source_subtitle(vid: str) -> bool:
+    return _valid_source_subtitle_path(vid) is not None
+
+
+def _cleanup_invalid_subtitle_cache(vid: str) -> None:
+    for suffix in (".zh.txt", ".en.txt", ".default-only.txt", ".txt", ".translation_metrics.json", ".terms.json"):
+        path = CACHE_DIR / f"{vid}{suffix}"
+        if not path.exists():
+            continue
+        if suffix in {".translation_metrics.json", ".terms.json"}:
+            try:
+                path.unlink()
+            except OSError:
+                pass
+            continue
+        min_timestamp_hits = 0 if str(vid or "").startswith("txt_") else (1 if suffix == ".zh.txt" else 3)
+        if not is_valid_subtitle_file(path, min_chars=40 if suffix == ".zh.txt" else 80, min_timestamp_hits=min_timestamp_hits):
+            print(f"    🧹 清理无效字幕缓存: {path.name}", flush=True)
+            try:
+                path.unlink()
+            except OSError:
+                pass
+
+
+def _looks_like_video_unavailable_error(error: Exception | str) -> bool:
+    text = str(error or "").lower()
+    markers = (
+        "video unavailable",
+        "this video is unavailable",
+        "private video",
+        "video has been removed",
+        "this video has been removed",
+        "copyright claim",
+        "not available in your country",
+        "sign in to confirm your age",
+        "members-only content",
+    )
+    return any(marker in text for marker in markers)
+
+
+def _video_unavailable_message(vid: str, error: Exception | str) -> str:
+    return (
+        f"视频不可用，无法入库分析：{vid}。"
+        "请检查 YouTube 链接/VID 是否输错，尤其注意数字 1 与字母 l/j、数字 0 与字母 O 是否混淆；"
+        f"原始错误：{str(error)[:240]}"
+    )
+
+
+def _ensure_source_subtitle_with_stt_fallback(vid: str) -> None:
+    if vid.startswith("txt_"):
+        return
+    zh_path = CACHE_DIR / f"{vid}.zh.txt"
+    if zh_path.exists() and is_valid_subtitle_file(zh_path, min_chars=40, min_timestamp_hits=1):
+        _log(f"  ✅ 已存在可用中文字幕，直接进入分析: {zh_path.name}")
+        return
+    if _has_source_subtitle(vid):
+        return
+
+    _cleanup_invalid_subtitle_cache(vid)
+    _log(f"  ⚠ 缺少有效源字幕，尝试重新入库并使用 STT 兜底: {vid}")
+    try:
+        from ingest import ingest_one
+
+        result = ingest_one(vid)
+    except Exception as e:
+        if _looks_like_video_unavailable_error(e):
+            raise RuntimeError(_video_unavailable_message(vid, e)) from e
+        raise RuntimeError(f"缺少字幕且 STT 兜底入库失败: {e}") from e
+
+    if not _has_source_subtitle(vid):
+        status = result.get("status") if isinstance(result, dict) else "unknown"
+        raise RuntimeError(f"缺少字幕且 STT 兜底未生成字幕文件，入库状态: {status}")
+
+    _log(f"  ✅ STT 兜底字幕已就绪: {vid}")
+
+
 def run_pipeline(
     vid: str,
     *,
@@ -1511,6 +1766,7 @@ def run_pipeline(
     # Step 00.01: 翻译
     _emit_progress("step-00-01", 12, "Step 00.01: 确保中文字幕")
     _log("  📝 Step 00.01: 确保中文字幕...")
+    _ensure_source_subtitle_with_stt_fallback(vid)
     with llm_request_context(request_observer=request_observer, request_meta=effective_request_meta):
         step_started = time.time()
         sub_text, sub_kind, sub_path = step0_translate(vid)
@@ -1527,7 +1783,10 @@ def run_pipeline(
     _emit_progress("step-00-08-09", 30, "Step 00.08+00.09 + Step 01 前半段：锚点 / 前提 / 编剧 / 数据 / 封面")
     _log("  📐 Step 00.08: 锚点参考线...")
     _log("  🧠 Step 00.09: 前提解剖...")
-    _log("  🔺 Step 01: 编剧 / 数据 / 封面（与锚点/前提并行启动）...")
+    if int(os.environ.get("VIDAUDIT_INTERNAL_LLM_PARALLEL", "1") or "1") > 1:
+        _log("  🔺 Step 01: 编剧 / 数据 / 封面（与锚点/前提并行启动）...")
+    else:
+        _log("  🔺 Step 01: 编剧 / 数据 / 封面（稳定模式串行启动）...")
 
     stages = _resolve_models()
     story_candidates = stages["story"]
@@ -1546,86 +1805,114 @@ def run_pipeline(
     story_user = _build_story_user_msg(vid, sub_text, meta)
     _cover_opening = (sub_text or "").strip()[:400] if sub_text else ""
 
-    with ThreadPoolExecutor(max_workers=5) as pool:
-        def _do_anchors():
-            t0 = time.time()
-            result = compute_anchor_scores(vid, meta)
-            _record_stage_metric(stage_metrics, "step_00_08_anchor_baseline", sec=time.time() - t0)
-            return result
+    def _do_anchors():
+        t0 = time.time()
+        result = compute_anchor_scores(vid, meta)
+        _record_stage_metric(stage_metrics, "step_00_08_anchor_baseline", sec=time.time() - t0)
+        return result
 
-        fut_anchors = pool.submit(_do_anchors)
-
-        def _do_data():
-            anchors_for_data = fut_anchors.result()
-            data_user = _build_data_user_msg(vid, meta, anchors_for_data, sub_text=sub_text)
-            return llm_chat(
-                data_model,
-                data_prompt,
-                data_user,
-                max_tokens=3000,
-                temperature=0.2,
-                timeout=180,
-                base_url=data_primary.get("base_url"),
-                api_key=data_primary.get("api_key"),
-                candidates=data_candidates,
-                request_observer=request_observer,
-                request_meta=_request_meta("step_01_02_data", vid),
-            )
-
-        def _do_premise():
-            with llm_request_context(request_observer=request_observer, request_meta=_request_meta("step_00_09_premise", vid)):
-                return step_00_09_premise(vid, sub_text, meta, stage_metrics, request_observer=request_observer)
-
-        def _do_cover():
-            with llm_request_context(
-                request_observer=request_observer,
-                request_meta=_request_meta("step_01_03_cover", vid, cover_mode=cover_mode),
-            ):
-                return step_cover(
-                    vid,
-                    meta,
-                    cover_candidates=stages["cover"],
-                    metrics_sink=stage_metrics,
-                    subtitle_first_30s=_cover_opening or None,
-                    cover_mode=cover_mode,
-                )
-
-        fut_premise = pool.submit(bind_request_context(_do_premise))
-        fut_story = pool.submit(
-            bind_request_context(
-                llm_chat,
-                story_model,
-                story_prompt,
-                story_user,
-                max_tokens=4000,
-                temperature=0.2,
-                timeout=180,
-                base_url=story_primary.get("base_url"),
-                api_key=story_primary.get("api_key"),
-                candidates=story_candidates,
-                request_observer=request_observer,
-                request_meta=_request_meta("step_01_01_story", vid),
-            )
+    def _do_data(anchors_for_data):
+        data_user = _build_data_user_msg(vid, meta, anchors_for_data, sub_text=sub_text)
+        return llm_chat(
+            data_model,
+            data_prompt,
+            data_user,
+            max_tokens=3000,
+            temperature=0.2,
+            timeout=180,
+            base_url=data_primary.get("base_url"),
+            api_key=data_primary.get("api_key"),
+            candidates=data_candidates,
+            request_observer=request_observer,
+            request_meta=_request_meta("step_01_02_data", vid),
         )
-        fut_data = pool.submit(bind_request_context(_do_data))
-        fut_cover = pool.submit(bind_request_context(_do_cover)) if not is_text_vid else None
 
-        anchors = fut_anchors.result()
-        premise_out = fut_premise.result()
+    def _do_premise():
+        with llm_request_context(request_observer=request_observer, request_meta=_request_meta("step_00_09_premise", vid)):
+            return step_00_09_premise(vid, sub_text, meta, stage_metrics, request_observer=request_observer)
 
-        story_out, story_elapsed, story_usage = fut_story.result()
-        story_tokens = story_usage.get('total_tokens', '?')
-        _record_stage_metric(stage_metrics, "step_01_01_story", sec=story_elapsed, tokens=story_tokens, usage=story_usage)
-        print(f"    📖 编剧 [{story_model}] ✓ {len(story_out)}字 | {story_elapsed:.1f}s | tokens: {story_tokens}", flush=True)
+    def _do_cover():
+        with llm_request_context(
+            request_observer=request_observer,
+            request_meta=_request_meta("step_01_03_cover", vid, cover_mode=cover_mode),
+        ):
+            return step_cover(
+                vid,
+                meta,
+                cover_candidates=stages["cover"],
+                metrics_sink=stage_metrics,
+                subtitle_first_30s=_cover_opening or None,
+                cover_mode=cover_mode,
+            )
 
-        data_out, data_elapsed, data_usage = fut_data.result()
-        data_tokens = data_usage.get('total_tokens', '?')
-        _record_stage_metric(stage_metrics, "step_01_02_data", sec=data_elapsed, tokens=data_tokens, usage=data_usage)
-        print(f"    📊 数据 [{data_model}] ✓ {len(data_out)}字 | {data_elapsed:.1f}s | tokens: {data_tokens}", flush=True)
+    internal_parallel = int(os.environ.get("VIDAUDIT_INTERNAL_LLM_PARALLEL", "1") or "1") > 1
+    if internal_parallel:
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            fut_anchors = pool.submit(_do_anchors)
+            fut_premise = pool.submit(bind_request_context(_do_premise))
+            fut_story = pool.submit(
+                bind_request_context(
+                    llm_chat,
+                    story_model,
+                    story_prompt,
+                    story_user,
+                    max_tokens=4000,
+                    temperature=0.2,
+                    timeout=180,
+                    base_url=story_primary.get("base_url"),
+                    api_key=story_primary.get("api_key"),
+                    candidates=story_candidates,
+                    request_observer=request_observer,
+                    request_meta=_request_meta("step_01_01_story", vid),
+                )
+            )
+            fut_data = pool.submit(bind_request_context(lambda: _do_data(fut_anchors.result())))
+            fut_cover = pool.submit(bind_request_context(_do_cover)) if not is_text_vid else None
 
-        cover_out = fut_cover.result() if fut_cover else ""
-        if cover_out:
-            print(f"    🖼️ 封面 ✓ {len(cover_out)}字", flush=True)
+            anchors = fut_anchors.result()
+            premise_out = fut_premise.result()
+            story_out, story_elapsed, story_usage = fut_story.result()
+            data_out, data_elapsed, data_usage = fut_data.result()
+            cover_out = ""
+            if fut_cover:
+                try:
+                    cover_out = fut_cover.result()
+                except Exception as exc:
+                    print(f"    ⚠ 封面分析失败，已降级为无封面继续生成报告: {exc}", flush=True)
+    else:
+        anchors = _do_anchors()
+        premise_out = _do_premise()
+        story_out, story_elapsed, story_usage = llm_chat(
+            story_model,
+            story_prompt,
+            story_user,
+            max_tokens=4000,
+            temperature=0.2,
+            timeout=180,
+            base_url=story_primary.get("base_url"),
+            api_key=story_primary.get("api_key"),
+            candidates=story_candidates,
+            request_observer=request_observer,
+            request_meta=_request_meta("step_01_01_story", vid),
+        )
+        data_out, data_elapsed, data_usage = _do_data(anchors)
+        cover_out = ""
+        if not is_text_vid:
+            try:
+                cover_out = _do_cover()
+            except Exception as exc:
+                print(f"    ⚠ 封面分析失败，已降级为无封面继续生成报告: {exc}", flush=True)
+
+    story_tokens = story_usage.get('total_tokens', '?')
+    _record_stage_metric(stage_metrics, "step_01_01_story", sec=story_elapsed, tokens=story_tokens, usage=story_usage)
+    print(f"    📖 编剧 [{story_model}] ✓ {len(story_out)}字 | {story_elapsed:.1f}s | tokens: {story_tokens}", flush=True)
+
+    data_tokens = data_usage.get('total_tokens', '?')
+    _record_stage_metric(stage_metrics, "step_01_02_data", sec=data_elapsed, tokens=data_tokens, usage=data_usage)
+    print(f"    📊 数据 [{data_model}] ✓ {len(data_out)}字 | {data_elapsed:.1f}s | tokens: {data_tokens}", flush=True)
+
+    if cover_out:
+        print(f"    🖼️ 封面 ✓ {len(cover_out)}字", flush=True)
 
     anchor_info = " | ".join(f"{k}={v['anchor']:.1f}" for k, v in anchors.items() if isinstance(v, dict) and "anchor" in v)
     print(f"    ✓ mode={anchors.get('mode','?')} conf={anchors.get('confidence',0):.2f} | {anchor_info}", flush=True)
@@ -1789,6 +2076,8 @@ def run_pipeline(
     )
 
     # 落盘（报告 + 封面 + 偏离告警）
+    report = _ensure_report_has_redline_section(report, triangle.get("scoring", ""))
+    stage_outputs["step_03_01_distill"] = report
     full_report = report
     cover_result = triangle.get("cover", "")
     if cover_result:

@@ -9,10 +9,10 @@ from datetime import datetime
 from pathlib import Path
 
 try:
-    from lib.common_utils import CACHE_DIR
+    from lib.common_utils import BASE_DIR, CACHE_DIR
     from lib.llm_client import llm_chat
 except ModuleNotFoundError:
-    from common_utils import CACHE_DIR
+    from common_utils import BASE_DIR, CACHE_DIR
     from llm_client import llm_chat
 
 TERM_DICT: list[tuple[str, str]] = [
@@ -22,6 +22,88 @@ TERM_DICT: list[tuple[str, str]] = [
     ("creeper", "苦力怕"),
     ("warden", "守卫者"),
 ]
+
+CUSTOM_GLOSSARY_PATH = BASE_DIR / "prompts" / "translate" / "custom_glossary.json"
+
+
+def _add_glossary_pair(pairs: list[tuple[str, str]], seen: set[str], en: str, zh: str) -> None:
+    en = str(en or "").strip()
+    zh = str(zh or "").strip()
+    if not en or not zh:
+        return
+    key = en.lower()
+    if key in seen:
+        return
+    seen.add(key)
+    pairs.append((en, zh))
+
+
+def _build_custom_glossary_aliases(base_pairs: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    aliases: list[tuple[str, str]] = [
+        ("歌之力 of War", "战争之歌"),
+        ("Song of War", "战争之歌"),
+        ("Thalleous Sendoris", "塔里亚斯·森达里斯"),
+        ("Sendoris", "森达里斯"),
+        ("Tygren", "泰格瑞恩"),
+        ("Tygran", "泰格瑞恩"),
+        ("Tigran", "泰格瑞恩"),
+        ("Samuel Khyber", "塞缪尔·凯伯"),
+        ("Samuel", "塞缪尔"),
+        ("Khyber", "凯伯"),
+        ("Dennis Adonis", "丹尼斯·阿多尼斯"),
+        ("Dennis", "丹尼斯"),
+        ("Adonis", "阿多尼斯"),
+        ("Elias", "伊莱亚斯"),
+        ("Jebal Song", "杰巴尔之歌"),
+        ("After Infinity", "无限之后"),
+        ("Infinity", "无限"),
+    ]
+
+    suffix_aliases = {
+        "Sendaris": ["Sendoris"],
+        "Voltaris": ["Voltarus", "Voltarius", "Voltar is"],
+        "Nestoris": ["Nestorius"],
+        "Kaltaris": ["Kaltorus"],
+        "Mendoris": ["Mendorus"],
+    }
+    for en, zh in base_pairs:
+        for canonical, variants in suffix_aliases.items():
+            if canonical not in en:
+                continue
+            for variant in variants:
+                aliases.append((en.replace(canonical, variant), zh))
+    return aliases
+
+
+def load_custom_glossary_terms() -> list[tuple[str, str]]:
+    if not CUSTOM_GLOSSARY_PATH.exists():
+        return []
+    try:
+        payload = json.loads(CUSTOM_GLOSSARY_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    terms = payload.get("terms") if isinstance(payload, dict) else None
+    if not isinstance(terms, list):
+        return []
+
+    pairs: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for item in terms:
+        if not isinstance(item, dict):
+            continue
+        _add_glossary_pair(pairs, seen, str(item.get("en") or "").strip(), str(item.get("zh") or "").strip())
+
+    for en, zh in _build_custom_glossary_aliases(pairs):
+        _add_glossary_pair(pairs, seen, en, zh)
+    return pairs
+
+
+def get_static_terms() -> list[tuple[str, str]]:
+    custom_terms = load_custom_glossary_terms()
+    custom_keys = {en.lower() for en, _ in custom_terms}
+    fallback_terms = [pair for pair in TERM_DICT if pair[0].lower() not in custom_keys]
+    return custom_terms + fallback_terms
+
 
 MAX_DYNAMIC_TERMS = 15
 MIN_CONFIDENCE = 0.6
@@ -203,7 +285,7 @@ def save_term_cache(
             "zh_len": len(zh_text),
         },
         "dynamic_terms": dynamic_terms,
-        "fallback_terms": [[en, zh] for en, zh in TERM_DICT],
+            "fallback_terms": [[en, zh] for en, zh in get_static_terms()],
     }
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     return path
@@ -216,7 +298,7 @@ def extract_dynamic_terms(
     candidates: list[dict] | None = None,
     existing_terms: list[tuple[str, str]] | None = None,
 ) -> list[dict]:
-    existing_terms = existing_terms or TERM_DICT
+    existing_terms = existing_terms or get_static_terms()
     sampled_en, sampled_zh = _sample_text_for_extraction(en_text, zh_text)
     prompt = _build_term_extract_prompt(sampled_en, sampled_zh, existing_terms)
 
@@ -236,14 +318,14 @@ def extract_dynamic_terms(
 
     parsed = _safe_json_loads_array(out)
     normalized = _normalize_dynamic_terms(parsed)
-    normalized = _dedupe_dynamic_against_static(normalized, TERM_DICT)
+    normalized = _dedupe_dynamic_against_static(normalized, get_static_terms())
     return normalized
 
 
 def domain_term_resolver(en_text: str, zh_text: str) -> list[tuple[str, str]]:
     """静态兜底术语匹配。"""
     scope = (en_text + "\n" + zh_text).lower()
-    return [pair for pair in TERM_DICT if pair[0] in scope]
+    return [pair for pair in get_static_terms() if pair[0].lower() in scope]
 
 
 def resolve_all_terms(
@@ -259,15 +341,16 @@ def resolve_all_terms(
     static_terms = domain_term_resolver(en_text, zh_text)
 
     dynamic_terms: list[dict]
+    static_dictionary = get_static_terms()
     if force_refresh:
-        dynamic_terms = extract_dynamic_terms(en_text, zh_text, model, candidates=candidates, existing_terms=TERM_DICT)
+        dynamic_terms = extract_dynamic_terms(en_text, zh_text, model, candidates=candidates, existing_terms=static_dictionary)
         save_term_cache(vid, model, en_text, zh_text, dynamic_terms, out_suffix=out_suffix)
     else:
         cached = load_term_cache(vid, en_text, out_suffix=out_suffix)
         if cached is not None:
             dynamic_terms = cached
         else:
-            dynamic_terms = extract_dynamic_terms(en_text, zh_text, model, candidates=candidates, existing_terms=TERM_DICT)
+            dynamic_terms = extract_dynamic_terms(en_text, zh_text, model, candidates=candidates, existing_terms=static_dictionary)
             save_term_cache(vid, model, en_text, zh_text, dynamic_terms, out_suffix=out_suffix)
 
     accepted_dynamic: list[tuple[str, str]] = []
@@ -294,8 +377,9 @@ def resolve_all_terms(
 def enforce_term_consistency(zh_text: str, term_pairs: list[tuple[str, str]]) -> str:
     """强制术语一致：英文统一替换为中文。"""
     out = zh_text
-    for en, zh in term_pairs:
+    for en, zh in sorted(term_pairs, key=lambda pair: len(pair[0]), reverse=True):
         if not en or not zh:
             continue
-        out = out.replace(en, zh).replace(en.capitalize(), zh)
+        pattern = re.compile(rf"(?<![A-Za-z]){re.escape(en)}(?![A-Za-z])", re.I)
+        out = pattern.sub(zh, out)
     return out

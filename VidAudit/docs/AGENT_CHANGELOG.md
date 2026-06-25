@@ -16,6 +16,150 @@
 
 ---
 
+## 2026-06-23 10:56 CST
+- 目的：修复 `txt_...` 文本/文档任务被视频字幕时间戳规则误判，导致报错“缺少默认语言字幕：xxx.en.txt / xxx.default-only.txt 均不存在”的问题。
+- 文件：`VidAudit/lib/pipeline_guard.py`、`VidAudit/pipeline.py`、`VidAudit/docs/changes/2026-06-23-1056-text-task-no-timestamp-subtitle-fix.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：本地 `python3 -m py_compile lib/pipeline_guard.py pipeline.py` 通过；`ReadLints` 无新增报错；服务器针对 `txt_5656ff7a2664_094346` 输出 `VERIFY_DEFAULT_EXISTS True`、`VERIFY_ZH_EXISTS True`、`VERIFY_DEFAULT_VALID_TEXT_TASK True`、`VERIFY_LOAD_ANALYSIS_OK zh txt_5656ff7a2664_094346.zh.txt 756`；服务已重启。
+- 提交：待用户确认提交
+
+## 2026-06-23 10:40 CST
+- 目的：修复原视频无字幕时任务入口过早生成“缺少字幕/转写”降级报告的问题；如果系统已经或随后生成英文/中文字幕，应等待字幕并继续完整 AI 分析。
+- 文件：`VidAudit/serve_settings.py`、`VidAudit/pipeline.py`、`VidAudit/docs/changes/2026-06-23-1040-wait-generated-subtitles-before-analysis.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：本地 `python3 -m py_compile serve_settings.py pipeline.py` 通过；`ReadLints` 无新增报错；服务器验证 `VERIFY_ZH_EXISTS True`、`VERIFY_ZH_BYPASS_OK True`，日志显示 `已存在可用中文字幕，直接进入分析`；服务已重启；ngrok 外网返回 `HTTP/2 200`。
+- 提交：待用户确认提交
+
+## 2026-06-23 10:14 CST
+- 目的：修复/缓解外网用户通过 ngrok 提交任务时 `yt-dlp` 经常超时的问题，提高 YouTube 元数据、字幕和 STT 音频下载链路稳定性。
+- 文件：`VidAudit/ingest.py`、`VidAudit/docs/changes/2026-06-23-1014-ytdlp-ngrok-timeout-stability.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：本地 `python3 -m py_compile ingest.py` 通过；`ReadLints` 无新增报错；服务器部署后输出 `VERIFY_YTDLP_ARGS ['--force-ipv4', '--socket-timeout', '20', '--retries', '5', '--fragment-retries', '5', '--retry-sleep', 'linear=2::8', '--no-check-certificates']`；服务器 `fetch_meta('dQw4w9WgXcQ')` 输出 `VERIFY_FETCH_META_OK True 213`；服务重启后 ngrok 外网返回 `HTTP/2 200`。
+- 提交：待用户确认提交
+
+## 2026-06-22 13:46 CST
+- 目的：回应用户“要翻译准确，并且中英文字幕对得上”的要求，将对齐中文字幕从“自然改写优先”调整为“准确忠实优先”。
+- 文件：`VidAudit/lib/translate_subtitles.py`、`VidAudit/docs/changes/2026-06-22-1346-accurate-aligned-subtitle-translation.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：服务器强制重新生成 `rE9itjErtxM.zh.txt`；输出 `VERIFY_ZH_COUNT 286`、`VERIFY_EN_COUNT 286`、`VERIFY_TS_EQUAL True`、`VERIFY_ENGLISH_NAMES_LEFT 0`；关键样例确认 `I had no idea` 等信息不再漏译；Astro build 成功；`com.vidaudit.server` 已重启；本地 `rE9itjErtxM.zh.srt` 已同步。
+- 提交：待用户确认提交
+
+## 2026-06-22 12:10 CST
+- 目的：在保持中英文 SRT 时间轴完全一致的前提下，修复 `rE9itjErtxM` 中文字幕偏直译、口语感不足、术语不自然的问题。
+- 文件：`VidAudit/lib/translate_subtitles.py`、`VidAudit/docs/changes/2026-06-22-1210-aligned-zh-translation-quality.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`python3 -m py_compile lib/translate_subtitles.py` 通过；服务器重新生成对齐版中文，输出 `VERIFY_ZH_COUNT 286`、`VERIFY_EN_COUNT 286`、`VERIFY_TS_EQUAL True`；明显直译词检查 `VERIFY_BAD_WORD_伙计 0`、`VERIFY_BAD_WORD_进度条 0`；半截句扫描 `VERIFY_SUSPICIOUS_COUNT 0`；Astro build 成功；`com.vidaudit.server` 已重启。
+- 提交：待用户确认提交
+
+## 2026-06-22 11:18 CST
+- 目的：修复中英文 SRT 导入剪映后字幕轨道对不上的问题。根因是此前只对英文字幕做了更细断句和时间点重排，导致英文 286 行、中文 239 行，时间戳从第 2 条开始错位。
+- 文件：`VidAudit/lib/translate_subtitles.py`、`VidAudit/lib/pipeline_guard.py`、`VidAudit/docs/changes/2026-06-22-1118-bilingual-srt-timeline-alignment.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`python3 -m py_compile lib/translate_subtitles.py lib/pipeline_guard.py` 通过；服务器使用 `translate_english_to_chinese_aligned` 以 `rE9itjErtxM.en.txt` 为主时间轴重生成中文，输出 `VERIFY_ZH_COUNT 286`、`VERIFY_EN_COUNT 286`、`VERIFY_TS_EQUAL True`；Astro build 成功；报告 HTML 同时包含中文和英文字幕；`com.vidaudit.server` 已重启。
+- 提交：待用户确认提交
+
+## 2026-06-18 17:59 CST
+- 目的：修复 `rE9itjErtxM.en.srt` 英文字幕断句过长的问题，避免 10～17 秒内容挤在同一条 SRT 中，同时让导出文本自动按行宽换行。
+- 文件：`VidAudit/lib/translate_subtitles.py`、`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/docs/changes/2026-06-18-1759-english-srt-line-breaks.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`python3 -m py_compile lib/translate_subtitles.py` 通过；`ReadLints` 检查 `SubtitlePanel.svelte` 无新增报错；服务器对 `rE9itjErtxM.en.txt` 执行断句后处理，英文字幕从 128 行优化为 286 行，首段已拆为 `[00:00]`、`[00:02]`、`[00:05]`、`[00:07]`、`[00:10]` 多条；Astro build 成功；构建 HTML 包含 `rE9itjErtxM.en.srt` 和“导出英文 SRT”；`com.vidaudit.server` 已重启。
+- 提交：待用户确认提交
+
+## 2026-06-18 17:34 CST
+- 目的：按用户要求把报告页 SRT 导出固定为“中文 SRT + 英文 SRT”，不再导出原文 SRT；对于葡语等非英文源字幕，先生成真正英文 `.en.txt`，避免把源语言冒充英文。
+- 文件：`VidAudit/lib/translate_subtitles.py`、`VidAudit/lib/pipeline_guard.py`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/docs/changes/2026-06-18-1734-fixed-english-chinese-srt-export.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查相关前端文件无新增报错；`python3 -m py_compile lib/translate_subtitles.py lib/pipeline_guard.py` 通过；服务器为 `rE9itjErtxM` 从葡语 `default-only.txt` 分 3 块生成真正英文 `rE9itjErtxM.en.txt`（11142 字符）；Astro build 成功；构建 HTML 包含“导出中文 SRT”和“导出英文 SRT”，不包含“导出原文 SRT”，包含 `rE9itjErtxM.en.srt` 且不包含 `rE9itjErtxM.source.srt`；`com.vidaudit.server` 已重启。
+- 提交：待用户确认提交
+
+## 2026-06-18 16:57 CST
+- 目的：修复无英文字幕视频中，葡萄牙语等源语言字幕被复制成 `.en.txt` 并在页面上显示为“英文 SRT”，以及中文字幕缺失时回退源语言导致“中文 SRT”也可能导出葡语的问题。
+- 文件：`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/scripts/build_frontend_assets.py`、`VidAudit/docs/changes/2026-06-18-1657-subtitle-language-export-fix.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查相关前端/脚本文件无新增报错；服务器核对 `rE9itjErtxM.zh.txt` 已是中文、`default-only.txt` 为葡语原文；部署后 Astro build 成功，构建 HTML 已包含“导出原文 SRT”、不再包含“导出英文 SRT”，文件名包含 `rE9itjErtxM.source.srt`、不再包含 `rE9itjErtxM.en.srt`；`data/reports` 与 `public/reports` 中假 `.en.txt` 已删除；`com.vidaudit.server` 已按正确服务名重启。
+- 提交：待用户确认提交
+
+## 2026-06-18 16:42 CST
+- 目的：修复 `rE9itjErtxM` 已经通过本地 Whisper 解出葡语字幕，但报告页右侧仍显示旧坏字幕 `[00:00] 想想看。` 的问题。根因是旧报告/旧翻译指标仍基于 24 字坏源字幕和 12 字坏中文字幕，且前端读取 `.zh.txt` 无效时不会回退到 `.default-only.txt`。
+- 文件：`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/lib/translate_subtitles.py`、`VidAudit/docs/changes/2026-06-18-1642-stale-report-subtitle-fallback.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查 `report.ts` 无新增报错；服务器已同步 `rE9itjErtxM.default-only.txt`/`.en.txt` 到 `data/reports`，删除旧 `translation_metrics.json` 和坏 `.zh.txt`；重新构建 Astro 成功；验证生成 HTML 包含新葡语字幕 `Pai, há graças`。随后将翻译全文阈值改为可配置并默认降低，强制分块重翻 `rE9itjErtxM`，最终 `rE9itjErtxM.zh.txt` 生成成功（8700 字节），`translation_metrics.json` 重新生成，Astro 重新构建并重启服务。
+- 提交：待用户确认提交
+
+## 2026-06-18 16:07 CST
+- 目的：解决 YouTube 无字幕的葡萄牙语视频无法解字幕的问题，并把无字幕 STT 能力扩展为多语言兜底。服务器实测用户提供的普通 chat 模型在当前网关下无法真正读取音频，因此新增本地 `whisper.cpp` 多语言转写作为最后兜底。
+- 文件：`VidAudit/lib/whisper_stt.py`、`VidAudit/docs/changes/2026-06-18-1607-multilingual-local-whisper-stt.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：本地 `python3 -m py_compile lib/whisper_stt.py` 通过；服务器安装 `whisper-cpp` 并下载 `ggml-tiny.bin`；实测 `rE9itjErtxM.audio.mp3` 通过本地 Whisper 输出葡语字幕 `16757` 字、`151` 段，`is_valid_subtitle_text(..., min_chars=120, min_timestamp_hits=3)` 返回 `True`，并写入 `~/srv/vidaudit/data/cache/rE9itjErtxM.default-only.txt`。
+- 提交：待用户确认提交
+
+## 2026-06-18 15:35 CST
+- 目的：修复新分析字幕“没有了”的问题。根因是 `rE9itjErtxM` 的 STT 兜底返回了 24 字占位文本 `[00:00] think> / <chinese>`，旧逻辑只检查文件存在和 `len >= 20`，导致 12 字中文缓存被当作有效字幕长期复用。
+- 文件：`VidAudit/lib/pipeline_guard.py`、`VidAudit/ingest.py`、`VidAudit/pipeline.py`、`VidAudit/docs/changes/2026-06-18-1535-subtitle-validity-stt-guard.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：本地 `python3 -m py_compile ingest.py pipeline.py lib/pipeline_guard.py` 通过；`[00:00] think>\n<chinese>` 和 `[00:00] 想想看。` 均被判无效；服务器已同步并重启，清理 `rE9itjErtxM` 的 12/24 字坏字幕缓存和报告坏字幕资产；重新入库时 24 字 STT 占位文本被拒绝，不再写回缓存；第二轮服务器验证显示英文 STT 无效后会继续自动语言/分段兜底。
+- 提交：待用户确认提交
+
+## 2026-06-18 15:05 CST
+- 目的：继续排查服务器最新不稳定问题，发现当前主要根因是 mcfan 网关在 `44–46KB` 评分/主编大请求和约 `93KB` vision 请求下频繁 `Remote end closed` / `UNEXPECTED_EOF`，因此新增稳定压缩模式，降低大阶段 payload。
+- 文件：`VidAudit/pipeline.py`、`VidAudit/lib/cover_analysis.py`、`VidAudit/lib/llm_client.py`、`VidAudit/prompts/step-01-06-scoring/stable_short.md`、`VidAudit/docs/changes/2026-06-18-1505-payload-stability-hardening.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：本地 `python3 -m py_compile pipeline.py lib/cover_analysis.py lib/llm_client.py` 通过；本地评分 user 输入约 `19KB`；服务器端验证 `SERVER_SCORING_KB 19`、`SERVER_VISION_URL_PAYLOAD_KB 0`、候选链仍为 `gpt-5.5@mcfan → gpt-5.4@mcfan`；真实 `16KB` 网关探针 `gpt-5.5@mcfan` 2.84 秒返回 `OK`；追加短评分提示后，服务器验证评分完整 payload 从约 `35KB` 降到 `22–23KB`，输出 `SERVER_SHORT_SCORING_OK`；短提示补齐校验器要求的“问题认知归因 / 可复用认知 / 标题优化”结构，避免内容重试。
+- 提交：待用户确认提交
+
+## 2026-06-17 17:44 CST
+- 目的：排查并修复新分析大量显示“模型网关不可用，已生成降级报告”的问题。根因是 endpoint 级冷却误伤 `gpt-5.5@mcfan` 主模型，导致后续阶段跳过 5.5 被迫走更不稳定的 5.4；同时字幕/STT 类失败也被统一包装成“模型网关不可用”。
+- 文件：`VidAudit/lib/llm_client.py`、`VidAudit/serve_settings.py`、`VidAudit/model-settings.json`、`VidAudit/docs/changes/2026-06-17-1744-degraded-report-gateway-root-cause.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：服务器日志确认配置已是 5.5→5.4 且坏 endpoint 已移除；本地 py_compile 通过；降级原因分类验证通过；网关自动重试 final_action 已从 degrade 改为 fail，避免把网关临时失败伪装成“已完成降级报告”。
+- 提交：待用户确认提交
+
+## 2026-06-17 11:31 CST
+- 目的：按服务器实际出口测试 API 地址池和模型稳定性，发现 `gpt-5.5@mcfan` 连续 6/6 成功而 `gpt-5.4@mcfan` 仅 3/6 成功，`cursor2api` 与 `czyd` 不可用；据此将全阶段主链改为 `gpt-5.5@mcfan`，`gpt-5.4@mcfan` 作为兜底。
+- 文件：`VidAudit/model-settings.json`、`VidAudit/lib/llm_client.py`、`VidAudit/lib/translate_subtitles.py`、`VidAudit/lib/pipeline_guard.py`、`VidAudit/docs/changes/2026-06-17-1131-api-pool-stability-routing.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：服务器精简稳定性测试显示 `gpt-5.5@mcfan` 成功率 100%（6/6），`gpt-5.4@mcfan` 成功率 50%（3/6），`cursor2api`/`czyd` 0%；本地候选链检查所有阶段均为 `gpt-5.5@mcfan` → `gpt-5.4@mcfan`，无旧 5.2 或不可达 endpoint；服务器端 `translate_subtitle` 默认模型已确认为 `gpt-5.5`。
+- 提交：待用户确认提交
+
+## 2026-06-17 11:07 CST
+- 目的：根据服务器最新任务日志继续加固稳定性，针对 `UNEXPECTED_EOF_WHILE_READING`、`Remote end closed`、`HTTP 502`、STT 空文本/超时，以及 600+ 行长字幕翻译反复从头失败问题，增加模型短重试、默认非流式、缩短冷却、增强 Whisper 兜底，并加入翻译分块断点续翻。
+- 文件：`VidAudit/lib/llm_client.py`、`VidAudit/lib/whisper_stt.py`、`VidAudit/ingest.py`、`VidAudit/lib/translate_subtitles.py`、`VidAudit/docs/changes/2026-06-17-1107-stability-hardening.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`python3 -m py_compile lib/llm_client.py lib/whisper_stt.py ingest.py lib/translate_subtitles.py` 通过；本地模型策略检查确认仍只走 `gpt-5.4@mcfan` / `gpt-5.5@mcfan`；`ReadLints` 无新增报错。
+- 提交：待用户确认提交
+
+## 2026-06-17 10:50 CST
+- 目的：根据服务器近期分析日志中 `No route to host` 错误，禁用旧 5.2 和不可达网关路由，统一改为 `gpt-5.4@mcfan` 主链、`gpt-5.5@mcfan` 兜底，避免自动路由反复撞旧候选。
+- 文件：`VidAudit/model-settings.json`、`VidAudit/lib/llm_client.py`、`VidAudit/lib/translate_subtitles.py`、`VidAudit/docs/changes/2026-06-17-1050-disable-gpt52-czyd-route.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`python3 -m py_compile lib/llm_client.py lib/translate_subtitles.py` 通过；`python3 -m json.tool model-settings.json` 通过；本地 `get_stage_candidates` 检查所有阶段无旧 5.2、不可达网关候选；`ReadLints` 无新增报错。
+- 提交：待用户确认提交
+
+## 2026-06-17 10:46 CST
+- 目的：修复最近任务“点了像没反应”的体验问题，在已完成且产物完整的任务右侧直接补上“打开报告”入口，任务卡片主区域继续用于查看日志。
+- 文件：`VidAudit/audit-web-astro/src/islands/TaskDrawer.svelte`、`VidAudit/docs/changes/2026-06-17-1046-recent-task-open-report.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查 `TaskDrawer.svelte` 无新增报错；本地 `cd audit-web-astro && npm run build` 通过。
+- 提交：待用户确认提交
+
+## 2026-06-17 09:57 CST
+- 目的：修复英文/原文字幕链接因只有 `default-only.txt` 而访问 `.en.txt` 404 的问题，并在报告详情页补上英文 SRT 导出能力。
+- 文件：`VidAudit/scripts/build_frontend_assets.py`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/docs/changes/2026-06-17-0957-english-subtitle-srt-export.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查 `SubtitlePanel.svelte`、`src/pages/r/[vid].astro`、`src/lib/report.ts` 无新增报错；本地 `cd audit-web-astro && python3 ../scripts/build_frontend_assets.py && npm run build` 通过；构建产物中已同步 `.default-only.txt` 并生成 `.en.txt` 字幕资产。
+- 提交：待用户确认提交
+
+## 2026-06-16 11:24 CST
+- 目的：在报告详情页新增中文字幕导出 SRT 功能，方便把当前中文台本交给剪辑、配音或字幕工具继续使用。
+- 文件：`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/docs/changes/2026-06-16-1124-subtitle-srt-export.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查 `SubtitlePanel.svelte` 和 `src/pages/r/[vid].astro` 无新增报错；本地 `cd audit-web-astro && npm run build` 通过。
+- 提交：待用户确认提交
+
+## 2026-06-16 09:46 CST
+- 目的：修复横向对比矩阵因视频标题/header 高度不一致导致行错位，避免“时长”行视觉上显示成播放量。
+- 文件：`VidAudit/audit-web-astro/src/islands/ComparePanel.svelte`、`VidAudit/docs/changes/2026-06-16-0946-compare-matrix-row-alignment.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查 `ComparePanel.svelte` 无新增报错；本地 `cd audit-web-astro && npm run build` 通过。
+- 提交：待用户确认提交
+
+## 2026-06-16 09:39 CST
+- 目的：优化 `Video unavailable` 的错误包装，避免把视频不可用/VID 输错误导成“STT 兜底失败”，并在提示中提醒检查数字 `1` 与字母 `l/j`、数字 `0` 与字母 `O` 混淆。
+- 文件：`VidAudit/pipeline.py`、`VidAudit/docs/changes/2026-06-16-0939-video-unavailable-error-message.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：本地 `python3 -m py_compile pipeline.py` 通过；`ReadLints` 检查 `pipeline.py` 无新增报错；服务器已同步并重启，验证 `_looks_like_video_unavailable_error()` 对 `XB-OzNEGj10: Video unavailable` 返回 `True`，输出中文错误为“视频不可用，无法入库分析”。
+- 提交：待用户确认提交
+
+## 2026-06-16 09:36 CST
+- 目的：修复 STT 兜底重新入库时 `yt-dlp` 在 `launchd` 服务环境里找不到 JavaScript runtime，导致 YouTube 元数据/音频下载前失败的问题；同时确认用户日志中的 `XB-OzNEGj10` 本身是不可用/疑似输错 VID。
+- 文件：`VidAudit/ingest.py`、`VidAudit/docs/changes/2026-06-16-0936-ytdlp-js-runtime-fix.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：本地 `python3 -m py_compile ingest.py` 通过；`ReadLints` 检查 `ingest.py` 无新增报错；服务器已同步并重启，`ingest._yt_dlp_js_runtime_args()` 返回 `['--js-runtimes', 'node:/opt/homebrew/bin/node']`；服务器验证 `XB-OzNEGj10` 不再出现 runtime 报错而是 `Video unavailable`，相似正确 VID `XB-OzNEG1j0` 可正常 `FETCH_META_OK`。
+- 提交：待用户确认提交
+
+## 2026-06-15 18:29 CST
+- 目的：补齐任务去重、停止和删除能力，避免同一视频/同一文本反复排队，并让已经开始的分析任务可以安全停止，最近任务记录也可以删除。
+- 文件：`VidAudit/serve_settings.py`、`VidAudit/audit-web-astro/src/lib/api.ts`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/audit-web-astro/src/lib/task-guidance.ts`、`VidAudit/audit-web-astro/src/islands/TaskDrawer.svelte`、`VidAudit/docs/changes/2026-06-15-1829-task-dedupe-cancel-delete.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：本地 `python3 -m py_compile serve_settings.py` 通过；`ReadLints` 检查本轮修改文件无新增报错；本地 `cd audit-web-astro && npm run build` 通过；服务器已同步并构建通过，接口实测重复提交同一 VID 返回同一 `task_id` 且 `reused=true`，`POST /api/tasks/{id}/cancel` 返回 `cancelled`，`DELETE /api/tasks/{id}` 返回 `ok=true`。
+- 提交：待用户确认提交
+
 ## 2026-04-09 15:30 CST
 - 目的：落地 Hermes × Legacy Frontend 的 M0 实施计划，明确 maizen 试点下 Hermes 如何复用老管线的 step/模型分配，防止后续执行偏离，供新会话 GPT 按文档顺序执行。
 - 文件：`VidAudit/docs/HERMES_M0_PLAN.md`（新增）、`VidAudit/docs/AGENT_CHANGELOG.md`
@@ -567,4 +711,33 @@
 - 目的：补齐报告列表卡片视图的卡片样式，让首页工作台切到卡片模式后能直接看到完整的缩略图、判断信息和关键指标，不再像半成品。
 - 文件：`VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 检查 `VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte` 无报错；`cd VidAudit/audit-web-astro && npm run build` 通过。
+- 提交：`待提交`
+
+## 2026-06-15 17:25 CST
+- 目的：按用户要求，之后每次实际改动都生成独立 `.md` 改动文档，避免改动记录遗漏。
+- 文件：`.cursor/rules/vidaudit-change-record-and-github.mdc`、`VidAudit/docs/changes/2026-06-15-1725-change-doc-rule.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 独立改动文档：`VidAudit/docs/changes/2026-06-15-1725-change-doc-rule.md`
+- 验证：已创建 `VidAudit/docs/changes/` 目录；已写入独立改动文档；已更新项目持久规则。
+- 提交：`待提交`
+
+## 2026-06-15 17:34 CST
+- 目的：检查并修复服务器 STT 兜底链路，解决服务器代码版本落后、媒体工具路径缺失导致的缺字幕转写不稳定问题。
+- 文件：`VidAudit/ingest.py`、`VidAudit/serve_settings.py`、`VidAudit/lib/whisper_stt.py`、`VidAudit/docs/changes/2026-06-15-1734-stt-fallback-server-fix.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 独立改动文档：`VidAudit/docs/changes/2026-06-15-1734-stt-fallback-server-fix.md`
+- 验证：本地与服务器 `py_compile` 均通过；服务器工具路径解析为 `/opt/homebrew/bin/yt-dlp`、`/opt/homebrew/bin/ffmpeg`、`/opt/homebrew/bin/ffprobe`；服务器 STT 实测输出 `[00:00] 你好，这是语音识别测试。`；服务健康检查返回 `HTTP 200`。
+- 提交：`待提交`
+
+## 2026-06-15 17:50 CST
+- 目的：修复报告列表“最新”不按实际报告生成时间排序的问题，并精细化优化列表/卡片视觉体验。
+- 文件：`VidAudit/scripts/build_frontend_assets.py`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/audit-web-astro/src/lib/report-list.ts`、`VidAudit/audit-web-astro/src/lib/format.ts`、`VidAudit/audit-web-astro/src/islands/ReportList.svelte`、`VidAudit/audit-web-astro/src/islands/ReportRowSvelte.svelte`、`VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte`、`VidAudit/docs/changes/2026-06-15-1750-report-list-latest-first-ux.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 独立改动文档：`VidAudit/docs/changes/2026-06-15-1750-report-list-latest-first-ux.md`
+- 验证：本地 `py_compile`、前端 lints、`npm run build` 通过；服务器 `/opt/homebrew/bin/python3 -m py_compile` 与 `/opt/homebrew/bin/npm run build` 通过；`/reports/manifest.json` 运行时 26/26 条含 `report_generated_at`；服务健康检查返回 `HTTP 200`。
+- 提交：`待提交`
+
+## 2026-06-15 18:12 CST
+- 目的：修复每次更新/重新构建后，报告列表可见但刚生成报告详情页 `/r/{vid}/` 打开 404 的问题。
+- 根因：运行时报告列表读取服务器真实 `REPORTS_DIR`，但 Astro 构建阶段的 `manifest.ts` 未读取服务器 `.env`，导致 `getStaticPaths()` 可能仍从默认 `public/reports` 生成静态路由，新 VID 没有对应 `index.html`。
+- 文件：`VidAudit/audit-web-astro/src/lib/manifest.ts`、`VidAudit/docs/changes/2026-06-15-1812-report-detail-404-after-update.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 独立改动文档：`VidAudit/docs/changes/2026-06-15-1812-report-detail-404-after-update.md`
+- 验证：本地 `ReadLints` 无报错，`npm run build` 通过；服务器重新构建后 `REPORTS_DIR=/Users/macminim4/srv/vidaudit/data/reports`，最新 VID `TKx67tVDckE` 的静态详情页存在，访问 `/r/TKx67tVDckE/` 返回 `HTTP 200`。
 - 提交：`待提交`
