@@ -217,6 +217,25 @@ def _cover_mode_label(cover_mode: str) -> str:
     }.get(cover_mode, cover_mode)
 
 
+def _cover_text_limit(name: str, default: int) -> int:
+    import os
+
+    raw = os.environ.get(f"VIDAUDIT_COVER_{name.upper()}_CHARS", "")
+    try:
+        return max(100, int(raw or default))
+    except Exception:
+        return default
+
+
+def _cover_compact(text: str | None, limit: int) -> str:
+    src = str(text or "").strip()
+    if len(src) <= limit:
+        return src
+    head = max(80, int(limit * 0.75))
+    tail = max(40, limit - head)
+    return src[:head].rstrip() + f"\n……（稳定模式省略 {len(src) - head - tail} 字）……\n" + src[-tail:].lstrip()
+
+
 def _build_cover_user_msg(
     *,
     title: str,
@@ -245,14 +264,14 @@ def _build_cover_user_msg(
     if struct_info:
         user_msg += struct_info + "\n\n"
     if benchmark_block:
-        user_msg += benchmark_block.strip() + "\n\n"
+        user_msg += _cover_compact(benchmark_block, _cover_text_limit("benchmark", 1200)) + "\n\n"
     if subtitle_first_30s and subtitle_first_30s.strip():
         user_msg += (
             "## 视频开头（约30秒）字幕\n\n"
-            f"{subtitle_first_30s.strip()}\n\n"
+            f"{_cover_compact(subtitle_first_30s, _cover_text_limit('subtitle', 900))}\n\n"
         )
     if diagnosis_out.strip():
-        user_msg += f"## 封面诊断结论\n\n{diagnosis_out.strip()}\n\n"
+        user_msg += f"## 封面诊断结论\n\n{_cover_compact(diagnosis_out, _cover_text_limit('diagnosis', 900))}\n\n"
     if stage_label == "诊断阶段":
         user_msg += "请结合封面图、标题与（如有）开头字幕，先做封面诊断，不要打分。"
     else:

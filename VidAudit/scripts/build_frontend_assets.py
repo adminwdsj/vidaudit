@@ -108,6 +108,29 @@ def copy_summary_asset(src_file: Path, dst_file: Path) -> None:
     dst_file.write_text(json.dumps(cleaned, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def load_submitted_title_map(cache_dir: Path) -> dict[str, str]:
+    tasks_path = cache_dir / "tasks.json"
+    if not tasks_path.exists():
+        return {}
+    try:
+        payload = json.loads(tasks_path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    if not isinstance(payload, list):
+        return {}
+
+    title_map: dict[str, str] = {}
+    for task in payload:
+        if not isinstance(task, dict):
+            continue
+        vid = str(task.get("vid") or "").strip()
+        title = str(task.get("title") or "").strip()
+        if not vid or not title or title == vid:
+            continue
+        title_map.setdefault(vid, title)
+    return title_map
+
+
 def main() -> None:
     sync_reports()
     print("✅ frontend assets refreshed")
@@ -128,7 +151,7 @@ def sync_reports() -> None:
         if vid in vids:
             shutil.copy2(f, dst / f.name)
 
-    for suffix in [".zh.txt", ".en.txt", ".scene.txt", ".pipeline_metrics.json", ".translation_metrics.json", ".alert.json", ".report_summary.json"]:
+    for suffix in [".zh.txt", ".en.txt", ".default-only.txt", ".scene.txt", ".pipeline_metrics.json", ".translation_metrics.json", ".alert.json", ".report_summary.json"]:
         for f in src.glob(f"*{suffix}"):
             vid = f.name[: -len(suffix)]
             if vid in vids:
@@ -191,12 +214,51 @@ def sync_reports() -> None:
             except Exception:
                 return default
 
+    def report_generated_iso(vid: str) -> str:
+        candidates = [src / f"{vid}.report.md", dst / f"{vid}.report.md"]
+        for path in candidates:
+            try:
+                if path.exists():
+                    return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).isoformat()
+            except Exception:
+                continue
+        return ""
+
     def parse_oneliner(md: str) -> str:
         # 新结构优先：## 快速定位；旧结构回退：## 一句话结论
         m = re.search(r"^##\s*快速定位\s*$\n+(.+)", md, re.M)
         if not m:
             m = re.search(r"^##\s*一句话结论\s*$\n+(.+)", md, re.M)
         return m.group(1).strip() if m else ""
+
+    def parse_redline(md: str) -> dict:
+        section_match = re.search(r"(?ms)^##\s*中国平台红线扫描\s*$\n(?P<body>.*?)(?=^##\s+|\Z)", md or "")
+        if not section_match:
+            return {"redline_status": "unknown", "redline_has_risk": False, "redline_label": "", "redline_summary": ""}
+
+        body = section_match.group("body").strip()
+        conclusion = ""
+        conclusion_match = re.search(r"(?m)^\s*-?\s*红线结论\s*[：:]\s*(.+?)\s*$", body)
+        if conclusion_match:
+            conclusion = conclusion_match.group(1).strip()
+        else:
+            first_line = next((line.strip(" -\t") for line in body.splitlines() if line.strip()), "")
+            conclusion = first_line[:120]
+
+        text = f"{conclusion}\n{body}"
+        clear_markers = ["暂无明显", "无明显", "未发现", "未命中", "没有明显", "未拿到独立红线扫描结果"]
+        risk_markers = ["踩红线", "红线风险", "存在", "明显风险", "高风险", "中风险", "违规", "下架", "限流", "不建议发布", "需删改", "需要删改", "平台处罚"]
+        has_clear_marker = any(marker in text for marker in clear_markers)
+        has_risk_marker = any(marker in text for marker in risk_markers)
+        has_risk = has_risk_marker and not has_clear_marker
+        status = "risk" if has_risk else "clear"
+        label = "疑似踩红线" if has_risk else "暂无明显红线"
+        return {
+            "redline_status": status,
+            "redline_has_risk": has_risk,
+            "redline_label": label,
+            "redline_summary": conclusion[:140],
+        }
 
     def days_since_yyyymmdd(d: str) -> int:
         try:
@@ -207,6 +269,8 @@ def sync_reports() -> None:
             return max(1, (date.today() - dt).days)
         except Exception:
             return 1
+
+    submitted_title_map = load_submitted_title_map(src)
 
     videos = []
     for vid in sorted(vids):
@@ -220,6 +284,7 @@ def sync_reports() -> None:
         rm = parse_report_meta(md)
         pm = parse_pipeline_models(md)
         audit_obj = parse_audit_verdict(md)
+        redline = parse_redline(md)
 
         upload_date = meta.get("upload_date") or ""
         view_count = meta.get("view_count") or 0
@@ -233,6 +298,7 @@ def sync_reports() -> None:
                 "vid": vid,
                 "title": meta.get("title") or vid,
                 "title_zh": summary.get("title_zh") or meta.get("title_zh") or "",
+                "submitted_title": submitted_title_map.get(vid, ""),
                 "channel": meta.get("channel") or "",
                 "duration": meta.get("duration") or meta.get("duration_sec") or 0,
                 "view_count": view_count,
@@ -260,6 +326,7 @@ def sync_reports() -> None:
                 "source_type": summary.get("source_type") or meta.get("source_type") or "",
                 "text_length": summary.get("text_length") or meta.get("text_length") or 0,
                 "audit_verdict_label": str(audit_obj.get("verdict") or "SKIP"),
+                **redline,
             }
         )
 
@@ -374,6 +441,8 @@ def sync_reports() -> None:
             return False
         return task_kind == "business"
 
+    submitted_title_map = load_submitted_title_map(src)
+
     videos = []
     for vid in sorted(vids):
         # 优先读取结构化摘要
@@ -386,6 +455,12 @@ def sync_reports() -> None:
                 summary = None
 
         meta_path = dst / f"{vid}.meta.json"
+        md_path = dst / f"{vid}.report.md"
+        try:
+            report_md = md_path.read_text(encoding="utf-8") if md_path.exists() else ""
+        except Exception:
+            report_md = ""
+        redline = parse_redline(report_md)
 
         if summary and summary.get("report_schema_version"):
             meta_from_file = {}
@@ -424,6 +499,7 @@ def sync_reports() -> None:
                     "vid": vid,
                     "title": meta_from_file.get("title") or vid,
                     "title_zh": summary.get("title_zh") or meta_from_file.get("title_zh") or "",
+                    "submitted_title": submitted_title_map.get(vid, ""),
                     "channel": meta_from_file.get("channel") or "",
                     "duration": meta_from_file.get("duration") or meta_from_file.get("duration_sec") or 0,
                     "view_count": s_view_count,
@@ -448,9 +524,11 @@ def sync_reports() -> None:
                     "visibility": summary.get("visibility") or meta_from_file.get("visibility") or "default",
                     "created_by": summary.get("created_by") or meta_from_file.get("created_by") or "",
                     "submitted_at": summary.get("submitted_at") or meta_from_file.get("submitted_at") or meta_from_file.get("uploaded_at") or "",
+                    "report_generated_at": summary.get("report_generated_at") or meta_from_file.get("report_generated_at") or report_generated_iso(vid),
                     "source_type": summary.get("source_type") or meta_from_file.get("source_type") or "",
                     "text_length": summary.get("text_length") or meta_from_file.get("text_length") or 0,
                     **casehub_fields,
+                    **redline,
                 }
             )
         else:
@@ -503,6 +581,7 @@ def sync_reports() -> None:
                     "vid": vid,
                     "title": meta.get("title") or vid,
                     "title_zh": meta.get("title_zh") or rm.get("title_zh") or "",
+                    "submitted_title": submitted_title_map.get(vid, ""),
                     "channel": meta.get("channel") or "",
                     "duration": meta.get("duration") or meta.get("duration_sec") or 0,
                     "view_count": view_count,
@@ -527,9 +606,11 @@ def sync_reports() -> None:
                     "visibility": meta.get("visibility") or "default",
                     "created_by": meta.get("created_by") or "",
                     "submitted_at": meta.get("submitted_at") or meta.get("uploaded_at") or "",
+                    "report_generated_at": meta.get("report_generated_at") or report_generated_iso(vid),
                     "source_type": meta.get("source_type") or "",
                     "text_length": meta.get("text_length") or 0,
                     **casehub_fields,
+                    **redline,
                 }
             )
 

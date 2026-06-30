@@ -122,6 +122,7 @@ def load_env_value(name: str, *, default: str = "", env_path: Path | None = None
     srv_env = os.environ.get("VIDAUDIT_ENV_FILE", "").strip()
     if srv_env:
         candidates.append(Path(srv_env))
+    candidates.append(Path.home() / "srv/vidaudit/etc/.env")
 
     for path in candidates:
         val = _read_env_file(path, name)

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatCompactCount, formatDurationShort, formatLearningValue } from '../lib/format';
+  import { formatCompactCount, formatDurationShort, formatLearningValue, formatRelativeTime } from '../lib/format';
   import { reportHref } from '../lib/paths';
   import {
     buildReportDecisionTags,
@@ -8,8 +8,10 @@
     getReportKindLabel,
     getReportPlainSummary,
     getReportPrimaryDecision,
+    getReportRedlineSummary,
     getReportSecondaryTitle,
     getReportTitle,
+    hasReportRedlineRisk,
   } from '../lib/report-list';
   import type { ReportListItem } from '../lib/report-types';
   import GradeBadge from './GradeBadgeSvelte.svelte';
@@ -30,11 +32,14 @@
   let kindLabel = $derived(getReportKindLabel(item));
   let decision = $derived(getReportPrimaryDecision(item));
   let decisionTags = $derived.by(() => buildReportDecisionTags(item).slice(0, 2));
+  let hasRedlineRisk = $derived(hasReportRedlineRisk(item));
+  let redlineSummary = $derived(getReportRedlineSummary(item));
   let durationText = $derived(formatDurationShort(item.duration));
   let viewCountText = $derived(formatCompactCount(item.view_count));
   let dailyViewsText = $derived(formatCompactCount(item.daily_views));
   let learningText = $derived(formatLearningValue(item.learning_value));
   let audienceText = $derived(String(item.audience || '').trim());
+  let generatedTimeText = $derived(formatRelativeTime(item.report_generated_at || item.submitted_at));
   let isVideo = $derived(item.content_kind !== 'text');
   let thumbnailUrl = $derived.by(() => (isVideo && item.vid ? `https://i.ytimg.com/vi/${item.vid}/hqdefault.jpg` : ''));
   let shouldShowDuration = $derived.by(() => isVideo && durationText !== '—');
@@ -58,6 +63,9 @@
 
       <div class="card__media-top">
         <span class="card__chip card__chip--kind">{kindLabel}</span>
+        {#if generatedTimeText}
+          <span class="card__chip card__chip--fresh">{generatedTimeText}</span>
+        {/if}
         <span class="card__chip card__chip--vid">{item.vid}</span>
       </div>
 
@@ -93,6 +101,13 @@
             <span class="card__tag" data-tone={tag.tone}>{tag.label}</span>
           {/each}
         </div>
+      {/if}
+
+      {#if hasRedlineRisk}
+        <p class="card__redline">
+          <span class="card__redline-label">红线风险</span>
+          <span class="card__redline-text">{redlineSummary || '疑似踩到中国平台审核红线，建议打开报告查看详情。'}</span>
+        </p>
       {/if}
 
       <p class="card__summary">{summary}</p>
@@ -138,6 +153,7 @@
   }
 
   .card__link {
+    position: relative;
     display: grid;
     grid-template-rows: auto 1fr;
     min-height: 100%;
@@ -258,6 +274,8 @@
   .card__media-top {
     top: 0;
     align-items: flex-start;
+    justify-content: flex-start;
+    flex-wrap: wrap;
   }
 
   .card__media-bottom {
@@ -280,7 +298,14 @@
     white-space: nowrap;
   }
 
+  .card__chip--fresh {
+    border-color: color-mix(in srgb, var(--success) 32%, rgba(255, 255, 255, 0.14));
+    background: color-mix(in srgb, var(--success) 18%, rgba(15, 17, 20, 0.62));
+    letter-spacing: 0.04em;
+  }
+
   .card__chip--vid {
+    margin-left: auto;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -399,6 +424,32 @@
     border-color: color-mix(in srgb, var(--warning) 24%, var(--border));
     background: color-mix(in srgb, var(--warning) 12%, var(--surface-card));
     color: color-mix(in srgb, var(--warning) 76%, var(--text-primary));
+  }
+
+  .card__redline {
+    display: flex;
+    flex-direction: column;
+    gap: 0.24rem;
+    margin: 0;
+    padding: 0.64rem 0.72rem;
+    border: 1px solid color-mix(in srgb, var(--danger, #ef4444) 28%, var(--border));
+    background: color-mix(in srgb, var(--danger, #ef4444) 9%, var(--surface-card));
+    color: color-mix(in srgb, var(--danger, #ef4444) 82%, var(--text-primary));
+  }
+
+  .card__redline-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+  }
+
+  .card__redline-text {
+    font-size: 0.8rem;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .card__summary {

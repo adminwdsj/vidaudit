@@ -61,6 +61,7 @@ export interface ReportListItem {
   vid: string;
   title?: string;
   title_zh?: string;
+  submitted_title?: string;
   channel?: string;
   duration?: number;
   view_count?: number;
@@ -85,6 +86,7 @@ export interface ReportListItem {
   visibility?: string;
   created_by?: string;
   submitted_at?: string;
+  report_generated_at?: string;
   source_type?: string;
   text_length?: number;
   case_label?: string;
@@ -92,6 +94,10 @@ export interface ReportListItem {
   risk_level?: RiskLevel;
   learning_value?: string;
   audit_verdict_label?: string;
+  redline_status?: string;
+  redline_has_risk?: boolean;
+  redline_label?: string;
+  redline_summary?: string;
   [key: string]: unknown;
 }
 
@@ -197,6 +203,7 @@ export interface ReportSummaryData {
   visibility?: string;
   created_by?: string;
   submitted_at?: string;
+  report_generated_at?: string;
   source_type?: string;
   text_length?: number | null;
   audit_mode?: string;
@@ -368,7 +375,7 @@ export interface TaskRecord {
   vid: string;
   type: string;
   title: string;
-  status: 'queued' | 'running' | 'completed' | 'failed' | string;
+  status: 'queued' | 'running' | 'retry_scheduled' | 'completed' | 'failed' | 'cancelled' | string;
   progress: number;
   stage: string;
   error: string;
@@ -454,6 +461,20 @@ export interface CompareVideo {
   view_count: number;
   duration: number;
   source: string;
+  source_url?: string;
+  submitted_title?: string;
+  degraded?: boolean;
+  redline_has_risk?: boolean;
+  redline_summary?: string;
+  redline_label?: string;
+  risk_level?: string;
+  learning_value?: string;
+  content_kind?: string;
+  task_kind?: string;
+  source_type?: string;
+  report_ready?: boolean;
+  detail_url?: string;
+  data_quality?: number;
 }
 
 export interface ModelEndpoint {
@@ -478,8 +499,18 @@ export interface ModelPreset {
   stages: Record<string, ModelStageConfig>;
 }
 
+export interface GatewayAutoRetryConfig {
+  enabled: boolean;
+  max_retries: number;
+  interval_seconds: number;
+  retry_degraded_failures?: boolean;
+  final_action?: 'degrade' | 'fail' | string;
+}
+
 export interface ModelSettings {
   endpoints: ModelEndpoint[];
   current: Record<string, ModelStageConfig>;
   presets?: ModelPreset[];
+  gateway_auto_retry: GatewayAutoRetryConfig;
+  [key: string]: unknown;
 }

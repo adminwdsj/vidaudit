@@ -25,6 +25,8 @@ export function getSubmitGuidanceTitle(task: Pick<TaskRecord, 'status' | 'artifa
       return '报告已经出来，可以直接去读';
     case 'failed':
       return '这条任务卡住了，先看日志再决定是否重试';
+    case 'cancelled':
+      return '这条任务已经停止';
     case 'running':
     case 'queued':
       return '任务已经收下，下一步先盯进度';
@@ -43,6 +45,8 @@ export function getSubmitGuidanceDescription(task: Pick<TaskRecord, 'status' | '
       return '报告已经生成好了，可以直接打开细读；如果你在挑选案例，也可以顺手进入对比工作台，并预填当前样本。';
     case 'failed':
       return '先看最近日志，把失败点看清楚。管线或模型类错误用「重新分析」；若明确是同步脚本/静态资源问题，再用「重试同步」更省时间。';
+    case 'cancelled':
+      return '这条任务已从队列或运行链路里停止。需要重新跑时可以重新提交；不想保留记录时可在最近任务里删除。';
     case 'running':
     case 'queued':
       return '先看最近日志和阶段进度就够了，管线会自己往下跑，不用你一遍遍重复提交。';
@@ -61,6 +65,8 @@ export function getSubmitGuidanceFootnote(task: Pick<TaskRecord, 'status' | 'art
       return '读完这份，再去横向比两条，最容易看出差距。';
     case 'failed':
       return '别急着重复提交，先看失败点更省时间。';
+    case 'cancelled':
+      return '已停止的任务不会继续自动分析。';
     case 'running':
     case 'queued':
       return '管线会自动往下跑，你盯这里就够了。';
@@ -79,6 +85,8 @@ export function getSubmitGuidanceTone(task: Pick<TaskRecord, 'status' | 'artifac
       return 'success';
     case 'failed':
       return 'danger';
+    case 'cancelled':
+      return 'neutral';
     case 'running':
     case 'queued':
       return 'accent';

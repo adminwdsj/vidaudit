@@ -35,6 +35,7 @@
     stageEntries.reduce((total, [, stageConfig]) => total + (stageConfig.fallbacks?.length ?? 0), 0),
   );
   let presetCount = $derived(Array.isArray(draft.presets) ? draft.presets.length : 0);
+  let gatewayRetry = $derived(draft.gateway_auto_retry ?? createDefaultGatewayRetryConfig());
   let previewJson = $derived.by(() => JSON.stringify($state.snapshot(draft), null, 2));
   let validationPreview = $derived.by(() =>
     validationResult ? JSON.stringify(validationResult, null, 2) : '',
@@ -287,6 +288,7 @@
     return {
       endpoints: [],
       current: {},
+      gateway_auto_retry: createDefaultGatewayRetryConfig(),
     };
   }
 
@@ -299,8 +301,10 @@
 
   function sanitizeSettings(input: Partial<ModelSettings> | null | undefined): ModelSettings {
     const sanitized: ModelSettings = {
+      ...(isPlainObject(input) ? cloneJson(input) : {}),
       endpoints: Array.isArray(input?.endpoints) ? input.endpoints.map((endpoint) => sanitizeEndpoint(endpoint)) : [],
       current: {},
+      gateway_auto_retry: sanitizeGatewayRetryConfig(input?.gateway_auto_retry),
     };
 
     for (const [stageKey, stageConfig] of Object.entries(input?.current ?? {})) {
@@ -338,6 +342,38 @@
       model: typeof fallback?.model === 'string' ? fallback.model : '',
       endpoint: typeof fallback?.endpoint === 'string' ? fallback.endpoint : '',
     };
+  }
+
+  function createDefaultGatewayRetryConfig() {
+    return {
+      enabled: true,
+      max_retries: 2,
+      interval_seconds: 300,
+      retry_degraded_failures: true,
+      final_action: 'degrade',
+    };
+  }
+
+  function sanitizeGatewayRetryConfig(config: ModelSettings['gateway_auto_retry'] | null | undefined) {
+    const defaults = createDefaultGatewayRetryConfig();
+    const raw = isPlainObject(config) ? config : {};
+    return {
+      enabled: typeof raw.enabled === 'boolean' ? raw.enabled : defaults.enabled,
+      max_retries: clampInteger(raw.max_retries, defaults.max_retries, 0, 20),
+      interval_seconds: clampInteger(raw.interval_seconds, defaults.interval_seconds, 5, 86400),
+      retry_degraded_failures: typeof raw.retry_degraded_failures === 'boolean' ? raw.retry_degraded_failures : defaults.retry_degraded_failures,
+      final_action: raw.final_action === 'fail' ? 'fail' : 'degrade',
+    };
+  }
+
+  function clampInteger(value: unknown, fallback: number, min: number, max: number) {
+    const parsed = Number.parseInt(String(value ?? ''), 10);
+    if (!Number.isFinite(parsed)) return fallback;
+    return Math.max(min, Math.min(max, parsed));
+  }
+
+  function isPlainObject(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
   }
 
   function cloneJson<T>(value: T): T {
@@ -607,6 +643,81 @@
             {:else}
               <div class="empty-card">还没有端点。先新增一条，后面阶段配置才能方便引用。</div>
             {/if}
+          </div>
+        </section>
+
+        <section class="section-panel">
+          <div class="section-head">
+            <div>
+              <div class="ui-kicker">失败恢复</div>
+              <h2 class="ui-title section-title">模型网关自动重试</h2>
+              <p class="section-copy">当任务因为模型网关超时、502/503/504、SSL 断开等生成失败时，先按这里的规则自动重新排队，次数用完后再降级或失败。</p>
+            </div>
+            <div class="section-meta">{gatewayRetry.enabled ? '已启用' : '已关闭'}</div>
+          </div>
+
+          <div class="section-body">
+            <article class="entity-card">
+              <div class="field-grid field-grid-retry">
+                <label class="field field-checkbox">
+                  <span>启用自动重试</span>
+                  <input
+                    type="checkbox"
+                    bind:checked={draft.gateway_auto_retry.enabled}
+                    onchange={handleDraftInput}
+                    disabled={isWorking}
+                  />
+                </label>
+
+                <label class="field">
+                  <span>最多重试次数</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="20"
+                    step="1"
+                    bind:value={draft.gateway_auto_retry.max_retries}
+                    oninput={handleDraftInput}
+                    disabled={isWorking}
+                  />
+                </label>
+
+                <label class="field">
+                  <span>重试间隔（秒）</span>
+                  <input
+                    type="number"
+                    min="5"
+                    max="86400"
+                    step="1"
+                    bind:value={draft.gateway_auto_retry.interval_seconds}
+                    oninput={handleDraftInput}
+                    disabled={isWorking}
+                  />
+                </label>
+
+                <label class="field">
+                  <span>次数用完后</span>
+                  <select bind:value={draft.gateway_auto_retry.final_action} onchange={handleDraftInput} disabled={isWorking}>
+                    <option value="degrade">生成可打开的降级报告</option>
+                    <option value="fail">标记任务失败</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="field field-checkbox retry-checkbox-wide">
+                <span>降级报告同步失败时也参与重试</span>
+                <input
+                  type="checkbox"
+                  bind:checked={draft.gateway_auto_retry.retry_degraded_failures}
+                  onchange={handleDraftInput}
+                  disabled={isWorking}
+                />
+              </label>
+
+              <p class="section-copy retry-help">
+                当前规则：{gatewayRetry.enabled ? `失败后每 ${gatewayRetry.interval_seconds} 秒自动重试，最多 ${gatewayRetry.max_retries} 次` : '不自动重试'}；次数耗尽后{gatewayRetry.final_action === 'fail' ? '标记失败' : '生成降级报告'}。
+              </p>
+            </article>
           </div>
         </section>
 
@@ -1267,6 +1378,19 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .field-grid-retry {
+    grid-template-columns: 0.9fr repeat(2, minmax(120px, 0.8fr)) minmax(180px, 1.2fr);
+    align-items: end;
+  }
+
+  .retry-checkbox-wide {
+    margin-top: 12px;
+  }
+
+  .retry-help {
+    margin: 10px 0 0;
+  }
+
   .field {
     display: grid;
     gap: 6px;
@@ -1279,7 +1403,8 @@
     line-height: 1.4;
   }
 
-  .field input {
+  .field input,
+  .field select {
     width: 100%;
     min-width: 0;
     min-height: 40px;
@@ -1300,7 +1425,19 @@
     color: var(--text-dim);
   }
 
-  .field input:focus {
+  .field-checkbox {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .field-checkbox input[type='checkbox'] {
+    width: 20px;
+    min-height: 20px;
+    padding: 0;
+  }
+
+  .field input:focus,
+  .field select:focus {
     outline: none;
     border-color: var(--highlight-border);
     background: color-mix(in srgb, var(--surface-container-lowest) 100%, transparent);
@@ -1412,7 +1549,8 @@
     .summary-grid,
     .loading-grid,
     .field-grid-endpoint,
-    .field-grid-stage {
+    .field-grid-stage,
+    .field-grid-retry {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
@@ -1434,7 +1572,8 @@
     .summary-grid,
     .loading-grid,
     .field-grid-endpoint,
-    .field-grid-stage {
+    .field-grid-stage,
+    .field-grid-retry {
       grid-template-columns: minmax(0, 1fr);
     }
 

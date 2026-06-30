@@ -77,6 +77,16 @@ function createReportFilePath(vid: string, suffix: string): string {
   return path.join(getReportsDir(), `${vid}.${suffix}`);
 }
 
+function isUsableSubtitleText(text: string, minChars = 40, minTimestampHits = 1): boolean {
+  const normalized = String(text || '').trim();
+  if (normalized.length < minChars) return false;
+  const lowered = normalized.toLowerCase();
+  const invalidMarkers = ['<chinese>', '</chinese>', 'think>', '<think', '</think>'];
+  if (invalidMarkers.some((marker) => lowered.includes(marker))) return false;
+  const timestampHits = normalized.split(/\r?\n/).filter((line) => /^\s*\[\d{1,2}:\d{2}(?::\d{2})?\]\s+/.test(line)).length;
+  return timestampHits >= minTimestampHits;
+}
+
 function normalizeMeta(data: ReportMetaData): ReportMetaData {
   return {
     ...data,
@@ -261,7 +271,17 @@ export function loadReportMarkdown(vid: string): string {
 }
 
 export function loadSubtitleText(vid: string, language: 'zh' | 'en'): string {
-  return readTextFile(createReportFilePath(vid, `${language}.txt`));
+  const direct = readTextFile(createReportFilePath(vid, `${language}.txt`));
+  if (language === 'zh') {
+    return isUsableSubtitleText(direct, 40, 1) ? direct : '';
+  }
+  return direct;
+}
+
+export function loadSourceSubtitleText(vid: string): string {
+  const source = readTextFile(createReportFilePath(vid, 'default-only.txt'));
+  if (isUsableSubtitleText(source, 80, 3)) return source;
+  return loadSubtitleText(vid, 'en');
 }
 
 export function loadPipelineMetrics(vid: string): PipelineMetricsData | null {

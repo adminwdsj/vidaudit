@@ -57,6 +57,7 @@
   let logsRequestSerial = 0;
   let syncedRequestsKey = '';
   let syncedLogsTaskId = '';
+  let initialTaskId = '';
 
   let sortedTasks = $derived.by(() => [...tasks].sort(compareTasks));
   let selectedTask = $derived.by(() => sortedTasks.find((task) => task.task_id === selectedTaskId) ?? null);
@@ -187,6 +188,7 @@
   });
 
   onMount(() => {
+    initialTaskId = new URLSearchParams(window.location.search).get('task_id')?.trim() || '';
     void refreshAuthState();
     void refreshTasks();
     startTaskStream();
@@ -543,7 +545,10 @@
       return;
     }
 
-    if (!selectedTaskId || !ordered.some((task) => task.task_id === selectedTaskId)) {
+    if (initialTaskId && ordered.some((task) => task.task_id === initialTaskId)) {
+      selectedTaskId = initialTaskId;
+      initialTaskId = '';
+    } else if (!selectedTaskId || !ordered.some((task) => task.task_id === selectedTaskId)) {
       selectedTaskId = ordered[0].task_id;
     }
 

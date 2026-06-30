@@ -26,6 +26,9 @@ _ZG_ROUTE_MODELS = {
     "Gemini-CS-46",
 }
 _MODEL_QUEUE_LOCKS: dict[str, Lock] = {}
+_MODEL_HEALTH: dict[str, dict] = {}
+_ENDPOINT_HEALTH: dict[str, dict] = {}
+_MODEL_HEALTH_LOCK = Lock()
 _REQUEST_CONTEXT_UNSET = object()
 _REQUEST_OBSERVER_VAR: ContextVar = ContextVar("llm_request_observer", default=None)
 _REQUEST_META_VAR: ContextVar = ContextVar("llm_request_meta", default={})
@@ -171,7 +174,10 @@ def _sleep_before_retry(wait_sec: float, *, deadline: float | None = None) -> No
 # ── 按来源的调用约束 ──
 # - cursor2api 免费模型：串行延迟并发，temperature 不生效
 # - ZG/CLIProxyAPI：遵守上游并发与 timeout 规则
-_REQUEST_COOLDOWN_SEC = 3.0
+_REQUEST_COOLDOWN_SEC = float(os.environ.get("VIDAUDIT_LLM_REQUEST_COOLDOWN_SEC", "5") or "5")
+_GATEWAY_COOLDOWN_WAIT_CAP_SEC = float(os.environ.get("VIDAUDIT_GATEWAY_COOLDOWN_WAIT_CAP_SEC", "60") or "60")
+_GATEWAY_FAST_RETRY_BASE_SEC = float(os.environ.get("VIDAUDIT_GATEWAY_FAST_RETRY_BASE_SEC", "12") or "12")
+_GATEWAY_FAST_RETRY_CAP_SEC = float(os.environ.get("VIDAUDIT_GATEWAY_FAST_RETRY_CAP_SEC", "90") or "90")
 _last_request_time_by_bucket: dict[str, float] = {}
 _cooldown_lock = Lock()
 
@@ -205,8 +211,8 @@ def get_models() -> list[str]:
     model_env = _ENV.get("LLM_MODEL", "").strip()
     if model_env:
         return [m.strip() for m in model_env.split(",") if m.strip()]
-    model_list = [m.strip() for m in _ENV.get("LLM_MODELS", "coder-model,gpt-5.2").split(",") if m.strip()]
-    return model_list or ["coder-model", "gpt-5.2"]
+    model_list = [m.strip() for m in _ENV.get("LLM_MODELS", "gpt-5.5,gpt-5.4").split(",") if m.strip()]
+    return model_list or ["gpt-5.5", "gpt-5.4"]
 
 # ── model-settings.json ──
 
@@ -238,14 +244,15 @@ def resolve_endpoint(name: str, settings: dict | None = None) -> tuple[str, str]
 
 
 def normalize_stage_config(stage_cfg: dict | None) -> dict:
-    """统一 stage 配置结构，确保 fallbacks 始终存在。"""
+    """统一 stage 配置结构，保留显式 fallbacks 配置意图。"""
     cfg = stage_cfg if isinstance(stage_cfg, dict) else {}
+    raw_fallbacks = cfg.get("fallbacks")
     normalized = {
         "model": str(cfg.get("model") or "").strip(),
         "endpoint": str(cfg.get("endpoint") or "").strip(),
         "fallbacks": [],
+        "has_explicit_fallbacks": isinstance(raw_fallbacks, list),
     }
-    raw_fallbacks = cfg.get("fallbacks")
     if isinstance(raw_fallbacks, list):
         for item in raw_fallbacks:
             if not isinstance(item, dict):
@@ -258,10 +265,53 @@ def normalize_stage_config(stage_cfg: dict | None) -> dict:
     return normalized
 
 
+def _default_auto_fallbacks(stage_key: str, primary_model: str, primary_endpoint: str) -> list[dict[str, str]]:
+    """自动模型路由候选链：强模型优先，失败时横向/向下/必要时向上切换。"""
+    ep = primary_endpoint or "mcfan"
+    stage = str(stage_key or "")
+    primary = str(primary_model or "").strip()
+    preferred_models = ["gpt-5.5", "gpt-5.4"]
+    if stage == "cover":
+        chain = ["Gemini-3-Flash", *preferred_models]
+    else:
+        chain = list(preferred_models)
+    ordered = [primary] + [model for model in chain if model and model != primary]
+    endpoint_order = [ep]
+    if os.environ.get("VIDAUDIT_AUTO_MODEL_CROSS_ENDPOINT", "0").strip().lower() not in {"0", "false", "no", "off"}:
+        settings = load_model_settings()
+        disabled_endpoints = {
+            item.strip()
+            for item in os.environ.get("VIDAUDIT_DISABLED_MODEL_ENDPOINTS", "czyd,cursor2api").split(",")
+            if item.strip()
+        }
+        endpoint_names = [
+            str(item.get("name") or "").strip()
+            for item in (settings.get("endpoints") or [])
+            if isinstance(item, dict) and str(item.get("name") or "").strip()
+        ]
+        endpoint_order.extend([
+            name for name in endpoint_names
+            if name and name != ep and name not in disabled_endpoints
+        ])
+
+    fallback_items: list[dict[str, str]] = []
+    # 先横向换网关，再向下换模型：避免同一个坏网关上连续撞多个模型。
+    for model in ordered:
+        if not model:
+            continue
+        for endpoint in endpoint_order:
+            if model == primary and endpoint == ep:
+                continue
+            fallback_items.append({"model": model, "endpoint": endpoint})
+    return fallback_items
+
+
 def _legacy_stage_fallbacks(stage_key: str, primary_model: str, primary_endpoint: str) -> list[dict[str, str]]:
     """旧配置缺少 fallbacks 时，提供过渡兜底链。"""
+    if os.environ.get("VIDAUDIT_AUTO_MODEL_ROUTER", "1").strip().lower() not in {"0", "false", "no", "off"}:
+        return _default_auto_fallbacks(stage_key, primary_model, primary_endpoint)
     if stage_key == "translate":
-        return [{"model": "gpt-5.2", "endpoint": primary_endpoint or "mcfan"}]
+        return [{"model": "gpt-5.5", "endpoint": primary_endpoint or "mcfan"}]
     if primary_model == "free-glm-5":
         return [
             {"model": "Gemini-31-Flash-Lite", "endpoint": primary_endpoint or "mcfan"},
@@ -277,8 +327,8 @@ def _legacy_stage_fallbacks(stage_key: str, primary_model: str, primary_endpoint
         return [{"model": "gpt-5.4", "endpoint": primary_endpoint or "mcfan"}]
     if "gpt-oss-120b" in primary_model:
         return [{"model": "gemini-3-flash", "endpoint": primary_endpoint or "mcfan"}]
-    if primary_model and primary_model != "gpt-5.2":
-        return [{"model": "gpt-5.2", "endpoint": primary_endpoint or "mcfan"}]
+    if primary_model and primary_model != "gpt-5.5":
+        return [{"model": "gpt-5.5", "endpoint": primary_endpoint or "mcfan"}]
     return []
 
 
@@ -304,7 +354,7 @@ def get_stage_candidates(stage_key: str) -> list[dict]:
         ]
 
     raw_chain = [{"model": cur["model"], "endpoint": cur["endpoint"]}] + list(cur.get("fallbacks") or [])
-    if not cur.get("fallbacks"):
+    if not cur.get("has_explicit_fallbacks"):
         raw_chain.extend(_legacy_stage_fallbacks(stage_key, cur["model"], cur["endpoint"]))
 
     candidates: list[dict] = []
@@ -362,13 +412,11 @@ def _fallback_target(model: str) -> str:
         return "free-qwen3.5-397b-a17b"
     if model == "free-qwen3.5-397b-a17b":
         return "gpt-5.4"
-    if model == "gpt-5.4":
-        return model
+    if model in {"gpt-5.4", "gpt-5.5"}:
+        return "gpt-5.5" if model == "gpt-5.4" else "gpt-5.4"
     if "gpt-oss-120b" in model:
-        return "gemini-3-flash"
-    if model != "gpt-5.2":
-        return "gpt-5.2"
-    return model
+        return "gpt-5.4"
+    return "gpt-5.5"
 
 
 
@@ -473,13 +521,15 @@ def get_llm_call_policy(model: str, endpoint: str = "", base_url: str = "") -> d
             "max_parallel_hint": 4,
         }
     return {
-        "kind": "generic",
+        "kind": "generic_mcfan" if via_cliproxy else "generic",
         "route": route,
-        "serial_queue": False,
-        "cooldown_sec": 0.0,
-        "min_timeout": 0,
-        "stream_stall_cap": 120,
-        "max_parallel_hint": 6,
+        "serial_queue": bool(via_cliproxy),
+        "cooldown_sec": _REQUEST_COOLDOWN_SEC if via_cliproxy else 0.0,
+        "min_timeout": 300 if via_cliproxy else 0,
+        "stream_stall_cap": 180,
+        "prefer_non_stream": bool(via_cliproxy),
+        "force_stream": False if via_cliproxy else None,
+        "max_parallel_hint": 1 if via_cliproxy else 6,
     }
 
 
@@ -553,6 +603,169 @@ def _candidate_label(candidate: dict) -> str:
     return f"{model}@{endpoint}" if endpoint else model
 
 
+def _candidate_health_key(candidate: dict) -> str:
+    model = str(candidate.get("model") or "").strip() or "unknown"
+    endpoint = str(candidate.get("endpoint") or candidate.get("base_url") or "").strip() or "default"
+    return f"{model}@{endpoint}"
+
+
+def _endpoint_health_key(candidate: dict) -> str:
+    endpoint = str(candidate.get("endpoint") or "").strip()
+    base_url = str(candidate.get("base_url") or "").strip()
+    return endpoint or base_url or "default"
+
+
+def _is_fast_fail_error(error: Exception | str) -> bool:
+    text = str(error or "").lower()
+    return any(marker in text for marker in [
+        "502", "503", "504", "bad gateway", "service unavailable", "gateway timeout",
+        "timeout", "timed out", "operation timed out", "read timed out", "重试循环总耗时",
+        "eof", "ssl", "remote end closed", "connection reset", "connection aborted",
+    ])
+
+
+def _is_rate_limit_error(error: Exception | str) -> bool:
+    text = str(error or "").lower()
+    return any(marker in text for marker in ["429", "rate limit", "too many requests", "限流", "quota"])
+
+
+def _candidate_cooldown_remaining(candidate: dict) -> float:
+    key = _candidate_health_key(candidate)
+    endpoint_key = _endpoint_health_key(candidate)
+    with _MODEL_HEALTH_LOCK:
+        health = _MODEL_HEALTH.get(key) or {}
+        endpoint_health = _ENDPOINT_HEALTH.get(endpoint_key) or {}
+        until = max(float(health.get("cooldown_until") or 0.0), float(endpoint_health.get("cooldown_until") or 0.0))
+    return max(0.0, until - time.time())
+
+
+def get_model_health_snapshot() -> dict:
+    now = time.time()
+    with _MODEL_HEALTH_LOCK:
+        models = []
+        for key, health in sorted(_MODEL_HEALTH.items()):
+            item = dict(health)
+            item["key"] = key
+            item["cooldown_remaining"] = max(0.0, float(item.get("cooldown_until") or 0.0) - now)
+            models.append(item)
+        endpoints = []
+        for key, health in sorted(_ENDPOINT_HEALTH.items()):
+            item = dict(health)
+            item["key"] = key
+            item["cooldown_remaining"] = max(0.0, float(item.get("cooldown_until") or 0.0) - now)
+            endpoints.append(item)
+    return {"generated_at": _now_iso(), "models": models, "endpoints": endpoints}
+
+
+def _mark_candidate_success(candidate: dict) -> None:
+    key = _candidate_health_key(candidate)
+    endpoint_key = _endpoint_health_key(candidate)
+    now = time.time()
+    with _MODEL_HEALTH_LOCK:
+        _MODEL_HEALTH[key] = {
+            "failures": 0,
+            "cooldown_until": 0.0,
+            "last_success_at": now,
+            "last_success_iso": _now_iso(),
+        }
+        endpoint_health = dict(_ENDPOINT_HEALTH.get(endpoint_key) or {})
+        endpoint_health.update({
+            "failures": 0,
+            "cooldown_until": 0.0,
+            "last_success_at": now,
+            "last_success_iso": _now_iso(),
+        })
+        _ENDPOINT_HEALTH[endpoint_key] = endpoint_health
+
+
+def _mark_candidate_failure(candidate: dict, error: Exception | str) -> None:
+    key = _candidate_health_key(candidate)
+    endpoint_key = _endpoint_health_key(candidate)
+    text = str(error or "")
+    now = time.time()
+    with _MODEL_HEALTH_LOCK:
+        health = dict(_MODEL_HEALTH.get(key) or {})
+        failures = int(health.get("failures") or 0) + 1
+        if _is_rate_limit_error(error):
+            cooldown = min(2400.0, 240.0 * failures)
+        elif _is_fast_fail_error(error):
+            # SSL EOF / remote closed 多数是瞬时连接抖动。不要长时间冷却主模型，
+            # 否则后续阶段会跳过实测更稳的 gpt-5.5，反而被迫走更差的兜底模型。
+            cooldown = min(45.0, 10.0 * failures)
+        elif failures >= 2:
+            cooldown = min(180.0, 30.0 * failures)
+        else:
+            cooldown = 0.0
+        health.update({
+            "failures": failures,
+            "last_failure_at": now,
+            "last_failure_iso": _now_iso(),
+            "last_error": text[:500],
+            "cooldown_until": now + cooldown if cooldown > 0 else float(health.get("cooldown_until") or 0.0),
+        })
+        _MODEL_HEALTH[key] = health
+
+        endpoint_health = dict(_ENDPOINT_HEALTH.get(endpoint_key) or {})
+        endpoint_failures = int(endpoint_health.get("failures") or 0) + 1
+        endpoint_cooldown = 0.0
+        if _is_rate_limit_error(error):
+            endpoint_cooldown = min(2400.0, 240.0 * endpoint_failures)
+        elif _is_fast_fail_error(error):
+            # 不因单个模型的一次 SSL/EOF 抖动冷却整个 mcfan endpoint。
+            # endpoint 级冷却会连带跳过 gpt-5.5，造成全链路降级。
+            endpoint_cooldown = min(30.0, 5.0 * max(0, endpoint_failures - 2)) if endpoint_failures >= 3 else 0.0
+        elif endpoint_failures >= 3:
+            endpoint_cooldown = min(180.0, 30.0 * endpoint_failures)
+        endpoint_health.update({
+            "failures": endpoint_failures,
+            "last_failure_at": now,
+            "last_failure_iso": _now_iso(),
+            "last_error": text[:500],
+            "cooldown_until": now + endpoint_cooldown if endpoint_cooldown > 0 else float(endpoint_health.get("cooldown_until") or 0.0),
+        })
+        _ENDPOINT_HEALTH[endpoint_key] = endpoint_health
+
+
+def _auto_route_candidates(stage_key: str, candidates: list[dict]) -> list[dict]:
+    if os.environ.get("VIDAUDIT_AUTO_MODEL_ROUTER", "1").strip().lower() in {"0", "false", "no", "off"}:
+        return candidates
+    now = time.time()
+    available: list[dict] = []
+    cooled: list[dict] = []
+    for idx, candidate in enumerate(candidates):
+        remaining = _candidate_cooldown_remaining(candidate)
+        model_name = str(candidate.get("model") or "")
+        # gpt-5.5 是服务器实测最稳主链。短暂 SSL EOF 冷却不应让后续阶段直接跳过它，
+        # 否则会被迫使用成功率更低的 gpt-5.4，导致连续降级报告。
+        if idx == 0 and model_name == "gpt-5.5" and remaining <= float(os.environ.get("VIDAUDIT_PRIMARY_MODEL_COOLDOWN_BYPASS_SEC", "45") or "45"):
+            available.append(candidate)
+            continue
+        if remaining > 0:
+            item = dict(candidate)
+            item["_cooldown_remaining"] = remaining
+            cooled.append(item)
+        else:
+            available.append(candidate)
+    if available:
+        if len(available) != len(candidates):
+            skipped = ", ".join(f"{_candidate_label(c)}({int(c.get('_cooldown_remaining') or 0)}s)" for c in cooled)
+            print(f"    ⚙ 自动模型路由: 跳过冷却中候选 {skipped}", flush=True)
+        return available
+    if cooled:
+        best = min(cooled, key=lambda c: float(c.get("_cooldown_remaining") or 0.0))
+        wait_sec = min(float(best.get("_cooldown_remaining") or 0.0), _GATEWAY_COOLDOWN_WAIT_CAP_SEC)
+        if wait_sec > 1:
+            print(
+                f"    ⚙ 自动模型路由: 所有候选都在冷却，等待 {int(wait_sec)}s 后再试 {_candidate_label(best)}，避免连续撞坏网关",
+                flush=True,
+            )
+            time.sleep(wait_sec)
+        else:
+            print(f"    ⚙ 自动模型路由: 所有候选都在冷却，使用最快恢复的 {_candidate_label(best)}", flush=True)
+        return [best]
+    return candidates
+
+
 def _enrich_usage(usage: dict | None, candidate: dict) -> dict:
     enriched = dict(usage or {})
     enriched["_used_model"] = str(candidate.get("model") or "")
@@ -596,8 +809,15 @@ def _retry_loop_candidates(
     if not candidates:
         raise RuntimeError("缺少可用候选模型")
 
+    stage_key = str((candidates[0] or {}).get("stage") or "")
+    candidates = _auto_route_candidates(stage_key, candidates)
     deadline = time.time() + max(1, int(max_wall_clock_sec or 600))
     per_candidate_retries = max(1, int(retries or 1))
+    if os.environ.get("VIDAUDIT_AUTO_MODEL_ROUTER", "1").strip().lower() not in {"0", "false", "no", "off"}:
+        configured_retries = max(1, int(os.environ.get("VIDAUDIT_AUTO_MODEL_RETRIES_PER_CANDIDATE", "8") or "8"))
+        per_candidate_retries = max(3, per_candidate_retries, configured_retries)
+    elif any(str(candidate.get("base_url") or candidate.get("endpoint") or "").lower().find("mcfan") >= 0 for candidate in candidates):
+        per_candidate_retries = max(per_candidate_retries, 6)
     last_error: Exception | None = None
 
     for cand_idx, candidate in enumerate(candidates):
@@ -625,17 +845,29 @@ def _retry_loop_candidates(
                         f"    ⚠ {attempt_prefix}{label} attempt {attempt}/{per_candidate_retries}: {reason}，切换下一个兜底...",
                         flush=True,
                     )
+                    _mark_candidate_failure(candidate, reason)
                     break
                 if should_retry:
+                    _mark_candidate_failure(candidate, reason)
                     raise RuntimeError(reason)
+                _mark_candidate_success(candidate)
                 return content, elapsed, usage
             except urllib.error.HTTPError as e:
                 last_error = e
+                _mark_candidate_failure(candidate, e)
                 is_rate_limit = (e.code == 429)
                 print(
                     f"    ⚠ {attempt_prefix}{label} attempt {attempt}/{per_candidate_retries}: HTTP {e.code}{' (限流)' if is_rate_limit else ''}",
                     flush=True,
                 )
+                if _is_fast_fail_error(e) and attempt < per_candidate_retries:
+                    wait = min(_GATEWAY_FAST_RETRY_BASE_SEC * attempt + random.uniform(0, 5), _GATEWAY_FAST_RETRY_CAP_SEC)
+                    print(f"      网关瞬断，退避 {wait:.0f}s 后重试当前候选...", flush=True)
+                    _sleep_before_retry(wait, deadline=deadline)
+                    continue
+                if _is_fast_fail_error(e) and cand_idx < len(candidates) - 1:
+                    print("      快速熔断：网关类错误，切换下一个候选...", flush=True)
+                    break
                 if attempt < per_candidate_retries:
                     policy = _policy_for_candidate(candidate)
                     if policy.get("kind") == "zg" and e.code == 429:
@@ -655,10 +887,19 @@ def _retry_loop_candidates(
                 raise
             except (urllib.error.URLError, TimeoutError, OSError) as e:
                 last_error = e
+                _mark_candidate_failure(candidate, e)
                 print(
                     f"    ⚠ {attempt_prefix}{label} attempt {attempt}/{per_candidate_retries}: 网络/超时 {e}",
                     flush=True,
                 )
+                if _is_fast_fail_error(e) and attempt < per_candidate_retries:
+                    wait = min(_GATEWAY_FAST_RETRY_BASE_SEC * attempt + random.uniform(0, 5), _GATEWAY_FAST_RETRY_CAP_SEC)
+                    print(f"      网络瞬断，退避 {wait:.0f}s 后重试当前候选...", flush=True)
+                    _sleep_before_retry(wait, deadline=deadline)
+                    continue
+                if _is_fast_fail_error(e) and cand_idx < len(candidates) - 1:
+                    print("      快速熔断：网络/超时类错误，切换下一个候选...", flush=True)
+                    break
                 if attempt < per_candidate_retries:
                     policy = _policy_for_candidate(candidate)
                     if policy.get("kind") == "zg":
@@ -675,6 +916,7 @@ def _retry_loop_candidates(
                 raise
             except Exception as e:
                 last_error = e
+                _mark_candidate_failure(candidate, e)
                 print(
                     f"    ⚠ {attempt_prefix}{label} attempt {attempt}/{per_candidate_retries}: {e}",
                     flush=True,
@@ -1082,7 +1324,7 @@ def llm_chat(
             should_retry_content_fn=_should_retry,
             short_retry_wait_factor=3,
             attempt_prefix="",
-            max_wall_clock_sec=timeout * 3,
+            max_wall_clock_sec=timeout * 5,
         )
 
     return _retry_loop(
@@ -1152,16 +1394,23 @@ def llm_chat_vision(
     prepared_image_url = image_url
     primary_base_url = str(candidate_chain[0].get("base_url") or base_url or get_llm_base_url()).rstrip('/')
 
-    # 如果不是 data URL，尝试下载转 base64（兼容不支持外部 URL 的模型）
-    # czyd 端点走内网，大 payload 敏感，保持原始 URL
-    allow_data_url = True
-    if "czyd" in primary_base_url:
-        allow_data_url = False
-    if not prepared_image_url.startswith("data:") and allow_data_url:
+    # 默认优先传远程图片 URL，避免把缩略图转 base64 后造成 90KB+ 大 payload，
+    # mcfan 等网关对大 payload 容易出现 SSL EOF / Remote closed。
+    allow_data_url = os.environ.get("VIDAUDIT_VISION_DATA_URL", "auto").strip().lower()
+    use_data_url = allow_data_url in {"1", "true", "yes", "on"}
+    if allow_data_url == "auto" and "mcfan" not in primary_base_url and "czyd" not in primary_base_url:
+        use_data_url = True
+    try:
+        data_url_limit = int(os.environ.get("VIDAUDIT_VISION_DATA_URL_MAX_CHARS", "60000") or "60000")
+    except Exception:
+        data_url_limit = 60_000
+    if not prepared_image_url.startswith("data:") and use_data_url:
         try:
             data_url = _download_image_as_data_url(prepared_image_url)
-            if len(data_url) < 200_000:
+            if len(data_url) <= data_url_limit:
                 prepared_image_url = data_url
+            else:
+                print(f"    ℹ️ 图片 data URL {len(data_url)//1024}KB 超过稳定阈值，改用原始URL", flush=True)
         except Exception as e:
             print(f"    ⚠ 图片下载失败，使用原始URL: {e}", flush=True)
 

@@ -73,6 +73,23 @@ export function formatDateTime(value: unknown): string {
   }).format(timestamp);
 }
 
+export function formatRelativeTime(value: unknown): string {
+  const timestamp = parseLooseDate(value);
+  if (!timestamp) return '';
+
+  const diffMs = Date.now() - timestamp;
+  const absMs = Math.abs(diffMs);
+  const minute = 60 * 1000;
+  const hour = 60 * minute;
+  const day = 24 * hour;
+
+  if (absMs < minute) return '刚刚生成';
+  if (absMs < hour) return `${Math.max(1, Math.round(absMs / minute))} 分钟前`;
+  if (absMs < day) return `${Math.max(1, Math.round(absMs / hour))} 小时前`;
+  if (absMs < 7 * day) return `${Math.max(1, Math.round(absMs / day))} 天前`;
+  return formatDateTime(value);
+}
+
 export function formatCompactCount(value: number | null | undefined): string {
   const numeric = toNumber(value, 0);
   if (!numeric) return '—';
