@@ -405,6 +405,17 @@ def polish_script_if_needed(model: str, style_note: str, zh_text: str, source_te
     return polished, True
 
 
+def _translate_min_result_len(source_text: str, line_count: int) -> int:
+    compact = normalize_subtitle_text(source_text)
+    if not compact:
+        return 0
+    if line_count <= 3 or len(compact) <= 80:
+        return 0
+    if line_count <= 12 or len(compact) <= 240:
+        return 40
+    return 100
+
+
 def translate_subtitle(vid, force=False, model="gpt-5.2", out_suffix="", candidates=None):
     source_file, source_kind = pick_source_subtitle_file(vid)
     translate_candidates = [c for c in (candidates or []) if isinstance(c, dict)]
@@ -459,6 +470,7 @@ def translate_subtitle(vid, force=False, model="gpt-5.2", out_suffix="", candida
     print(f"🔄 翻译字幕: {vid} ({n_lines} 行, {len(en_normalized)} 字)", flush=True)
     print(f"  模型: {model} | 候选链: {len(translate_candidates)} 个 | 温度: {temp} | 内容类型: {content_type} | 风格: {style_note}", flush=True)
     translate_usage = {}
+    translate_min_result_len = _translate_min_result_len(en_normalized, n_lines)
 
     if n_lines <= FULL_LINES_THRESHOLD:
         # ===== 一次翻全文 =====
@@ -472,7 +484,7 @@ def translate_subtitle(vid, force=False, model="gpt-5.2", out_suffix="", candida
             user_prompt,
             max_tokens=max_tok,
             temperature=temp,
-            min_result_len=100,
+            min_result_len=translate_min_result_len,
             base_url=primary.get("base_url"),
             api_key=primary.get("api_key"),
             candidates=translate_candidates,

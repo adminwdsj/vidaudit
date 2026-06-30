@@ -1,0 +1,382 @@
+{
+  "endpoints": [
+    {
+      "name": "mcfan",
+      "base_url": "https://api.mcfan.tv/v1",
+      "api_key": "sk-cursor"
+    },
+    {
+      "name": "cursor2api",
+      "base_url": "http://mcfan.tv:8322/v1",
+      "api_key": "sk-cursor"
+    },
+    {
+      "name": "czyd",
+      "base_url": "http://czyd.mcfun.tv:25301/v1",
+      "api_key": "sk-macmini25301"
+    }
+  ],
+  "current": {
+    "translate": {
+      "model": "kimi-k2.5-turbo",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "gpt-5.4",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "scene_tag": {
+      "model": "MiMo-V2-Omni",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "qwen3.6-plus",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "premise": {
+      "model": "qwen3.6-plus",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "MiMo-V2-Omni",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "story": {
+      "model": "MiMo-V2-Omni",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "qwen3.6-plus",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "data": {
+      "model": "qwen3.6-plus",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "MiMo-V2-Omni",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "cover": {
+      "model": "Gemini-3-Flash",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "MiMo-V2-Omni",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "visual_pre": {
+      "model": "qwen3.6-plus",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "MiMo-V2-Omni",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "diagnosis": {
+      "model": "qwen3.6-plus",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "MiMo-V2-Omni",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "scoring": {
+      "model": "MiMo-V2-Omni",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "qwen3.6-plus",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "distill": {
+      "model": "MiMo-V2-Omni",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "qwen3.6-plus",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "audit": {
+      "model": "gpt-5.4",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "Gemini-31-Pro",
+          "endpoint": "mcfan"
+        }
+      ]
+    },
+    "highlight_cal": {
+      "model": "MiMo-V2-Omni",
+      "endpoint": "mcfan",
+      "fallbacks": [
+        {
+          "model": "qwen3.6-plus",
+          "endpoint": "mcfan"
+        }
+      ]
+    }
+  },
+  "presets": [
+    {
+      "name": "A",
+      "label": "V3 MiMo/Qwen 双主链",
+      "desc": "translate 用 kimi-k2.5-turbo；cover 用 Gemini-3-Flash（MiMo-V2-Omni 兜底）；premise / data / visual_pre / diagnosis 用 qwen3.6-plus（MiMo 兜底）；story / scoring / distill / scene_tag / highlight_cal 用 MiMo-V2-Omni（qwen3.6-plus 兜底）；audit 用 gpt-5.4。MiMo 与 qwen3.6 互为 fallback，温度统一调低。",
+      "stages": {
+        "translate": {
+          "model": "kimi-k2.5-turbo",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "gpt-5.4",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "scene_tag": {
+          "model": "MiMo-V2-Omni",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "qwen3.6-plus",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "premise": {
+          "model": "qwen3.6-plus",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "MiMo-V2-Omni",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "story": {
+          "model": "MiMo-V2-Omni",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "qwen3.6-plus",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "data": {
+          "model": "qwen3.6-plus",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "MiMo-V2-Omni",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "cover": {
+          "model": "Gemini-3-Flash",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "MiMo-V2-Omni",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "visual_pre": {
+          "model": "qwen3.6-plus",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "MiMo-V2-Omni",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "diagnosis": {
+          "model": "qwen3.6-plus",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "MiMo-V2-Omni",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "scoring": {
+          "model": "MiMo-V2-Omni",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "qwen3.6-plus",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "distill": {
+          "model": "MiMo-V2-Omni",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "qwen3.6-plus",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "audit": {
+          "model": "gpt-5.4",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "Gemini-31-Pro",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "highlight_cal": {
+          "model": "MiMo-V2-Omni",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "qwen3.6-plus",
+              "endpoint": "mcfan"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "B",
+      "label": "历史对照（Claude 主链）",
+      "desc": "translate 用 kimi-k2.5-turbo；cover 用 Gemini-3-Flash；scene_tag / distill 用 kimi-k2.5-turbo；highlight_cal 用 Claude-S-46；premise / visual_pre / diagnosis 用 qwen3.6-plus；story 用 nv-gpt-oss-120b；data 与 audit 用 gpt-5.4；scoring 用 MiMo-V2-Omni（glm-5-TX 兜底）。除封面外不再使用 Gemini-3-Flash。",
+      "stages": {
+        "translate": {
+          "model": "kimi-k2.5-turbo",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "gpt-5.4",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "scene_tag": {
+          "model": "Claude-S-46",
+          "endpoint": "mcfan",
+          "fallbacks": []
+        },
+        "premise": {
+          "model": "qwen3.6-plus",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "gpt-5.4",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "story": {
+          "model": "nv-gpt-oss-120b",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "gpt-5.4",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "data": {
+          "model": "gpt-5.4",
+          "endpoint": "mcfan",
+          "fallbacks": []
+        },
+        "cover": {
+          "model": "Gemini-3-Flash",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "gpt-5.4",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "visual_pre": {
+          "model": "qwen3.6-plus",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "gpt-5.4",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "diagnosis": {
+          "model": "qwen3.6-plus",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "gpt-5.4",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "scoring": {
+          "model": "MiMo-V2-Omni",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "glm-5-TX",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "distill": {
+          "model": "kimi-k2.5-turbo",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "nv-kimi-k2-instruct",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "audit": {
+          "model": "gpt-5.4",
+          "endpoint": "mcfan",
+          "fallbacks": [
+            {
+              "model": "Gemini-31-Pro",
+              "endpoint": "mcfan"
+            }
+          ]
+        },
+        "highlight_cal": {
+          "model": "Claude-S-46",
+          "endpoint": "mcfan",
+          "fallbacks": []
+        }
+      }
+    }
+  ]
+}

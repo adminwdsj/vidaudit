@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillForge - 视频内容大脑</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #1a1d23;
+  --bg-card: #22262e;
+  --bg-input: #2a2e38;
+  --border: #3a3e48;
+  --text: #d4d4d8;
+  --text-dim: #8b8d94;
+  --accent: #6c8cff;
+  --accent-hover: #8ba4ff;
+  --green: #4ade80;
+  --red: #f87171;
+  --orange: #fb923c;
+}
+
+body {
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+a { color: inherit; text-decoration: none; }
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-card);
+}
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.brand {
+  font-size: 18px;
+  font-weight: 600;
+}
+.brand span { color: var(--accent); }
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nav a {
+  padding: 8px 14px;
+  font-size: 13px;
+  color: var(--text-dim);
+  border: 1px solid transparent;
+}
+.nav a:hover {
+  color: var(--text);
+  border-color: var(--border);
+}
+.nav a.active {
+  color: var(--text);
+  border-color: var(--accent);
+  background: #222b3d;
+}
+.header-actions { display: flex; gap: 12px; }
+.header-actions button {
+  background: none; border: 1px solid var(--border); color: var(--text-dim);
+  padding: 8px 14px; cursor: pointer; font-size: 13px;
+}
+.header-actions button:hover { color: var(--text); border-color: var(--accent); }
+
+.main { display: flex; flex: 1; overflow: hidden; }
+
+.sidebar {
+  width: 260px; border-right: 1px solid var(--border);
+  background: var(--bg-card); display: flex; flex-direction: column;
+}
+.sidebar-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px; font-size: 13px; color: var(--text-dim);
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-link {
+  color: var(--accent);
+  font-size: 12px;
+}
+.report-list { flex: 1; overflow-y: auto; padding: 8px; }
+.report-item {
+  padding: 10px 12px; margin-bottom: 4px; cursor: pointer;
+  border: 1px solid transparent;
+}
+.report-item:hover { border-color: var(--border); background: var(--bg); }
+.report-item .title { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.report-item .meta { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+.report-item .grade { color: var(--accent); font-weight: 600; }
+
+.chat-area { flex: 1; display: flex; flex-direction: column; }
+.messages {
+  flex: 1; overflow-y: auto; padding: 24px;
+  display: flex; flex-direction: column; gap: 16px;
+}
+
+.msg {
+  max-width: 720px; padding: 14px 18px;
+  line-height: 1.7; font-size: 14px;
+}
+.msg.system {
+  background: var(--bg-card); border: 1px solid var(--border);
+  align-self: flex-start;
+}
+.msg.user {
+  background: #2a3550; border: 1px solid #3a4a6a;
+  align-self: flex-end;
+}
+.msg.progress {
+  background: var(--bg-card); border-left: 3px solid var(--accent);
+  align-self: flex-start; font-size: 13px; color: var(--text-dim);
+}
+.msg.progress .step { color: var(--accent); font-weight: 600; }
+
+.msg.result {
+  background: var(--bg-card); border: 1px solid var(--border);
+  align-self: flex-start; max-width: 800px;
+}
+.msg.result .score-bar {
+  display: flex; align-items: center; gap: 8px;
+  margin: 4px 0; font-size: 13px;
+}
+.msg.result .score-bar .label { width: 120px; color: var(--text-dim); }
+.msg.result .score-bar .bar {
+  flex: 1; height: 8px; background: var(--bg); position: relative;
+}
+.msg.result .score-bar .bar-fill {
+  height: 100%; position: absolute; left: 0; top: 0;
+}
+.msg.result .score-bar .val { width: 50px; text-align: right; }
+.msg.result .total {
+  font-size: 20px; font-weight: 700; margin: 12px 0 4px;
+}
+.msg.result .grade-badge {
+  display: inline-block; padding: 2px 12px;
+  font-weight: 700; font-size: 14px; margin-left: 8px;
+}
+.grade-S { background: #22c55e33; color: #22c55e; }
+.grade-A { background: #6c8cff33; color: #6c8cff; }
+.grade-B { background: #fb923c33; color: #fb923c; }
+.grade-C { background: #f8717133; color: #f87171; }
+.grade-D { background: #f8717133; color: #f87171; }
+
+.section-title { font-size: 13px; color: var(--accent); margin: 12px 0 6px; font-weight: 600; }
+.bullet { font-size: 13px; margin: 2px 0; padding-left: 12px; }
+.bullet.good::before { content: "\2713 "; color: var(--green); }
+.bullet.bad::before { content: "\2717 "; color: var(--red); }
+.bullet.tip::before { content: "\2192 "; color: var(--accent); }
+
+.view-report-btn {
+  display: inline-block; margin-top: 12px; padding: 8px 20px;
+  background: var(--accent); color: #fff; border: none;
+  cursor: pointer; font-size: 13px; text-decoration: none;
+}
+.view-report-btn:hover { background: var(--accent-hover); }
+
+.input-area {
+  padding: 16px 24px; border-top: 1px solid var(--border);
+  background: var(--bg-card);
+}
+.input-row { display: flex; gap: 10px; align-items: flex-end; }
+.input-row textarea {
+  flex: 1; background: var(--bg-input); border: 1px solid var(--border);
+  color: var(--text); padding: 12px 16px; font-size: 14px;
+  font-family: inherit; resize: none; min-height: 48px; max-height: 200px;
+  line-height: 1.5;
+}
+.input-row textarea:focus { outline: none; border-color: var(--accent); }
+.input-row textarea::placeholder { color: var(--text-dim); }
+
+.input-actions { display: flex; gap: 8px; }
+.btn-upload {
+  background: var(--bg-input); border: 1px solid var(--border);
+  color: var(--text-dim); padding: 10px 14px; cursor: pointer; font-size: 18px;
+}
+.btn-upload:hover { color: var(--text); border-color: var(--accent); }
+.btn-send {
+  background: var(--accent); border: none; color: #fff;
+  padding: 10px 24px; cursor: pointer; font-size: 14px; font-weight: 600;
+}
+.btn-send:hover { background: var(--accent-hover); }
+.btn-send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.input-hint {
+  font-size: 11px; color: var(--text-dim); margin-top: 8px;
+}
+
+.welcome {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  color: var(--text-dim); gap: 16px;
+}
+.welcome h2 { font-size: 24px; color: var(--text); font-weight: 600; }
+.welcome p { font-size: 14px; max-width: 500px; text-align: center; line-height: 1.8; }
+.examples { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.examples button {
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text-dim); padding: 8px 16px; cursor: pointer; font-size: 13px;
+}
+.examples button:hover { border-color: var(--accent); color: var(--text); }
+
+.drop-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(108, 140, 255, 0.1);
+  border: 3px dashed var(--accent);
+  z-index: 100; align-items: center; justify-content: center;
+  font-size: 18px; color: var(--accent);
+}
+.drop-overlay.active { display: flex; }
+
+@media (max-width: 980px) {
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .header-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <a href="/" class="brand"><span>Skill</span>Forge</a>
+    <div class="nav">
+      <a href="/" class="active">分析台</a>
+      <a href="/reports">报告列表</a>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button onclick="loadReports()">刷新历史</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-title">
+      <span>分析历史</span>
+      <a href="/reports" class="sidebar-link">看完整列表</a>
+    </div>
+    <div class="report-list" id="reportList"></div>
+  </div>
+
+  <div class="chat-area">
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <h2>欢迎使用 SkillForge</h2>
+        <p>
+          贴视频链接、上传脚本文档、粘贴文字、拖入图片或视频文件<br>
+          系统会自动识别内容类型，匹配最合适的风格知识包来分析
+        </p>
+        <div class="examples">
+          <button onclick="fillInput('https://www.youtube.com/watch?v=KlLMiN9nuyA')">试试: Mikey & JJ 视频</button>
+          <button onclick="fillInput('请帮我分析这个脚本：\nJJ 和 Mikey 发现了一个巨大的神秘楼梯，楼梯上面写着“不要上来”...')">试试: 粘贴脚本文字</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-row">
+        <textarea id="userInput" rows="1" placeholder="贴视频链接、粘贴脚本、或拖入文件..."
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"
+          oninput="autoResize(this)"></textarea>
+        <div class="input-actions">
+          <button class="btn-upload" onclick="document.getElementById('fileInput').click()" title="上传文件">↑</button>
+          <button class="btn-send" id="btnSend" onclick="sendMessage()">发送</button>
+        </div>
+      </div>
+      <input type="file" id="fileInput" style="display:none"
+        accept=".txt,.md,.docx,.doc,.jpg,.jpeg,.png,.webp,.mp4,.mkv,.webm,.mov"
+        onchange="handleFileUpload(this)">
+      <div class="input-hint">支持: YouTube 链接 · 脚本文档(.txt/.md/.docx) · 图片 · 视频文件 · 纯文字</div>
+    </div>
+  </div>
+</div>
+
+<div class="drop-overlay" id="dropOverlay">拖放文件到此处</div>
+
+<script>
+let isProcessing = false;
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 200) + 'px';
+}
+
+function fillInput(text) {
+  const input = document.getElementById('userInput');
+  input.value = text;
+  autoResize(input);
+  input.focus();
+}
+
+function addMessage(type, content) {
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.style.display = 'none';
+
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg ${type}`;
+  div.innerHTML = content;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+async function sendMessage() {
+  if (isProcessing) return;
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  isProcessing = true;
+  document.getElementById('btnSend').disabled = true;
+  input.value = '';
+  autoResize(input);
+
+  addMessage('user', escapeHtml(text));
+  const progressDiv = addMessage('progress', '<span class="step">准备中...</span>');
+
+  try {
+    const resp = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({input: text})
+    });
+    const data = await resp.json();
+
+    if (data.error) {
+      progressDiv.innerHTML = `<span style="color:var(--red)">错误: ${escapeHtml(data.error)}</span>`;
+      isProcessing = false;
+      document.getElementById('btnSend').disabled = false;
+      return;
+    }
+
+    const es = new EventSource(`/api/job/${data.job_id}/events`);
+    es.onmessage = (e) => {
+      const evt = JSON.parse(e.data);
+      if (evt.step === 'result') {
+        es.close();
+        progressDiv.remove();
+        showResult(evt.data);
+        loadReports();
+        isProcessing = false;
+        document.getElementById('btnSend').disabled = false;
+      } else if (evt.step === 'done') {
+      } else {
+        progressDiv.innerHTML = `<span class="step">${escapeHtml(evt.step)}</span> ${escapeHtml(evt.message)}`;
+        document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+      }
+    };
+    es.onerror = () => {
+      es.close();
+      pollResult(data.job_id, progressDiv);
+    };
+  } catch(err) {
+    progressDiv.innerHTML = `<span style="color:var(--red)">网络错误: ${err.message}</span>`;
+    isProcessing = false;
+    document.getElementById('btnSend').disabled = false;
+  }
+}
+
+async function pollResult(jobId, progressDiv) {
+  for (let i = 0; i < 60; i++) {
+    await new Promise(r => setTimeout(r, 2000));
+    try {
+      const resp = await fetch(`/api/job/${jobId}`);
+      const job = await resp.json();
+      if (job.status === 'completed' || job.status === 'failed') {
+        progressDiv.remove();
+        if (job.result) showResult(job.result);
+        loadReports();
+        isProcessing = false;
+        document.getElementById('btnSend').disabled = false;
+        return;
+      }
+    } catch(e) {}
+  }
+  progressDiv.innerHTML = '<span style="color:var(--red)">超时</span>';
+  isProcessing = false;
+  document.getElementById('btnSend').disabled = false;
+}
+
+function showResult(result) {
+  if (!result) return;
+  if (result.error) {
+    addMessage('system', `<span style="color:var(--red)">分析失败: ${escapeHtml(result.error)}</span>`);
+    return;
+  }
+
+  let html = '';
+  const scores = result.scores;
+  const analysis = result.analysis || {};
+  const skill = result.skill_used || {};
+
+  if (scores) {
+    const gradeClass = 'grade-' + (scores.grade || 'D').charAt(0);
+    html += `<div class="total">${scores.total_score} <span class="grade-badge ${gradeClass}">${scores.grade}</span></div>`;
+    html += `<div style="font-size:12px;color:var(--text-dim);margin-bottom:12px">使用知识包: ${skill.skill_id || '通用'} (${skill.reason || ''})</div>`;
+
+    for (const d of (scores.dimensions || [])) {
+      const pct = (d.score / 10) * 100;
+      const color = d.score >= 8 ? 'var(--green)' : d.score >= 6 ? 'var(--accent)' : d.score >= 4 ? 'var(--orange)' : 'var(--red)';
+      html += `<div class="score-bar">
+        <span class="label">${escapeHtml(d.label)}</span>
+        <div class="bar"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>
+        <span class="val" style="color:${color}">${d.score}/10</span>
+      </div>`;
+    }
+  }
+
+  if (analysis.highlights && analysis.highlights.length) {
+    html += '<div class="section-title">亮点</div>';
+    for (const h of analysis.highlights) {
+      html += `<div class="bullet good">${escapeHtml(h)}</div>`;
+    }
+  }
+
+  if (analysis.issues && analysis.issues.length) {
+    html += '<div class="section-title">问题</div>';
+    for (const i of analysis.issues) {
+      html += `<div class="bullet bad">${escapeHtml(i)}</div>`;
+    }
+  }
+
+  if (analysis.suggestions && analysis.suggestions.length) {
+    html += '<div class="section-title">改进建议</div>';
+    for (const s of analysis.suggestions) {
+      html += `<div class="bullet tip">${escapeHtml(s)}</div>`;
+    }
+  }
+
+  if (analysis.script_fixes && analysis.script_fixes.length) {
+    html += '<div class="section-title">脚本具体修改</div>';
+    for (const f of analysis.script_fixes) {
+      html += `<div style="margin:6px 0;padding:8px;background:var(--bg);border-left:2px solid var(--accent);font-size:13px">
+        <div><strong>${escapeHtml(f.location || '')}</strong>: ${escapeHtml(f.problem || '')}</div>
+        <div style="color:var(--green);margin-top:4px">→ ${escapeHtml(f.fix || '')}</div>
+      </div>`;
+    }
+  }
+
+  const vid = result.report_path ? result.report_path.split('/').pop().replace('.report.json', '') : '';
+  if (vid) {
+    html += `<a class="view-report-btn" href="/report/${vid}" target="_blank">查看完整报告 →</a>`;
+  }
+
+  addMessage('result', html);
+}
+
+async function handleFileUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    const resp = await fetch('/api/upload', { method: 'POST', body: formData });
+    const data = await resp.json();
+    if (data.path) {
+      document.getElementById('userInput').value = data.path;
+      autoResize(document.getElementById('userInput'));
+    }
+  } catch(e) {
+    alert('上传失败: ' + e.message);
+  }
+  input.value = '';
+}
+
+document.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  document.getElementById('dropOverlay').classList.add('active');
+});
+document.addEventListener('dragleave', (e) => {
+  if (e.target === document.getElementById('dropOverlay')) {
+    document.getElementById('dropOverlay').classList.remove('active');
+  }
+});
+document.addEventListener('drop', async (e) => {
+  e.preventDefault();
+  document.getElementById('dropOverlay').classList.remove('active');
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append('file', file);
+  try {
+    const resp = await fetch('/api/upload', { method: 'POST', body: formData });
+    const data = await resp.json();
+    if (data.path) {
+      document.getElementById('userInput').value = data.path;
+      autoResize(document.getElementById('userInput'));
+      sendMessage();
+    }
+  } catch(e) {
+    alert('上传失败: ' + e.message);
+  }
+});
+
+async function loadReports() {
+  try {
+    const resp = await fetch('/api/reports');
+    const reports = await resp.json();
+    const list = document.getElementById('reportList');
+    list.innerHTML = '';
+    for (const r of reports) {
+      const div = document.createElement('div');
+      div.className = 'report-item';
+      div.innerHTML = `
+        <div class="title">${escapeHtml(r.title || r.vid)}</div>
+        <div class="meta">
+          <span class="grade">${r.grade || ''}</span>
+          ${r.total_score ? r.total_score + '分' : ''}
+          ${r.created_at ? ' · ' + r.created_at.slice(0, 16) : ''}
+        </div>`;
+      div.onclick = () => window.open(`/report/${r.vid}`, '_blank');
+      list.appendChild(div);
+    }
+  } catch(e) {}
+}
+
+function escapeHtml(text) {
+  if (!text) return '';
+  return String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+loadReports();
+</script>
+</body>
+</html>

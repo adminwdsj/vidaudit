@@ -1,0 +1,100 @@
+{
+  "meta": {
+    "id": "_base",
+    "name": "全局通用分析",
+    "inherits": "",
+    "version": 1,
+    "status": "active"
+  },
+  "profile": {
+    "content_type": "通用视频内容",
+    "typical_duration": "1-60min",
+    "language": "any",
+    "style_tags": [
+      "通用"
+    ],
+    "narrative_pattern": "不限",
+    "pacing": "不限",
+    "signature_traits": []
+  },
+  "dimensions": [
+    {
+      "key": "hook_power",
+      "label": "开场钩子力",
+      "weight": 0.2,
+      "description": "前15秒是否有足够的视觉冲击和悬念设置，能不能留住观众",
+      "good_signal": "有明确冲突/悬念/视觉冲击",
+      "bad_signal": "开场平淡，无事件驱动"
+    },
+    {
+      "key": "narrative_drive",
+      "label": "叙事推进力",
+      "weight": 0.2,
+      "description": "剧情是否持续推进，有明确因果链，观众想知道接下来发生什么",
+      "good_signal": "每段都有新事件/转折",
+      "bad_signal": "中段拖沓，重复无进展"
+    },
+    {
+      "key": "emotional_rhythm",
+      "label": "情绪节奏",
+      "weight": 0.15,
+      "description": "情绪起伏是否合理，高低交替，不会让观众变麻木",
+      "good_signal": "紧张-放松-高潮自然交替",
+      "bad_signal": "情绪单调或持续高亢"
+    },
+    {
+      "key": "replay_value",
+      "label": "重看/分享价值",
+      "weight": 0.15,
+      "description": "是否有让观众想重看或分享的桥段",
+      "good_signal": "有名场面、有梗、有反转",
+      "bad_signal": "看完即忘无记忆点"
+    },
+    {
+      "key": "title_thumb_match",
+      "label": "标题封面匹配度",
+      "weight": 0.15,
+      "description": "标题和封面是否让人想点，点进去后内容是否兑现了承诺",
+      "good_signal": "标题制造好奇，封面视觉冲击，内容兑现",
+      "bad_signal": "标题党或封面无关"
+    },
+    {
+      "key": "script_quality",
+      "label": "台词/脚本质量",
+      "weight": 0.15,
+      "description": "台词是否自然流畅，能否带动叙事，不用看画面也能跟上",
+      "good_signal": "台词简洁有力，推动情节",
+      "bad_signal": "台词啰嗦或跟内容脱节"
+    }
+  ],
+  "scoring": {
+    "dimension_scale": [
+      1,
+      10
+    ],
+    "aggregation_method": "weighted_sum",
+    "scoring_owner": "backend",
+    "grade_thresholds": {
+      "S": 9.0,
+      "A": 7.5,
+      "B": 6.0,
+      "C": 4.5,
+      "D": 0
+    }
+  },
+  "required_signals": {
+    "must_have": [
+      "text_or_subtitles"
+    ],
+    "should_have": [
+      "metadata"
+    ],
+    "nice_to_have": [
+      "cover_image",
+      "heatmap"
+    ]
+  },
+  "prompts": {
+    "analysis": "你是一位专注于{content_type}的内容分析师。\n\n内容特征画像:\n{profile_summary}\n\n请基于以下维度对这个视频进行分析:\n{dimensions_table}\n\n输入材料:\n- 视频标题: {title}\n- 频道: {channel}\n- 时长: {duration}秒\n- 字幕/脚本全文:\n{subtitles}\n\n- 数据概览: {data_overview}\n\n## 输出要求（严格 JSON）\n只返回 JSON，不要其他内容：\n```json\n{\n  \"dimensions\": [\n    {\"key\": \"hook_power\", \"score\": 8, \"evidence\": \"具体时间戳和内容证据\", \"comment\": \"一句话点评\"},\n    ...(每个维度都要)\n  ],\n  \"highlights\": [\"亮点1\", \"亮点2\"],\n  \"issues\": [\"问题1及具体位置\", \"问题2\"],\n  \"suggestions\": [\"具体可执行的改进建议1\", \"建议2\"]\n}\n```"
+  }
+}

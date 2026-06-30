@@ -4,10 +4,11 @@ import type {
   ModelSettings,
   ReportMetaData,
   ReportSummaryData,
+  SessionState,
+  StageResultKey,
   TaskRecord,
   TaskRequestsPayload,
   TaskSseMessage,
-  StageResultKey,
 } from './report-types';
 import { STAGE_RESULT_KEYS } from './report-types';
 
@@ -55,6 +56,7 @@ function withAuth(init?: RequestInit): RequestInit {
     headers.set('Authorization', `Bearer ${token}`);
   }
   return {
+    credentials: 'same-origin',
     ...init,
     headers,
   };
@@ -242,6 +244,26 @@ export function bulkRerunCurrentList() {
     total: number;
     tasks: TaskRecord[];
   }>(`${API_BASE_PATH}/tasks/bulk-rerun-current-list`, {
+    method: 'POST',
+  });
+}
+
+export function fetchSessionState() {
+  return requestJson<SessionState>(`${API_BASE_PATH}/session/me?_=${Date.now()}`, {
+    cache: 'no-store',
+  });
+}
+
+export function loginWithPassword(password: string) {
+  return requestJson<SessionState & { ok: true; expires_in?: number }>(`${API_BASE_PATH}/session/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  });
+}
+
+export function logoutSession() {
+  return requestJson<{ ok: true; authenticated: false; session_enabled?: boolean }>(`${API_BASE_PATH}/session/logout`, {
     method: 'POST',
   });
 }

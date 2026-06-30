@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """轻量静态文件服务器，支持设置保存、提示词管理、Pipeline 控制与任务状态接口。"""
+import base64
 import builtins
 import hashlib
+import hmac
 import json
 import os
 import queue
@@ -13,6 +15,7 @@ import urllib.parse
 import urllib.request as ureq
 import uuid
 from datetime import date, datetime, timezone
+from http.cookies import SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -69,6 +72,16 @@ YT_DLP_CHECK_PATH = CACHE_DIR / "yt_dlp_version_check.json"
 PYPI_YT_DLP_URL = "https://pypi.org/pypi/yt-dlp/json"
 YT_DLP_CHECK_INTERVAL_SEC = 24 * 60 * 60
 AUTH_TOKEN = load_env_value("AUDIT_BEARER_TOKEN")
+ADMIN_PASSWORD = load_env_value("AUDIT_ADMIN_PASSWORD")
+SESSION_SECRET = load_env_value("AUDIT_SESSION_SECRET")
+SESSION_COOKIE_NAME = "vidaudit_session"
+SESSION_MAX_AGE = max(300, int(os.environ.get("AUDIT_SESSION_MAX_AGE", "604800") or "604800"))
+SESSION_SECURE_COOKIE = os.environ.get("AUDIT_SESSION_SECURE", "").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
 ALLOW_UNVERIFIED_MODEL_SAVE = os.environ.get("ALLOW_UNVERIFIED_MODEL_SAVE", "").strip().lower() in {
     "1",
     "true",
@@ -118,6 +131,63 @@ _ytdlp_watchdog_thread = None
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _b64url_encode(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+
+def _b64url_decode(value: str) -> bytes:
+    padding = "=" * (-len(value) % 4)
+    return base64.urlsafe_b64decode((value + padding).encode("ascii"))
+
+
+def _get_session_signing_key() -> str:
+    return SESSION_SECRET or AUTH_TOKEN or ""
+
+
+def _is_session_auth_enabled() -> bool:
+    return bool(ADMIN_PASSWORD and _get_session_signing_key())
+
+
+def _build_session_payload(expires_at: int) -> str:
+    return json.dumps({"exp": int(expires_at)}, separators=(",", ":"), ensure_ascii=False)
+
+
+def _sign_session_payload(payload: str) -> str:
+    key = _get_session_signing_key().encode("utf-8")
+    return _b64url_encode(hmac.new(key, payload.encode("utf-8"), hashlib.sha256).digest())
+
+
+def _make_session_token(*, now_ts: int | None = None) -> str:
+    current_ts = int(now_ts if now_ts is not None else time.time())
+    payload = _build_session_payload(current_ts + SESSION_MAX_AGE)
+    encoded_payload = _b64url_encode(payload.encode("utf-8"))
+    signature = _sign_session_payload(payload)
+    return f"{encoded_payload}.{signature}"
+
+
+def _parse_session_token(token: str) -> dict | None:
+    if not token or "." not in token:
+        return None
+    encoded_payload, signature = token.split(".", 1)
+    if not encoded_payload or not signature:
+        return None
+    try:
+        payload = _b64url_decode(encoded_payload).decode("utf-8")
+    except Exception:
+        return None
+    expected_signature = _sign_session_payload(payload)
+    if not secrets.compare_digest(signature, expected_signature):
+        return None
+    try:
+        data = json.loads(payload)
+    except Exception:
+        return None
+    expires_at = int(data.get("exp") or 0)
+    if expires_at <= int(time.time()):
+        return None
+    return {"exp": expires_at}
 
 
 def _json_clone(obj):
@@ -1375,6 +1445,16 @@ class Handler(SimpleHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         return self.rfile.read(length)
 
+    def _get_cookie_jar(self) -> SimpleCookie:
+        cookie = SimpleCookie()
+        raw_cookie = str(self.headers.get("Cookie") or "").strip()
+        if raw_cookie:
+            try:
+                cookie.load(raw_cookie)
+            except Exception:
+                return SimpleCookie()
+        return cookie
+
     def _extract_auth_token(self) -> str:
         auth_header = str(self.headers.get("Authorization") or "").strip()
         if auth_header.lower().startswith("bearer "):
@@ -1386,16 +1466,116 @@ class Handler(SimpleHTTPRequestHandler):
             return query_token
         return ""
 
-    def _check_auth(self, *, allow_missing_when_disabled: bool = True) -> bool:
+    def _extract_session_token(self) -> str:
+        cookie = self._get_cookie_jar()
+        morsel = cookie.get(SESSION_COOKIE_NAME)
+        if morsel is None:
+            return ""
+        return str(morsel.value or "").strip()
+
+    def _check_bearer_auth(self, *, allow_missing_when_disabled: bool = True) -> bool:
         if not AUTH_TOKEN:
             return allow_missing_when_disabled
         token = self._extract_auth_token()
         return bool(token) and secrets.compare_digest(token, AUTH_TOKEN)
 
+    def _check_session_auth(self, *, allow_missing_when_disabled: bool = True) -> bool:
+        if not _is_session_auth_enabled():
+            return allow_missing_when_disabled
+        token = self._extract_session_token()
+        return _parse_session_token(token) is not None
+
+    def _check_auth(self, *, allow_missing_when_disabled: bool = True) -> bool:
+        if self._check_bearer_auth(allow_missing_when_disabled=False):
+            return True
+        if self._check_session_auth(allow_missing_when_disabled=False):
+            return True
+        if AUTH_TOKEN or _is_session_auth_enabled():
+            return False
+        return allow_missing_when_disabled
+
+    def _session_status_payload(self) -> dict:
+        session_data = _parse_session_token(self._extract_session_token())
+        bearer_ok = self._check_bearer_auth(allow_missing_when_disabled=False)
+        return {
+            "authenticated": session_data is not None or bearer_ok,
+            "mode": "session" if session_data is not None else ("token" if bearer_ok else "none"),
+            "session_enabled": _is_session_auth_enabled(),
+            "token_enabled": bool(AUTH_TOKEN),
+            "expires_at": datetime.fromtimestamp(session_data["exp"], tz=timezone.utc)
+            .isoformat(timespec="seconds")
+            .replace("+00:00", "Z")
+            if session_data is not None
+            else None,
+        }
+
+    def _send_session_cookie(self, token: str, *, max_age: int | None = None) -> None:
+        cookie = SimpleCookie()
+        cookie[SESSION_COOKIE_NAME] = token
+        cookie[SESSION_COOKIE_NAME]["httponly"] = True
+        cookie[SESSION_COOKIE_NAME]["path"] = "/"
+        cookie[SESSION_COOKIE_NAME]["samesite"] = "Lax"
+        if SESSION_SECURE_COOKIE:
+            cookie[SESSION_COOKIE_NAME]["secure"] = True
+        if max_age is not None:
+            cookie[SESSION_COOKIE_NAME]["max-age"] = str(int(max_age))
+        self.send_header("Set-Cookie", cookie.output(header="").strip())
+
+    def _clear_session_cookie(self) -> None:
+        self._send_session_cookie("", max_age=0)
+
+    def _handle_session_login(self):
+        if not _is_session_auth_enabled():
+            return self._json_err(503, "当前服务未启用管理员密码登录", {"session_enabled": False})
+        body = self._read_body()
+        try:
+            data = json.loads(body or b"{}")
+        except Exception:
+            return self._json_err(400, "invalid JSON")
+        password = str((data or {}).get("password") or "")
+        if not password or not secrets.compare_digest(password, ADMIN_PASSWORD):
+            return self._json_err(401, "管理员密码不正确")
+        token = _make_session_token()
+        self.send_response(200)
+        self._send_session_cookie(token, max_age=SESSION_MAX_AGE)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(
+            json.dumps(
+                {
+                    "ok": True,
+                    "authenticated": True,
+                    "expires_in": SESSION_MAX_AGE,
+                    "session_enabled": True,
+                    "token_enabled": bool(AUTH_TOKEN),
+                },
+                ensure_ascii=False,
+            ).encode()
+        )
+        return None
+
+    def _handle_session_logout(self):
+        self.send_response(200)
+        self._clear_session_cookie()
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(
+            json.dumps({"ok": True, "authenticated": False, "session_enabled": _is_session_auth_enabled()}, ensure_ascii=False).encode()
+        )
+        return None
+
     def _require_auth(self) -> bool:
         if self._check_auth():
             return True
-        self._json_err(401, "未授权，请提供有效的访问令牌")
+        self._json_err(
+            401,
+            "未授权，请先登录或提供有效访问令牌",
+            {
+                "login_required": _is_session_auth_enabled(),
+                "token_supported": bool(AUTH_TOKEN),
+                "session_enabled": _is_session_auth_enabled(),
+            },
+        )
         return False
 
     def _validate_stage_config_shape(self, stage_cfg, path):
@@ -1466,11 +1646,15 @@ class Handler(SimpleHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path.rstrip("/")
 
+        if path == "/api/session/me":
+            return self._json_ok(self._session_status_payload())
+
         if path == "/model-settings.json":
             if not self._require_auth():
                 return
 
-        if path.startswith("/api/"):
+        protected_api = path.startswith("/api/") and path not in {"/api/session/me"}
+        if protected_api:
             if not self._require_auth():
                 return
 
@@ -1836,6 +2020,12 @@ class Handler(SimpleHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path.rstrip("/")
 
+        if path == "/api/session/login":
+            return self._handle_session_login()
+
+        if path == "/api/session/logout":
+            return self._handle_session_logout()
+
         if not self._require_auth():
             return
 
@@ -2149,6 +2339,9 @@ if __name__ == "__main__":
     print("GET  /api/prompts/content     -> read prompt")
     print("PUT  /api/prompts/content     -> write prompt")
     print("POST /api/validate-settings   -> validate settings")
+    print("POST /api/session/login       -> login with admin password")
+    print("POST /api/session/logout      -> clear login session")
+    print("GET  /api/session/me          -> current session state")
     print("POST /api/analyze             -> submit video task")
     print("POST /api/analyze-text        -> submit text task")
     print("GET  /api/tasks               -> list recent tasks")
@@ -2162,9 +2355,13 @@ if __name__ == "__main__":
     print("POST /api/pipeline-run        -> run pipeline")
     print("GET  /api/pipeline-logs       -> SSE logs")
     print("POST /api/pipeline-stop       -> stop pipeline")
-    if AUTH_TOKEN:
-        print("🔐 已启用 AUDIT_BEARER_TOKEN 访问保护", flush=True)
+    if _is_session_auth_enabled():
+        print("🔐 已启用管理员密码登录 + Session Cookie", flush=True)
     else:
+        print("⚠ 未配置 AUDIT_ADMIN_PASSWORD / AUDIT_SESSION_SECRET，密码登录未启用", flush=True)
+    if AUTH_TOKEN:
+        print("🔐 已启用 AUDIT_BEARER_TOKEN 兼容访问入口", flush=True)
+    elif not _is_session_auth_enabled():
         print("⚠ 未配置 AUDIT_BEARER_TOKEN，接口鉴权处于关闭状态", flush=True)
 
     class QuietServer(ThreadingHTTPServer):

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { getTaskLogs, listTasks, retryTaskPipeline, retryTaskSync, streamTaskEvents, submitAnalyze, submitAnalyzeText } from '../lib/api';
+  import { getApiToken, getTaskLogs, listTasks, retryTaskPipeline, retryTaskSync, streamTaskEvents, submitAnalyze, submitAnalyzeText } from '../lib/api';
   import type { TaskRecord, TaskSseMessage } from '../lib/report-types';
   import {
     getSubmitGuidanceDescription,
@@ -94,10 +94,14 @@
   let selectedTask = $derived.by(() => sortedTasks.find((task) => task.task_id === selectedTaskId) ?? null);
   let selectedTaskLatestText = $derived(selectedTask ? getTaskLatestText(selectedTask) : '');
   let streamBadgeText = $derived(getStreamStatusLabel(streamState));
+  let hasLegacyToken = $derived(Boolean(getApiToken()));
   let isAuthError = $derived.by(() => tasksError.includes('401') || streamError.includes('401'));
-  let authHelperText = $derived.by(() =>
-    isAuthError ? '当前服务启用了访问保护，请先在系统设置里填写访问令牌。' : '',
-  );
+  let authHelperText = $derived.by(() => {
+    if (!isAuthError) return '';
+    return hasLegacyToken
+      ? '当前登录已经失效。你可以先去登录页重新登录；如果你还在用旧 token，也可以去系统设置更新它。'
+      : '当前服务启用了访问保护，请先去登录页完成登录。';
+  });
   let showLogsPanel = $derived(hasSelectedLogs || logsLoading || Boolean(logsError) || taskLogs.length > 0);
   let guidanceTask = $derived.by(() => selectedTask ?? sortedTasks[0] ?? null);
   let showSubmitGuidance = $derived(activeTab === 'recent' && Boolean(guidanceTask));
@@ -273,7 +277,7 @@
       },
       onError: () => {
         streamState = 'reconnecting';
-        streamError = getApiToken() ? '实时连接有点抖，系统会自动重连。' : '401 未授权';
+        streamError = getApiToken() ? '实时连接有点抖，系统会自动重连；如果一直是 401，请重新登录或更新旧 token。' : '401 未授权';
       },
       onMessage: (message) => {
         applyTaskMessage(message);
@@ -962,9 +966,12 @@
 
             {#if authHelperText}
               <div class="state-panel" data-tone="neutral">
-                <div class="state-title">需要访问令牌</div>
+                <div class="state-title">需要先登录</div>
                 <p>{authHelperText}</p>
-                <button class="secondary-button" type="button" onclick={() => (window.location.href = '/settings')}>前往系统设置</button>
+                <div class="state-actions">
+                  <button class="secondary-button" type="button" onclick={() => (window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`)}>前往登录页</button>
+                  <button class="secondary-button" type="button" onclick={() => (window.location.href = '/settings')}>系统设置</button>
+                </div>
               </div>
             {:else if tasksError}
               <div class="state-panel" data-tone="danger">
@@ -1650,6 +1657,13 @@
     font-size: 12px;
     line-height: 1.6;
     color: var(--text-secondary);
+  }
+
+  .state-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
   .loading-list {

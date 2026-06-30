@@ -1,0 +1,51 @@
+---
+import Base from '../layouts/Base.astro';
+import LoginPanel from '../islands/LoginPanel.svelte';
+---
+
+<Base title="登录｜AI 剧本审计" description="使用管理员密码登录本机 / 局域网 VidAudit 服务。" noindex={true}>
+  <div class="page-container login-page-shell">
+    <section class="login-hero">
+      <div>
+        <div class="ui-kicker">Local admin login</div>
+        <h1>给 Mac mini / 局域网场景准备的正式登录入口</h1>
+        <p>
+          现在默认走管理员密码 + 会话 cookie。登录一次后，这个浏览器访问任务、设置、监控时都会自动带上会话；
+          旧 token 只保留给脚本和临时调试。
+        </p>
+      </div>
+    </section>
+
+    <LoginPanel client:load />
+  </div>
+</Base>
+
+<style>
+  .login-page-shell {
+    display: grid;
+    gap: 24px;
+    padding-top: 32px;
+    padding-bottom: 56px;
+  }
+
+  .login-hero {
+    display: grid;
+    gap: 10px;
+  }
+
+  .login-hero h1 {
+    margin: 0;
+    font-size: clamp(32px, 4vw, 48px);
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+    color: var(--text-primary);
+  }
+
+  .login-hero p {
+    margin: 0;
+    max-width: 880px;
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--text-secondary);
+  }
+</style>

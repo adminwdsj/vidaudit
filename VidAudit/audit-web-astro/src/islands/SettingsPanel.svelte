@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { fetchModelSettings, getApiToken, saveModelSettings, setApiToken, validateSettings } from '../lib/api';
-  import type { ModelEndpoint, ModelSettings, ModelStageConfig } from '../lib/report-types';
+  import { fetchModelSettings, fetchSessionState, getApiToken, saveModelSettings, setApiToken, validateSettings } from '../lib/api';
+  import type { ModelEndpoint, ModelSettings, ModelStageConfig, SessionState } from '../lib/report-types';
 
   type Tone = 'neutral' | 'success' | 'danger' | 'attention';
   type FallbackConfig = NonNullable<ModelStageConfig['fallbacks']>[number];
@@ -25,6 +25,8 @@
   let lastValidatedAt = $state('');
   let lastSavedAt = $state('');
   let apiToken = $state('');
+  let sessionState = $state<SessionState>({ authenticated: false, mode: 'none', session_enabled: false, token_enabled: false });
+  let authStateLoaded = $state(false);
 
   let stageEntries = $derived.by(() => Object.entries(draft.current ?? {}));
   let endpointCount = $derived(draft.endpoints.length);
@@ -41,6 +43,7 @@
   let isWorking = $derived(initialLoading || reloading || validating || saving);
   let hasAnyContent = $derived(endpointCount > 0 || stageCount > 0);
   let showEmptyState = $derived(!initialLoading && !loadError && !hasAnyContent);
+  let shouldBlockForLogin = $derived(sessionState.session_enabled && !sessionState.authenticated && !apiToken);
   let endpointNameOptions = $derived.by(() =>
     draft.endpoints
       .map((endpoint) => endpoint.name.trim())
@@ -88,8 +91,30 @@
 
   onMount(() => {
     apiToken = getApiToken();
-    void loadSettings('initial');
+    void (async () => {
+      await refreshAuthState();
+      if (sessionState.session_enabled && !sessionState.authenticated && !apiToken) {
+        initialLoading = false;
+        return;
+      }
+      await loadSettings('initial');
+    })();
   });
+
+  async function refreshAuthState() {
+    try {
+      sessionState = await fetchSessionState();
+    } catch {
+      sessionState = {
+        authenticated: Boolean(getApiToken()),
+        mode: getApiToken() ? 'token' : 'none',
+        session_enabled: false,
+        token_enabled: Boolean(getApiToken()),
+      };
+    } finally {
+      authStateLoaded = true;
+    }
+  }
 
   async function loadSettings(mode: 'initial' | 'manual' = 'manual') {
     if (mode === 'initial') {
@@ -116,13 +141,17 @@
         setNotice('neutral', '已从远端重新加载设置，草稿已同步。');
       }
     } catch (error) {
-      const message = toErrorMessage(error, '设置加载失败，请稍后再试。');
+      const message = isUnauthorizedError(error)
+        ? sessionState.session_enabled
+          ? '当前还没登录，请先去登录页完成管理员密码登录，再回来改系统设置。'
+          : '当前请求没有通过鉴权。如果服务还在走旧口径，请先在下方高级区填写旧 token。'
+        : toErrorMessage(error, '设置加载失败，请稍后再试。');
 
       if (mode === 'initial') {
         loadError = message;
       } else {
         actionError = message;
-        setNotice('danger', '重新加载失败，当前仍保留本地草稿。');
+        setNotice('danger', isUnauthorizedError(error) ? message : '重新加载失败，当前仍保留本地草稿。');
       }
     } finally {
       initialLoading = false;
@@ -144,8 +173,12 @@
       lastValidatedAt = new Date().toISOString();
       setNotice('success', '草稿校验完成，结果已显示在右侧。');
     } catch (error) {
-      actionError = toErrorMessage(error, '校验失败，请稍后重试。');
-      setNotice('danger', '校验没有成功，请先检查错误信息。');
+      actionError = isUnauthorizedError(error)
+        ? sessionState.session_enabled
+          ? '登录已失效，请先去登录页重新登录，再回来校验。'
+          : '鉴权失败。如果服务还在走旧口径，请先填写旧 token 再校验。'
+        : toErrorMessage(error, '校验失败，请稍后重试。');
+      setNotice('danger', isUnauthorizedError(error) ? actionError : '校验没有成功，请先检查错误信息。');
     } finally {
       validating = false;
     }
@@ -169,8 +202,12 @@
       lastValidatedAt = now;
       setNotice('success', '设置已经保存，当前草稿已成为最新版本。');
     } catch (error) {
-      actionError = toErrorMessage(error, '保存失败，请稍后再试。');
-      setNotice('danger', '保存没有成功，草稿仍保留在当前页面。');
+      actionError = isUnauthorizedError(error)
+        ? sessionState.session_enabled
+          ? '登录已失效，请先去登录页重新登录，再回来保存。'
+          : '鉴权失败。如果服务还在走旧口径，请先填写旧 token 再保存。'
+        : toErrorMessage(error, '保存失败，请稍后再试。');
+      setNotice('danger', isUnauthorizedError(error) ? actionError : '保存没有成功，草稿仍保留在当前页面。');
     } finally {
       saving = false;
     }
@@ -189,11 +226,12 @@
 
   function handleTokenInput() {
     apiToken = setApiToken(apiToken);
+    void refreshAuthState();
     if (!apiToken) {
-      setNotice('attention', '当前未填写访问令牌，受保护接口会返回未授权。');
+      setNotice('attention', '当前未填写旧 token。现在主流程建议走登录页，只有脚本或兼容调试才需要它。');
       return;
     }
-    setNotice('success', '访问令牌已保存在当前浏览器，本页和任务流会自动带上它。');
+    setNotice('success', '旧 token 已保存在当前浏览器。现在网页登录会优先走 session，这里只保留给兼容调试。');
   }
 
   function addEndpoint() {
@@ -310,6 +348,10 @@
     return JSON.parse(JSON.stringify(value)) as T;
   }
 
+  function isUnauthorizedError(error: unknown): boolean {
+    return typeof error === 'object' && error !== null && 'status' in error && (error as { status?: number }).status === 401;
+  }
+
   function toErrorMessage(error: unknown, fallback: string): string {
     if (error instanceof Error && error.message.trim()) {
       return error.message;
@@ -398,22 +440,48 @@
   </div>
 
   <div class="banner-stack" aria-live="polite">
-    <div class="status-banner" data-tone={apiToken ? 'success' : 'attention'}>
+    <div class="status-banner" data-tone={sessionState.authenticated ? 'success' : sessionState.session_enabled ? 'attention' : 'neutral'}>
       <div class="token-banner__copy">
-        <strong>访问令牌</strong>
-        <span>{apiToken ? '已保存在当前浏览器，受保护接口会自动带上它。' : '当前浏览器还没保存访问令牌，任务、设置与 SSE 会返回未授权。'}</span>
+        <strong>登录状态</strong>
+        <span>
+          {#if !authStateLoaded}
+            正在读取当前登录状态…
+          {:else if sessionState.authenticated && sessionState.mode === 'session'}
+            当前浏览器已经登录，任务、设置和监控会默认走会话 cookie。
+          {:else if sessionState.authenticated && sessionState.mode === 'token'}
+            当前浏览器是通过旧 token 在访问。网页登录已可用，但兼容口还保留着。
+          {:else if sessionState.session_enabled}
+            当前还没登录。建议先去登录页完成管理员密码登录，再回来改设置。
+          {:else}
+            当前服务还没启用管理员密码登录；如果需要兼容旧口径，可以继续使用下面的 token。
+          {/if}
+        </span>
       </div>
-      <div class="token-banner__field">
-        <input
-          type="password"
-          bind:value={apiToken}
-          placeholder="粘贴 AUDIT_BEARER_TOKEN"
-          autocomplete="off"
-          spellcheck="false"
-        />
-        <button type="button" class="toolbar-button" onclick={handleTokenInput}>保存令牌</button>
+      <div class="token-banner__actions">
+        <a class="token-banner__link" href="/login">打开登录页</a>
+        <a class="token-banner__link" href="/">回首页</a>
       </div>
     </div>
+
+    <details class="legacy-token-panel">
+      <summary>高级：兼容旧 token 调试</summary>
+      <div class="status-banner" data-tone={apiToken ? 'success' : 'attention'}>
+        <div class="token-banner__copy">
+          <strong>访问令牌</strong>
+          <span>{apiToken ? '旧 token 已保存在当前浏览器，兼容请求会自动带上它。' : '当前浏览器还没保存旧 token。只有脚本、临时调试或后端还没切登录时才需要它。'}</span>
+        </div>
+        <div class="token-banner__field">
+          <input
+            type="password"
+            bind:value={apiToken}
+            placeholder="粘贴 AUDIT_BEARER_TOKEN"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" class="toolbar-button" onclick={handleTokenInput}>保存令牌</button>
+        </div>
+      </div>
+    </details>
 
     {#if lastLoadedAt}
       <div class="status-banner" data-tone="neutral">最近一次从远端拉取：{formatTime(lastLoadedAt)}</div>
@@ -452,6 +520,15 @@
         <div class="loading-block loading-panel"></div>
       </div>
     </div>
+  {:else if shouldBlockForLogin}
+    <section class="auth-block-card">
+      <div class="auth-block-card__title">请先登录再改系统设置</div>
+      <p>当前服务已经切到管理员密码登录。你先去登录页完成登录，回来后这里会自动恢复可编辑状态。</p>
+      <div class="auth-block-card__actions">
+        <a class="token-banner__link" href="/login?next=/settings">前往登录页</a>
+        <a class="token-banner__link" href="/">回首页</a>
+      </div>
+    </section>
   {:else}
     <datalist id={ENDPOINT_OPTIONS_ID}>
       {#each endpointNameOptions as endpointName (`option-${endpointName}`)}
@@ -927,6 +1004,69 @@
     font-size: 12px;
     color: inherit;
     opacity: 0.92;
+  }
+
+  .token-banner__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  .token-banner__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--panel-border-strong);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-primary);
+    font-size: 12px;
+  }
+
+  .legacy-token-panel {
+    border: 1px solid var(--panel-border);
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .auth-block-card {
+    display: grid;
+    gap: 12px;
+    border: 1px solid rgba(202, 165, 109, 0.28);
+    background: rgba(202, 165, 109, 0.08);
+    padding: 18px;
+    color: var(--text-secondary);
+  }
+
+  .auth-block-card__title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .auth-block-card p {
+    margin: 0;
+    line-height: 1.7;
+  }
+
+  .auth-block-card__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .legacy-token-panel summary {
+    cursor: pointer;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+
+  .legacy-token-panel > :global(:not(summary)) {
+    padding: 0 12px 12px;
   }
 
   .token-banner__field {

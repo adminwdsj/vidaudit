@@ -396,6 +396,14 @@ export interface TaskRecord {
   [key: string]: unknown;
 }
 
+export interface SessionState {
+  authenticated: boolean;
+  mode?: 'session' | 'token' | 'none' | string;
+  session_enabled?: boolean;
+  token_enabled?: boolean;
+  expires_at?: string | null;
+}
+
 export interface TaskSnapshotEvent {
   type: 'snapshot';
   tasks: TaskRecord[];
