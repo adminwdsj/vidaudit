@@ -2,6 +2,7 @@
 """轻量静态文件服务器，支持设置保存、提示词管理、Pipeline 控制与任务状态接口。"""
 import base64
 import builtins
+import errno
 import hashlib
 import hmac
 import json
@@ -472,6 +473,114 @@ def _summarize_task_requests(requests) -> dict:
     return summary
 
 
+def _parse_task_timestamp(value: str) -> float:
+    text = str(value or "").strip()
+    if not text:
+        return 0.0
+    try:
+        if text.endswith("Z"):
+            text = f"{text[:-1]}+00:00"
+        dt = datetime.fromisoformat(text)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    except Exception:
+        return 0.0
+
+
+def _task_age_seconds(task: dict) -> float:
+    ts = _parse_task_timestamp(str(task.get("updated_at") or task.get("finished_at") or task.get("created_at") or ""))
+    if ts <= 0:
+        return 0.0
+    return max(0.0, time.time() - ts)
+
+
+def _task_is_archived(task: dict) -> bool:
+    return bool(str((task or {}).get("archived_at") or "").strip())
+
+
+def _task_error_info(task: dict) -> dict:
+    status = str(task.get("status") or "").strip().lower()
+    error_text = str(task.get("error") or "").strip()
+    error_code = str(task.get("error_code") or "").strip().lower()
+    failed_stage = str(task.get("failed_stage") or task.get("stage") or "").strip()
+    lower = " ".join([error_text, error_code, failed_stage]).lower()
+    stale_failure = bool(status == "failed" and _task_age_seconds(task) >= 72 * 3600)
+
+    category = ""
+    title = ""
+    hint = ""
+    transient = False
+
+    if status == "retry_scheduled":
+        category = "model_gateway"
+        title = "模型接口临时不稳，已安排自动重试"
+        hint = "不用重复提交，等系统下一轮自动重试即可。"
+        transient = True
+    elif status == "completed" and error_code == "model_gateway_degraded":
+        category = "model_gateway"
+        if _task_age_seconds(task) >= 72 * 3600:
+            title = "历史降级报告"
+            hint = "这是历史降级结果，不代表当前服务异常；需要完整审计时再手动重新分析。"
+        else:
+            title = "模型接口失败后已生成降级报告"
+            hint = "报告可以打开，但不是完整审计；如果需要完整结果，稍后点重新分析。"
+        transient = True
+    elif status == "failed":
+        if "stale_" in error_code or "服务重启检测" in error_text:
+            category = "stale_task"
+            title = "旧任务在服务重启后被安全收口"
+            hint = "这是历史残留，不代表当前服务异常；需要结果时点重新分析。"
+        elif any(marker in lower for marker in ["524", "502", "504", "bad gateway", "unexpected_eof", "remote end closed", "模型网关", "read operation timed out"]):
+            category = "model_gateway"
+            title = "模型接口临时不稳定"
+            hint = "通常不是视频本身问题；建议稍后重新分析，系统会尽量自动重试或生成降级报告。"
+            transient = True
+        elif any(marker in lower for marker in ["yt-dlp", "元数据超时", "video unavailable", "download", "下载"]):
+            category = "video_fetch"
+            title = "视频信息或下载失败"
+            hint = "多半是 YouTube 网络、风控或视频不可用；换时间重试，或确认链接是否还能公开访问。"
+            transient = True
+        elif any(marker in lower for marker in ["缺少字幕", "no_subs", "stt", "转写", "语音转文字", "transcript"]):
+            category = "transcript"
+            title = "没有拿到可用字幕或转写"
+            hint = "可以补字幕后重跑；无字幕视频依赖 STT，音频/ASR 不稳定时可能需要稍后重试。"
+            transient = True
+        elif _is_frontend_sync_issue(error_text):
+            category = "frontend_sync"
+            title = "报告已生成，但前端同步失败"
+            hint = "这种情况优先点重试同步，不必重新跑完整分析。"
+        else:
+            category = "unknown"
+            title = "分析失败，原因需要看日志"
+            hint = "先打开最近日志看最后几行；如果看不懂，直接重新分析通常更省事。"
+
+    if stale_failure and status == "failed" and category not in {"stale_task"}:
+        hint = f"历史失败：{hint}"
+
+    if _task_is_archived(task):
+        display_bucket = "archived"
+    elif status in {"queued", "running", "retry_scheduled"}:
+        display_bucket = "active"
+    elif status == "failed" and stale_failure:
+        display_bucket = "history"
+    elif status == "failed":
+        display_bucket = "needs_attention"
+    elif status == "completed" and error_code == "model_gateway_degraded":
+        display_bucket = "history" if _task_age_seconds(task) >= 72 * 3600 else "needs_attention"
+    else:
+        display_bucket = "done"
+
+    return {
+        "error_category": category,
+        "error_title": title,
+        "error_hint": hint,
+        "error_is_transient": transient,
+        "is_stale_failure": stale_failure,
+        "display_bucket": display_bucket,
+    }
+
+
 def _task_requests_path(task_id: str) -> Path:
     return TASK_REQUESTS_DIR / f"{task_id}.json"
 
@@ -637,6 +746,7 @@ def _build_task_public_fields(task: dict) -> dict:
     can_retry_sync = bool(status == "failed" and error.strip() and _is_frontend_sync_issue(error))
     can_retry_pipeline = _task_can_retry_pipeline(task)
     gateway_retry = _gateway_retry_state(task)
+    error_info = _task_error_info(task)
     return {
         "status": status,
         "stage": stage,
@@ -653,6 +763,9 @@ def _build_task_public_fields(task: dict) -> dict:
         "gateway_retry_attempts": _coerce_int(gateway_retry.get("attempts", 0), 0, min_value=0, max_value=1000),
         "gateway_retry_max": _coerce_int(gateway_retry.get("max_retries", 0), 0, min_value=0, max_value=1000),
         "gateway_retry_next_at": str(gateway_retry.get("next_retry_at") or ""),
+        "archived_at": str(task.get("archived_at") or ""),
+        "archive_reason": str(task.get("archive_reason") or ""),
+        **error_info,
     }
 
 
@@ -1395,6 +1508,8 @@ def _load_tasks_from_disk_locked() -> None:
             task.setdefault("source_url", "")
             task.setdefault("source_fingerprint", "")
             task.setdefault("cancel_requested", False)
+            task.setdefault("archived_at", "")
+            task.setdefault("archive_reason", "")
             task.setdefault("request_summary", _normalize_request_summary(task.get("request_summary")))
             task.setdefault("last_request_at", str(task.get("last_request_at") or ""))
             task.update(_build_task_public_fields(task))
@@ -1458,6 +1573,8 @@ def _create_task(
         "source_url": "",
         "source_fingerprint": source_fingerprint or "",
         "cancel_requested": False,
+        "archived_at": "",
+        "archive_reason": "",
         "request_summary": _normalize_request_summary(),
         "last_request_at": "",
     }
@@ -1478,11 +1595,92 @@ def _get_task(task_id: str) -> dict | None:
         return _json_clone(task) if task else None
 
 
-def _list_tasks(limit: int = 30) -> list[dict]:
+def _list_tasks(limit: int = 30, *, include_archived: bool = False, archived_only: bool = False) -> list[dict]:
+    max_items = max(1, min(limit, 200))
     with _task_lock:
         _ensure_task_store_loaded_locked()
-        items = [_json_clone(task) for task in _tasks[: max(1, min(limit, 200))]]
+        items = []
+        for task in _tasks:
+            archived = _task_is_archived(task)
+            if archived_only and not archived:
+                continue
+            if not include_archived and not archived_only and archived:
+                continue
+            items.append(_json_clone(task))
+            if len(items) >= max_items:
+                break
     return items
+
+
+def _task_summary_payload(*, include_archived: bool = False) -> dict:
+    with _task_lock:
+        _ensure_task_store_loaded_locked()
+        items = [_json_clone(task) for task in _tasks if include_archived or not _task_is_archived(task)]
+
+    with _task_lock:
+        archived_total = sum(1 for task in _tasks if _task_is_archived(task))
+
+    buckets = {"active": 0, "needs_attention": 0, "history": 0, "done": 0, "archived": 0}
+    statuses: dict[str, int] = {}
+    categories: dict[str, int] = {}
+    recent_failures: list[dict] = []
+    active_tasks: list[dict] = []
+
+    for task in items:
+        public = _build_task_public_fields(task)
+        bucket = str(public.get("display_bucket") or "done")
+        if bucket not in buckets:
+            bucket = "done"
+        buckets[bucket] += 1
+
+        status = str(public.get("status") or "unknown")
+        statuses[status] = statuses.get(status, 0) + 1
+
+        category = str(public.get("error_category") or "")
+        if category:
+            categories[category] = categories.get(category, 0) + 1
+
+        compact = {
+            "task_id": str(task.get("task_id") or ""),
+            "vid": str(task.get("vid") or ""),
+            "title": str(task.get("title") or ""),
+            "status": status,
+            "stage": str(public.get("failed_stage") or public.get("stage") or ""),
+            "updated_at": str(task.get("updated_at") or ""),
+            "error_title": str(public.get("error_title") or ""),
+            "error_hint": str(public.get("error_hint") or ""),
+            "display_bucket": bucket,
+            "archived_at": str(public.get("archived_at") or task.get("archived_at") or ""),
+        }
+        if bucket == "active":
+            active_tasks.append(compact)
+        elif bucket == "needs_attention":
+            recent_failures.append(compact)
+
+    buckets["archived"] = archived_total
+
+    if buckets["active"] > 0:
+        health = "busy"
+        message = f"有 {buckets['active']} 个任务正在处理，先看进度即可。"
+    elif buckets["needs_attention"] > 0:
+        health = "attention"
+        message = f"有 {buckets['needs_attention']} 个近期任务需要处理，历史失败已单独后置。"
+    else:
+        health = "ok"
+        message = "当前没有运行中任务，也没有新的失败需要处理。"
+
+    return {
+        "ok": True,
+        "generated_at": _now_iso(),
+        "health": health,
+        "message": message,
+        "total": len(items) if include_archived else len(items) + archived_total,
+        "buckets": buckets,
+        "statuses": statuses,
+        "categories": categories,
+        "active_tasks": active_tasks[:10],
+        "recent_failures": recent_failures[:10],
+    }
 
 
 def _task_is_cancel_requested(task_id: str) -> bool:
@@ -1513,6 +1711,8 @@ def _find_reusable_task_locked(
     clean_fingerprint = str(source_fingerprint or "").strip()
     matches = []
     for task in _tasks:
+        if _task_is_archived(task):
+            continue
         status = str(task.get("status") or "").strip().lower()
         if status not in reusable_statuses:
             continue
@@ -1664,6 +1864,48 @@ def _cancel_task(task_id: str) -> tuple[dict | None, str | None]:
     return snap, None
 
 
+def _task_can_archive(task: dict) -> bool:
+    if not task or _task_is_archived(task):
+        return False
+    public = _build_task_public_fields(task)
+    bucket = str(public.get("display_bucket") or "")
+    status = str(task.get("status") or "").strip().lower()
+    return bucket == "history" or status in {"failed", "cancelled"}
+
+
+def _archive_tasks(*, task_ids: list[str] | None = None, bucket: str = "history", reason: str = "manual") -> dict:
+    requested_ids = {str(item or "").strip() for item in (task_ids or []) if str(item or "").strip()}
+    now = _now_iso()
+    changed: list[dict] = []
+    skipped = 0
+    with _task_lock:
+        _ensure_task_store_loaded_locked()
+        for task in _tasks:
+            task_id = str(task.get("task_id") or "").strip()
+            if requested_ids and task_id not in requested_ids:
+                continue
+            if not requested_ids:
+                public = _build_task_public_fields(task)
+                if str(public.get("display_bucket") or "") != bucket:
+                    continue
+            if not _task_can_archive(task):
+                skipped += 1
+                continue
+            task["archived_at"] = now
+            task["archive_reason"] = str(reason or "manual")[:80]
+            task.update(_build_task_public_fields(task))
+            changed.append(_json_clone(task))
+        if changed:
+            _persist_tasks_locked()
+        snapshot = [_json_clone(item) for item in _tasks if not _task_is_archived(item)][:100]
+    if changed:
+        for snap in changed:
+            _broadcast_task_event(snap)
+        _broadcast_task_event({"type": "snapshot", "tasks": snapshot, "ts": int(time.time() * 1000)})
+        _append_pipeline_log(f"📦 tasks_archived: count={len(changed)} reason={reason or 'manual'}")
+    return {"archived": len(changed), "skipped": skipped, "tasks": changed}
+
+
 def _delete_task(task_id: str) -> tuple[dict | None, str | None]:
     with _task_lock:
         _ensure_task_store_loaded_locked()
@@ -1801,6 +2043,8 @@ def _prepare_task_for_pipeline_retry(task_id: str) -> dict | None:
         task["failed_stage"] = ""
         task["line"] = line
         task["finished_at"] = ""
+        task["archived_at"] = ""
+        task["archive_reason"] = ""
         task["request_summary"] = _normalize_request_summary()
         task["last_request_at"] = ""
         task["gateway_auto_retry"] = {}
@@ -2711,12 +2955,28 @@ def _verify_synced_report_bundle(vid: str, *, task_type: str = "video") -> None:
     # 封面阶段可能因为视觉模型网关不稳定而降级跳过；只要报告、摘要、元数据和详情页齐全，任务应完成。
 
 
+def _is_client_disconnect_error(exc: BaseException | None) -> bool:
+    if isinstance(exc, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError)):
+        return True
+    if isinstance(exc, OSError):
+        return exc.errno in {errno.ENETUNREACH, errno.EHOSTUNREACH, errno.ECONNRESET, errno.EPIPE, errno.ETIMEDOUT}
+    return False
+
+
 class Handler(SimpleHTTPRequestHandler):
     def handle(self):
         try:
             super().handle()
-        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
-            pass
+        except Exception as exc:
+            if _is_client_disconnect_error(exc):
+                return
+            raise
+
+    def log_error(self, format, *args):
+        message = (format % args) if args else str(format)
+        if "Request timed out" in message:
+            return
+        super().log_error(format, *args)
 
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(WEB_DIR), **kw)
@@ -3067,7 +3327,7 @@ class Handler(SimpleHTTPRequestHandler):
                     _task_subscribers.discard(sub_q)
             return
 
-        # GET /api/tasks?limit=30
+        # GET /api/tasks?limit=30&include_archived=0&archived_only=0
         if path == "/api/tasks":
             qs = urllib.parse.parse_qs(parsed.query)
             try:
@@ -3075,7 +3335,15 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 limit = 30
             limit = max(1, min(200, limit))
-            return self._json_ok({"tasks": _list_tasks(limit)})
+            include_archived = str(qs.get("include_archived", [""])[0]).strip().lower() in {"1", "true", "yes", "on"}
+            archived_only = str(qs.get("archived_only", [""])[0]).strip().lower() in {"1", "true", "yes", "on"}
+            return self._json_ok({"tasks": _list_tasks(limit, include_archived=include_archived, archived_only=archived_only)})
+
+        # GET /api/tasks/summary - 任务中心健康摘要
+        if path == "/api/tasks/summary":
+            qs = urllib.parse.parse_qs(parsed.query)
+            include_archived = str(qs.get("include_archived", [""])[0]).strip().lower() in {"1", "true", "yes", "on"}
+            return self._json_ok(_task_summary_payload(include_archived=include_archived))
 
         # GET /api/tasks/{task_id}/logs?limit=100
         if path.startswith("/api/tasks/") and path.endswith("/logs"):
@@ -3681,6 +3949,22 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/pipeline-stop":
             return self._json_err(404, "当前仅支持任务队列模式，未提供可中止的直调 Pipeline")
 
+        # POST /api/tasks/archive - 非破坏性归档历史失败/指定任务
+        if path == "/api/tasks/archive":
+            body = self._read_body()
+            try:
+                data = json.loads(body) if body else {}
+            except Exception:
+                return self._json_err(400, "invalid JSON")
+            task_ids_raw = data.get("task_ids") if isinstance(data, dict) else None
+            task_ids = [str(item or "").strip() for item in task_ids_raw] if isinstance(task_ids_raw, list) else []
+            bucket = str(data.get("bucket") or "history").strip() if isinstance(data, dict) else "history"
+            reason = str(data.get("reason") or "manual").strip() if isinstance(data, dict) else "manual"
+            if not task_ids and bucket not in {"history"}:
+                return self._json_err(400, "仅支持批量归档 history 桶；指定任务请传 task_ids")
+            payload = _archive_tasks(task_ids=task_ids or None, bucket=bucket or "history", reason=reason or "manual")
+            return self._json_ok({"ok": True, **payload, "summary": _task_summary_payload()})
+
         # POST /api/tasks/{task_id}/cancel
         if path.startswith("/api/tasks/") and path.endswith("/cancel"):
             task_id = path[len("/api/tasks/") : -len("/cancel")].strip().strip("/")
@@ -3849,7 +4133,7 @@ if __name__ == "__main__":
         def handle_error(self, request, client_address):
             import sys
             exc = sys.exc_info()[1]
-            if isinstance(exc, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
+            if _is_client_disconnect_error(exc):
                 return
             super().handle_error(request, client_address)
 

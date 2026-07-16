@@ -809,6 +809,61 @@ def _write_distill_compare_output(vid: str, variant: str, content: str, *, inclu
     return path
 
 
+def _local_scene_tag_text(text: str, *, max_scene_chars: int = 650) -> str:
+    """模型网关不可用时的本地兜底分镜：保留原文，只补 [Sxx] 编号。"""
+    src = str(text or "").strip()
+    if not src:
+        return ""
+
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n+", src) if p.strip()]
+    if len(paragraphs) <= 1:
+        normalized = re.sub(r"\s+", " ", src)
+        parts = re.split(r"(?<=[。！？!?\.])\s+|(?<=[。！？!?])", normalized)
+        paragraphs = [p.strip() for p in parts if p.strip()]
+
+    scenes: list[str] = []
+    current: list[str] = []
+    current_len = 0
+
+    def flush_current() -> None:
+        nonlocal current, current_len
+        if current:
+            scenes.append("\n".join(current).strip())
+            current = []
+            current_len = 0
+
+    for para in paragraphs:
+        if len(para) > max_scene_chars:
+            flush_current()
+            sentences = [s.strip() for s in re.split(r"(?<=[。！？!?\.])\s+|(?<=[。！？!?])", para) if s.strip()]
+            chunk: list[str] = []
+            chunk_len = 0
+            for sent in sentences or [para]:
+                if chunk and chunk_len + len(sent) > max_scene_chars:
+                    scenes.append(" ".join(chunk).strip())
+                    chunk = []
+                    chunk_len = 0
+                chunk.append(sent)
+                chunk_len += len(sent)
+            if chunk:
+                scenes.append(" ".join(chunk).strip())
+            continue
+
+        if current and current_len + len(para) > max_scene_chars:
+            flush_current()
+        current.append(para)
+        current_len += len(para)
+    flush_current()
+
+    lines: list[str] = []
+    for idx, scene in enumerate(scenes, start=1):
+        cleaned = re.sub(r"\n{3,}", "\n\n", scene).strip()
+        if not cleaned:
+            continue
+        lines.append(f"[S{idx:02d}]\n{cleaned}")
+    return "\n\n".join(lines).strip()
+
+
 def step0_5_scene_tag(
     vid: str,
     text: str,
@@ -831,22 +886,52 @@ def step0_5_scene_tag(
     model = str(primary.get("model") or "")
     prompt = _load_scene_tagger_prompt()
     user_msg = _build_scene_tagger_user_msg(vid, text, meta)
-    out, elapsed, usage = llm_chat(
-        model, prompt, user_msg,
-        max_tokens=4000, temperature=0.2, timeout=180,
-        base_url=primary.get("base_url"), api_key=primary.get("api_key"),
-        candidates=stage_candidates,
-        request_observer=request_observer,
-        request_meta=_request_meta("step_00_05_scene_tag", vid),
-    )
-    scene_text = (out or "").strip()
-    if not scene_text:
-        raise RuntimeError("Step0.5 分镜标注返回空内容")
-    scene_path.write_text(scene_text + "\n", encoding="utf-8")
-    tokens = usage.get("total_tokens", "?")
-    _record_stage_metric(metrics_sink, "step_00_05_scene_tag", sec=elapsed, tokens=tokens, usage=usage)
-    print(f"    Step0.5 分镜标注 ✓ {len(scene_text)}字 | {elapsed:.1f}s | tokens: {tokens}", flush=True)
-    return scene_text, scene_path
+    started = time.time()
+    large_text_threshold = int(os.environ.get("VIDAUDIT_LOCAL_SCENE_TAG_THRESHOLD", "30000") or "30000")
+    if len(user_msg) >= large_text_threshold and os.environ.get("VIDAUDIT_FORCE_LLM_SCENE_TAG", "0") != "1":
+        scene_text = _local_scene_tag_text(text)
+        if not scene_text:
+            raise RuntimeError("Step0.5 本地分镜兜底返回空内容")
+        elapsed = time.time() - started
+        scene_path.write_text(scene_text + "\n", encoding="utf-8")
+        usage = {"fallback": "local_scene_tag_large_text", "input_chars": len(user_msg), "threshold": large_text_threshold}
+        _record_stage_metric(metrics_sink, "step_00_05_scene_tag", sec=elapsed, tokens=0, usage=usage)
+        print(
+            f"    Step0.5 大文本直接使用本地分镜 ✓ {len(scene_text)}字 | input={len(user_msg)} chars",
+            flush=True,
+        )
+        return scene_text, scene_path
+
+    try:
+        out, elapsed, usage = llm_chat(
+            model, prompt, user_msg,
+            max_tokens=4000, temperature=0.2, timeout=180,
+            base_url=primary.get("base_url"), api_key=primary.get("api_key"),
+            candidates=stage_candidates,
+            request_observer=request_observer,
+            request_meta=_request_meta("step_00_05_scene_tag", vid),
+        )
+        scene_text = (out or "").strip()
+        if not scene_text:
+            raise RuntimeError("Step0.5 分镜标注返回空内容")
+        scene_path.write_text(scene_text + "\n", encoding="utf-8")
+        tokens = usage.get("total_tokens", "?")
+        _record_stage_metric(metrics_sink, "step_00_05_scene_tag", sec=elapsed, tokens=tokens, usage=usage)
+        print(f"    Step0.5 分镜标注 ✓ {len(scene_text)}字 | {elapsed:.1f}s | tokens: {tokens}", flush=True)
+        return scene_text, scene_path
+    except Exception as exc:
+        scene_text = _local_scene_tag_text(text)
+        if not scene_text:
+            raise
+        elapsed = time.time() - started
+        scene_path.write_text(scene_text + "\n", encoding="utf-8")
+        usage = {"fallback": "local_scene_tag", "error": str(exc)[:500]}
+        _record_stage_metric(metrics_sink, "step_00_05_scene_tag", sec=elapsed, tokens=0, usage=usage)
+        print(
+            f"    Step0.5 分镜标注使用本地兜底 ✓ {len(scene_text)}字 | 原因: {str(exc)[:160]}",
+            flush=True,
+        )
+        return scene_text, scene_path
 
 
 def _load_premise_prompt() -> str:
@@ -925,12 +1010,18 @@ def _build_story_user_msg(vid: str, sub_text: str, meta: dict) -> str:
     dur = meta.get("duration", 0) or estimate_duration(sub_text)
 
     if is_text_vid:
+        material = _compact_material(
+            sub_text,
+            _stable_material_limit("story_source_text", 14000),
+            label="纯文本分镜稿",
+        )
         return (
             f"## 纯文本/剧本模式\n"
             f"- 标题: {title}\n"
             f"- 来源: {channel}\n"
             f"- 文本已经过分镜整理，段首 `[Sxx]` 可引用。\n"
-            f"\n## 完整文案\n\n{sub_text}\n"
+            f"- 注意：以下为稳定压缩版，保留开头和结尾；中间省略处只代表材料压缩，不代表剧情断裂。\n"
+            f"\n## 分镜文案（稳定压缩版）\n\n{material}\n"
         )
     return (
         f"## 视频信息\n"
@@ -948,12 +1039,18 @@ def _build_data_user_msg(vid: str, meta: dict, anchors: dict, sub_text: str = ""
     if vid.startswith("txt_"):
         import re as _re
         scene_count = len(_re.findall(r'\[S\d+\]', sub_text))
+        material = _compact_material(
+            sub_text,
+            _stable_material_limit("data_source_text", 12000),
+            label="纯文本分镜稿",
+        )
         return (
             f"## 台本结构分析模式\n"
             f"- 标题: {title}\n"
             f"- 分镜数: {scene_count}\n"
             f"- 总字数: {len(sub_text)}\n"
-            f"\n## 完整分镜稿\n\n{sub_text}\n"
+            f"- 注意：以下为稳定压缩版，保留开头和结尾；中间省略处只代表材料压缩，不代表剧情断裂。\n"
+            f"\n## 分镜稿（稳定压缩版）\n\n{material}\n"
         )
 
     views = format_count(meta.get("view_count"))

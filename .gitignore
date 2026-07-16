@@ -29,6 +29,7 @@ data/
 .cursor/mcp.json
 .cursor/plans/
 .cursor/settings.json
+.tmp-browser-auth.json
 
 # Local report debug artifacts
 report-detail-*.png

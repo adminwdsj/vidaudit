@@ -9,6 +9,7 @@ import type {
   TaskRecord,
   TaskRequestsPayload,
   TaskSseMessage,
+  TaskSummaryPayload,
 } from './report-types';
 import { STAGE_RESULT_KEYS } from './report-types';
 
@@ -152,8 +153,20 @@ export function fetchStageResult(vid: string, stage: StageResultKey) {
   return fetchOptionalText(`${REPORTS_BASE_PATH}/${vid}.${stage}.md`);
 }
 
-export function listTasks(limit = 30) {
-  return requestJson<{ tasks: TaskRecord[] }>(`${API_BASE_PATH}/tasks?limit=${encodeURIComponent(String(limit))}&_=${Date.now()}`, {
+export function listTasks(limit = 30, options: { includeArchived?: boolean; archivedOnly?: boolean } = {}) {
+  const params = new URLSearchParams({
+    limit: String(limit),
+    _: String(Date.now()),
+  });
+  if (options.includeArchived) params.set('include_archived', '1');
+  if (options.archivedOnly) params.set('archived_only', '1');
+  return requestJson<{ tasks: TaskRecord[] }>(`${API_BASE_PATH}/tasks?${params.toString()}`, {
+    cache: 'no-store',
+  });
+}
+
+export function getTaskSummary() {
+  return requestJson<TaskSummaryPayload>(`${API_BASE_PATH}/tasks/summary?_=${Date.now()}`, {
     cache: 'no-store',
   });
 }
@@ -286,6 +299,17 @@ export function deleteTask(taskId: string) {
   return requestJson<{ ok: true; task: TaskRecord }>(`${API_BASE_PATH}/tasks/${encodeURIComponent(taskId)}`, {
     method: 'DELETE',
   });
+}
+
+export function archiveTasks(payload: { task_ids?: string[]; bucket?: 'history'; reason?: string } = {}) {
+  return requestJson<{ ok: true; archived: number; skipped: number; tasks: TaskRecord[]; summary?: TaskSummaryPayload }>(
+    `${API_BASE_PATH}/tasks/archive`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
 }
 
 export function bulkRerunCurrentList() {

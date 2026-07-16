@@ -3,7 +3,7 @@
 用 GPT 翻译英文字幕为中文，存储到缓存文件。
 借鉴 Rust：换风格（内容类型→风格指令）、自适应 max_tokens、术语统一、缺陷修补。
 """
-import sys, time, re
+import sys, time, re, os, json
 from pathlib import Path
 
 try:
@@ -129,6 +129,7 @@ def _env_int(name: str, default: int, *, min_value: int = 1, max_value: int = 10
 
 FULL_LINES_THRESHOLD = _env_int("VIDAUDIT_TRANSLATE_FULL_LINES_THRESHOLD", 80, min_value=20, max_value=240)
 OVERLAP_LINES = _env_int("VIDAUDIT_TRANSLATE_OVERLAP_LINES", 15, min_value=0, max_value=30)
+PRESERVE_ENGLISH_SUBTITLE_LINES = os.getenv("VIDAUDIT_PRESERVE_ENGLISH_SUBTITLE_LINES", "1").strip().lower() not in {"0", "false", "no"}
 
 TRANSLATE_RULES = """【你的身份】中文配音导演——不是翻译员。你要做的是「二配」：根据剧情和场景，用应景的中文重新写台词。
 【风格】{style_note}
@@ -432,15 +433,100 @@ def is_chinese(text):
     return chinese_chars / total_chars > 0.3
 
 
+_ENGLISH_STOPWORDS = {
+    "about", "after", "again", "all", "also", "and", "are", "because", "been", "but", "can",
+    "can't", "could", "did", "didn't", "does", "doing", "don't", "down", "for", "from", "get", "gonna", "going",
+    "got", "had", "has", "have", "here", "hey", "him", "his", "how", "i", "i'm", "in", "into", "is", "it", "it's", "just", "know", "let", "like",
+    "look", "make", "me", "my", "need", "no", "not", "now", "of", "off", "okay", "on", "one", "or", "out", "over", "right", "said",
+    "see", "she", "so", "some", "stuff", "that", "that's", "the", "their", "them", "then", "there", "they", "this",
+    "those", "thing", "time", "to", "too", "up", "want", "was", "way", "we", "well", "were", "what", "when", "where", "who",
+    "why", "will", "with", "would", "yeah", "you", "you're", "your",
+}
+
+_NON_ENGLISH_LATIN_STOPWORDS = {
+    "que", "não", "nao", "para", "por", "com", "uma", "não", "mais", "muito", "como", "isso",
+    "este", "esta", "está", "estao", "estão", "porque", "cuando", "como", "pero", "para", "este",
+    "esta", "usted", "avec", "dans", "pour", "pas", "plus", "mais", "und", "ich", "nicht", "mit",
+    "die", "der", "das", "ein", "eine", "ist", "porquê", "você", "voce", "eles", "elas",
+}
+
+
+def _subtitle_body_for_language_guess(text: str) -> str:
+    body = re.sub(r"\[\d{1,2}:\d{2}(?::\d{2})?\]", " ", str(text or ""))
+    body = re.sub(r"\[[a-zA-Z ]{1,24}\]", " ", body)
+    return body
+
+
+def looks_like_english_subtitle(text: str) -> bool:
+    """启发式判断字幕是否已经是英文，避免英文原文被模型同义改写。"""
+    body = _subtitle_body_for_language_guess(text)
+    if not body.strip() or is_chinese(body):
+        return False
+
+    tokens = re.findall(r"[a-z]+(?:'[a-z]+)?", body.lower())
+    if not tokens:
+        return False
+
+    alpha_chars = [c for c in body if c.isalpha()]
+    ascii_alpha = sum(1 for c in alpha_chars if "a" <= c.lower() <= "z")
+    ascii_ratio = ascii_alpha / max(1, len(alpha_chars))
+    if ascii_ratio < 0.82:
+        return False
+
+    english_hits = sum(1 for token in tokens if token in _ENGLISH_STOPWORDS)
+    non_english_hits = sum(1 for token in tokens if token in _NON_ENGLISH_LATIN_STOPWORDS)
+    if non_english_hits > english_hits and non_english_hits >= 2:
+        return False
+
+    if len(tokens) <= 6:
+        return english_hits >= 1 and ascii_ratio >= 0.9
+    return english_hits >= max(2, int(len(tokens) * 0.12))
+
+
+def _read_normalized_subtitle_if_exists(path: Path) -> str:
+    if not path.exists():
+        return ""
+    return normalize_subtitle_text(path.read_text(encoding="utf-8", errors="replace"))
+
+
+def _language_code_is_english(value: str) -> bool:
+    lang = str(value or "").strip().lower().replace("_", "-")
+    return lang == "en" or lang.startswith("en-")
+
+
+def default_subtitle_source_is_english(vid: str) -> bool:
+    """优先信任下载阶段记录的字幕语言；老缓存退回文件名/文本启发式。"""
+    sidecar = CACHE_DIR / f"{vid}.default-only.source.json"
+    if sidecar.exists():
+        try:
+            payload = json.loads(sidecar.read_text(encoding="utf-8"))
+            language = str(payload.get("language") or payload.get("requested_language") or "").strip()
+            if language:
+                return _language_code_is_english(language)
+        except (json.JSONDecodeError, OSError):
+            pass
+
+    if any(CACHE_DIR.glob(f"{vid}.default-only.en*.vtt")):
+        return True
+
+    default_text = _read_normalized_subtitle_if_exists(CACHE_DIR / f"{vid}.default-only.txt")
+    return bool(default_text and looks_like_english_subtitle(default_text))
+
+
 def pick_source_subtitle_file(vid: str):
-    """优先使用人工拉取的英文字幕 *.en.txt，其次 default-only，再到 legacy。"""
+    """选择供中文翻译使用的字幕；英文 default-only 原文优先于旧机器英译。"""
     en_file = CACHE_DIR / f"{vid}.en.txt"
     default_file = CACHE_DIR / f"{vid}.default-only.txt"
     legacy_file = CACHE_DIR / f"{vid}.txt"
+    if default_file.exists() and default_subtitle_source_is_english(vid):
+        return default_file, "default_english"
     if en_file.exists():
         return en_file, "en"
     if default_file.exists():
         return default_file, "default"
+    legacy_text = _read_normalized_subtitle_if_exists(legacy_file)
+    if legacy_text and looks_like_english_subtitle(legacy_text):
+        return legacy_file, "legacy_english"
     if legacy_file.exists():
         return legacy_file, "legacy"
     return None, None
@@ -535,8 +621,13 @@ def pick_original_subtitle_file(vid: str):
     default_file = CACHE_DIR / f"{vid}.default-only.txt"
     legacy_file = CACHE_DIR / f"{vid}.txt"
     en_file = CACHE_DIR / f"{vid}.en.txt"
+    if default_file.exists() and default_subtitle_source_is_english(vid):
+        return default_file, "default_english"
     if default_file.exists():
         return default_file, "default"
+    legacy_text = _read_normalized_subtitle_if_exists(legacy_file)
+    if legacy_text and looks_like_english_subtitle(legacy_text):
+        return legacy_file, "legacy_english"
     if legacy_file.exists():
         return legacy_file, "legacy"
     if en_file.exists():
@@ -566,25 +657,29 @@ Hard rules:
 
 
 def translate_source_to_english(vid, force=False, model="gpt-5.5", candidates=None):
-    """把真实原文字幕翻成英文字幕，写入 <vid>.en.txt。"""
+    """把真实原文字幕翻成英文字幕，写入 <vid>.en.txt；英文原文直接保真透传。"""
     en_file = CACHE_DIR / f"{vid}.en.txt"
-    if en_file.exists() and not force:
-        print(f"📦 英文字幕已存在: {en_file.name}（加 --force 强制重翻）", flush=True)
-        return en_file.read_text(encoding="utf-8")
-
     source_file, source_kind = pick_original_subtitle_file(vid)
     if source_file is None:
         print(f"❌ 原文字幕不存在: {vid}（需 {vid}.default-only.txt 或 {vid}.txt）", flush=True)
         return None
 
-    source_text = normalize_subtitle_text(source_file.read_text(encoding="utf-8"))
+    source_text = normalize_subtitle_text(source_file.read_text(encoding="utf-8", errors="replace"))
     if not source_text:
         print(f"❌ 原文字幕为空: {source_file.name}", flush=True)
         return None
 
-    if source_kind == "en" and not force:
-        print(f"📄 已有英文源字幕: {source_file.name}", flush=True)
+    if source_kind in {"en", "default_english", "legacy_english"}:
+        if source_file != en_file:
+            en_file.write_text(source_text, encoding="utf-8")
+            print(f"🔒 英文原文保真: {source_file.name} → {en_file.name}（不经过模型，不做同义改写）", flush=True)
+        else:
+            print(f"📄 已有英文源字幕: {source_file.name}", flush=True)
         return source_text
+
+    if en_file.exists() and not force:
+        print(f"📦 英文字幕已存在: {en_file.name}（加 --force 强制重翻）", flush=True)
+        return en_file.read_text(encoding="utf-8")
 
     translate_candidates = [c for c in (candidates or []) if isinstance(c, dict)]
     if not translate_candidates:
@@ -668,7 +763,10 @@ def translate_source_to_english(vid, force=False, model="gpt-5.5", candidates=No
 
     en_text = normalize_subtitle_text(en_text)
     en_text = repair_subtitle_defects(en_text, source_text)
-    en_text = refine_english_subtitle_breaks(en_text)
+    if PRESERVE_ENGLISH_SUBTITLE_LINES:
+        print("  英文行结构: 已保留原始时间戳行，不自动拆行/重排", flush=True)
+    else:
+        en_text = refine_english_subtitle_breaks(en_text)
     en_file.write_text(en_text, encoding="utf-8")
     elapsed_total = time.time() - total_start
     print(f"✅ 完成: {en_file}", flush=True)
@@ -713,17 +811,163 @@ def _build_aligned_chinese_user_prompt(en_text: str, context_text: str = "") -> 
 {en_text}"""
 
 
+_TRANSLATION_ARTIFACT_MARKERS = (
+    "<详情>",
+    "</详情>",
+    "<摘要>",
+    "</摘要>",
+    "<!---->",
+    "<think",
+    "</think",
+    "思考中",
+    "正在润色",
+    "带时间戳的字幕行",
+)
+
+
+def _looks_like_translation_artifact(body: str) -> bool:
+    text = str(body or "").strip()
+    if not text:
+        return False
+    lowered = text.lower()
+    if any(marker in lowered for marker in _TRANSLATION_ARTIFACT_MARKERS):
+        return True
+    return bool(re.fullmatch(r"\*{1,3}.*?(润色|字幕行|时间戳).*?\*{1,3}", text))
+
+
+def strip_translation_artifact_lines(text: str) -> str:
+    """清理模型过程/思考标签，避免它们混入可导出的字幕。"""
+    cleaned: list[str] = []
+    ts_re = re.compile(r"^\[(\d{1,2}:\d{2}(?::\d{2})?)\]\s*(.*)$")
+    for raw in normalize_subtitle_text(text).splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        m = ts_re.match(line)
+        body = (m.group(2) if m else line).strip()
+        if _looks_like_translation_artifact(body):
+            continue
+        cleaned.append(line)
+    return "\n".join(cleaned)
+
+
+def collapse_duplicate_timestamp_rows(text: str) -> str:
+    """同一时间戳出现多行时，丢弃污染行并合并有效正文。"""
+    ts_re = re.compile(r"^\[(\d{1,2}:\d{2}(?::\d{2})?)\]\s*(.*)$")
+    ordered: list[str] = []
+    grouped: dict[str, list[str]] = {}
+    passthrough: list[str] = []
+    for raw in normalize_subtitle_text(text).splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        m = ts_re.match(line)
+        if not m:
+            if not _looks_like_translation_artifact(line):
+                passthrough.append(line)
+            continue
+        ts = m.group(1)
+        body = (m.group(2) or "").strip()
+        if _looks_like_translation_artifact(body):
+            continue
+        if ts not in grouped:
+            ordered.append(ts)
+            grouped[ts] = []
+        if body:
+            grouped[ts].append(body)
+    out = [f"[{ts}] {_join_realigned_zh_bodies(grouped[ts])}" for ts in ordered]
+    out.extend(passthrough)
+    return "\n".join(out)
+
+
 def _timestamped_rows(text: str) -> list[tuple[str, str]]:
     ts_re = re.compile(r"^\[(\d{1,2}:\d{2}(?::\d{2})?)\]\s*(.*)$")
     rows: list[tuple[str, str]] = []
-    for raw in normalize_subtitle_text(text).splitlines():
+    for raw in strip_translation_artifact_lines(text).splitlines():
         m = ts_re.match(raw.strip())
         if m:
-            rows.append((m.group(1), (m.group(2) or "").strip()))
+            body = (m.group(2) or "").strip()
+            if body and not _looks_like_translation_artifact(body):
+                rows.append((m.group(1), body))
     return rows
 
 
+def _timestamp_signature_matches(text: str, expected_timestamps: list[str]) -> bool:
+    rows = _timestamped_rows(text)
+    if [ts for ts, _body in rows] != expected_timestamps:
+        return False
+    return len(rows) == len(expected_timestamps) and all(body.strip() for _ts, body in rows)
+
+
+def _mostly_cjk_text(text: str) -> bool:
+    chars = [c for c in str(text or "") if c.isalpha()]
+    if not chars:
+        return False
+    cjk = sum(1 for c in chars if "\u4e00" <= c <= "\u9fff")
+    return cjk / max(1, len(chars)) >= 0.35
+
+
+def _join_realigned_zh_bodies(bodies: list[str]) -> str:
+    parts = [body.strip() for body in bodies if body.strip()]
+    if not parts:
+        return "…"
+    if _mostly_cjk_text("".join(parts)):
+        text = "".join(parts)
+    else:
+        text = " ".join(parts)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text or "…"
+
+
+def realign_zh_to_timestamps(zh_text: str, expected_timestamps: list[str]) -> str | None:
+    """把旧的细分中文字幕按当前英文时间轴合并，保证导出中英文 SRT 断句一致。"""
+    expected_seconds = [_parse_subtitle_timestamp(ts) for ts in expected_timestamps]
+    if any(sec is None for sec in expected_seconds):
+        return None
+    source_rows: list[tuple[float, str]] = []
+    for ts, body in _timestamped_rows(zh_text):
+        sec = _parse_subtitle_timestamp(ts)
+        if sec is not None and body.strip():
+            source_rows.append((sec, body.strip()))
+    if not source_rows or not expected_seconds:
+        return None
+
+    out: list[str] = []
+    covered = 0
+    for idx, ts in enumerate(expected_timestamps):
+        start = float(expected_seconds[idx] or 0)
+        next_sec = expected_seconds[idx + 1] if idx + 1 < len(expected_seconds) else None
+        end = float(next_sec) if next_sec is not None and float(next_sec) > start else start + 4.0
+        if idx + 1 == len(expected_timestamps):
+            bodies = [body for sec, body in source_rows if sec >= start - 0.01]
+        else:
+            bodies = [body for sec, body in source_rows if sec >= start - 0.01 and sec < end - 0.01]
+        if bodies:
+            covered += 1
+        out.append(f"[{ts}] {_join_realigned_zh_bodies(bodies)}")
+
+    if covered / max(1, len(expected_timestamps)) < 0.6:
+        return None
+    return "\n".join(out)
+
+
+def realign_zh_to_english_timeline(zh_text: str, en_text: str) -> str | None:
+    expected_timestamps = [ts for ts, _body in _timestamped_rows(en_text)]
+    if not expected_timestamps:
+        return None
+    cleaned = strip_translation_artifact_lines(zh_text)
+    if _timestamp_signature_matches(cleaned, expected_timestamps):
+        return cleaned
+    return realign_zh_to_timestamps(cleaned, expected_timestamps)
+
+
+def aligned_chinese_cache_matches_english(zh_text: str, en_text: str) -> bool:
+    expected_timestamps = [ts for ts, _body in _timestamped_rows(en_text)]
+    return bool(expected_timestamps) and _timestamp_signature_matches(zh_text, expected_timestamps)
+
+
 def _force_timestamp_signature(text: str, expected_timestamps: list[str]) -> str:
+    text = strip_translation_artifact_lines(text)
     rows = _timestamped_rows(text)
     bodies = [body for _ts, body in rows]
     if len(bodies) < len(expected_timestamps):
@@ -775,9 +1019,9 @@ def translate_english_to_chinese_aligned(vid, force=False, model="gpt-5.5", cand
     """以 <vid>.en.txt 为主时间轴，生成时间戳逐行一致的 <vid>.zh.txt。"""
     en_file = CACHE_DIR / f"{vid}.en.txt"
     zh_file = CACHE_DIR / f"{vid}.zh.txt"
-    if zh_file.exists() and not force:
-        print(f"📦 对齐中文字幕已存在: {zh_file.name}（加 --force 强制重翻）", flush=True)
-        return zh_file.read_text(encoding="utf-8")
+    original_file, original_kind = pick_original_subtitle_file(vid)
+    if original_kind in {"default_english", "legacy_english"}:
+        translate_source_to_english(vid, force=False, model=model, candidates=candidates)
     if not en_file.exists():
         print(f"❌ 英文字幕不存在，无法生成对齐中文: {en_file.name}", flush=True)
         return None
@@ -789,6 +1033,23 @@ def translate_english_to_chinese_aligned(vid, force=False, model="gpt-5.5", cand
         return None
 
     expected_ts = [ts for ts, _body in en_rows]
+    if zh_file.exists() and not force:
+        existing_zh = normalize_subtitle_text(zh_file.read_text(encoding="utf-8", errors="replace"))
+        if _timestamp_signature_matches(existing_zh, expected_ts):
+            cleaned_zh = strip_translation_artifact_lines(existing_zh)
+            if cleaned_zh != existing_zh:
+                zh_file.write_text(cleaned_zh, encoding="utf-8")
+                print(f"🧹 已清理对齐中文字幕过程内容: {zh_file.name}", flush=True)
+            else:
+                print(f"📦 对齐中文字幕已存在且时间轴一致: {zh_file.name}（加 --force 强制重翻）", flush=True)
+            return cleaned_zh
+        realigned_zh = realign_zh_to_timestamps(existing_zh, expected_ts)
+        if realigned_zh and _timestamp_signature_matches(realigned_zh, expected_ts):
+            zh_file.write_text(realigned_zh, encoding="utf-8")
+            print(f"🔁 已按英文时间轴重排旧中文字幕: {zh_file.name}", flush=True)
+            return realigned_zh
+        print(f"⚠ 旧中文字幕时间轴与当前英文不一致，将重新生成: {zh_file.name}", flush=True)
+
     lines = [f"[{ts}] {body}" for ts, body in en_rows]
     translate_candidates = [c for c in (candidates or []) if isinstance(c, dict)]
     if not translate_candidates:
@@ -871,10 +1132,10 @@ def translate_subtitle(vid, force=False, model="gpt-5.5", out_suffix="", candida
     en_text = source_file.read_text(encoding="utf-8")
     en_normalized = normalize_subtitle_text(en_text)
 
-    if source_kind == "en":
-        print(f"📄 字幕源: {source_file.name}（英文默认字幕）", flush=True)
+    if source_kind in {"en", "default_english", "legacy_english"}:
+        print(f"📄 字幕源: {source_file.name}（英文原文保真源）", flush=True)
     else:
-        print(f"⚠ 未找到 {vid}.en.txt，暂用 {source_file.name} 回退；建议先抓英文默认字幕", flush=True)
+        print(f"⚠ 未找到可确认的英文字幕，暂用 {source_file.name} 回退；建议先抓英文默认字幕", flush=True)
         if is_chinese(en_text):
             print("⚠ 当前源字幕疑似中文机翻，将继续走二配重写流程（不直接透传）", flush=True)
 

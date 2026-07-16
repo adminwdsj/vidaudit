@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { cancelTask, deleteTask, getApiToken, getTaskLogs, listTasks, retryTaskPipeline, retryTaskSync, streamTaskEvents, submitAnalyze, submitAnalyzeDocument, submitAnalyzeLocalVideo, submitAnalyzeText } from '../lib/api';
-  import type { TaskRecord, TaskSseMessage } from '../lib/report-types';
+  import { archiveTasks, cancelTask, deleteTask, getApiToken, getTaskLogs, getTaskSummary, listTasks, retryTaskPipeline, retryTaskSync, streamTaskEvents, submitAnalyze, submitAnalyzeDocument, submitAnalyzeLocalVideo, submitAnalyzeText } from '../lib/api';
+  import type { TaskRecord, TaskSseMessage, TaskSummaryPayload } from '../lib/report-types';
   import {
     getSubmitGuidanceDescription,
     getSubmitGuidanceFootnote,
@@ -13,6 +13,14 @@
   type DrawerTab = 'video' | 'local-video' | 'document' | 'text' | 'recent';
   type StreamState = 'idle' | 'connecting' | 'live' | 'reconnecting';
   type NoticeTone = 'neutral' | 'success' | 'danger';
+  type TaskBucketFilter = 'workbench' | 'active' | 'needs_attention' | 'done' | 'history' | 'archived' | 'all';
+  type TaskFilterOption = {
+    key: TaskBucketFilter;
+    label: string;
+    count: number;
+    tone: 'neutral' | 'success' | 'danger' | 'accent';
+    hint: string;
+  };
   type GuidanceActionVariant = 'primary' | 'secondary';
   type SubmitGuidanceAction =
     | {
@@ -60,6 +68,10 @@
   let tasks = $state.raw<TaskRecord[]>([]);
   let tasksLoading = $state(false);
   let tasksError = $state('');
+  let taskBucketFilter = $state<TaskBucketFilter>('workbench');
+  let remoteTaskSummary = $state<TaskSummaryPayload | null>(null);
+  let taskSummaryLoading = $state(false);
+  let taskSummaryError = $state('');
   let streamState = $state<StreamState>('idle');
   let streamError = $state('');
 
@@ -74,6 +86,8 @@
   let retryingPipelineTaskIds = $state.raw<string[]>([]);
   let cancellingTaskIds = $state.raw<string[]>([]);
   let deletingTaskIds = $state.raw<string[]>([]);
+  let archivingTaskIds = $state.raw<string[]>([]);
+  let archiveHistorySubmitting = $state(false);
   let recentNotice = $state('');
   let recentNoticeTone = $state<NoticeTone>('neutral');
 
@@ -122,7 +136,15 @@
 
   let sortedTasks = $derived.by(() => [...tasks].sort(compareTasks));
   let hasTasks = $derived(sortedTasks.length > 0);
+  let taskSummary = $derived.by(() => summarizeTasks(sortedTasks));
+  let taskHealth = $derived.by(() => buildTaskHealthView(remoteTaskSummary, taskSummary, sortedTasks.length));
+  let taskFilterOptions = $derived.by(() => buildTaskFilterOptions(taskSummary, sortedTasks.length));
+  let visibleTasks = $derived.by(() => filterTasksByBucket(sortedTasks, taskBucketFilter));
+  let hiddenHistoryCount = $derived(taskBucketFilter === 'workbench' ? taskSummary.history : 0);
+  let archivedTaskCount = $derived(taskSummary.archived);
+  let visibleTaskSummaryText = $derived(getVisibleTaskSummaryText(taskBucketFilter, visibleTasks.length, hiddenHistoryCount, archivedTaskCount));
   let recentIsEmpty = $derived(hasBootstrappedRecent && !tasksLoading && !tasksError && sortedTasks.length === 0);
+  let filteredRecentIsEmpty = $derived(hasBootstrappedRecent && !tasksLoading && !tasksError && sortedTasks.length > 0 && visibleTasks.length === 0);
   let selectedTask = $derived.by(() => sortedTasks.find((task) => task.task_id === selectedTaskId) ?? null);
   let selectedTaskLatestText = $derived(selectedTask ? getTaskLatestText(selectedTask) : '');
   let streamBadgeText = $derived(getStreamStatusLabel(streamState));
@@ -135,7 +157,7 @@
       : '当前服务启用了访问保护，请先去登录页完成登录。';
   });
   let showLogsPanel = $derived(hasSelectedLogs || logsLoading || Boolean(logsError) || taskLogs.length > 0);
-  let guidanceTask = $derived.by(() => selectedTask ?? sortedTasks[0] ?? null);
+  let guidanceTask = $derived.by(() => selectedTask ?? visibleTasks[0] ?? sortedTasks[0] ?? null);
   let showSubmitGuidance = $derived(activeTab === 'recent' && Boolean(guidanceTask));
   let submitGuidance = $derived.by(() => {
     if (!guidanceTask) return null;
@@ -292,7 +314,7 @@
   }
 
   async function bootstrapRecentTasks() {
-    await refreshTasks();
+    await refreshRecentOverview();
     startTaskStream();
   }
 
@@ -317,6 +339,11 @@
     });
   }
 
+  async function refreshRecentOverview() {
+    if (tasksLoading || taskSummaryLoading) return;
+    await Promise.all([refreshTasks(), refreshTaskSummary()]);
+  }
+
   async function refreshTasks() {
     if (tasksLoading) return;
 
@@ -324,7 +351,7 @@
     tasksError = '';
 
     try {
-      const response = await listTasks(TASK_LIMIT);
+      const response = await listTasks(TASK_LIMIT, { includeArchived: true });
       applyTaskSnapshot(response.tasks ?? []);
 
       if (!selectedTaskId && response.tasks.length > 0) {
@@ -337,6 +364,24 @@
       }
     } finally {
       tasksLoading = false;
+    }
+  }
+
+  async function refreshTaskSummary() {
+    if (taskSummaryLoading) return;
+
+    taskSummaryLoading = true;
+    taskSummaryError = '';
+
+    try {
+      remoteTaskSummary = await getTaskSummary();
+    } catch (error) {
+      taskSummaryError = toErrorMessage(error, '任务健康摘要加载失败。');
+      if (isUnauthorizedError(error)) {
+        streamError = '401 未授权';
+      }
+    } finally {
+      taskSummaryLoading = false;
     }
   }
 
@@ -357,6 +402,7 @@
   function applyTaskMessage(message: TaskSseMessage) {
     if ('tasks' in message) {
       applyTaskSnapshot(message.tasks ?? []);
+      void refreshTaskSummary();
 
       if (!selectedTaskId && message.tasks.length > 0) {
         selectedTaskId = message.tasks[0].task_id;
@@ -366,6 +412,8 @@
     }
 
     const current = tasks.find((task) => task.task_id === message.task_id);
+    const previousBucket = current ? getTaskBucket(current) : '';
+    const previousStatus = current?.status || '';
     const merged = normalizeTask({
       ...current,
       task_id: message.task_id,
@@ -384,10 +432,22 @@
       failed_stage: message.failed_stage ?? current?.failed_stage,
       artifact_incomplete: message.artifact_incomplete ?? current?.artifact_incomplete,
       artifact_summary: message.artifact_summary ?? current?.artifact_summary,
+      error_category: message.error_category ?? current?.error_category,
+      error_title: message.error_title ?? current?.error_title,
+      error_hint: message.error_hint ?? current?.error_hint,
+      error_is_transient: message.error_is_transient ?? current?.error_is_transient,
+      is_stale_failure: message.is_stale_failure ?? current?.is_stale_failure,
+      archived_at: message.archived_at ?? current?.archived_at,
+      archive_reason: message.archive_reason ?? current?.archive_reason,
+      display_bucket: message.display_bucket ?? current?.display_bucket,
       updated_at: Number.isFinite(message.ts) ? new Date(message.ts).toISOString() : current?.updated_at,
     });
 
     upsertTask(merged);
+
+    if (previousStatus !== merged.status || previousBucket !== getTaskBucket(merged)) {
+      void refreshTaskSummary();
+    }
   }
 
   function upsertTask(nextTask: TaskRecord) {
@@ -429,6 +489,14 @@
       can_retry_pipeline: Boolean(task.can_retry_pipeline),
       artifact_incomplete: Boolean(task.artifact_incomplete),
       artifact_summary: task.artifact_summary,
+      error_category: typeof task.error_category === 'string' ? task.error_category : '',
+      error_title: typeof task.error_title === 'string' ? task.error_title : '',
+      error_hint: typeof task.error_hint === 'string' ? task.error_hint : '',
+      error_is_transient: Boolean(task.error_is_transient),
+      is_stale_failure: Boolean(task.is_stale_failure),
+      archived_at: typeof task.archived_at === 'string' ? task.archived_at : '',
+      archive_reason: typeof task.archive_reason === 'string' ? task.archive_reason : '',
+      display_bucket: typeof task.display_bucket === 'string' ? task.display_bucket : inferTaskDisplayBucket(task as TaskRecord),
     } as TaskRecord;
   }
 
@@ -751,6 +819,52 @@
     }
   }
 
+  async function handleArchiveTask(event: MouseEvent, task: TaskRecord) {
+    event.stopPropagation();
+    event.preventDefault();
+
+    if (!canArchiveTask(task) || archivingTaskIds.includes(task.task_id)) return;
+
+    setTaskBusyState('archive', task.task_id, true);
+    try {
+      const response = await archiveTasks({ task_ids: [task.task_id], reason: 'manual_single' });
+      for (const item of response.tasks ?? []) {
+        upsertTask(normalizeTask(item));
+      }
+      if (response.summary) remoteTaskSummary = response.summary;
+      recentNoticeTone = 'success';
+      recentNotice = `已归档任务：${task.title || task.vid}`;
+    } catch (error) {
+      recentNoticeTone = 'danger';
+      recentNotice = toErrorMessage(error, '归档任务失败，请稍后再试。');
+    } finally {
+      setTaskBusyState('archive', task.task_id, false);
+    }
+  }
+
+  async function handleArchiveHistoryTasks() {
+    if (archiveHistorySubmitting || taskSummary.history <= 0) return;
+
+    archiveHistorySubmitting = true;
+    try {
+      const response = await archiveTasks({ bucket: 'history', reason: 'manual_history_cleanup' });
+      for (const item of response.tasks ?? []) {
+        upsertTask(normalizeTask(item));
+      }
+      if (response.summary) remoteTaskSummary = response.summary;
+      if (taskBucketFilter === 'history') taskBucketFilter = 'workbench';
+      recentNoticeTone = 'success';
+      recentNotice = response.archived > 0
+        ? `已归档 ${response.archived} 个历史失败，日常视图会更干净。`
+        : '当前没有可归档的历史失败。';
+    } catch (error) {
+      recentNoticeTone = 'danger';
+      recentNotice = toErrorMessage(error, '一键归档失败，请稍后再试。');
+    } finally {
+      archiveHistorySubmitting = false;
+    }
+  }
+
   async function handleSubmitGuidanceAction(action: SubmitGuidanceAction, event?: MouseEvent) {
     const task = submitGuidance?.task;
     if (!task) return;
@@ -800,11 +914,12 @@
     retryingPipelineTaskIds = retryingPipelineTaskIds.filter((id) => id !== taskId);
   }
 
-  function setTaskBusyState(kind: 'cancel' | 'delete', taskId: string, nextState: boolean) {
-    const current = kind === 'cancel' ? cancellingTaskIds : deletingTaskIds;
+  function setTaskBusyState(kind: 'cancel' | 'delete' | 'archive', taskId: string, nextState: boolean) {
+    const current = kind === 'cancel' ? cancellingTaskIds : kind === 'delete' ? deletingTaskIds : archivingTaskIds;
     const next = nextState ? [...new Set([...current, taskId])] : current.filter((id) => id !== taskId);
     if (kind === 'cancel') cancellingTaskIds = next;
-    else deletingTaskIds = next;
+    else if (kind === 'delete') deletingTaskIds = next;
+    else archivingTaskIds = next;
   }
 
   function getTriggerTab(element: Element): DrawerTab | undefined {
@@ -833,6 +948,8 @@
   }
 
   function compareTasks(a: TaskRecord, b: TaskRecord) {
+    const bucketDelta = getTaskBucketRank(a) - getTaskBucketRank(b);
+    if (bucketDelta !== 0) return bucketDelta;
     return getTaskSortTime(b) - getTaskSortTime(a);
   }
 
@@ -840,6 +957,210 @@
     const source = task.updated_at || task.finished_at || task.started_at || task.created_at || '';
     const time = Date.parse(source);
     return Number.isFinite(time) ? time : 0;
+  }
+
+  function inferTaskDisplayBucket(task: TaskRecord | Partial<TaskRecord>) {
+    const status = typeof task.status === 'string' ? task.status : '';
+    if (typeof task.archived_at === 'string' && task.archived_at.trim()) return 'archived';
+    if (status === 'queued' || status === 'running' || status === 'retry_scheduled') return 'active';
+    if (status === 'failed') return task.is_stale_failure ? 'history' : 'needs_attention';
+    if (status === 'completed' && task.error_code === 'model_gateway_degraded') return isTaskOlderThan(task, 72) ? 'history' : 'needs_attention';
+    return 'done';
+  }
+
+  function isTaskOlderThan(task: TaskRecord | Partial<TaskRecord>, hours: number) {
+    const source = task.updated_at || task.finished_at || task.started_at || task.created_at || '';
+    const timestamp = typeof source === 'string' ? Date.parse(source) : Number.NaN;
+    if (!Number.isFinite(timestamp)) return false;
+    return Date.now() - timestamp >= hours * 60 * 60 * 1000;
+  }
+
+  function getTaskBucket(task: TaskRecord) {
+    return typeof task.display_bucket === 'string' && task.display_bucket ? task.display_bucket : inferTaskDisplayBucket(task);
+  }
+
+  function getTaskBucketRank(task: TaskRecord) {
+    switch (getTaskBucket(task)) {
+      case 'active':
+        return 0;
+      case 'needs_attention':
+        return 1;
+      case 'done':
+        return 2;
+      case 'history':
+        return 3;
+      case 'archived':
+        return 4;
+      default:
+        return 5;
+    }
+  }
+
+  function summarizeTasks(items: TaskRecord[]) {
+    return items.reduce(
+      (summary, task) => {
+        const bucket = getTaskBucket(task);
+        if (bucket === 'active') summary.active += 1;
+        else if (bucket === 'needs_attention') summary.needsAttention += 1;
+        else if (bucket === 'history') summary.history += 1;
+        else if (bucket === 'archived') summary.archived += 1;
+        else summary.done += 1;
+        return summary;
+      },
+      { active: 0, needsAttention: 0, history: 0, done: 0, archived: 0 },
+    );
+  }
+
+  function getTaskBucketLabel(task: TaskRecord) {
+    switch (getTaskBucket(task)) {
+      case 'active':
+        return '当前任务';
+      case 'needs_attention':
+        return '需要处理';
+      case 'history':
+        return '历史失败';
+      case 'archived':
+        return '已归档';
+      case 'done':
+        return '已收口';
+      default:
+        return '其他';
+    }
+  }
+
+  function getTaskBucketTone(task: TaskRecord) {
+    switch (getTaskBucket(task)) {
+      case 'active':
+        return 'accent';
+      case 'needs_attention':
+        return 'danger';
+      case 'history':
+      case 'archived':
+        return 'neutral';
+      case 'done':
+        return 'success';
+      default:
+        return 'neutral';
+    }
+  }
+
+  function buildTaskFilterOptions(summary: ReturnType<typeof summarizeTasks>, total: number): TaskFilterOption[] {
+    const workbenchCount = summary.active + summary.needsAttention + summary.done;
+    return [
+      {
+        key: 'workbench',
+        label: '日常视图',
+        count: workbenchCount,
+        tone: summary.needsAttention > 0 ? 'danger' : summary.active > 0 ? 'accent' : 'success',
+        hint: summary.history > 0 ? `默认隐藏 ${summary.history} 个历史失败` : '隐藏历史噪音，只看当前可操作任务',
+      },
+      { key: 'active', label: '进行中', count: summary.active, tone: 'accent', hint: '排队、运行或等待自动重试' },
+      { key: 'needs_attention', label: '需处理', count: summary.needsAttention, tone: 'danger', hint: '近期失败或近期降级结果' },
+      { key: 'done', label: '已收口', count: summary.done, tone: 'success', hint: '正常完成或已经处理完' },
+      { key: 'history', label: '历史', count: summary.history, tone: 'neutral', hint: '旧失败和历史降级，默认不干扰日常视图' },
+      { key: 'archived', label: '已归档', count: summary.archived, tone: 'neutral', hint: '已手动收起的旧失败记录，可查但不干扰健康判断' },
+      { key: 'all', label: '全部', count: total, tone: 'neutral', hint: '包含历史和已归档在内的完整列表' },
+    ];
+  }
+
+  function filterTasksByBucket(items: TaskRecord[], filter: TaskBucketFilter) {
+    if (filter === 'all') return items;
+    if (filter === 'workbench') return items.filter((task) => !['history', 'archived'].includes(getTaskBucket(task)));
+    return items.filter((task) => getTaskBucket(task) === filter);
+  }
+
+  function getVisibleTaskSummaryText(filter: TaskBucketFilter, visibleCount: number, hiddenHistory: number, archivedCount = 0) {
+    if (filter === 'workbench') {
+      const hiddenParts = [];
+      if (hiddenHistory > 0) hiddenParts.push(`${hiddenHistory} 个历史失败`);
+      if (archivedCount > 0) hiddenParts.push(`${archivedCount} 个已归档`);
+      return hiddenParts.length > 0
+        ? `显示 ${visibleCount} 个日常任务，已收起 ${hiddenParts.join('、')}。`
+        : `显示 ${visibleCount} 个日常任务。`;
+    }
+    if (filter === 'history') return `显示 ${visibleCount} 个历史失败/历史降级。`;
+    if (filter === 'archived') return `显示 ${visibleCount} 个已归档任务。`;
+    if (filter === 'all') return `显示全部 ${visibleCount} 个任务。`;
+    if (filter === 'active') return `显示 ${visibleCount} 个进行中任务。`;
+    if (filter === 'needs_attention') return `显示 ${visibleCount} 个需要处理的任务。`;
+    return `显示 ${visibleCount} 个已收口任务。`;
+  }
+
+  function buildTaskHealthView(summary: TaskSummaryPayload | null, localSummary: ReturnType<typeof summarizeTasks>, localTotal: number) {
+    const active = Number(summary?.buckets?.active ?? localSummary.active ?? 0);
+    const needsAttention = Number(summary?.buckets?.needs_attention ?? localSummary.needsAttention ?? 0);
+    const history = Number(summary?.buckets?.history ?? localSummary.history ?? 0);
+    const done = Number(summary?.buckets?.done ?? localSummary.done ?? 0);
+    const archived = Number(summary?.buckets?.archived ?? localSummary.archived ?? 0);
+    const total = Number(summary?.total ?? localTotal ?? active + needsAttention + history + done + archived);
+    const health = String(summary?.health || inferTaskHealth(active, needsAttention));
+    const generatedAt = typeof summary?.generated_at === 'string' ? summary.generated_at : '';
+
+    return {
+      active,
+      needsAttention,
+      history,
+      done,
+      archived,
+      total,
+      health,
+      generatedAt,
+      tone: getTaskHealthTone(health),
+      title: getTaskHealthTitle(health),
+      message: summary?.message || getTaskHealthMessage(active, needsAttention),
+      generatedLabel: generatedAt ? formatTime(generatedAt) : '',
+      recentFailures: summary?.recent_failures ?? [],
+      activeTasks: summary?.active_tasks ?? [],
+    };
+  }
+
+  function inferTaskHealth(active: number, needsAttention: number) {
+    if (active > 0) return 'busy';
+    if (needsAttention > 0) return 'attention';
+    return 'ok';
+  }
+
+  function getTaskHealthTone(health: string) {
+    switch (health) {
+      case 'ok':
+        return 'success';
+      case 'busy':
+        return 'accent';
+      case 'attention':
+        return 'danger';
+      default:
+        return 'neutral';
+    }
+  }
+
+  function getTaskHealthTitle(health: string) {
+    switch (health) {
+      case 'ok':
+        return '当前稳定';
+      case 'busy':
+        return '正在处理任务';
+      case 'attention':
+        return '有近期问题需要处理';
+      default:
+        return '任务健康状态';
+    }
+  }
+
+  function getTaskHealthMessage(active: number, needsAttention: number) {
+    if (active > 0) return `有 ${active} 个任务正在处理，先观察实时进度即可。`;
+    if (needsAttention > 0) return `有 ${needsAttention} 个近期任务需要处理，历史失败已单独后置。`;
+    return '当前没有运行中任务，也没有新的失败需要处理。';
+  }
+
+  function formatTime(value: string) {
+    const timestamp = Date.parse(value);
+    if (!Number.isFinite(timestamp)) return value;
+    return new Intl.DateTimeFormat('zh-CN', {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(timestamp));
   }
 
   function getTaskStatusLabel(status: string) {
@@ -879,6 +1200,9 @@
   }
 
   function getTaskLatestText(task: TaskRecord) {
+    if (getTaskBucket(task) === 'archived') {
+      return task.archived_at ? `已归档：${formatTime(task.archived_at)}` : '已归档，不再干扰日常任务健康。';
+    }
     if (task.status === 'retry_scheduled') {
       const nextAt = typeof task.gateway_retry_next_at === 'string' ? task.gateway_retry_next_at : '';
       const attempt = Number(task.gateway_retry_attempts ?? 0);
@@ -886,10 +1210,29 @@
       const retryText = max > 0 ? `自动重试 ${attempt}/${max}` : '自动重试已安排';
       return nextAt ? `${retryText}，下次时间：${formatTime(nextAt)}` : retryText;
     }
-    if (task.error) return task.error;
+    if (task.error_title && task.error_hint) return `${task.error_title}：${task.error_hint}`;
+    if (task.error_title) return task.error_title;
+    if (task.error_hint) return task.error_hint;
+    if (task.error) return friendlyTaskError(task.error);
     if (task.last_line) return task.last_line;
     if (task.line) return task.line;
     return '还没有新的进度输出。';
+  }
+
+  function friendlyTaskError(message: string) {
+    const text = String(message || '').trim();
+    const lower = text.toLowerCase();
+    if (!text) return '';
+    if (lower.includes('http error 524') || lower.includes('remote end closed') || lower.includes('unexpected_eof')) {
+      return '模型接口临时不稳定，建议稍后重新分析；这通常不是视频本身的问题。';
+    }
+    if (lower.includes('yt-dlp') || text.includes('元数据超时') || lower.includes('video unavailable')) {
+      return '视频信息获取失败，可能是网络、平台风控或视频不可用；建议换时间重试或确认链接。';
+    }
+    if (text.includes('缺少字幕') || lower.includes('no_subs') || lower.includes('stt')) {
+      return '没有拿到可用字幕或转写；建议补字幕、稍后重试，或确认 ASR 服务可用。';
+    }
+    return text;
   }
 
   function hasValidTaskVid(value: string | null | undefined) {
@@ -902,6 +1245,11 @@
 
   function canDeleteTask(task: TaskRecord) {
     return Boolean(task.task_id);
+  }
+
+  function canArchiveTask(task: TaskRecord) {
+    const bucket = getTaskBucket(task);
+    return Boolean(task.task_id) && bucket !== 'archived' && (bucket === 'history' || task.status === 'failed' || task.status === 'cancelled');
   }
 
   function canOpenTaskReport(task: TaskRecord) {
@@ -1224,19 +1572,111 @@
             <div class="section-head">
               <div>
                 <h3>最近任务</h3>
-                <p>首开自动加载，后面靠实时订阅持续更新。</p>
+                <p>
+                  {#if hasTasks}
+                    当前 {taskHealth.active} 个进行中，{taskHealth.needsAttention} 个需要处理，{taskHealth.history} 个历史失败已后置。
+                  {:else}
+                    首开自动加载，后面靠实时订阅持续更新。
+                  {/if}
+                </p>
               </div>
 
               <div class="section-actions">
                 <span class="live-badge" data-state={streamState}>{streamBadgeText}</span>
-                <button class="secondary-button" type="button" onclick={refreshTasks} disabled={tasksLoading}>
-                  {tasksLoading ? '加载中…' : '刷新'}
+                <button class="secondary-button" type="button" onclick={refreshRecentOverview} disabled={tasksLoading || taskSummaryLoading}>
+                  {tasksLoading || taskSummaryLoading ? '加载中…' : '刷新'}
                 </button>
               </div>
             </div>
 
             {#if recentNotice}
               <div class="notice" data-tone={recentNoticeTone}>{recentNotice}</div>
+            {/if}
+
+            {#if taskSummaryError && !authHelperText}
+              <div class="notice" data-tone="neutral">{taskSummaryError} 当前先使用本地任务列表估算。</div>
+            {/if}
+
+            <section class="task-health-card" data-tone={taskHealth.tone} aria-label="任务健康摘要">
+              <div class="task-health-main">
+                <div class="task-health-kicker">任务健康</div>
+                <h4>{taskSummaryLoading ? '正在刷新状态…' : taskHealth.title}</h4>
+                <p>{taskHealth.message}</p>
+                {#if taskHealth.generatedLabel}
+                  <span class="task-health-time">更新时间：{taskHealth.generatedLabel}</span>
+                {/if}
+              </div>
+
+              <div class="task-health-stats" aria-label="任务分类统计">
+                <div class="task-health-stat" data-tone="accent">
+                  <strong>{taskHealth.active}</strong>
+                  <span>进行中</span>
+                </div>
+                <div class="task-health-stat" data-tone="danger">
+                  <strong>{taskHealth.needsAttention}</strong>
+                  <span>需处理</span>
+                </div>
+                <div class="task-health-stat" data-tone="neutral">
+                  <strong>{taskHealth.history}</strong>
+                  <span>历史</span>
+                </div>
+                <div class="task-health-stat" data-tone="success">
+                  <strong>{taskHealth.done}</strong>
+                  <span>已收口</span>
+                </div>
+              </div>
+            </section>
+
+            {#if taskHealth.needsAttention > 0 && taskHealth.recentFailures.length > 0}
+              <div class="health-focus-list" aria-label="近期需要处理的任务">
+                <div class="health-focus-title">优先处理</div>
+                {#each taskHealth.recentFailures.slice(0, 2) as item (item.task_id)}
+                  <button class="health-focus-item" type="button" onclick={() => (selectedTaskId = item.task_id)}>
+                    <span>{item.title || item.vid || item.task_id}</span>
+                    <small>{item.error_title || item.stage || '查看任务详情'}</small>
+                  </button>
+                {/each}
+              </div>
+            {/if}
+
+            {#if hasTasks}
+              <div class="task-filter-panel" aria-label="任务筛选">
+                <div class="task-filter-head">
+                  <span>{visibleTaskSummaryText}</span>
+                  <div class="task-filter-inline-actions">
+                    {#if hiddenHistoryCount > 0}
+                      <button class="filter-inline-button" type="button" onclick={() => (taskBucketFilter = 'history')}>
+                        查看历史
+                      </button>
+                      <button class="filter-inline-button" type="button" onclick={handleArchiveHistoryTasks} disabled={archiveHistorySubmitting}>
+                        {archiveHistorySubmitting ? '归档中…' : '归档历史'}
+                      </button>
+                    {/if}
+                    {#if archivedTaskCount > 0 && taskBucketFilter !== 'archived'}
+                      <button class="filter-inline-button" type="button" onclick={() => (taskBucketFilter = 'archived')}>
+                        已归档
+                      </button>
+                    {/if}
+                  </div>
+                </div>
+                <div class="task-filter-tabs" role="tablist" aria-label="按任务分类筛选">
+                  {#each taskFilterOptions as option (option.key)}
+                    <button
+                      class="task-filter-tab"
+                      data-active={taskBucketFilter === option.key ? 'true' : undefined}
+                      data-tone={option.tone}
+                      type="button"
+                      role="tab"
+                      aria-selected={taskBucketFilter === option.key}
+                      title={option.hint}
+                      onclick={() => (taskBucketFilter = option.key)}
+                    >
+                      <span>{option.label}</span>
+                      <strong>{option.count}</strong>
+                    </button>
+                  {/each}
+                </div>
+              </div>
             {/if}
 
             {#if showSubmitGuidance && submitGuidance}
@@ -1317,7 +1757,7 @@
               <div class="state-panel" data-tone="danger">
                 <div class="state-title">任务列表加载失败</div>
                 <p>{tasksError}</p>
-                <button class="secondary-button" type="button" onclick={refreshTasks} disabled={tasksLoading}>重新加载</button>
+                <button class="secondary-button" type="button" onclick={refreshRecentOverview} disabled={tasksLoading || taskSummaryLoading}>重新加载</button>
               </div>
             {:else if tasksLoading && !hasTasks}
               <div class="loading-list" aria-label="最近任务加载中">
@@ -1334,9 +1774,14 @@
                 <div class="state-title">还没有最近任务</div>
                 <p>先在上面的标签里提交一个任务，这里就会开始显示实时进度。</p>
               </div>
+            {:else if filteredRecentIsEmpty}
+              <div class="state-panel" data-tone="neutral">
+                <div class="state-title">当前筛选下没有任务</div>
+                <p>{visibleTaskSummaryText} 可以切到“日常视图”或“全部”继续查看。</p>
+              </div>
             {:else}
               <div class="task-list" role="list">
-                {#each sortedTasks as task (task.task_id)}
+                {#each visibleTasks as task (task.task_id)}
                   <article class="task-item" data-selected={selectedTaskId === task.task_id ? 'true' : undefined}>
                     <button class="task-main" type="button" onclick={() => handleTaskSelect(task)}>
                       <div class="task-head">
@@ -1345,9 +1790,13 @@
                           <div class="task-meta">
                             <span>VID：{task.vid || '—'}</span>
                             <span>阶段：{task.failed_stage || task.stage || '等待开始'}</span>
+                            <span>分类：{getTaskBucketLabel(task)}</span>
                           </div>
                         </div>
-                        <span class="status-badge" data-tone={getTaskStatusTone(task.status)}>{getTaskStatusLabel(task.status)}</span>
+                        <div class="task-badges">
+                          <span class="status-badge" data-tone={getTaskBucketTone(task)}>{getTaskBucketLabel(task)}</span>
+                          <span class="status-badge" data-tone={getTaskStatusTone(task.status)}>{getTaskStatusLabel(task.status)}</span>
+                        </div>
                       </div>
 
                       <div class="progress-row">
@@ -1361,7 +1810,7 @@
                       <p class="task-detail">{getTaskLatestText(task)}</p>
                     </button>
 
-                    {#if canOpenTaskReport(task) || task.can_retry_pipeline || task.can_retry_sync || canCancelTask(task) || canDeleteTask(task)}
+                    {#if canOpenTaskReport(task) || task.can_retry_pipeline || task.can_retry_sync || canCancelTask(task) || canArchiveTask(task) || canDeleteTask(task)}
                       <div class="task-side">
                         {#if canOpenTaskReport(task)}
                           <a
@@ -1400,6 +1849,16 @@
                             disabled={retryingTaskIds.includes(task.task_id)}
                           >
                             {retryingTaskIds.includes(task.task_id) ? '重试中…' : '重试同步'}
+                          </button>
+                        {/if}
+                        {#if canArchiveTask(task)}
+                          <button
+                            class="ghost-button"
+                            type="button"
+                            onclick={(event) => handleArchiveTask(event, task)}
+                            disabled={archivingTaskIds.includes(task.task_id)}
+                          >
+                            {archivingTaskIds.includes(task.task_id) ? '归档中…' : '归档'}
                           </button>
                         {/if}
                         {#if canDeleteTask(task)}
@@ -1923,6 +2382,244 @@
     background: color-mix(in srgb, var(--danger) 8%, transparent);
   }
 
+  .task-health-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(180px, 0.8fr);
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--panel) 94%, var(--accent-soft));
+  }
+
+  .task-health-card[data-tone='success'] {
+    border-color: color-mix(in srgb, var(--success) 24%, var(--line-strong));
+    background: color-mix(in srgb, var(--success) 8%, var(--panel));
+  }
+
+  .task-health-card[data-tone='danger'] {
+    border-color: color-mix(in srgb, var(--danger) 28%, var(--line-strong));
+    background: color-mix(in srgb, var(--danger) 8%, var(--panel));
+  }
+
+  .task-health-card[data-tone='accent'] {
+    border-color: color-mix(in srgb, var(--accent) 32%, var(--line-strong));
+    background: color-mix(in srgb, var(--accent-soft) 72%, var(--panel));
+  }
+
+  .task-health-main {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .task-health-kicker {
+    font-size: 11px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+  }
+
+  .task-health-main h4 {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.35;
+    color: var(--text-primary);
+  }
+
+  .task-health-main p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.65;
+    color: var(--text-secondary);
+  }
+
+  .task-health-time {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .task-health-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .task-health-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .task-health-stat strong {
+    font-size: 18px;
+    line-height: 1;
+    color: var(--text-primary);
+  }
+
+  .task-health-stat span {
+    font-size: 11px;
+    line-height: 1.3;
+    color: var(--text-muted);
+  }
+
+  .task-health-stat[data-tone='success'] strong {
+    color: var(--success);
+  }
+
+  .task-health-stat[data-tone='danger'] strong {
+    color: var(--danger);
+  }
+
+  .task-health-stat[data-tone='accent'] strong {
+    color: var(--accent);
+  }
+
+  .health-focus-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid color-mix(in srgb, var(--danger) 24%, var(--line-strong));
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--danger) 7%, transparent);
+  }
+
+  .health-focus-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .health-focus-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.025);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .health-focus-item span {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .health-focus-item small {
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+
+  .task-filter-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .task-filter-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+
+  .task-filter-inline-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .filter-inline-button {
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .filter-inline-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.58;
+  }
+
+  .task-filter-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .task-filter-tab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.025);
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .task-filter-tab span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .task-filter-tab strong {
+    font-size: 12px;
+    color: var(--text-primary);
+  }
+
+  .task-filter-tab[data-active='true'] {
+    border-color: var(--highlight-border);
+    background: var(--accent-soft);
+    color: var(--text-primary);
+  }
+
+  .task-filter-tab[data-active='true'][data-tone='success'] strong {
+    color: var(--success);
+  }
+
+  .task-filter-tab[data-active='true'][data-tone='danger'] strong {
+    color: var(--danger);
+  }
+
+  .task-filter-tab[data-active='true'][data-tone='accent'] strong {
+    color: var(--accent);
+  }
+
   .submit-guidance {
     display: flex;
     flex-direction: column;
@@ -2110,6 +2807,15 @@
     min-width: 0;
   }
 
+  .task-badges {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-wrap: wrap;
+    max-width: 180px;
+  }
+
   .task-title {
     margin: 0;
     font-size: 14px;
@@ -2265,6 +2971,23 @@
     }
 
     .task-side {
+      justify-content: flex-start;
+    }
+
+    .task-health-card {
+      grid-template-columns: 1fr;
+    }
+
+    .task-filter-tabs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .task-filter-head {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .task-filter-inline-actions {
       justify-content: flex-start;
     }
 

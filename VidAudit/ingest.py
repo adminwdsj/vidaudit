@@ -174,6 +174,17 @@ def write_meta(vid: str, yt_data: dict) -> Path:
 
 # ── 字幕下载 ──────────────────────────────────────
 
+def _write_default_subtitle_source(vid: str, *, language: str, source: str, path: Path | None = None) -> None:
+    payload = {
+        "vid": vid,
+        "language": str(language or "").strip(),
+        "source": str(source or "").strip(),
+        "path": path.name if path else "",
+        "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    atomic_write_json(CACHE_DIR / f"{vid}.default-only.source.json", payload)
+
+
 def download_subtitles(vid: str, yt_data: dict) -> Path | None:
     """下载英文字幕（优先手动，回退自动），返回 VTT 路径。"""
     url = f"https://www.youtube.com/watch?v={vid}"
@@ -212,16 +223,20 @@ def download_subtitles(vid: str, yt_data: dict) -> Path | None:
     pattern = str(out_path) + ".*.vtt"
     candidates = sorted(_glob.glob(pattern), key=os.path.getmtime, reverse=True)
     if candidates:
-        return Path(candidates[0])
+        subtitle_path = Path(candidates[0])
+        _write_default_subtitle_source(vid, language=lang_val, source=src.replace("--write-", "youtube-"), path=subtitle_path)
+        return subtitle_path
 
     # 回退：直接检查 .vtt
     plain_vtt = Path(str(out_path) + ".vtt")
     if plain_vtt.exists():
+        _write_default_subtitle_source(vid, language=lang_val, source=src.replace("--write-", "youtube-"), path=plain_vtt)
         return plain_vtt
 
     # 已有转换后的 txt
     txt_path = CACHE_DIR / f"{vid}.default-only.txt"
     if txt_path.exists():
+        _write_default_subtitle_source(vid, language=lang_val, source="cache", path=txt_path)
         return txt_path
 
     return None
@@ -489,6 +504,7 @@ def _stt_fallback(vid: str) -> Path | None:
         "text_length": len(text),
         "audio_file": audio_path.name,
     })
+    _write_default_subtitle_source(vid, language="en", source="stt", path=sub_path)
 
     print(f"  ✅ STT 转写完成: {len(text)}字 → {sub_path.name}", flush=True)
     return sub_path

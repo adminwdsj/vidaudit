@@ -14,6 +14,12 @@ if str(BASE) not in sys.path:
     sys.path.insert(0, str(BASE))
 
 from lib.common_utils import resolve_first_path_env, resolve_path_env
+from lib.translate_subtitles import (
+    default_subtitle_source_is_english,
+    looks_like_english_subtitle,
+    normalize_subtitle_text,
+    realign_zh_to_english_timeline,
+)
 
 REPORTS_DST = resolve_first_path_env(
     ("REPORTS_DIR", "AUDIT_REPORTS_DIR"),
@@ -136,6 +142,70 @@ def main() -> None:
     print("✅ frontend assets refreshed")
 
 
+def _source_sidecar_english_state(src: Path, vid: str) -> bool | None:
+    sidecar = src / f"{vid}.default-only.source.json"
+    if not sidecar.exists():
+        return None
+    try:
+        payload = json.loads(sidecar.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return None
+    lang = str(payload.get("language") or payload.get("requested_language") or "").strip().lower().replace("_", "-")
+    if not lang:
+        return None
+    return lang == "en" or lang.startswith("en-")
+
+
+def sync_english_source_assets(src: Path, dst: Path, vids: set[str]) -> int:
+    """若 default-only 是英文原文，则覆盖 en.txt，避免旧机器英译污染展示/导出。"""
+    preserved = 0
+    for vid in vids:
+        source_file = src / f"{vid}.default-only.txt"
+        if not source_file.exists():
+            continue
+        try:
+            source_text = source_file.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        sidecar_state = _source_sidecar_english_state(src, vid)
+        source_is_english = sidecar_state if sidecar_state is not None else default_subtitle_source_is_english(vid) or looks_like_english_subtitle(source_text)
+        if not source_is_english:
+            continue
+        normalized = normalize_subtitle_text(source_text)
+        for base in (src, dst):
+            try:
+                (base / f"{vid}.en.txt").write_text(normalized, encoding="utf-8")
+            except OSError:
+                pass
+        preserved += 1
+    return preserved
+
+
+def sync_chinese_alignment_assets(src: Path, dst: Path, vids: set[str]) -> int:
+    """同步前确保 zh.txt 与当前 en.txt 使用同一时间轴，避免导出 SRT 断句错位。"""
+    realigned = 0
+    for vid in vids:
+        en_file = src / f"{vid}.en.txt"
+        zh_file = src / f"{vid}.zh.txt"
+        if not en_file.exists() or not zh_file.exists():
+            continue
+        try:
+            en_text = en_file.read_text(encoding="utf-8", errors="replace")
+            zh_text = zh_file.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        aligned_zh = realign_zh_to_english_timeline(zh_text, en_text)
+        if not aligned_zh or normalize_subtitle_text(aligned_zh) == normalize_subtitle_text(zh_text):
+            continue
+        for base in (src, dst):
+            try:
+                (base / f"{vid}.zh.txt").write_text(aligned_zh, encoding="utf-8")
+            except OSError:
+                pass
+        realigned += 1
+    return realigned
+
+
 def sync_reports() -> None:
     """把缓存目录里的最终报告与阶段产物同步到 Astro public/reports。"""
     src = CACHE_SRC
@@ -151,7 +221,7 @@ def sync_reports() -> None:
         if vid in vids:
             shutil.copy2(f, dst / f.name)
 
-    for suffix in [".zh.txt", ".en.txt", ".default-only.txt", ".scene.txt", ".pipeline_metrics.json", ".translation_metrics.json", ".alert.json", ".report_summary.json"]:
+    for suffix in [".zh.txt", ".en.txt", ".default-only.txt", ".default-only.source.json", ".scene.txt", ".pipeline_metrics.json", ".translation_metrics.json", ".alert.json", ".report_summary.json"]:
         for f in src.glob(f"*{suffix}"):
             vid = f.name[: -len(suffix)]
             if vid in vids:
@@ -159,6 +229,14 @@ def sync_reports() -> None:
                     copy_summary_asset(f, dst / f.name)
                 else:
                     shutil.copy2(f, dst / f.name)
+
+    preserved_english_count = sync_english_source_assets(src, dst, vids)
+    if preserved_english_count:
+        print(f"✅ preserved {preserved_english_count} English source subtitle files")
+
+    realigned_chinese_count = sync_chinese_alignment_assets(src, dst, vids)
+    if realigned_chinese_count:
+        print(f"✅ realigned {realigned_chinese_count} Chinese subtitle files to English timeline")
 
     stage_result_count = 0
     for suffix in STAGE_RESULT_FILES.values():

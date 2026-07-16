@@ -15,9 +15,22 @@ export function shouldTreatTaskAsWarning(
   return task.status === 'completed' && (Boolean(task.artifact_incomplete) || hasIncompleteArtifacts(task));
 }
 
-export function getSubmitGuidanceTitle(task: Pick<TaskRecord, 'status' | 'artifact_incomplete' | 'artifact_summary'> | null | undefined) {
+type GuidanceTask = Pick<
+  TaskRecord,
+  'status' | 'artifact_incomplete' | 'artifact_summary' | 'error_title' | 'error_hint' | 'display_bucket'
+>;
+
+export function getSubmitGuidanceTitle(task: GuidanceTask | null | undefined) {
   if (shouldTreatTaskAsWarning(task)) {
     return '这条任务看着完成了，但产物还没收干净';
+  }
+
+  if (task?.status === 'failed' && task.error_title) {
+    return task.error_title;
+  }
+
+  if (task?.display_bucket === 'history') {
+    return '这是历史失败，不代表当前服务异常';
   }
 
   switch (task?.status) {
@@ -30,14 +43,20 @@ export function getSubmitGuidanceTitle(task: Pick<TaskRecord, 'status' | 'artifa
     case 'running':
     case 'queued':
       return '任务已经收下，下一步先盯进度';
+    case 'retry_scheduled':
+      return task.error_title || '模型接口不稳，系统已安排自动重试';
     default:
       return '先看这条任务，下一步就按这里走';
   }
 }
 
-export function getSubmitGuidanceDescription(task: Pick<TaskRecord, 'status' | 'artifact_incomplete' | 'artifact_summary'> | null | undefined) {
+export function getSubmitGuidanceDescription(task: GuidanceTask | null | undefined) {
   if (shouldTreatTaskAsWarning(task)) {
     return '正文可能已经写出来了，但缓存里还缺摘要、元数据或某一阶段结果。先别当成彻底成功：优先点「重新分析」让整条管线重跑；若只是前端同步脚本失败，再用「重试同步」。按阶段单独重跑尚未接入。';
+  }
+
+  if (task?.error_hint) {
+    return task.error_hint;
   }
 
   switch (task?.status) {
@@ -47,6 +66,8 @@ export function getSubmitGuidanceDescription(task: Pick<TaskRecord, 'status' | '
       return '先看最近日志，把失败点看清楚。管线或模型类错误用「重新分析」；若明确是同步脚本/静态资源问题，再用「重试同步」更省时间。';
     case 'cancelled':
       return '这条任务已从队列或运行链路里停止。需要重新跑时可以重新提交；不想保留记录时可在最近任务里删除。';
+    case 'retry_scheduled':
+      return '系统已经把这条任务放进自动重试队列，不用重复提交；如果一直失败，再手动重新分析。';
     case 'running':
     case 'queued':
       return '先看最近日志和阶段进度就够了，管线会自己往下跑，不用你一遍遍重复提交。';

@@ -23,6 +23,7 @@ import type {
   StageResultKey,
 } from './report-types';
 import { STAGE_RESULT_KEYS } from './report-types';
+import { REPORTS_BASE_PATH } from './runtime-config';
 
 const STAGE_RESULT_LABELS: Record<StageResultKey, string> = {
   step_00_09_premise: '前提解剖',
@@ -85,6 +86,67 @@ function isUsableSubtitleText(text: string, minChars = 40, minTimestampHits = 1)
   if (invalidMarkers.some((marker) => lowered.includes(marker))) return false;
   const timestampHits = normalized.split(/\r?\n/).filter((line) => /^\s*\[\d{1,2}:\d{2}(?::\d{2})?\]\s+/.test(line)).length;
   return timestampHits >= minTimestampHits;
+}
+
+const ENGLISH_STOPWORDS = new Set([
+  'about', 'after', 'again', 'all', 'also', 'and', 'are', 'because', 'been', 'but', 'can',
+  "can't", 'could', 'did', "didn't", 'does', 'doing', "don't", 'down', 'for', 'from', 'get', 'gonna', 'going',
+  'got', 'had', 'has', 'have', 'here', 'hey', 'him', 'his', 'how', 'i', "i'm", 'in', 'into', 'is', 'it', "it's", 'just', 'know', 'let', 'like',
+  'look', 'make', 'me', 'my', 'need', 'no', 'not', 'now', 'of', 'off', 'okay', 'on', 'one', 'or', 'out', 'over', 'right', 'said',
+  'see', 'she', 'so', 'some', 'stuff', 'that', "that's", 'the', 'their', 'them', 'then', 'there', 'they', 'this',
+  'those', 'thing', 'time', 'to', 'too', 'up', 'want', 'was', 'way', 'we', 'well', 'were', 'what', 'when', 'where', 'who',
+  'why', 'will', 'with', 'would', 'yeah', 'you', "you're", 'your',
+]);
+
+const NON_ENGLISH_LATIN_STOPWORDS = new Set([
+  'que', 'não', 'nao', 'para', 'por', 'com', 'uma', 'mais', 'muito', 'como', 'isso',
+  'este', 'esta', 'está', 'estao', 'estão', 'porque', 'você', 'voce', 'eles', 'elas',
+  'cuando', 'pero', 'usted', 'de', 'del', 'el', 'la', 'los', 'las', 'una', 'es',
+  'se', 'si', 'lo', 'te', 'mi', 'tu', 'yo', 'nos', 'avec', 'dans',
+  'pour', 'pas', 'plus', 'mais', 'vous', 'est', 'les', 'des', 'une', 'und', 'ich',
+  'nicht', 'mit', 'die', 'der', 'das', 'ein', 'eine', 'ist', 'auf', 'zu', 'den', 'dem',
+]);
+
+function languageCodeIsEnglish(value: unknown): boolean {
+  const lang = String(value || '').trim().toLowerCase().replace(/_/g, '-');
+  return lang === 'en' || lang.startsWith('en-');
+}
+
+function defaultSubtitleSourceEnglishState(vid: string): boolean | null {
+  const payload = readJsonFile<Record<string, unknown>>(createReportFilePath(vid, 'default-only.source.json'), {});
+  const rawLanguage = String(payload.language || payload.requested_language || '').trim();
+  if (!rawLanguage) return null;
+  return languageCodeIsEnglish(rawLanguage);
+}
+
+function defaultSubtitleIsEnglish(vid: string, sourceText: string): boolean {
+  const sourceState = defaultSubtitleSourceEnglishState(vid);
+  if (sourceState !== null) return sourceState;
+  return looksLikeEnglishSubtitle(sourceText);
+}
+
+function looksLikeEnglishSubtitle(text: string): boolean {
+  const body = String(text || '')
+    .replace(/\[\d{1,2}:\d{2}(?::\d{2})?\]/g, ' ')
+    .replace(/\[[a-zA-Z ]{1,24}\]/g, ' ')
+    .trim();
+  if (!body) return false;
+  const chineseChars = Array.from(body).filter((char) => /[\u4e00-\u9fff]/.test(char)).length;
+  if (chineseChars / Math.max(1, body.replace(/\s/g, '').length) > 0.3) return false;
+
+  const tokens = body.toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g) || [];
+  if (!tokens.length) return false;
+  const alphaChars = Array.from(body).filter((char) => /\p{L}/u.test(char));
+  const asciiAlpha = alphaChars.filter((char) => /^[a-z]$/i.test(char)).length;
+  const asciiRatio = asciiAlpha / Math.max(1, alphaChars.length);
+  if (asciiRatio < 0.82) return false;
+
+  const englishHits = tokens.filter((token) => ENGLISH_STOPWORDS.has(token)).length;
+  const nonEnglishHits = tokens.filter((token) => NON_ENGLISH_LATIN_STOPWORDS.has(token)).length;
+  if (nonEnglishHits >= 2 && nonEnglishHits >= englishHits) return false;
+  if (tokens.length <= 6) return asciiRatio >= 0.9 && (englishHits >= 1 || nonEnglishHits === 0);
+  if (englishHits >= Math.max(1, Math.floor(tokens.length * 0.08))) return true;
+  return asciiRatio >= 0.94 && nonEnglishHits === 0;
 }
 
 function normalizeMeta(data: ReportMetaData): ReportMetaData {
@@ -280,7 +342,7 @@ export function loadSubtitleText(vid: string, language: 'zh' | 'en'): string {
 
 export function loadSourceSubtitleText(vid: string): string {
   const source = readTextFile(createReportFilePath(vid, 'default-only.txt'));
-  if (isUsableSubtitleText(source, 80, 3)) return source;
+  if (isUsableSubtitleText(source, 80, 3) && defaultSubtitleIsEnglish(vid, source)) return source;
   return loadSubtitleText(vid, 'en');
 }
 
@@ -336,10 +398,14 @@ export function loadReportDetail(vid: string): ReportDetailData | null {
   const meta = loadReportMeta(vid);
   const summary = loadReportSummary(vid);
   const subtitleZh = loadSubtitleText(vid, 'zh');
-  const subtitleEn = loadSubtitleText(vid, 'en');
+  const subtitleEn = loadSourceSubtitleText(vid);
   const translationMetrics = loadTranslationMetrics(vid);
   const alert = loadAlertMetrics(vid);
   const assetUrls = getReportAssetUrls(vid);
+  const sourceSubtitle = readTextFile(createReportFilePath(vid, 'default-only.txt'));
+  if (isUsableSubtitleText(sourceSubtitle, 80, 3) && defaultSubtitleIsEnglish(vid, sourceSubtitle)) {
+    assetUrls.enSubtitle = `${REPORTS_BASE_PATH}/${vid}.default-only.txt`;
+  }
   const headings = extractMarkdownHeadings(reportMarkdown);
 
   const baseData: ReportDetailData = {

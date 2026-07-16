@@ -46,24 +46,6 @@
     return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(milliseconds).padStart(3, '0')}`;
   }
 
-  function wrapSrtLine(line: string, maxChars = 42): string[] {
-    const words = String(line || '').trim().split(/\s+/).filter(Boolean);
-    if (!words.length) return [];
-    const lines: string[] = [];
-    let current = '';
-    for (const word of words) {
-      const next = current ? `${current} ${word}` : word;
-      if (current && next.length > maxChars) {
-        lines.push(current);
-        current = word;
-      } else {
-        current = next;
-      }
-    }
-    if (current) lines.push(current);
-    return lines;
-  }
-
   function escapeSrtText(value: string): string {
     return String(value || '')
       .replace(/\r\n/g, '\n')
@@ -71,7 +53,6 @@
       .split('\n')
       .map((line) => line.trim())
       .filter(Boolean)
-      .flatMap((line) => wrapSrtLine(line))
       .join('\n');
   }
 

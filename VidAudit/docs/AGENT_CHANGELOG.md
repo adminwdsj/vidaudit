@@ -16,6 +16,68 @@
 
 ---
 
+## 2026-07-10 11:20 CST
+- 目的：修复英文原文保真后，中英文 SRT 导出断句/时间轴不一致的问题；典型样本 `mr4Ecbh7XpU` 的英文为 382 条原文轨，中文仍复用旧的 872 条细分轨，并混入 `<详情>`、`思考中`、`正在润色带时间戳的字幕行` 等模型过程内容。
+- 文件：`VidAudit/lib/translate_subtitles.py`、`VidAudit/lib/pipeline_guard.py`、`VidAudit/scripts/build_frontend_assets.py`、`VidAudit/tests/test_translate_short_response_guardrails.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 修复：新增中文字幕按当前英文时间轴自动合并/重排逻辑，清理模型思考/润色过程行；已有 `.zh.txt` 若时间戳签名与当前 `.en.txt` 不一致，不再直接复用，会先尝试合并对齐，失败才重新生成；前端资产同步阶段也会在英文原文覆盖后同步校正 `.zh.txt`，避免旧缓存继续导出错位 SRT。
+- 验证：本地 `python3 -m py_compile lib/translate_subtitles.py lib/pipeline_guard.py scripts/build_frontend_assets.py tests/test_translate_short_response_guardrails.py` 通过；本地使用用户提供的两个 SRT 验证，中文从 872 条自动合并为英文一致的 382 条，且污染内容已清理；本地 `cd audit-web-astro && npm run build` 通过，构建前同步发现并修正 23 个同类中文时间轴错位资产。远端部署与验证见本轮会话最终结果。
+- 提交：待用户确认提交
+
+## 2026-07-09 18:20 CST
+- 目的：继续修复“英文原文仍会被改词”的残留路径。根因是后端生成链路已优先保真 `default-only.txt`，但报告详情页/英文 SRT 导出仍可能直接读取历史 `.en.txt`，且前端资产同步时旧机器英译缓存会继续污染页面。
+- 文件：`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/scripts/build_frontend_assets.py`、`VidAudit/lib/translate_subtitles.py`、`VidAudit/lib/pipeline_guard.py`、`VidAudit/ingest.py`、`VidAudit/tests/test_frontend_source_subtitle_preservation.py`、`VidAudit/tests/test_source_subtitle_preservation.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 修复：报告详情页 `subtitleEn` 改为优先读取已确认英文的 `default-only.txt`；英文字幕下载/STT 阶段写入 `{vid}.default-only.source.json` 记录真实语言；后端和前端均优先信任该语言标记，明确非英文时不会被启发式误判覆盖；前端资源同步会用英文原文覆盖 stale `.en.txt`，防止 `get/stuff` 继续显示成 `caught/thing`；构建时同步 sidecar 到 reports。
+- 验证：本地 `python3 -m py_compile lib/translate_subtitles.py lib/pipeline_guard.py scripts/build_frontend_assets.py ingest.py` 通过；本地 `pytest tests/test_translate_short_response_guardrails.py tests/test_source_subtitle_preservation.py tests/test_subtitle_export_preservation.py tests/test_frontend_source_subtitle_preservation.py` 通过（13 passed）；本地 `cd audit-web-astro && npm run build` 通过。已备份并同步到 `192.168.5.51:4100`；远端 `py_compile` 与同组 `pytest` 通过（13 passed）；远端 `scripts/build_frontend_assets.py` 覆盖 26 个当前报告英文原文资产；额外修复生产缓存中 6 个不在当前报告集但已确认英文源的 stale `.en.txt`，最终确认 `32/32` 个英文源缓存 `.en.txt` 与 `default-only.txt` 完全一致；远端 Astro build 通过并重启 `com.vidaudit.server`；`/` 与 `/reports/manifest.json` 返回 `HTTP 200`；部署后 `server.err.log` 近段 `Traceback`、`SyntaxError`、`NameError`、`ImportError`、`UNEXPECTED_EOF`、`BrokenPipeError`、`ConnectionResetError` marker 均为 0。
+- 提交：待用户确认提交
+
+## 2026-07-09 14:15 CST
+- 目的：继续修复英文字幕保真问题，关闭英文原文轨自动换行/拆行；后端不再默认把英文长字幕拆成多条新时间戳行，前端导出英文 SRT 时也不再按 42 字符自动折行。
+- 文件：`VidAudit/lib/translate_subtitles.py`、`VidAudit/audit-web-astro/src/islands/SubtitlePanel.svelte`、`VidAudit/tests/test_translate_short_response_guardrails.py`、`VidAudit/tests/test_subtitle_export_preservation.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：本地 `python3 -m py_compile lib/translate_subtitles.py tests/test_translate_short_response_guardrails.py tests/test_subtitle_export_preservation.py` 通过；本地保真脚本验证英文长行仍保持原始 3 行，不生成 `[00:03]`、`[00:05]` 等自动拆分时间戳；本地 `cd audit-web-astro && npm run build` 通过。已备份并同步到 `192.168.5.51:4100`，远端 `py_compile` 与 `pytest tests/test_translate_short_response_guardrails.py tests/test_subtitle_export_preservation.py tests/test_source_subtitle_preservation.py` 通过（8 passed）；远端 Astro build 通过并重启 `com.vidaudit.server`；`/` 与 `/reports/manifest.json` 返回 `HTTP 200`；部署后 `server.err.log` 近段 `Traceback`、`SyntaxError`、`NameError`、`ImportError`、`UNEXPECTED_EOF`、`BrokenPipeError`、`ConnectionResetError` marker 均为 0。
+- 提交：待用户确认提交
+
+## 2026-07-09 12:25 CST
+- 目的：修复英文原文字幕被同义改写的问题，例如 `stuff` 被改成 `thing`、`get` 被改成 `caught`；当 `default-only.txt` 已是英文原文时，强制作为保真源使用，不再交给模型重译英文。
+- 文件：`VidAudit/lib/translate_subtitles.py`、`VidAudit/lib/pipeline_guard.py`、`VidAudit/tests/test_translate_short_response_guardrails.py`、`VidAudit/tests/test_source_subtitle_preservation.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：本地 `python3 -m py_compile lib/translate_subtitles.py lib/pipeline_guard.py tests/test_translate_short_response_guardrails.py tests/test_source_subtitle_preservation.py` 通过；本地保真脚本验证 `default-only.txt` 中 `get my stuff` 会覆盖旧坏 `.en.txt`，且不会继续使用 `caught my thing`。本地 `cd audit-web-astro && npm run build` 通过。已备份并同步到 `192.168.5.51:4100`，远端 `py_compile` 与 `pytest tests/test_translate_short_response_guardrails.py tests/test_source_subtitle_preservation.py` 通过（6 passed）；远端 Astro build 通过并重启 `com.vidaudit.server`；`/` 与 `/reports/manifest.json` 返回 `HTTP 200`；部署后 `server.err.log` 近段 `Traceback`、`SyntaxError`、`NameError`、`ImportError`、`UNEXPECTED_EOF`、`BrokenPipeError`、`ConnectionResetError` marker 均为 0。
+- 提交：待用户确认提交
+
+## 2026-07-01 10:35 CST
+- 目的：按推荐继续优化任务中心，把旧失败从“隐藏历史”升级为可手动“一键归档”的非破坏性保留策略；归档后任务仍可查询，但不再干扰日常视图和健康判断。
+- 文件：`VidAudit/serve_settings.py`、`VidAudit/audit-web-astro/src/lib/api.ts`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/audit-web-astro/src/islands/TaskDrawer.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查本轮相关文件无新增报错；本地 `python3 -m py_compile serve_settings.py` 通过；本地 `cd audit-web-astro && npm run build` 通过。已备份并同步到 `192.168.5.51:4100`，远端 `py_compile` 与 Astro build 通过并重启 `com.vidaudit.server`；`/`、`/reports/manifest.json` 返回 `HTTP 200`；鉴权访问 `/api/tasks/summary` 返回 `health: ok`、`active: 0`、`needs_attention: 0`、`history: 21`、`done: 31`、`archived: 0`；`POST /api/tasks/archive` 空 ID 验证返回 `archived: 0`；部署后 `server.err.log` 近段关键错误 marker 均为 0。远端 `regression_check.py` 仍提示既有样本 `-7AhPzV6yi8` 为历史降级报告，和本次任务中心归档改动无关。
+- 提交：待用户确认提交
+
+## 2026-06-30 09:21 CST
+- 目的：继续优化任务中心日常使用体验，默认收起历史失败/历史降级，新增“日常视图、进行中、需处理、已收口、历史、全部”筛选，减少历史噪音挤占最近任务列表。
+- 文件：`VidAudit/audit-web-astro/src/islands/TaskDrawer.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查 `TaskDrawer.svelte` 无新增报错；本地 `cd audit-web-astro && npm run build` 通过。已备份并同步 `TaskDrawer.svelte` 到 `192.168.5.51:4100`，远端 Astro build 成功并重启 `com.vidaudit.server`；`/`、`/reports/manifest.json` 返回 `HTTP 200`；鉴权访问 `/api/tasks/summary` 返回 `health: ok`、`active: 0`、`needs_attention: 0`、`history: 21`、`done: 29`；部署后 `server.err.log` 近段关键错误 marker 均为 0。
+- 提交：待用户确认提交
+
+## 2026-06-29 16:16 CST
+- 目的：继续优化整体使用体验，把后端 `/api/tasks/summary` 健康摘要接入任务中心；打开“最近任务”时直接显示当前稳定/忙碌/需处理状态、分类计数和优先处理项，减少每次靠看日志判断服务是否稳定。
+- 文件：`VidAudit/audit-web-astro/src/islands/TaskDrawer.svelte`、`VidAudit/audit-web-astro/src/lib/api.ts`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：`ReadLints` 检查相关前端文件无新增报错；项目无 `npm run check` 脚本；本地 `cd audit-web-astro && npm run build` 通过。已同步 3 个前端文件到 `192.168.5.51:4100`，远端 Astro build 成功并重启 `com.vidaudit.server`；`/`、`/reports/manifest.json` 返回 `HTTP 200`；鉴权访问 `/api/tasks/summary` 返回 `health: ok`、`active: 0`、`needs_attention: 0`、`history: 21`、`done: 29`；部署后 `server.err.log` 近段关键错误 marker 均为 0。
+- 提交：待用户确认提交
+
+## 2026-06-29 15:14 CST
+- 目的：优化 4100 服务整体使用体验，减少“分析老是有杂七杂八问题”的误判；将任务失败/降级按当前任务、需要处理、历史失败、已收口分层展示，并把底层模型/字幕/视频抓取错误转换为可执行的人话提示。
+- 文件：`VidAudit/serve_settings.py`、`VidAudit/audit-web-astro/src/islands/TaskDrawer.svelte`、`VidAudit/audit-web-astro/src/lib/report-types.ts`、`VidAudit/audit-web-astro/src/lib/task-guidance.ts`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：本地 `python3 -m py_compile serve_settings.py` 通过；`ReadLints` 无新增报错；`cd audit-web-astro && npm run build` 通过。已同步小补丁到 `192.168.5.51:4100`，远端 `py_compile`、Astro build、`launchctl kickstart` 均成功；`/`、`/reports/manifest.json`、`/api/session/me` 均返回 `HTTP 200`；鉴权访问 `/api/tasks/summary` 返回 `health: ok`、`active: 0`、`needs_attention: 0`、`history: 21`、`done: 29`；重启后 `server.err.log` 近段无错误 marker。
+- 提交：待用户确认提交
+
+## 2026-06-29 10:28 CST
+- 目的：根据 `192.168.5.51:4100` 最近日志，确认当前没有卡住任务，并把浏览器/SSE 长连接断开导致的 `Network is unreachable` / `Request timed out` 噪音从服务错误日志中降噪，避免误判为业务失败。
+- 文件：`VidAudit/serve_settings.py`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：本地 `python3 -m py_compile serve_settings.py` 通过，`ReadLints` 无新增报错；已同步小补丁到 `192.168.5.51`，远端 `py_compile` 通过，`com.vidaudit.server` 已重启，`/`、`/reports/manifest.json`、`/api/session/me` 均返回 `HTTP 200`，任务队列无 running/queued/retry_scheduled。
+- 提交：待用户确认提交
+
+## 2026-06-27 18:28 CST
+- 目的：根据服务器最新日志修复文本任务在 `Step 00.05` 因模型网关 `HTTP 524` / 远端断连而卡住的问题，并清理备份服务每小时刷不存在脚本错误的日志噪音。
+- 文件：`VidAudit/pipeline.py`、`VidAudit/bin/backup-to-gdrive.sh`、`VidAudit/docs/changes/2026-06-27-1828-server-log-stability-fixes.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 验证：本地 `ReadLints` 检查 `pipeline.py` 无新增报错；待部署后执行 `python3 -m py_compile pipeline.py`、备份脚本试运行、服务重启和最新文本任务重跑验证。
+- 提交：待用户确认提交
+
 ## 2026-06-23 10:56 CST
 - 目的：修复 `txt_...` 文本/文档任务被视频字幕时间戳规则误判，导致报错“缺少默认语言字幕：xxx.en.txt / xxx.default-only.txt 均不存在”的问题。
 - 文件：`VidAudit/lib/pipeline_guard.py`、`VidAudit/pipeline.py`、`VidAudit/docs/changes/2026-06-23-1056-text-task-no-timestamp-subtitle-fix.md`、`VidAudit/docs/AGENT_CHANGELOG.md`

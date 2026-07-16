@@ -15,11 +15,27 @@ from pathlib import Path
 
 try:
     from lib.common_utils import CACHE_DIR
-    from lib.translate_subtitles import translate_english_to_chinese_aligned, translate_source_to_english, translate_subtitle
+    from lib.translate_subtitles import (
+        aligned_chinese_cache_matches_english,
+        default_subtitle_source_is_english,
+        looks_like_english_subtitle,
+        realign_zh_to_english_timeline,
+        translate_english_to_chinese_aligned,
+        translate_source_to_english,
+        translate_subtitle,
+    )
     from lib.llm_client import get_stage_candidates
 except ModuleNotFoundError:
     from common_utils import CACHE_DIR
-    from translate_subtitles import translate_english_to_chinese_aligned, translate_source_to_english, translate_subtitle
+    from translate_subtitles import (
+        aligned_chinese_cache_matches_english,
+        default_subtitle_source_is_english,
+        looks_like_english_subtitle,
+        realign_zh_to_english_timeline,
+        translate_english_to_chinese_aligned,
+        translate_source_to_english,
+        translate_subtitle,
+    )
     from llm_client import get_stage_candidates
 
 ALLOW_LEGACY_SOURCE = os.getenv("ALLOW_LEGACY_SOURCE", "0").strip().lower() in {"1", "true", "yes"}
@@ -91,21 +107,38 @@ def _is_text_task_vid(vid: str) -> bool:
     return str(vid or "").startswith("txt_")
 
 
+def _read_subtitle_for_kind_guess(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
 def source_subtitle_path(vid: str, allow_legacy: bool | None = None) -> tuple[Path | None, str]:
-    """返回源字幕路径与来源标记：en/default/legacy/missing。"""
+    """返回源字幕路径与来源标记；英文 default-only 原文优先于旧机器英译。"""
     if allow_legacy is None:
         allow_legacy = ALLOW_LEGACY_SOURCE
     en_file = CACHE_DIR / f"{vid}.en.txt"
     default_file = CACHE_DIR / f"{vid}.default-only.txt"
     legacy_file = CACHE_DIR / f"{vid}.txt"
     min_timestamp_hits = 0 if _is_text_task_vid(vid) else 3
-    for path, kind in ((en_file, "en"), (default_file, "default"), (legacy_file, "legacy")):
-        if kind == "legacy" and not allow_legacy:
-            continue
-        if not path.exists():
-            continue
-        if is_valid_subtitle_file(path, min_chars=80, min_timestamp_hits=min_timestamp_hits):
-            return path, kind
+
+    if default_file.exists() and is_valid_subtitle_file(default_file, min_chars=80, min_timestamp_hits=min_timestamp_hits):
+        if default_subtitle_source_is_english(vid):
+            return default_file, "default_english"
+
+    if en_file.exists() and is_valid_subtitle_file(en_file, min_chars=80, min_timestamp_hits=min_timestamp_hits):
+        return en_file, "en"
+
+    if default_file.exists() and is_valid_subtitle_file(default_file, min_chars=80, min_timestamp_hits=min_timestamp_hits):
+        return default_file, "default"
+
+    if allow_legacy and legacy_file.exists() and is_valid_subtitle_file(legacy_file, min_chars=80, min_timestamp_hits=min_timestamp_hits):
+        legacy_text = _read_subtitle_for_kind_guess(legacy_file)
+        if looks_like_english_subtitle(legacy_text):
+            return legacy_file, "legacy_english"
+        return legacy_file, "legacy"
+
     return None, "missing"
 
 
@@ -168,7 +201,8 @@ def ensure_zh_optional(
     should_auto_translate = auto_translate_if_missing or force_translate or allow_machine_translation
     if should_auto_translate:
         en_path = CACHE_DIR / f"{vid}.en.txt"
-        if force_translate or not is_valid_subtitle_file(en_path, min_chars=80, min_timestamp_hits=3):
+        should_preserve_english_source = src_kind in {"default_english", "legacy_english"}
+        if should_preserve_english_source or force_translate or not is_valid_subtitle_file(en_path, min_chars=80, min_timestamp_hits=3):
             translate_source_to_english(
                 vid,
                 force=force_translate,
@@ -179,7 +213,26 @@ def ensure_zh_optional(
     zh_path = CACHE_DIR / (f"{vid}{suffix}.zh.txt" if suffix else f"{vid}.zh.txt")
     if zh_path.exists() and not force_translate:
         if is_valid_subtitle_file(zh_path, min_chars=40, min_timestamp_hits=1):
-            return zh_path
+            if suffix:
+                return zh_path
+            en_path = CACHE_DIR / f"{vid}.en.txt"
+            if en_path.exists():
+                try:
+                    zh_text = zh_path.read_text(encoding="utf-8", errors="replace")
+                    en_text = en_path.read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    return zh_path
+                if aligned_chinese_cache_matches_english(zh_text, en_text):
+                    aligned_zh = realign_zh_to_english_timeline(zh_text, en_text)
+                    if aligned_zh and aligned_zh != zh_text:
+                        zh_path.write_text(aligned_zh, encoding="utf-8")
+                    return zh_path
+                aligned_zh = realign_zh_to_english_timeline(zh_text, en_text)
+                if aligned_zh:
+                    zh_path.write_text(aligned_zh, encoding="utf-8")
+                    return zh_path
+            elif not should_auto_translate:
+                return zh_path
         try:
             zh_path.unlink()
         except OSError:

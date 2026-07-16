@@ -400,7 +400,48 @@ export interface TaskRecord {
   request_summary?: TaskRequestSummary;
   last_request_at?: string;
   has_request_details?: boolean;
+  error_category?: string;
+  error_title?: string;
+  error_hint?: string;
+  error_is_transient?: boolean;
+  is_stale_failure?: boolean;
+  archived_at?: string;
+  archive_reason?: string;
+  display_bucket?: 'active' | 'needs_attention' | 'history' | 'done' | 'archived' | string;
   [key: string]: unknown;
+}
+
+export interface TaskSummaryItem {
+  task_id: string;
+  vid: string;
+  title: string;
+  status: string;
+  stage: string;
+  updated_at: string;
+  error_title: string;
+  error_hint: string;
+  archived_at?: string;
+  display_bucket: 'active' | 'needs_attention' | 'history' | 'done' | 'archived' | string;
+}
+
+export interface TaskSummaryPayload {
+  ok: boolean;
+  generated_at: string;
+  health: 'ok' | 'busy' | 'attention' | string;
+  message: string;
+  total: number;
+  buckets: {
+    active: number;
+    needs_attention: number;
+    history: number;
+    done: number;
+    archived?: number;
+    [key: string]: number;
+  };
+  statuses: Record<string, number>;
+  categories: Record<string, number>;
+  active_tasks: TaskSummaryItem[];
+  recent_failures: TaskSummaryItem[];
 }
 
 export interface SessionState {
@@ -436,6 +477,14 @@ export interface TaskDeltaEvent {
   request_summary?: TaskRequestSummary;
   last_request_at?: string;
   has_request_details?: boolean;
+  error_category?: string;
+  error_title?: string;
+  error_hint?: string;
+  error_is_transient?: boolean;
+  is_stale_failure?: boolean;
+  archived_at?: string;
+  archive_reason?: string;
+  display_bucket?: 'active' | 'needs_attention' | 'history' | 'done' | 'archived' | string;
   ts: number;
 }
 
