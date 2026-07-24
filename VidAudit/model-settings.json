@@ -8,62 +8,62 @@
   ],
   "current": {
     "translate": {
-      "model": "gpt-5.4",
+      "model": "gpt-5.5",
       "endpoint": "mcfan",
       "fallbacks": []
     },
     "scene_tag": {
-      "model": "gpt-5.4",
+      "model": "gpt-5.5",
       "endpoint": "mcfan",
       "fallbacks": []
     },
     "premise": {
-      "model": "gpt-5.4",
+      "model": "gpt-5.5",
       "endpoint": "mcfan",
       "fallbacks": []
     },
     "story": {
-      "model": "gpt-5.4",
+      "model": "gpt-5.5",
       "endpoint": "mcfan",
       "fallbacks": []
     },
     "data": {
-      "model": "gpt-5.4",
+      "model": "gpt-5.5",
       "endpoint": "mcfan",
       "fallbacks": []
     },
     "cover": {
-      "model": "gpt-5.4",
+      "model": "gpt-5.5",
       "endpoint": "mcfan",
       "fallbacks": []
     },
     "visual_pre": {
-      "model": "gpt-5.4",
+      "model": "gpt-5.5",
       "endpoint": "mcfan",
       "fallbacks": []
     },
     "diagnosis": {
-      "model": "gpt-5.4",
+      "model": "gpt-5.5",
       "endpoint": "mcfan",
       "fallbacks": []
     },
     "scoring": {
-      "model": "gpt-5.4",
+      "model": "gpt-5.5",
       "endpoint": "mcfan",
       "fallbacks": []
     },
     "distill": {
-      "model": "gpt-5.4",
+      "model": "gpt-5.5",
       "endpoint": "mcfan",
       "fallbacks": []
     },
     "audit": {
-      "model": "gpt-5.4",
+      "model": "gpt-5.5",
       "endpoint": "mcfan",
       "fallbacks": []
     },
     "highlight_cal": {
-      "model": "gpt-5.4",
+      "model": "gpt-5.5",
       "endpoint": "mcfan",
       "fallbacks": []
     }
@@ -78,66 +78,66 @@
   "presets": [
     {
       "name": "A",
-      "label": "GPT 5.4 单主链（临时禁用 5.5 兜底）",
-      "desc": "生产日志显示 gpt-5.5@mcfan 频繁 SSL EOF/远端断连；暂时只使用 gpt-5.4@mcfan，避免 5.4 短冷却时自动跳到更不稳定的 5.5。",
+      "label": "GPT 5.5 单主链（临时切换 5.4 故障）",
+      "desc": "生产反馈 gpt-5.4@mcfan 持续 HTTP 502，当前 gpt-5.5@mcfan 可用；暂时将各阶段主路由切到 gpt-5.5，保持显式无兜底配置不变。",
       "stages": {
         "translate": {
-          "model": "gpt-5.4",
+          "model": "gpt-5.5",
           "endpoint": "mcfan",
           "fallbacks": []
         },
         "scene_tag": {
-          "model": "gpt-5.4",
+          "model": "gpt-5.5",
           "endpoint": "mcfan",
           "fallbacks": []
         },
         "premise": {
-          "model": "gpt-5.4",
+          "model": "gpt-5.5",
           "endpoint": "mcfan",
           "fallbacks": []
         },
         "story": {
-          "model": "gpt-5.4",
+          "model": "gpt-5.5",
           "endpoint": "mcfan",
           "fallbacks": []
         },
         "data": {
-          "model": "gpt-5.4",
+          "model": "gpt-5.5",
           "endpoint": "mcfan",
           "fallbacks": []
         },
         "cover": {
-          "model": "gpt-5.4",
+          "model": "gpt-5.5",
           "endpoint": "mcfan",
           "fallbacks": []
         },
         "visual_pre": {
-          "model": "gpt-5.4",
+          "model": "gpt-5.5",
           "endpoint": "mcfan",
           "fallbacks": []
         },
         "diagnosis": {
-          "model": "gpt-5.4",
+          "model": "gpt-5.5",
           "endpoint": "mcfan",
           "fallbacks": []
         },
         "scoring": {
-          "model": "gpt-5.4",
+          "model": "gpt-5.5",
           "endpoint": "mcfan",
           "fallbacks": []
         },
         "distill": {
-          "model": "gpt-5.4",
+          "model": "gpt-5.5",
           "endpoint": "mcfan",
           "fallbacks": []
         },
         "audit": {
-          "model": "gpt-5.4",
+          "model": "gpt-5.5",
           "endpoint": "mcfan",
           "fallbacks": []
         },
         "highlight_cal": {
-          "model": "gpt-5.4",
+          "model": "gpt-5.5",
           "endpoint": "mcfan",
           "fallbacks": []
         }
