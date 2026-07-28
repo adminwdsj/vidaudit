@@ -3,69 +3,129 @@
     {
       "name": "mcfan",
       "base_url": "https://api.mcfan.tv/v1",
-      "api_key": "sk-cursor"
+      "api_key": "010-kidsfun"
     }
   ],
   "current": {
     "translate": {
       "model": "gpt-5.5",
       "endpoint": "mcfan",
-      "fallbacks": []
+      "fallbacks": [
+        {
+          "model": "G-5-6-S",
+          "endpoint": "mcfan"
+        }
+      ]
     },
     "scene_tag": {
-      "model": "gpt-5.5",
+      "model": "G-5-6-S",
       "endpoint": "mcfan",
-      "fallbacks": []
+      "fallbacks": [
+        {
+          "model": "gpt-5.5",
+          "endpoint": "mcfan"
+        }
+      ]
     },
     "premise": {
       "model": "gpt-5.5",
       "endpoint": "mcfan",
-      "fallbacks": []
+      "fallbacks": [
+        {
+          "model": "Claude-O-48",
+          "endpoint": "mcfan"
+        }
+      ]
     },
     "story": {
-      "model": "gpt-5.5",
+      "model": "Claude-O-48",
       "endpoint": "mcfan",
-      "fallbacks": []
+      "fallbacks": [
+        {
+          "model": "gpt-5.5",
+          "endpoint": "mcfan"
+        }
+      ]
     },
     "data": {
       "model": "gpt-5.5",
       "endpoint": "mcfan",
-      "fallbacks": []
+      "fallbacks": [
+        {
+          "model": "G-5-6-L",
+          "endpoint": "mcfan"
+        }
+      ]
     },
     "cover": {
       "model": "gpt-5.5",
       "endpoint": "mcfan",
-      "fallbacks": []
+      "fallbacks": [
+        {
+          "model": "G-5-6-L",
+          "endpoint": "mcfan"
+        }
+      ]
     },
     "visual_pre": {
-      "model": "gpt-5.5",
+      "model": "G-5-6-S",
       "endpoint": "mcfan",
-      "fallbacks": []
+      "fallbacks": [
+        {
+          "model": "gpt-5.5",
+          "endpoint": "mcfan"
+        }
+      ]
     },
     "diagnosis": {
       "model": "gpt-5.5",
       "endpoint": "mcfan",
-      "fallbacks": []
+      "fallbacks": [
+        {
+          "model": "Claude-O-48",
+          "endpoint": "mcfan"
+        }
+      ]
     },
     "scoring": {
       "model": "gpt-5.5",
       "endpoint": "mcfan",
-      "fallbacks": []
+      "fallbacks": [
+        {
+          "model": "G-5-6-L",
+          "endpoint": "mcfan"
+        }
+      ]
     },
     "distill": {
       "model": "gpt-5.5",
       "endpoint": "mcfan",
-      "fallbacks": []
+      "fallbacks": [
+        {
+          "model": "Claude-O-48",
+          "endpoint": "mcfan"
+        }
+      ]
     },
     "audit": {
-      "model": "gpt-5.5",
+      "model": "G-5-6-L",
       "endpoint": "mcfan",
-      "fallbacks": []
+      "fallbacks": [
+        {
+          "model": "gpt-5.5",
+          "endpoint": "mcfan"
+        }
+      ]
     },
     "highlight_cal": {
       "model": "gpt-5.5",
       "endpoint": "mcfan",
-      "fallbacks": []
+      "fallbacks": [
+        {
+          "model": "G-5-6-S",
+          "endpoint": "mcfan"
+        }
+      ]
     }
   },
   "gateway_auto_retry": {

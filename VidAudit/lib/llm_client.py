@@ -182,6 +182,13 @@ _last_request_time_by_bucket: dict[str, float] = {}
 _cooldown_lock = Lock()
 
 
+def _env_flag(name: str, default: bool = False) -> bool:
+    raw = os.environ.get(name, "")
+    if not raw:
+        return default
+    return raw.strip().lower() not in {"0", "false", "no", "off"}
+
+
 # ── env ──
 
 def load_env() -> dict[str, str]:
@@ -1215,6 +1222,10 @@ def llm_chat(
             }
         ]
     timeout = normalize_llm_timeout(timeout, [str(c.get("model") or model) for c in candidate_chain])
+    request_stage = str(resolved_request_meta.get("stage") or (candidate_chain[0] or {}).get("stage") or "")
+    is_distill_request = request_stage in {"step_03_01_distill", "distill_compare_no_scoring"}
+    if is_distill_request:
+        timeout = max(timeout, int(os.environ.get("VIDAUDIT_DISTILL_LLM_TIMEOUT", "500") or "500"))
 
     def _make_payload(current_candidate: dict) -> bytes:
         request_model = _normalize_model_for_request(str(current_candidate.get("model") or model))
@@ -1236,7 +1247,11 @@ def llm_chat(
         }
         url = f"{effective_url}/chat/completions"
         cur_model = str(current_candidate.get("model") or model).strip()
-        policy = _policy_for_candidate(current_candidate)
+        policy = dict(_policy_for_candidate(current_candidate))
+        if is_distill_request and _env_flag("VIDAUDIT_DISTILL_FORCE_STREAM", True):
+            policy["force_stream"] = True
+            policy["prefer_non_stream"] = False
+            policy["stream_stall_cap"] = int(os.environ.get("VIDAUDIT_DISTILL_STREAM_STALL_SEC", "240") or "240")
         force_stream = policy.get("force_stream")
         use_stream = bool(force_stream) if force_stream is not None else (not policy.get("prefer_non_stream", False))
         payload_obj = json.loads(payload)

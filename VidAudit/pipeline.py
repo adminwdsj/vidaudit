@@ -74,6 +74,14 @@ def _stable_material_limit(name: str, default: int) -> int:
         return default
 
 
+def _distill_material_limit(name: str, default: int) -> int:
+    raw = os.environ.get(f"VIDAUDIT_DISTILL_{name.upper()}_CHARS", "")
+    try:
+        return max(300, int(raw or default))
+    except Exception:
+        return default
+
+
 def _compact_material(text: str, limit: int, *, label: str = "材料") -> str:
     src = str(text or "").strip()
     if len(src) <= limit:
@@ -1010,18 +1018,12 @@ def _build_story_user_msg(vid: str, sub_text: str, meta: dict) -> str:
     dur = meta.get("duration", 0) or estimate_duration(sub_text)
 
     if is_text_vid:
-        material = _compact_material(
-            sub_text,
-            _stable_material_limit("story_source_text", 14000),
-            label="纯文本分镜稿",
-        )
         return (
             f"## 纯文本/剧本模式\n"
             f"- 标题: {title}\n"
             f"- 来源: {channel}\n"
             f"- 文本已经过分镜整理，段首 `[Sxx]` 可引用。\n"
-            f"- 注意：以下为稳定压缩版，保留开头和结尾；中间省略处只代表材料压缩，不代表剧情断裂。\n"
-            f"\n## 分镜文案（稳定压缩版）\n\n{material}\n"
+            f"\n## 完整文案\n\n{sub_text}\n"
         )
     return (
         f"## 视频信息\n"
@@ -1039,18 +1041,12 @@ def _build_data_user_msg(vid: str, meta: dict, anchors: dict, sub_text: str = ""
     if vid.startswith("txt_"):
         import re as _re
         scene_count = len(_re.findall(r'\[S\d+\]', sub_text))
-        material = _compact_material(
-            sub_text,
-            _stable_material_limit("data_source_text", 12000),
-            label="纯文本分镜稿",
-        )
         return (
             f"## 台本结构分析模式\n"
             f"- 标题: {title}\n"
             f"- 分镜数: {scene_count}\n"
             f"- 总字数: {len(sub_text)}\n"
-            f"- 注意：以下为稳定压缩版，保留开头和结尾；中间省略处只代表材料压缩，不代表剧情断裂。\n"
-            f"\n## 分镜稿（稳定压缩版）\n\n{material}\n"
+            f"\n## 完整分镜稿\n\n{sub_text}\n"
         )
 
     views = format_count(meta.get("view_count"))
@@ -1472,13 +1468,13 @@ def run_stage_03_01_distill(
     premise_out = triangle_outputs.get("premise", "")
     diagnosis_out = triangle_outputs.get("diagnosis", "")
     scoring_context = _extract_scoring_v7_context(scoring_out) if include_scoring and scoring_out else {}
-    story_brief = _compact_material(story_out, _stable_material_limit("distill_story", 2800), label="编剧分析")
-    data_brief = _compact_material(data_out, _stable_material_limit("distill_data", 1800), label="数据分析")
-    diagnosis_brief = _compact_material(diagnosis_out, _stable_material_limit("distill_diagnosis", 2200), label="诊断阶段")
-    scoring_brief = _compact_material(scoring_out, _stable_material_limit("distill_scoring", 2200), label="评分阶段")
-    visual_brief = _compact_material(visual_pre_out, 700, label="画面条件备注")
-    cover_brief = _compact_material(cover_out, 900, label="封面分析")
-    premise_brief = _compact_material(premise_out, 900, label="前提诊断结论")
+    story_brief = _compact_material(story_out, _distill_material_limit("story", 2200), label="编剧分析")
+    data_brief = _compact_material(data_out, _distill_material_limit("data", 1300), label="数据分析")
+    diagnosis_brief = _compact_material(diagnosis_out, _distill_material_limit("diagnosis", 1600), label="诊断阶段")
+    scoring_brief = _compact_material(scoring_out, _distill_material_limit("scoring", 1600), label="评分阶段")
+    visual_brief = _compact_material(visual_pre_out, _distill_material_limit("visual", 500), label="画面条件备注")
+    cover_brief = _compact_material(cover_out, _distill_material_limit("cover", 650), label="封面分析")
+    premise_brief = _compact_material(premise_out, _distill_material_limit("premise", 650), label="前提诊断结论")
 
     is_text_vid = vid.startswith("txt_")
     heatmap_summary = build_heatmap_summary(vid, (meta or {}).get("view_count", 0) or 0)
@@ -1558,11 +1554,12 @@ def run_stage_03_01_distill(
         )
 
     user_msg = "\n".join(user_parts)
+    print(f"    📦 主编顾问输入 payload 约 {len(user_msg.encode('utf-8')) // 1024}KB（已启用 distill 稳定压缩）", flush=True)
 
     prompt = load_prompt("step-03-01-distill")
     out, elapsed, usage = llm_chat(
         s3_model, prompt, user_msg,
-        temperature=0.2, timeout=300,
+        temperature=0.2, timeout=500,
         base_url=s3_primary.get("base_url"), api_key=s3_primary.get("api_key"),
         candidates=s3_candidates,
         min_result_len=1600,
