@@ -22,7 +22,7 @@
 - 修复：将 `step_01_01_story` 编剧长报告加入默认流式名单，增加独立的 `VIDAUDIT_STORY_FORCE_STREAM` 和 `VIDAUDIT_STORY_STREAM_STALL_SEC` 开关；保留数据分析等短阶段的原传输方式不变。
 - 验证：修复前自动测试明确失败；生产实跑同一编剧请求非流式连续出现远端断开、HTTP 408 和 SSL EOF；修复后模型保护测试 `11 passed`、固定回归 `4/4 PASS`、Python 语法、编辑器诊断和 `git diff --check` 通过。远端真实任务流式重跑结果见本轮最终部署验证。
 - 独立文档：`VidAudit/docs/changes/2026-08-03-1842-story-stream-transport-fix.md`
-- 提交：待补充
+- 提交：`824fd85`
 
 ## 2026-08-03 18:11 CST
 - 目的：修复 `192.168.5.51:4100` 正式服务仍调用已下线或不稳定模型的问题；按当天真实 API 探活、封面多模态验证和 36 KB 生产材料压测结果重排各阶段模型，并让旧降级任务可按新模型重新跑完整管线。
