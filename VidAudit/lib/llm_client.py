@@ -189,6 +189,15 @@ def _env_flag(name: str, default: bool = False) -> bool:
     return raw.strip().lower() not in {"0", "false", "no", "off"}
 
 
+def _force_stream_for_request_stage(stage: str) -> bool:
+    stage_name = str(stage or "").strip()
+    if stage_name == "step_01_06_scoring":
+        return _env_flag("VIDAUDIT_SCORING_FORCE_STREAM", True)
+    if stage_name in {"step_03_01_distill", "distill_compare_no_scoring"}:
+        return _env_flag("VIDAUDIT_DISTILL_FORCE_STREAM", True)
+    return False
+
+
 # ── env ──
 
 def load_env() -> dict[str, str]:
@@ -218,8 +227,8 @@ def get_models() -> list[str]:
     model_env = _ENV.get("LLM_MODEL", "").strip()
     if model_env:
         return [m.strip() for m in model_env.split(",") if m.strip()]
-    model_list = [m.strip() for m in _ENV.get("LLM_MODELS", "gpt-5.5,gpt-5.4").split(",") if m.strip()]
-    return model_list or ["gpt-5.5", "gpt-5.4"]
+    model_list = [m.strip() for m in _ENV.get("LLM_MODELS", "gpt-5.6-sol,gpt-5.6-luna").split(",") if m.strip()]
+    return model_list or ["gpt-5.6-sol", "gpt-5.6-luna"]
 
 # ── model-settings.json ──
 
@@ -277,9 +286,13 @@ def _default_auto_fallbacks(stage_key: str, primary_model: str, primary_endpoint
     ep = primary_endpoint or "mcfan"
     stage = str(stage_key or "")
     primary = str(primary_model or "").strip()
-    preferred_models = ["gpt-5.5", "gpt-5.4"]
+    preferred_models = ["gpt-5.6-sol", "gpt-5.6-luna", "mimo-v2.5-pro"]
     if stage == "cover":
-        chain = ["Gemini-3-Flash", *preferred_models]
+        chain = ["gemini-3-flash", "gemini-3.6-flash-high", "gpt-5.6-luna"]
+    elif stage == "scoring":
+        chain = ["mimo-v2.5-pro", "gpt-5.6-terra", "gpt-5.6-luna"]
+    elif stage == "distill":
+        chain = ["gpt-5.6-terra", "gpt-5.6-luna"]
     else:
         chain = list(preferred_models)
     ordered = [primary] + [model for model in chain if model and model != primary]
@@ -318,24 +331,24 @@ def _legacy_stage_fallbacks(stage_key: str, primary_model: str, primary_endpoint
     if os.environ.get("VIDAUDIT_AUTO_MODEL_ROUTER", "1").strip().lower() not in {"0", "false", "no", "off"}:
         return _default_auto_fallbacks(stage_key, primary_model, primary_endpoint)
     if stage_key == "translate":
-        return [{"model": "gpt-5.5", "endpoint": primary_endpoint or "mcfan"}]
+        return [{"model": "gpt-5.6-sol", "endpoint": primary_endpoint or "mcfan"}]
     if primary_model == "free-glm-5":
         return [
             {"model": "Gemini-31-Flash-Lite", "endpoint": primary_endpoint or "mcfan"},
             {"model": "free-qwen3.5-397b-a17b", "endpoint": primary_endpoint or "mcfan"},
-            {"model": "gpt-5.4", "endpoint": primary_endpoint or "mcfan"},
+            {"model": "gpt-5.6-luna", "endpoint": primary_endpoint or "mcfan"},
         ]
     if primary_model == "Gemini-31-Flash-Lite":
         return [
             {"model": "free-qwen3.5-397b-a17b", "endpoint": primary_endpoint or "mcfan"},
-            {"model": "gpt-5.4", "endpoint": primary_endpoint or "mcfan"},
+            {"model": "gpt-5.6-luna", "endpoint": primary_endpoint or "mcfan"},
         ]
     if primary_model == "free-qwen3.5-397b-a17b":
-        return [{"model": "gpt-5.4", "endpoint": primary_endpoint or "mcfan"}]
+        return [{"model": "gpt-5.6-luna", "endpoint": primary_endpoint or "mcfan"}]
     if "gpt-oss-120b" in primary_model:
         return [{"model": "gemini-3-flash", "endpoint": primary_endpoint or "mcfan"}]
-    if primary_model and primary_model != "gpt-5.5":
-        return [{"model": "gpt-5.5", "endpoint": primary_endpoint or "mcfan"}]
+    if primary_model and primary_model != "gpt-5.6-luna":
+        return [{"model": "gpt-5.6-luna", "endpoint": primary_endpoint or "mcfan"}]
     return []
 
 
@@ -418,12 +431,16 @@ def _fallback_target(model: str) -> str:
     if model == "Gemini-31-Flash-Lite":
         return "free-qwen3.5-397b-a17b"
     if model == "free-qwen3.5-397b-a17b":
-        return "gpt-5.4"
-    if model in {"gpt-5.4", "gpt-5.5"}:
-        return "gpt-5.5" if model == "gpt-5.4" else "gpt-5.4"
+        return "gpt-5.6-luna"
+    if model == "gpt-5.6-sol":
+        return "gpt-5.6-luna"
+    if model == "gpt-5.6-luna":
+        return "gpt-5.6-sol"
+    if model == "mimo-v2.5-pro":
+        return "gpt-5.6-terra"
     if "gpt-oss-120b" in model:
-        return "gpt-5.4"
-    return "gpt-5.5"
+        return "gpt-5.6-luna"
+    return "gpt-5.6-luna"
 
 
 
@@ -631,6 +648,28 @@ def _is_fast_fail_error(error: Exception | str) -> bool:
     ])
 
 
+def _http_error_detail(error: urllib.error.HTTPError) -> str:
+    try:
+        return error.read().decode("utf-8", errors="replace").strip()[:1000]
+    except Exception:
+        return ""
+
+
+def _is_non_retryable_model_error(error: Exception | str) -> bool:
+    text = str(error or "").lower()
+    return any(marker in text for marker in [
+        "unknown provider for model",
+        "model_not_found",
+        "model not found",
+        "unknown model",
+        "no such model",
+        "unsupported model",
+        "model does not exist",
+        "model is not available",
+        "usage balance exhausted",
+    ])
+
+
 def _is_rate_limit_error(error: Exception | str) -> bool:
     text = str(error or "").lower()
     return any(marker in text for marker in ["429", "rate limit", "too many requests", "限流", "quota"])
@@ -696,8 +735,7 @@ def _mark_candidate_failure(candidate: dict, error: Exception | str) -> None:
         if _is_rate_limit_error(error):
             cooldown = min(2400.0, 240.0 * failures)
         elif _is_fast_fail_error(error):
-            # SSL EOF / remote closed 多数是瞬时连接抖动。不要长时间冷却主模型，
-            # 否则后续阶段会跳过实测更稳的 gpt-5.5，反而被迫走更差的兜底模型。
+            # SSL EOF / remote closed 多数是瞬时连接抖动，不应长时间冷却主模型。
             cooldown = min(45.0, 10.0 * failures)
         elif failures >= 2:
             cooldown = min(180.0, 30.0 * failures)
@@ -719,7 +757,6 @@ def _mark_candidate_failure(candidate: dict, error: Exception | str) -> None:
             endpoint_cooldown = min(2400.0, 240.0 * endpoint_failures)
         elif _is_fast_fail_error(error):
             # 不因单个模型的一次 SSL/EOF 抖动冷却整个 mcfan endpoint。
-            # endpoint 级冷却会连带跳过 gpt-5.5，造成全链路降级。
             endpoint_cooldown = min(30.0, 5.0 * max(0, endpoint_failures - 2)) if endpoint_failures >= 3 else 0.0
         elif endpoint_failures >= 3:
             endpoint_cooldown = min(180.0, 30.0 * endpoint_failures)
@@ -739,14 +776,8 @@ def _auto_route_candidates(stage_key: str, candidates: list[dict]) -> list[dict]
     now = time.time()
     available: list[dict] = []
     cooled: list[dict] = []
-    for idx, candidate in enumerate(candidates):
+    for candidate in candidates:
         remaining = _candidate_cooldown_remaining(candidate)
-        model_name = str(candidate.get("model") or "")
-        # gpt-5.5 是服务器实测最稳主链。短暂 SSL EOF 冷却不应让后续阶段直接跳过它，
-        # 否则会被迫使用成功率更低的 gpt-5.4，导致连续降级报告。
-        if idx == 0 and model_name == "gpt-5.5" and remaining <= float(os.environ.get("VIDAUDIT_PRIMARY_MODEL_COOLDOWN_BYPASS_SEC", "45") or "45"):
-            available.append(candidate)
-            continue
         if remaining > 0:
             item = dict(candidate)
             item["_cooldown_remaining"] = remaining
@@ -860,13 +891,20 @@ def _retry_loop_candidates(
                 _mark_candidate_success(candidate)
                 return content, elapsed, usage
             except urllib.error.HTTPError as e:
-                last_error = e
-                _mark_candidate_failure(candidate, e)
+                detail = _http_error_detail(e)
+                error_text = f"{e} {detail}".strip()
+                last_error = RuntimeError(error_text) if detail else e
+                _mark_candidate_failure(candidate, error_text)
                 is_rate_limit = (e.code == 429)
                 print(
                     f"    ⚠ {attempt_prefix}{label} attempt {attempt}/{per_candidate_retries}: HTTP {e.code}{' (限流)' if is_rate_limit else ''}",
                     flush=True,
                 )
+                if _is_non_retryable_model_error(error_text):
+                    print("      模型已下线或不可用，立即切换下一个候选...", flush=True)
+                    if cand_idx < len(candidates) - 1:
+                        break
+                    raise RuntimeError(error_text) from e
                 if _is_fast_fail_error(e) and attempt < per_candidate_retries:
                     wait = min(_GATEWAY_FAST_RETRY_BASE_SEC * attempt + random.uniform(0, 5), _GATEWAY_FAST_RETRY_CAP_SEC)
                     print(f"      网关瞬断，退避 {wait:.0f}s 后重试当前候选...", flush=True)
@@ -1077,14 +1115,24 @@ def _build_vision_payload(
     return json.dumps(payload, ensure_ascii=False).encode("utf-8")
 
 
+def _strip_reasoning_artifacts(text: str) -> str:
+    cleaned = re.sub(r"(?is)<think\b[^>]*>.*?</think>", "", str(text or ""))
+    cleaned = re.sub(
+        r"(?is)<details\b[^>]*>\s*<summary\b[^>]*>\s*thinking\s*</summary>.*?</details>",
+        "",
+        cleaned,
+    )
+    return cleaned.strip()
+
+
 def _extract_content(data: dict) -> str:
     msg = data.get("choices", [{}])[0].get("message", {})
     content = str(msg.get("content", "") or "")
     reasoning = str(msg.get("reasoning_content", "") or "")
-    cleaned_content = re.sub(r"(?s)<think>.*?</think>", "", content).strip()
+    cleaned_content = _strip_reasoning_artifacts(content)
     if cleaned_content:
         return cleaned_content
-    return re.sub(r"(?s)<think>.*?</think>", "", reasoning).strip()
+    return _strip_reasoning_artifacts(reasoning)
 
 
 def _retry_loop(
@@ -1248,10 +1296,11 @@ def llm_chat(
         url = f"{effective_url}/chat/completions"
         cur_model = str(current_candidate.get("model") or model).strip()
         policy = dict(_policy_for_candidate(current_candidate))
-        if is_distill_request and _env_flag("VIDAUDIT_DISTILL_FORCE_STREAM", True):
+        if _force_stream_for_request_stage(request_stage):
             policy["force_stream"] = True
             policy["prefer_non_stream"] = False
-            policy["stream_stall_cap"] = int(os.environ.get("VIDAUDIT_DISTILL_STREAM_STALL_SEC", "240") or "240")
+            stall_env = "VIDAUDIT_DISTILL_STREAM_STALL_SEC" if is_distill_request else "VIDAUDIT_SCORING_STREAM_STALL_SEC"
+            policy["stream_stall_cap"] = int(os.environ.get(stall_env, "240") or "240")
         force_stream = policy.get("force_stream")
         use_stream = bool(force_stream) if force_stream is not None else (not policy.get("prefer_non_stream", False))
         payload_obj = json.loads(payload)

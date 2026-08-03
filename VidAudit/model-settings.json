@@ -8,121 +8,129 @@
   ],
   "current": {
     "translate": {
-      "model": "gpt-5.5",
+      "model": "gpt-5.6-sol",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "G-5-6-S",
+          "model": "gpt-5.6-luna",
           "endpoint": "mcfan"
         }
       ]
     },
     "scene_tag": {
-      "model": "G-5-6-S",
+      "model": "gpt-5.6-sol",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "gpt-5.5",
+          "model": "gpt-5.6-luna",
           "endpoint": "mcfan"
         }
       ]
     },
     "premise": {
-      "model": "gpt-5.5",
+      "model": "gpt-5.6-luna",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "Claude-O-48",
+          "model": "gpt-5.6-sol",
           "endpoint": "mcfan"
         }
       ]
     },
     "story": {
-      "model": "Claude-O-48",
+      "model": "gpt-5.6-luna",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "gpt-5.5",
+          "model": "gpt-5.6-sol",
           "endpoint": "mcfan"
         }
       ]
     },
     "data": {
-      "model": "gpt-5.5",
+      "model": "gpt-5.6-luna",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "G-5-6-L",
+          "model": "gpt-5.6-sol",
           "endpoint": "mcfan"
         }
       ]
     },
     "cover": {
-      "model": "gpt-5.5",
+      "model": "gemini-3-flash",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "G-5-6-L",
+          "model": "gemini-3.6-flash-high",
+          "endpoint": "mcfan"
+        },
+        {
+          "model": "gpt-5.6-luna",
           "endpoint": "mcfan"
         }
       ]
     },
     "visual_pre": {
-      "model": "G-5-6-S",
+      "model": "gpt-5.6-sol",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "gpt-5.5",
+          "model": "gpt-5.6-luna",
           "endpoint": "mcfan"
         }
       ]
     },
     "diagnosis": {
-      "model": "gpt-5.5",
+      "model": "gpt-5.6-luna",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "Claude-O-48",
+          "model": "gpt-5.6-sol",
           "endpoint": "mcfan"
         }
       ]
     },
     "scoring": {
-      "model": "gpt-5.5",
+      "model": "mimo-v2.5-pro",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "G-5-6-L",
+          "model": "gpt-5.6-terra",
+          "endpoint": "mcfan"
+        },
+        {
+          "model": "gpt-5.6-luna",
           "endpoint": "mcfan"
         }
       ]
     },
     "distill": {
-      "model": "gpt-5.5",
+      "model": "gpt-5.6-terra",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "Claude-O-48",
+          "model": "gpt-5.6-luna",
           "endpoint": "mcfan"
         }
       ]
     },
     "audit": {
-      "model": "G-5-6-L",
+      "model": "gpt-5.6-sol",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "gpt-5.5",
+          "model": "gpt-5.6-luna",
           "endpoint": "mcfan"
         }
       ]
     },
     "highlight_cal": {
-      "model": "gpt-5.5",
+      "model": "gpt-5.6-sol",
       "endpoint": "mcfan",
       "fallbacks": [
         {
-          "model": "G-5-6-S",
+          "model": "gpt-5.6-luna",
           "endpoint": "mcfan"
         }
       ]
@@ -138,68 +146,136 @@
   "presets": [
     {
       "name": "A",
-      "label": "GPT 5.5 单主链（临时切换 5.4 故障）",
-      "desc": "生产反馈 gpt-5.4@mcfan 持续 HTTP 502，当前 gpt-5.5@mcfan 可用；暂时将各阶段主路由切到 gpt-5.5，保持显式无兜底配置不变。",
+      "label": "V4 新一代稳定分工（2026-08 实测）",
+      "desc": "translate / scene_tag / visual_pre / audit / highlight_cal 使用 gpt-5.6-sol；premise / story / data / diagnosis 使用 gpt-5.6-luna；scoring 使用 mimo-v2.5-pro；distill 使用 gpt-5.6-terra；两类长报告均强制流式；cover 使用 gemini-3-flash。所有阶段均配置当天实测可用的异构 fallback。",
       "stages": {
         "translate": {
-          "model": "gpt-5.5",
+          "model": "gpt-5.6-sol",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "gpt-5.6-luna",
+              "endpoint": "mcfan"
+            }
+          ]
         },
         "scene_tag": {
-          "model": "gpt-5.5",
+          "model": "gpt-5.6-sol",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "gpt-5.6-luna",
+              "endpoint": "mcfan"
+            }
+          ]
         },
         "premise": {
-          "model": "gpt-5.5",
+          "model": "gpt-5.6-luna",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "gpt-5.6-sol",
+              "endpoint": "mcfan"
+            }
+          ]
         },
         "story": {
-          "model": "gpt-5.5",
+          "model": "gpt-5.6-luna",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "gpt-5.6-sol",
+              "endpoint": "mcfan"
+            }
+          ]
         },
         "data": {
-          "model": "gpt-5.5",
+          "model": "gpt-5.6-luna",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "gpt-5.6-sol",
+              "endpoint": "mcfan"
+            }
+          ]
         },
         "cover": {
-          "model": "gpt-5.5",
+          "model": "gemini-3-flash",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "gemini-3.6-flash-high",
+              "endpoint": "mcfan"
+            },
+            {
+              "model": "gpt-5.6-luna",
+              "endpoint": "mcfan"
+            }
+          ]
         },
         "visual_pre": {
-          "model": "gpt-5.5",
+          "model": "gpt-5.6-sol",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "gpt-5.6-luna",
+              "endpoint": "mcfan"
+            }
+          ]
         },
         "diagnosis": {
-          "model": "gpt-5.5",
+          "model": "gpt-5.6-luna",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "gpt-5.6-sol",
+              "endpoint": "mcfan"
+            }
+          ]
         },
         "scoring": {
-          "model": "gpt-5.5",
+          "model": "mimo-v2.5-pro",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "gpt-5.6-terra",
+              "endpoint": "mcfan"
+            },
+            {
+              "model": "gpt-5.6-luna",
+              "endpoint": "mcfan"
+            }
+          ]
         },
         "distill": {
-          "model": "gpt-5.5",
+          "model": "gpt-5.6-terra",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "gpt-5.6-luna",
+              "endpoint": "mcfan"
+            }
+          ]
         },
         "audit": {
-          "model": "gpt-5.5",
+          "model": "gpt-5.6-sol",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "gpt-5.6-luna",
+              "endpoint": "mcfan"
+            }
+          ]
         },
         "highlight_cal": {
-          "model": "gpt-5.5",
+          "model": "gpt-5.6-sol",
           "endpoint": "mcfan",
-          "fallbacks": []
+          "fallbacks": [
+            {
+              "model": "gpt-5.6-luna",
+              "endpoint": "mcfan"
+            }
+          ]
         }
       }
     }

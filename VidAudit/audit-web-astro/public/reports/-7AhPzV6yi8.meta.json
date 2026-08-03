@@ -513,9 +513,7 @@
   "source_url": "",
   "task_kind": "business",
   "visibility": "default",
-  "created_by": "ops_bulk_rerun",
-  "source_type": "manifest_rerun",
-  "degraded": true,
-  "degraded_reason": "HTTP Error 502: Bad Gateway",
-  "updated_at": "2026-06-11T08:22:42Z"
+  "created_by": "",
+  "source_type": "",
+  "updated_at": "2026-04-06T11:33:46.765936"
 }

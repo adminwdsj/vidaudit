@@ -85,7 +85,7 @@ def _load_openai_gateway_config() -> tuple[str, str]:
 def _chat_asr_models() -> list[str]:
     raw = _cfg(
         "VIDAUDIT_CHAT_ASR_MODELS",
-        "mimo-pro,mimo,nv-nano-omni,gpt-5.5,gpt-5.4,gem-31-pro,gemini-flash-lite-free,Gemini-Flash-Free",
+        "mimo-pro,mimo,nv-nano-omni,gem-31-pro,gemini-flash-lite-free,Gemini-Flash-Free",
     )
     models: list[str] = []
     for item in raw.split(","):

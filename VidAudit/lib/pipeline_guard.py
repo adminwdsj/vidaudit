@@ -182,7 +182,7 @@ def load_source_text_for_analysis(
 
 def ensure_zh_optional(
     vid: str,
-    model: str = "gpt-5.5",
+    model: str = "gpt-5.6-sol",
     suffix: str = "",
     force_translate: bool = False,
     auto_translate_if_missing: bool = False,
@@ -297,7 +297,7 @@ def resolve_analysis_settings(lang_mode: str | None = None) -> tuple[str, bool, 
 
 def load_analysis_text(
     vid: str,
-    model: str = "gpt-5.5",
+    model: str = "gpt-5.6-sol",
     allow_source_fallback: bool | None = None,
     auto_translate_if_missing: bool | None = None,
     require_timestamp: bool = True,

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import io
 import sys
+import urllib.error
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,6 +30,70 @@ def test_extract_content_keeps_short_primary_content_instead_of_reasoning():
     }
 
     assert llm_client._extract_content(data) == "[00:20] 我先撤啦！"
+
+
+def test_extract_content_strips_provider_thinking_details():
+    data = {
+        "choices": [
+            {
+                "message": {
+                    "content": (
+                        "<details>\n"
+                        "<summary>Thinking</summary>\n\n"
+                        "Internal draft that must not reach the report.\n"
+                        "</details>\n\n"
+                        "## 最终报告\n\n只保留这段正文。"
+                    )
+                }
+            }
+        ]
+    }
+
+    assert llm_client._extract_content(data) == "## 最终报告\n\n只保留这段正文。"
+
+
+def test_long_report_stages_force_streaming_by_default(monkeypatch):
+    monkeypatch.delenv("VIDAUDIT_SCORING_FORCE_STREAM", raising=False)
+    monkeypatch.delenv("VIDAUDIT_DISTILL_FORCE_STREAM", raising=False)
+
+    assert llm_client._force_stream_for_request_stage("step_01_06_scoring")
+    assert llm_client._force_stream_for_request_stage("step_03_01_distill")
+    assert not llm_client._force_stream_for_request_stage("step_01_01_story")
+
+
+def test_unknown_provider_error_skips_immediately_to_fallback(monkeypatch):
+    attempts: list[str] = []
+    candidates = [
+        {"model": "removed-model", "endpoint": "mcfan", "base_url": "https://api.example/v1"},
+        {"model": "working-model", "endpoint": "mcfan", "base_url": "https://api.example/v1"},
+    ]
+
+    def send_request(candidate, _payload, *, attempt):
+        attempts.append(f"{candidate['model']}:{attempt}")
+        if candidate["model"] == "removed-model":
+            raise urllib.error.HTTPError(
+                "https://api.example/v1/chat/completions",
+                502,
+                "Bad Gateway",
+                {},
+                io.BytesIO(b'{"error":{"message":"unknown provider for model removed-model"}}'),
+            )
+        return {"choices": [{"message": {"content": "OK"}}]}, 0.01, {}
+
+    monkeypatch.setenv("VIDAUDIT_AUTO_MODEL_ROUTER", "0")
+    monkeypatch.setattr(llm_client, "_wait_cooldown", lambda _candidate=None: None)
+
+    content, _elapsed, _usage = llm_client._retry_loop_candidates(
+        retries=6,
+        candidates=candidates,
+        make_payload_fn=lambda _candidate: b"{}",
+        send_request_fn=send_request,
+        should_retry_content_fn=lambda _content: (False, ""),
+        max_wall_clock_sec=10,
+    )
+
+    assert content == "OK"
+    assert attempts == ["removed-model:1", "working-model:1"]
 
 
 def test_translate_subtitle_single_line_uses_small_min_result_len(monkeypatch, tmp_path):

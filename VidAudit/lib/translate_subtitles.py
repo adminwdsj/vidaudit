@@ -68,7 +68,7 @@ def _model_prompt_dir(model: str) -> Path:
         "gemini-3-flash-f": "gemini-3.0-pro",
         "gemini-3-flash": "gemini-3.0-pro",
         "gpt-5.4": "gpt-5.2",
-        "gpt-5.5": "gpt-5.2",
+        "gpt-5.6-sol": "gpt-5.2",
     }
     if m:
         direct = prompt_root / m
@@ -105,7 +105,7 @@ def _build_custom_glossary_prompt(max_terms: int = 160) -> str:
     return "\n".join(lines)
 
 
-def build_translate_system(style_note: str, model: str = "gpt-5.5") -> str:
+def build_translate_system(style_note: str, model: str = "gpt-5.6-sol") -> str:
     """系统提示：二配台本导演，不是字幕翻译员。优先读取外部模板。"""
     tpl = _load_prompt_file(model, "system.md")
     if tpl:
@@ -173,7 +173,7 @@ TRANSLATE_RULES = """【你的身份】中文配音导演——不是翻译员�
 [00:00] 那只卡通猫今晚要来搞事了！
 [00:04] Mikey，赶紧建安全屋！"""
 
-def _build_translate_rules(style_note: str, model: str = "gpt-5.5") -> str:
+def _build_translate_rules(style_note: str, model: str = "gpt-5.6-sol") -> str:
     """翻译规则：优先读取外部模板。"""
     custom_glossary = _build_custom_glossary_prompt()
     tpl = _load_prompt_file(model, "translate_rules.md")
@@ -186,7 +186,7 @@ def _build_translate_rules(style_note: str, model: str = "gpt-5.5") -> str:
     return rules
 
 
-def build_user_prompt_full(style_note: str, all_text: str, humanize: bool = False, model: str = "gpt-5.5") -> str:
+def build_user_prompt_full(style_note: str, all_text: str, humanize: bool = False, model: str = "gpt-5.6-sol") -> str:
     """一次翻全文用的 user prompt。
 
 注意：原字幕可能是英文原文，也可能是机器翻译后的中文碎片。
@@ -224,7 +224,7 @@ def build_user_prompt_full(style_note: str, all_text: str, humanize: bool = Fals
 {all_text}"""
 
 
-def build_user_prompt_chunk(style_note: str, context_text: str, chunk_text: str, humanize: bool = False, model: str = "gpt-5.5") -> str:
+def build_user_prompt_chunk(style_note: str, context_text: str, chunk_text: str, humanize: bool = False, model: str = "gpt-5.6-sol") -> str:
     """分块翻译用的 user prompt，带上下文参考。"""
     rules = _build_translate_rules(style_note, model=model)
     tpl = _load_prompt_file(model, "user_chunk.md")
@@ -542,7 +542,7 @@ def timestamp_signature(text: str):
     return sig
 
 
-def build_polish_system(style_note: str, model: str = "gpt-5.5") -> str:
+def build_polish_system(style_note: str, model: str = "gpt-5.6-sol") -> str:
     tpl = _load_prompt_file(model, "polish_system.md")
     if tpl:
         return render_template(tpl, {"style_note": style_note})
@@ -552,7 +552,7 @@ def build_polish_system(style_note: str, model: str = "gpt-5.5") -> str:
 核心目标：口语自然、情绪到位、可直接录音。"""
 
 
-def build_polish_user(script_text: str, model: str = "gpt-5.5") -> str:
+def build_polish_user(script_text: str, model: str = "gpt-5.6-sol") -> str:
     tpl = _load_prompt_file(model, "polish_user.md")
     if tpl:
         return render_template(tpl, {"script_text": script_text})
@@ -656,7 +656,7 @@ Hard rules:
 {source_text}"""
 
 
-def translate_source_to_english(vid, force=False, model="gpt-5.5", candidates=None):
+def translate_source_to_english(vid, force=False, model="gpt-5.6-sol", candidates=None):
     """把真实原文字幕翻成英文字幕，写入 <vid>.en.txt；英文原文直接保真透传。"""
     en_file = CACHE_DIR / f"{vid}.en.txt"
     source_file, source_kind = pick_original_subtitle_file(vid)
@@ -1015,7 +1015,7 @@ def _polish_aligned_chinese_text(text: str) -> str:
     return "\n".join(out)
 
 
-def translate_english_to_chinese_aligned(vid, force=False, model="gpt-5.5", candidates=None):
+def translate_english_to_chinese_aligned(vid, force=False, model="gpt-5.6-sol", candidates=None):
     """以 <vid>.en.txt 为主时间轴，生成时间戳逐行一致的 <vid>.zh.txt。"""
     en_file = CACHE_DIR / f"{vid}.en.txt"
     zh_file = CACHE_DIR / f"{vid}.zh.txt"
@@ -1111,7 +1111,7 @@ def translate_english_to_chinese_aligned(vid, force=False, model="gpt-5.5", cand
     return zh_text
 
 
-def translate_subtitle(vid, force=False, model="gpt-5.5", out_suffix="", candidates=None):
+def translate_subtitle(vid, force=False, model="gpt-5.6-sol", out_suffix="", candidates=None):
     source_file, source_kind = pick_source_subtitle_file(vid)
     translate_candidates = [c for c in (candidates or []) if isinstance(c, dict)]
     if not translate_candidates:
@@ -1323,7 +1323,7 @@ def translate_subtitle(vid, force=False, model="gpt-5.5", out_suffix="", candida
 if __name__ == "__main__":
     # 兼容以 "-" 开头的视频 ID（如 -7AhPzV6yi8）：只解析已知选项，其余都视为 video 参数
     force = False
-    model_arg = "gpt-5.5"
+    model_arg = "gpt-5.6-sol"
     suffix_arg = ""
     vids = []
 
