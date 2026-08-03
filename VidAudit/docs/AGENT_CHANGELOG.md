@@ -16,6 +16,14 @@
 
 ---
 
+## 2026-08-03 18:42 CST
+- 目的：修复新模型路由部署后，真实任务 `780d27911b8444929e31383c9664576b` 在编剧阶段仍因 24 KB 长输入使用非流式请求而连续断线的问题。
+- 文件：`VidAudit/lib/llm_client.py`、`VidAudit/tests/test_translate_short_response_guardrails.py`、`VidAudit/model-settings.json`、`VidAudit/docs/changes/2026-08-03-1811-production-model-routing-recovery.md`、`VidAudit/docs/changes/2026-08-03-1842-story-stream-transport-fix.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 修复：将 `step_01_01_story` 编剧长报告加入默认流式名单，增加独立的 `VIDAUDIT_STORY_FORCE_STREAM` 和 `VIDAUDIT_STORY_STREAM_STALL_SEC` 开关；保留数据分析等短阶段的原传输方式不变。
+- 验证：修复前自动测试明确失败；生产实跑同一编剧请求非流式连续出现远端断开、HTTP 408 和 SSL EOF；修复后模型保护测试 `11 passed`、固定回归 `4/4 PASS`、Python 语法、编辑器诊断和 `git diff --check` 通过。远端真实任务流式重跑结果见本轮最终部署验证。
+- 独立文档：`VidAudit/docs/changes/2026-08-03-1842-story-stream-transport-fix.md`
+- 提交：待补充
+
 ## 2026-08-03 18:11 CST
 - 目的：修复 `192.168.5.51:4100` 正式服务仍调用已下线或不稳定模型的问题；按当天真实 API 探活、封面多模态验证和 36 KB 生产材料压测结果重排各阶段模型，并让旧降级任务可按新模型重新跑完整管线。
 - 文件：`VidAudit/model-settings.json`、`VidAudit/lib/llm_client.py`、`VidAudit/lib/translate_subtitles.py`、`VidAudit/lib/pipeline_guard.py`、`VidAudit/lib/whisper_stt.py`、`VidAudit/tests/test_translate_short_response_guardrails.py`、`VidAudit/audit-web-astro/public/reports/-7AhPzV6yi8.*`、`VidAudit/docs/changes/2026-08-03-1811-production-model-routing-recovery.md`、`VidAudit/docs/AGENT_CHANGELOG.md`

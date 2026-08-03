@@ -53,12 +53,14 @@ def test_extract_content_strips_provider_thinking_details():
 
 
 def test_long_report_stages_force_streaming_by_default(monkeypatch):
+    monkeypatch.delenv("VIDAUDIT_STORY_FORCE_STREAM", raising=False)
     monkeypatch.delenv("VIDAUDIT_SCORING_FORCE_STREAM", raising=False)
     monkeypatch.delenv("VIDAUDIT_DISTILL_FORCE_STREAM", raising=False)
 
+    assert llm_client._force_stream_for_request_stage("step_01_01_story")
     assert llm_client._force_stream_for_request_stage("step_01_06_scoring")
     assert llm_client._force_stream_for_request_stage("step_03_01_distill")
-    assert not llm_client._force_stream_for_request_stage("step_01_01_story")
+    assert not llm_client._force_stream_for_request_stage("step_01_02_data")
 
 
 def test_unknown_provider_error_skips_immediately_to_fallback(monkeypatch):
