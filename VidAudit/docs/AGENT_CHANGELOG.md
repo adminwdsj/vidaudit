@@ -22,7 +22,7 @@
 - 修复：移除 `gpt-5.5`、`gpt-5.4`、`Claude-O-48` 等失效运行路径；评分改用 `mimo-v2.5-pro` 且强制流式，提炼改用 `gpt-5.6-terra` 且强制流式，其他阶段按 `gpt-5.6-sol / gpt-5.6-luna / gemini-3-flash` 分工并配置实测备用模型；模型已下线时立即切备用；清除供应商返回的 Thinking 折叠块；恢复被历史 502 降级结果覆盖的固定回归样本整套 `triangle_v2` 产物。未修改冻结中的 `DEFAULT_COVER_MODE`。
 - 验证：生产 `POST /api/validate-settings` 返回 `HTTP 200` 且模型引用有效；真实封面候选均跑通；`mimo-v2.5-pro` 流式完成真实 36 KB 评分输入并通过结构校验；模型保护测试 `11 passed`；固定回归 `4/4 PASS`；Python 语法、JSON 格式、编辑器诊断和 `git diff --check` 通过。全量 Python 测试为 `105 passed`，另有 2 个既有前端模块解析失败和 2 个预览服务启动超时/连接重置错误，与本次模型路由无关。
 - 独立文档：`VidAudit/docs/changes/2026-08-03-1811-production-model-routing-recovery.md`
-- 提交：待补充
+- 提交：`16aa1e0`
 
 ## 2026-07-10 11:20 CST
 - 目的：修复英文原文保真后，中英文 SRT 导出断句/时间轴不一致的问题；典型样本 `mr4Ecbh7XpU` 的英文为 382 条原文轨，中文仍复用旧的 872 条细分轨，并混入 `<详情>`、`思考中`、`正在润色带时间戳的字幕行` 等模型过程内容。
