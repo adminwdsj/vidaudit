@@ -52,11 +52,13 @@ def test_extract_content_strips_provider_thinking_details():
     assert llm_client._extract_content(data) == "## 最终报告\n\n只保留这段正文。"
 
 
-def test_long_report_stages_force_streaming_by_default(monkeypatch):
+def test_long_text_stages_force_streaming_by_default(monkeypatch):
+    monkeypatch.delenv("VIDAUDIT_SCENE_TAG_FORCE_STREAM", raising=False)
     monkeypatch.delenv("VIDAUDIT_STORY_FORCE_STREAM", raising=False)
     monkeypatch.delenv("VIDAUDIT_SCORING_FORCE_STREAM", raising=False)
     monkeypatch.delenv("VIDAUDIT_DISTILL_FORCE_STREAM", raising=False)
 
+    assert llm_client._force_stream_for_request_stage("step_00_05_scene_tag")
     assert llm_client._force_stream_for_request_stage("step_01_01_story")
     assert llm_client._force_stream_for_request_stage("step_01_06_scoring")
     assert llm_client._force_stream_for_request_stage("step_03_01_distill")

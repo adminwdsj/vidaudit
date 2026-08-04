@@ -191,6 +191,8 @@ def _env_flag(name: str, default: bool = False) -> bool:
 
 def _force_stream_for_request_stage(stage: str) -> bool:
     stage_name = str(stage or "").strip()
+    if stage_name == "step_00_05_scene_tag":
+        return _env_flag("VIDAUDIT_SCENE_TAG_FORCE_STREAM", True)
     if stage_name == "step_01_01_story":
         return _env_flag("VIDAUDIT_STORY_FORCE_STREAM", True)
     if stage_name == "step_01_06_scoring":
@@ -1301,7 +1303,9 @@ def llm_chat(
         if _force_stream_for_request_stage(request_stage):
             policy["force_stream"] = True
             policy["prefer_non_stream"] = False
-            if request_stage == "step_01_01_story":
+            if request_stage == "step_00_05_scene_tag":
+                stall_env = "VIDAUDIT_SCENE_TAG_STREAM_STALL_SEC"
+            elif request_stage == "step_01_01_story":
                 stall_env = "VIDAUDIT_STORY_STREAM_STALL_SEC"
             elif is_distill_request:
                 stall_env = "VIDAUDIT_DISTILL_STREAM_STALL_SEC"

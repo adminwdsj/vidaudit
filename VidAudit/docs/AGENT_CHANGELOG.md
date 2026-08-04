@@ -16,6 +16,14 @@
 
 ---
 
+## 2026-08-04 09:00 CST
+- 目的：修复编剧流式补丁部署后，等价正式任务 `fe530bedbcfd41b3b8f8bf90a1b019ef` 在更靠前的场景标记阶段仍因约 16 KB 长输入使用非流式请求而连续断线的问题。
+- 文件：`VidAudit/lib/llm_client.py`、`VidAudit/tests/test_translate_short_response_guardrails.py`、`VidAudit/model-settings.json`、`VidAudit/docs/changes/2026-08-03-1811-production-model-routing-recovery.md`、`VidAudit/docs/changes/2026-08-04-0900-scene-tag-stream-production-fix.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 修复：将 `step_00_05_scene_tag` 场景标记加入默认流式名单，增加独立的 `VIDAUDIT_SCENE_TAG_FORCE_STREAM` 和 `VIDAUDIT_SCENE_TAG_STREAM_STALL_SEC` 开关；编剧、评分、提炼原有流式策略保持不变。
+- 验证：生产请求记录明确显示 `stream: false`，同一阶段连续 4 次均在约 61 秒后断开；修复前新增自动测试明确失败，最小修复后通过。完整模型保护测试、固定回归和 `192.168.5.51` 同文本实跑结果见本轮最终部署验证。
+- 独立文档：`VidAudit/docs/changes/2026-08-04-0900-scene-tag-stream-production-fix.md`
+- 提交：待提交
+
 ## 2026-08-03 18:42 CST
 - 目的：修复新模型路由部署后，真实任务 `780d27911b8444929e31383c9664576b` 在编剧阶段仍因 24 KB 长输入使用非流式请求而连续断线的问题。
 - 文件：`VidAudit/lib/llm_client.py`、`VidAudit/tests/test_translate_short_response_guardrails.py`、`VidAudit/model-settings.json`、`VidAudit/docs/changes/2026-08-03-1811-production-model-routing-recovery.md`、`VidAudit/docs/changes/2026-08-03-1842-story-stream-transport-fix.md`、`VidAudit/docs/AGENT_CHANGELOG.md`

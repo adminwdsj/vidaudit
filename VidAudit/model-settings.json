@@ -147,7 +147,7 @@
     {
       "name": "A",
       "label": "V4 新一代稳定分工（2026-08 实测）",
-      "desc": "translate / scene_tag / visual_pre / audit / highlight_cal 使用 gpt-5.6-sol；premise / story / data / diagnosis 使用 gpt-5.6-luna；scoring 使用 mimo-v2.5-pro；distill 使用 gpt-5.6-terra；story / scoring / distill 三类长报告均强制流式；cover 使用 gemini-3-flash。所有阶段均配置当天实测可用的异构 fallback。",
+      "desc": "translate / scene_tag / visual_pre / audit / highlight_cal 使用 gpt-5.6-sol；premise / story / data / diagnosis 使用 gpt-5.6-luna；scoring 使用 mimo-v2.5-pro；distill 使用 gpt-5.6-terra；scene_tag / story / scoring / distill 四个长文本阶段均强制流式；cover 使用 gemini-3-flash。所有阶段均配置当天实测可用的异构 fallback。",
       "stages": {
         "translate": {
           "model": "gpt-5.6-sol",
