@@ -20,7 +20,7 @@
 - 目的：修复正式验收任务已经 `completed / 100%` 且报告文件齐全，却因沿用运行早期旧摘要而误显示“产物不完整、可重跑”的状态问题。
 - 文件：`VidAudit/serve_settings.py`、`VidAudit/tests/test_task_status_guardrails.py`、`VidAudit/docs/changes/2026-08-04-0900-scene-tag-stream-production-fix.md`、`VidAudit/docs/changes/2026-08-04-0922-completed-task-artifact-status-fix.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 修复：完成任务的公开状态改为重新读取当前实际产物，并让 `artifact_incomplete` 与 `can_retry_pipeline` 使用同一份最新摘要计算；运行中和失败任务的原策略保持不变。
-- 验证：生产任务 `584e4e73c1dd4721ab95d37e9e31e1f7` 明确复现字段矛盾；修复前新增测试明确失败，修复后新增测试通过，任务状态保护测试 `9/9 PASS`，Python 语法和编辑器诊断通过。固定回归和正式机复核见本轮最终部署验证。
+- 验证：生产任务 `584e4e73c1dd4721ab95d37e9e31e1f7` 明确复现字段矛盾；修复前新增测试明确失败。修复后本地与正式机相关测试均 `20/20 PASS`、固定回归均 `4/4 PASS`，部署文件校验值一致；正式服务重启后原任务显示 `artifact_incomplete: false`、`can_retry_pipeline: false`，任务中心健康状态为 `ok`，`4100` 返回 `HTTP 200` 且错误日志无关键异常。
 - 独立文档：`VidAudit/docs/changes/2026-08-04-0922-completed-task-artifact-status-fix.md`
 - 提交：`fe15369`
 

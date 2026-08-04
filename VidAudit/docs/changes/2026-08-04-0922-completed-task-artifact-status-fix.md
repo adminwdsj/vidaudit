@@ -37,13 +37,16 @@
 
 - 生产复现：任务状态 `completed / 100%`，`report_ready / summary_ready / meta_ready / pipeline_metrics_ready` 均为 `true`，但旧接口同时返回 `artifact_incomplete: true` 与 `can_retry_pipeline: true`。
 - 修复前新增测试明确失败：实际四类核心文件已存在，公开状态仍读取旧的 `false` 摘要。
-- 最小修复后新增测试通过；任务状态保护测试 `9/9 PASS`，Python 语法检查和编辑器诊断通过。
-- 固定 `4/4` 回归、生产同步、服务重启和真实任务状态复核将在部署后补记。
+- 最小修复后新增测试通过；本地与正式机的任务状态、模型保护测试合计均为 `20/20 PASS`，Python 语法检查和编辑器诊断通过。
+- 本地与正式机固定回归均为 `4/4 PASS`；5 个部署文件的 SHA-256 校验值逐个一致。
+- 正式服务重启后，原任务 `584e4e73c1dd4721ab95d37e9e31e1f7` 复核结果为：`completed / 100%`、`artifact_incomplete: false`、`can_retry_pipeline: false`、`can_retry_sync: false`，主报告、摘要、元数据和耗时文件均识别为就绪。
+- 正式任务中心返回健康状态 `ok`，提示“当前没有运行中任务，也没有新的失败需要处理”。
 
 ## 部署情况
 
-- 待提交并推送 `github/main`。
-- 待备份并同步到 `192.168.5.51`，重启 `4100` 服务后复核原任务应显示 `artifact_incomplete: false`、`can_retry_pipeline: false`。
+- 主要提交 `fe15369` 与提交号补记 `3d4b926` 已推送到 `github/main`。
+- 正式机更新前已备份到 `/Users/macminim4/srv/vidaudit/backups/artifact-status-20260804-094226-before-3d4b926.tgz`。
+- 代码、测试和变更记录已同步到 `192.168.5.51`，`com.vidaudit.server` 已重启；`4100` 首页返回 `HTTP 200`，错误日志无关键异常。
 
 ## 后续注意事项
 
