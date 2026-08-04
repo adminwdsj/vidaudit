@@ -46,6 +46,42 @@ def test_task_public_fields_mark_incomplete_completed_as_pipeline_retry(monkeypa
     assert public["artifact_summary"]["summary_ready"] is False
 
 
+def test_completed_task_public_fields_refresh_stale_artifact_summary(monkeypatch, tmp_path):
+    module = _load_module(ROOT / "serve_settings.py", "serve_settings_task_completed_artifacts_test")
+
+    monkeypatch.setattr(module, "CACHE_DIR", tmp_path)
+    vid = "completed_text"
+    (tmp_path / f"{vid}.report.md").write_text("# report\n", encoding="utf-8")
+    (tmp_path / f"{vid}.report_summary.json").write_text("{}\n", encoding="utf-8")
+    (tmp_path / f"{vid}.meta.json").write_text("{}\n", encoding="utf-8")
+    (tmp_path / f"{vid}.pipeline_metrics.json").write_text("{}\n", encoding="utf-8")
+    task = {
+        "task_id": "task-completed",
+        "vid": vid,
+        "type": "text",
+        "status": "completed",
+        "stage": "completed",
+        "progress": 100,
+        "error": "",
+        "artifact_summary": {
+            "report_ready": False,
+            "summary_ready": False,
+            "meta_ready": False,
+            "pipeline_metrics_ready": False,
+            "translation_metrics_ready": False,
+            "stage_results": [],
+        },
+    }
+
+    public = module._build_task_public_fields(task)
+
+    assert public["artifact_summary"]["report_ready"] is True
+    assert public["artifact_summary"]["summary_ready"] is True
+    assert public["artifact_summary"]["meta_ready"] is True
+    assert public["artifact_incomplete"] is False
+    assert public["can_retry_pipeline"] is False
+
+
 def test_task_public_fields_failed_sync_allows_retry_sync_and_pipeline(monkeypatch, tmp_path):
     module = _load_module(ROOT / "serve_settings.py", "serve_settings_task_sync_retry_test")
 

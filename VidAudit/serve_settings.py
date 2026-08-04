@@ -739,12 +739,15 @@ def _build_task_public_fields(task: dict) -> dict:
     stage = str(task.get("stage") or "")
     progress = int(task.get("progress", 0) or 0)
     task_type = str(task.get("type") or "video")
-    artifact_summary = task.get("artifact_summary") or _build_task_artifact_summary(task)
+    if status == "completed":
+        artifact_summary = _build_task_artifact_summary(task)
+    else:
+        artifact_summary = task.get("artifact_summary") or _build_task_artifact_summary(task)
     artifact_incomplete = _is_task_artifact_incomplete(task_type, artifact_summary)
     request_summary = _normalize_request_summary(task.get("request_summary"))
     # 仅「同步/构建产物」类失败才适合只重试同步；缓存里缺摘要/封面时必须重跑管线。
     can_retry_sync = bool(status == "failed" and error.strip() and _is_frontend_sync_issue(error))
-    can_retry_pipeline = _task_can_retry_pipeline(task)
+    can_retry_pipeline = _task_can_retry_pipeline({**task, "artifact_summary": artifact_summary})
     gateway_retry = _gateway_retry_state(task)
     error_info = _task_error_info(task)
     return {

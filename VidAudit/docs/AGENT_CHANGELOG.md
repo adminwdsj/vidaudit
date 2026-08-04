@@ -16,11 +16,19 @@
 
 ---
 
+## 2026-08-04 09:22 CST
+- 目的：修复正式验收任务已经 `completed / 100%` 且报告文件齐全，却因沿用运行早期旧摘要而误显示“产物不完整、可重跑”的状态问题。
+- 文件：`VidAudit/serve_settings.py`、`VidAudit/tests/test_task_status_guardrails.py`、`VidAudit/docs/changes/2026-08-04-0900-scene-tag-stream-production-fix.md`、`VidAudit/docs/changes/2026-08-04-0922-completed-task-artifact-status-fix.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 修复：完成任务的公开状态改为重新读取当前实际产物，并让 `artifact_incomplete` 与 `can_retry_pipeline` 使用同一份最新摘要计算；运行中和失败任务的原策略保持不变。
+- 验证：生产任务 `584e4e73c1dd4721ab95d37e9e31e1f7` 明确复现字段矛盾；修复前新增测试明确失败，修复后新增测试通过，任务状态保护测试 `9/9 PASS`，Python 语法和编辑器诊断通过。固定回归和正式机复核见本轮最终部署验证。
+- 独立文档：`VidAudit/docs/changes/2026-08-04-0922-completed-task-artifact-status-fix.md`
+- 提交：待提交
+
 ## 2026-08-04 09:00 CST
 - 目的：修复编剧流式补丁部署后，等价正式任务 `fe530bedbcfd41b3b8f8bf90a1b019ef` 在更靠前的场景标记阶段仍因约 16 KB 长输入使用非流式请求而连续断线的问题。
 - 文件：`VidAudit/lib/llm_client.py`、`VidAudit/tests/test_translate_short_response_guardrails.py`、`VidAudit/model-settings.json`、`VidAudit/docs/changes/2026-08-03-1811-production-model-routing-recovery.md`、`VidAudit/docs/changes/2026-08-04-0900-scene-tag-stream-production-fix.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 修复：将 `step_00_05_scene_tag` 场景标记加入默认流式名单，增加独立的 `VIDAUDIT_SCENE_TAG_FORCE_STREAM` 和 `VIDAUDIT_SCENE_TAG_STREAM_STALL_SEC` 开关；编剧、评分、提炼原有流式策略保持不变。
-- 验证：生产请求记录明确显示 `stream: false`，同一阶段连续 4 次均在约 61 秒后断开；修复前新增自动测试明确失败，最小修复后通过。完整模型保护测试、固定回归和 `192.168.5.51` 同文本实跑结果见本轮最终部署验证。
+- 验证：生产请求记录明确显示 `stream: false`，同一阶段连续 4 次均在约 61 秒后断开；修复前新增自动测试明确失败。修复后本地与正式机模型保护测试均 `11/11`、固定回归均 `4/4 PASS`；同文本正式任务 `584e4e73c1dd4721ab95d37e9e31e1f7` 完整完成，场景标记 / 编剧 / 评分 / 提炼均明确使用流式，耗时分别为 132.933 秒、67.035 秒、139.956 秒（通过结构检查的评分尝试）和 74.882 秒；报告页与核心产物均 `HTTP 200`，无降级标记。
 - 独立文档：`VidAudit/docs/changes/2026-08-04-0900-scene-tag-stream-production-fix.md`
 - 提交：`367b75d`
 
