@@ -1,13 +1,12 @@
 ---
 import Base from '../../layouts/Base.astro';
-import KpiBar from '../../components/KpiBar.astro';
 import ChapterNav from '../../islands/ChapterNav.svelte';
 import HeatmapBar from '../../islands/HeatmapBar.svelte';
 import SubtitlePanel from '../../islands/SubtitlePanel.svelte';
 import StageResults from '../../islands/StageResults.svelte';
 import VideoPlayer from '../../islands/VideoPlayer.svelte';
 import { extractTimelineMarkers, parseSubtitleCues } from '../../lib/detail-media';
-import { formatCompactCount, formatDate, formatLearningValue, formatRiskLevel, formatPredictionLabel } from '../../lib/format';
+import { formatCompactCount, formatDate, formatPredictionLabel } from '../../lib/format';
 import { renderMarkdown } from '../../lib/markdown';
 import TimestampLinkBinder from '../../islands/TimestampLinkBinder.svelte';
 import { compareHref } from '../../lib/paths';
@@ -291,8 +290,6 @@ const scoringLogicNotes = [
             <div class="detail-hero__tags">
               <span class="detail-tag">{data.entry.content_kind === 'text' ? '文本分析' : 'YouTube 视频分析'}</span>
               <span class="detail-tag detail-tag--mono">{formatDate(data.summary.generated_at)}</span>
-              <span class="detail-tag detail-tag--accent">学习价值: {formatLearningValue(overview.learningValue)}</span>
-              <span class="detail-tag detail-tag--warn">风险级别: {formatRiskLevel(overview.riskLevel)}</span>
             </div>
             <div class="detail-hero__headline-row">
               <div class="detail-hero__headline-copy">
@@ -351,7 +348,6 @@ const scoringLogicNotes = [
                 </div>
               </div>
             </div>
-            <p class="detail-hero__summary">{quickSummary.recommendation}</p>
           </div>
         </header>
 
@@ -374,14 +370,6 @@ const scoringLogicNotes = [
 
           <p class="detail-quicklook__summary">{quickSummary.summaryText}</p>
 
-          {quickSummary.tags.length > 0 && (
-            <div class="detail-quicklook__tags">
-              {quickSummary.tags.slice(0, 2).map((tag) => (
-                <span class:list={['decision-pill', `decision-pill--${tag.tone}`]}>{tag.label}</span>
-              ))}
-            </div>
-          )}
-
           {coreIssuePoints.length > 0 && (
             <div class="detail-core-issues">
               <div class="detail-core-issues__title">核心问题点</div>
@@ -400,19 +388,6 @@ const scoringLogicNotes = [
               <div class="ui-kicker">判断层</div>
               <h2 class="detail-score-forecast__title">综合评级与七维拆解</h2>
               <p class="detail-score-forecast__desc">首屏先完成判断；如果决定继续深读，正文直接往下读，预测、对比和原始资料再按需展开。</p>
-            </div>
-          </div>
-
-          <div class="detail-score-forecast__grid detail-score-forecast__grid--compact">
-            <div class:list={['detail-score-card', 'detail-score-card--primary', `detail-rarity-card detail-rarity-card--${overallGradeTone}`]}>
-              <span class="detail-score-card__label">综合评级</span>
-              <div class:list={['detail-score-card__value', `detail-rarity-text detail-rarity-text--${overallGradeTone}`]}>{data.summary.score || '—'}</div>
-              <div class="detail-score-card__sub">这条内容当前更适合拿来学，还是拿来避坑</div>
-            </div>
-            <div class:list={['detail-score-card', `detail-rarity-card detail-rarity-card--${getScoreRarityTone(typeof primaryScore === 'number' ? primaryScore : null)}`]}>
-              <span class="detail-score-card__label">综合得分</span>
-              <div class:list={['detail-score-card__value', `detail-rarity-text detail-rarity-text--${getScoreRarityTone(typeof primaryScore === 'number' ? primaryScore : null)}`]}>{typeof primaryScore === 'number' ? primaryScore.toFixed(2) : primaryScore}</div>
-              <div class="detail-score-card__sub">七维加权后的最终分数</div>
             </div>
           </div>
 
@@ -466,7 +441,6 @@ const scoringLogicNotes = [
             <div class="detail-bento__video">
               <VideoPlayer client:visible vid={data.entry.vid} title={overview.title} subtitleCount={subtitleCues.length} />
               <HeatmapBar client:visible markers={heatmapMarkers} duration={overview.duration} heatmapPoints={data.meta.heatmap || []} />
-              <KpiBar overview={overview} />
             </div>
 
             <div class="detail-bento__subtitle">
@@ -587,21 +561,6 @@ const scoringLogicNotes = [
                     ))}
                   </div>
                 </section>
-              </div>
-            </details>
-          )}
-
-          {overview.hasHotspotSupplement && (
-            <details class="detail-deep-read__section surface-panel">
-              <summary>
-                <span>热点校准补充</span>
-                <span>官方重播热力图带来的补充判断</span>
-              </summary>
-              <div class="detail-deep-read__body">
-                <div class="detail-hotspot">
-                  <h2 class="detail-hotspot__title">重播热点校准补充</h2>
-                  <p style="color: var(--text-secondary); line-height: 1.8;">根据 YouTube 官方重播热力图数据，系统自动修正了部分认知判断。详见正文中标注的热点校准段落。</p>
-                </div>
               </div>
             </details>
           )}
@@ -904,14 +863,6 @@ const scoringLogicNotes = [
     color: var(--text-dim);
   }
 
-  .detail-hero__summary {
-    margin: 0.72rem 0 0;
-    max-width: 74ch;
-    font-size: 1rem;
-    line-height: 1.85;
-    color: var(--text-secondary);
-  }
-
   .detail-jumpbar {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1081,18 +1032,6 @@ const scoringLogicNotes = [
     color: var(--text-dim);
   }
 
-  .detail-tag--accent {
-    border-color: color-mix(in srgb, var(--success) 28%, var(--border));
-    color: var(--success);
-    background: color-mix(in srgb, var(--success) 9%, transparent);
-  }
-
-  .detail-tag--warn {
-    border-color: color-mix(in srgb, var(--danger) 24%, var(--border));
-    color: var(--danger);
-    background: color-mix(in srgb, var(--danger) 8%, transparent);
-  }
-
   .detail-hero__title {
     margin: 0;
     width: 100%;
@@ -1158,13 +1097,6 @@ const scoringLogicNotes = [
     color: var(--text-secondary);
   }
 
-  .detail-quicklook__tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 1rem;
-  }
-
   .detail-core-issues {
     margin-top: 1rem;
     padding-top: 1rem;
@@ -1187,37 +1119,6 @@ const scoringLogicNotes = [
     font-size: 0.9rem;
     line-height: 1.7;
     color: var(--text-secondary);
-  }
-
-  .decision-pill {
-    display: inline-flex;
-    align-items: center;
-    min-height: 1.45rem;
-    padding: 0 0.46rem;
-    border-radius: 0;
-    border: 1px solid var(--border-subtle);
-    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
-    font-size: 0.68rem;
-    line-height: 1;
-    color: var(--text-muted);
-  }
-
-  .decision-pill--accent {
-    color: var(--accent);
-    border-color: color-mix(in srgb, var(--accent) 20%, var(--border));
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
-  }
-
-  .decision-pill--success {
-    color: var(--success);
-    border-color: color-mix(in srgb, var(--success) 22%, var(--border));
-    background: color-mix(in srgb, var(--success) 8%, transparent);
-  }
-
-  .decision-pill--warn {
-    color: var(--warning);
-    border-color: color-mix(in srgb, var(--warning) 22%, var(--border));
-    background: color-mix(in srgb, var(--warning) 9%, transparent);
   }
 
   .detail-quicklook__grid {
@@ -1446,57 +1347,6 @@ const scoringLogicNotes = [
     max-width: 58ch;
     font-size: 0.9rem;
     line-height: 1.75;
-    color: var(--text-secondary);
-  }
-
-  .detail-score-forecast__grid {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.5rem;
-    margin-top: 0.8rem;
-  }
-
-  .detail-score-forecast__grid--compact {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .detail-score-card {
-    border: 1px solid var(--border-subtle);
-    border-radius: 0;
-    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
-    padding: 0.75rem 0.8rem;
-    min-width: 0;
-  }
-
-  .detail-score-card--primary {
-    border-color: color-mix(in srgb, var(--accent) 20%, var(--border-subtle));
-    background: color-mix(in srgb, var(--accent) 7%, var(--surface-card));
-  }
-
-  .detail-score-card__label {
-    display: block;
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    margin-bottom: 0.28rem;
-  }
-
-  .detail-score-card__value {
-    font-size: clamp(1.18rem, 1.8vw, 1.45rem);
-    font-weight: 750;
-    color: var(--text-primary);
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .detail-score-card__sub {
-    margin-top: 0.28rem;
-    font-size: 0.74rem;
-    line-height: 1.45;
     color: var(--text-secondary);
   }
 
@@ -1990,21 +1840,6 @@ const scoringLogicNotes = [
     line-height: 1.6;
     color: var(--text-primary);
     word-break: break-word;
-  }
-
-  .detail-hotspot {
-    margin-top: 1.6rem;
-    padding: 1rem;
-    border: 1px dashed color-mix(in srgb, var(--accent) 28%, var(--border));
-    border-radius: 0;
-    background: color-mix(in srgb, var(--accent) 5%, transparent);
-  }
-
-  .detail-hotspot__title {
-    margin: 0 0 0.85rem;
-    font-size: 1.15rem;
-    font-weight: 650;
-    color: var(--text-primary);
   }
 
   .detail-sidebar {

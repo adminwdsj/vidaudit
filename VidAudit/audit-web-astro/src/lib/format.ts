@@ -114,15 +114,6 @@ export function formatDurationShort(value: number | null | undefined): string {
   return `${remain}s`;
 }
 
-export function formatRiskLevel(value: unknown): string {
-  const text = String(value || '').trim().toLowerCase();
-  if (!text) return '未标注';
-  if (text === 'low') return '低';
-  if (text === 'medium') return '中';
-  if (text === 'high') return '高';
-  return String(value || '未标注');
-}
-
 export function formatLearningValue(value: unknown): string {
   const text = String(value || '').trim().toLowerCase();
   if (!text) return '未标注';

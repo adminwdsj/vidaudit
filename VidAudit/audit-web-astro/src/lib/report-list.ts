@@ -86,17 +86,6 @@ export function getReportPrimaryDecision(item: ReportListItem): string {
   return '可快速扫读';
 }
 
-export function getReportReadingPath(item: ReportListItem): string {
-  const score = getReportScoreValue(item);
-  const issues = getReportIssueCount(item);
-  const learning = String(item.learning_value || '').toLowerCase();
-
-  if (learning === 'high' && score >= 8) return '建议先看总评，再看七维拆解。';
-  if (issues >= 3) return '建议先看总评，再重点看问题诊断。';
-  if (item.content_kind === 'text') return '建议先看总评，再看结构和台词判断。';
-  return '建议先看总评，再按目录精读正文。';
-}
-
 export function buildReportDecisionTags(item: ReportListItem): ReportDecisionTag[] {
   const tags: ReportDecisionTag[] = [];
   const score = getReportScoreValue(item);

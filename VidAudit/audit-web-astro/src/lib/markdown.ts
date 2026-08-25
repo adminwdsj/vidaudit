@@ -487,8 +487,6 @@ function transformSectionBlocks(html: string): string {
   const collapseHintMap: Partial<Record<string, string>> = {
     '故事速览': '先收剧情概括，需要时再展开',
     '故事线×观众体验': '时间轴表格较长，按需展开',
-    '亮点深拆': '亮点证据较长，按需展开',
-    '可复用的认知': '培训复盘时再展开',
     '延伸参考': '标题 / 标签 / 桥段库，按需展开',
   };
 

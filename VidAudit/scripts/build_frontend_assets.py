@@ -340,6 +340,7 @@ def sync_reports() -> None:
             "UNKNOWN": "待判断",
         }
         issue_total = max(0, int(improvement_count or 0)) + max(0, int(audit_issue_count or 0))
+        # TODO-LATER: high 分支因 issue_total 上限被夹到 3 而永久不可达，待评分派生口径统一时处理
         risk_level = "low"
         if verdict == "FAIL" or issue_total >= 5:
             risk_level = "high"

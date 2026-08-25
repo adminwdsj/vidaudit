@@ -568,3 +568,9 @@
 - 文件：`VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte`、`VidAudit/docs/AGENT_CHANGELOG.md`
 - 验证：`ReadLints` 检查 `VidAudit/audit-web-astro/src/islands/ReportCardSvelte.svelte` 无报错；`cd VidAudit/audit-web-astro && npm run build` 通过。
 - 提交：`待提交`
+
+## 2026-08-25 21:02 CST
+- 目的：按 `DIRECTION_LAYER_PLAN.md` 只执行 Step 0，先删掉详情页重复、误导和套话信息，并让“亮点深拆”“可复用的认知”回到默认展开，降低阅读噪音但保留七维理由与证据。
+- 文件：`VidAudit/docs/DIRECTION_LAYER_PLAN.md`、`VidAudit/audit-web-astro/src/components/KpiBar.astro`（删除）、`VidAudit/audit-web-astro/src/lib/format.ts`、`VidAudit/audit-web-astro/src/lib/markdown.ts`、`VidAudit/audit-web-astro/src/lib/report-list.ts`、`VidAudit/audit-web-astro/src/lib/report.ts`、`VidAudit/audit-web-astro/src/pages/r/[vid].astro`、`VidAudit/scripts/build_frontend_assets.py`、`VidAudit/docs/AGENT_CHANGELOG.md`。
+- 验证：先用 `npm ci` 按锁文件补齐隔离工作区依赖；`cd VidAudit/audit-web-astro && npm run build` 通过，共生成 14 个页面，其中报告详情页 9 份；逐页 DOM 断言确认 9/9 页面不再渲染 KPI 条、详情决策标签、重复评级卡、热点补充空壳和套话导读，且七维表各保留 1 张；逐页检查五条完整误导套话均消失，“亮点深拆”“可复用的认知”9/9 默认展开；`ReadLints` 检查全部编辑文件无报错，`git diff --check` 通过。正式清单虽有 61 条，但本机仅保留其中 19 条对应历史正文，无法在当前隔离工作区诚实补跑 61 份；未改 `prompts/` 与评分管线，因此按计划无需运行 `regression_check.py`。
+- 提交：`待提交`
