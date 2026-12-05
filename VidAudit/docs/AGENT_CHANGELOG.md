@@ -22,7 +22,7 @@
 - 修复：新增 `resolve_api_key_placeholder()`，settings 里写 `${VAR}` 占位符时自动从环境变量/`.env` 取真实值，占位符未配置返回空串；新增 `XAI_API_BASE_URL` 与 xAI 直连路由策略（不排队、不冷却、非流式、`min_timeout=0`），只认官方地址或端点名 `xai`/`xai-official`/`grok`；`resolve_endpoint` 与后台保存校验 `_validate_model_refs` 统一走占位符解析；主线 mcfan 密钥、SkillForge 三个中转站密钥全部改占位符，`.env.example` 补密钥填写说明。未切换任何 stage 主模型，避免动线上口径。
 - 验证：`python3 -m py_compile` 两个改动文件均通过，`serve_settings` 可正常导入；新增测试脚本与 pytest 均 5/5 PASS；相关旧测试 25 条全部通过（login 测试连跑 3 次稳定）；全量回归前后对比：改动后 12 failed + 2 errors 与改动前完全一致（均依赖未入库本地数据），只多了本次 5 条新测试全部转通过。未改 prompt，未跑 regression_check。
 - 独立文档：`VidAudit/docs/changes/2026-12-05-2113-grok-xai-endpoint-and-secret-placeholders.md`
-- 提交：`<pending>`
+- 提交：`43f203c`
 
 ## 2026-08-04 09:22 CST
 - 目的：修复正式验收任务已经 `completed / 100%` 且报告文件齐全，却因沿用运行早期旧摘要而误显示“产物不完整、可重跑”的状态问题。
