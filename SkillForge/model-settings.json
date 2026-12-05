@@ -3,17 +3,17 @@
     {
       "name": "mcfan",
       "base_url": "https://api.mcfan.tv/v1",
-      "api_key": "sk-cursor"
+      "api_key": "${MCFAN_API_KEY}"
     },
     {
       "name": "cursor2api",
       "base_url": "http://mcfan.tv:8322/v1",
-      "api_key": "sk-cursor"
+      "api_key": "${CURSOR2API_API_KEY}"
     },
     {
       "name": "czyd",
       "base_url": "http://czyd.mcfun.tv:25301/v1",
-      "api_key": "sk-macmini25301"
+      "api_key": "${CZYD_API_KEY}"
     }
   ],
   "current": {

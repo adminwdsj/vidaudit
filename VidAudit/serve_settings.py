@@ -34,6 +34,7 @@ from lib.common_utils import (
     resolve_path_env,
 )
 from pipeline import DEFAULT_COVER_MODE, DEFAULT_VIDEOS, normalize_cover_mode, run_pipeline, reload_model_config
+from lib.llm_client import resolve_api_key_placeholder
 
 REPORTS_WEB_DIR = BASE_DIR / "audit-web-astro" / "public" / "reports"
 ASTRO_DIST_DIR = BASE_DIR / "audit-web-astro" / "dist"
@@ -2428,7 +2429,7 @@ def _validate_model_refs(settings_data: dict, *, include_presets: bool = False) 
             continue
         endpoints[name] = {
             "base_url": str(ep.get("base_url") or "").strip(),
-            "api_key": str(ep.get("api_key") or ""),
+            "api_key": resolve_api_key_placeholder(str(ep.get("api_key") or "")),
         }
 
     endpoint_models: dict[str, set[str] | None] = {}

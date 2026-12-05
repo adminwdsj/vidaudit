@@ -3,7 +3,12 @@
     {
       "name": "mcfan",
       "base_url": "https://api.mcfan.tv/v1",
-      "api_key": "010-kidsfun"
+      "api_key": "${MCFAN_API_KEY}"
+    },
+    {
+      "name": "xai",
+      "base_url": "https://api.x.ai/v1",
+      "api_key": "${XAI_API_KEY}"
     }
   ],
   "current": {

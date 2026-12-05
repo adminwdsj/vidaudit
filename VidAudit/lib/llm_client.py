@@ -227,6 +227,26 @@ def get_llm_base_url() -> str:
 def get_llm_api_key() -> str:
     return _ENV.get("LLM_API_KEY", "sk-cursor")
 
+# ── 密钥占位符 ──
+# model-settings.json 允许写 "api_key": "${XAI_API_KEY}"。
+# 读取时替换成环境变量（或 .env）里的真实值，这样密钥不用写进仓库。
+# TODO(优化清单): .env 当前在模块导入时读一次，运行中新增的环境变量要重启服务才生效。
+_API_KEY_PLACEHOLDER_RE = re.compile(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$")
+
+
+def resolve_api_key_placeholder(raw_value: str) -> str:
+    """把 "${VAR_NAME}" 形式的密钥占位符替换为真实密钥；其他写法原样返回。"""
+    if not isinstance(raw_value, str):
+        return ""
+    raw = raw_value.strip()
+    match = _API_KEY_PLACEHOLDER_RE.match(raw)
+    if not match:
+        return raw
+    var_name = match.group(1)
+    value = str(os.environ.get(var_name) or _ENV.get(var_name) or "").strip()
+    return value
+
+
 def get_models() -> list[str]:
     model_env = _ENV.get("LLM_MODEL", "").strip()
     if model_env:
@@ -259,7 +279,7 @@ def resolve_endpoint(name: str, settings: dict | None = None) -> tuple[str, str]
     settings = settings or load_model_settings()
     for ep in settings.get("endpoints", []):
         if ep.get("name") == name:
-            return ep.get("base_url", get_llm_base_url()), ep.get("api_key", get_llm_api_key())
+            return ep.get("base_url", get_llm_base_url()), resolve_api_key_placeholder(ep.get("api_key", get_llm_api_key()))
     return get_llm_base_url(), get_llm_api_key()
 
 
@@ -493,6 +513,19 @@ def _reasoning_payload_for(model: str) -> dict | None:
     return None
 
 
+# xAI 官方接口地址；请求发到这里时按直连策略处理（不走中转站的排队 / 冷却）。
+XAI_API_BASE_URL = "https://api.x.ai/v1"
+# 只认官方地址，或名字正好是 "xai" 的 endpoint，避免别的端点名碰巧含 xai 被误判。
+_XAI_ENDPOINT_NAMES = {"xai", "xai-official", "grok"}
+
+
+def _is_xai_route(endpoint: str = "", base_url: str = "") -> bool:
+    """判断请求是否发往 xAI 官方接口（按地址或 endpoint 名识别）。"""
+    if "api.x.ai" in str(base_url or "").strip().lower():
+        return True
+    return str(endpoint or "").strip().lower() in _XAI_ENDPOINT_NAMES
+
+
 def get_llm_call_policy(model: str, endpoint: str = "", base_url: str = "") -> dict:
     """返回模型调用策略，供 llm_client 与训练脚本统一使用。
     上游 2026-03-27 三模型规范：
@@ -502,6 +535,19 @@ def get_llm_call_policy(model: str, endpoint: str = "", base_url: str = "") -> d
     model_name = _normalize_model_for_request(model)
     route = str(endpoint or base_url or "").strip().lower()
     via_cliproxy = "mcfan" in route or (not route)
+    # xAI 官方接口（Grok）：直连、不排队、不冷却，默认走非流式。
+    if _is_xai_route(endpoint, base_url):
+        return {
+            "kind": "xai",
+            "route": route,
+            "serial_queue": False,
+            "cooldown_sec": 0.0,
+            "min_timeout": 0,
+            "stream_stall_cap": 180,
+            "prefer_non_stream": True,
+            "force_stream": False,
+            "max_parallel_hint": 4,
+        }
     if _is_cursor2api_claude_free(model_name):
         return {
             "kind": "cursor2api_free_claude",
