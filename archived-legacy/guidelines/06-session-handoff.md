@@ -46,7 +46,7 @@
   - `kimi-thinking` (czyd:25301)：F1=48%，命中=43%，覆盖=55%
   - `kimi-k2` (mcfan)：F1=44%，命中=46%，覆盖=43%
   - `coder-model`：F1=41%，命中=40%，覆盖=41%
-- **czyd API**：`http://czyd.mcfun.tv:25301/v1`，key=`sk-macmini25301`
+- **czyd API**：`http://czyd.mcfun.tv:25301/v1`，key=见环境变量 `CZYD_API_KEY`
   - kimi 需要带实际 prompt 内容才能正常返回（短消息会返回空）
 - **结论**：czyd kimi 综合最优（F1 最高 + 命中/覆盖均衡）
 

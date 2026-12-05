@@ -16,6 +16,14 @@
 
 ---
 
+## 2026-12-05 21:35 CST
+- 目的：仓库公开前的补漏：清掉归档区残留的两处真实密钥，并给仓库根目录补一份公开说明，方便 Grok for Builders 审核方快速看懂项目。
+- 文件：`archived-legacy/audit-web/model-settings.json`、`archived-legacy/guidelines/06-session-handoff.md`、`README.md`、`VidAudit/docs/changes/2026-12-05-2135-public-repo-prep.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
+- 修复：归档区三个端点密钥改环境变量占位符；交接文档里的 czyd 密钥改为指向环境变量；新增根目录 README，写明管线结构、Grok/xAI 接入位置与评测计划、目录与运行方式。
+- 验证：全仓密钥扫描确认归档区已清除，主线与 SkillForge settings 均为占位符；重新跑 Grok guardrail 测试通过。历史提交里的旧密钥未改写历史，建议网关侧轮换。
+- 独立文档：`VidAudit/docs/changes/2026-12-05-2135-public-repo-prep.md`
+- 提交：`<pending>`
+
 ## 2026-12-05 21:13 CST
 - 目的：为申请 Grok for Builders 做准备：把仓库里写死的第三方中转站密钥改成环境变量占位符，并接入 xAI 官方接口端点配置（Grok 还没有真正调用，等 API Key 就位）。
 - 文件：`VidAudit/lib/llm_client.py`、`VidAudit/serve_settings.py`、`VidAudit/model-settings.json`、`SkillForge/model-settings.json`、`VidAudit/.env.example`、`VidAudit/tests/test_grok_endpoint_and_secrets_guardrails.py`、`VidAudit/docs/changes/2026-12-05-2113-grok-xai-endpoint-and-secret-placeholders.md`、`VidAudit/docs/AGENT_CHANGELOG.md`
